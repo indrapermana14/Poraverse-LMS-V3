@@ -1,0 +1,504 @@
+import {
+  ActionIcon,
+  Box,
+  Button,
+  Checkbox,
+  Group,
+  Menu,
+  MultiSelect,
+  NumberInput,
+  Select,
+  SimpleGrid,
+  Stack,
+  Switch,
+  Text,
+  TextInput,
+  Textarea,
+  Tooltip,
+  UnstyledButton,
+} from '@mantine/core';
+import { DatePicker } from '@mantine/dates';
+import { IconCopy, IconInfoCircle, IconTrash } from '@tabler/icons-react';
+import {
+  CERT_TYPES,
+  METHODS,
+  applyClassRules,
+  classDisplayName,
+  evalLevelPatch,
+  evalLocksTests,
+  classTrainerIds,
+  defaultClassName,
+  missingClassAttributes,
+  missingClassDetail,
+  missingClassFields,
+} from '@/data/rules';
+import {
+  CLASS_CATEGORIES,
+  CLASS_TYPES,
+  COMPETENCY_OPTIONS,
+  DIFFICULTIES,
+  EVAL_LEVELS,
+  EVAL_PERIODS,
+  EVAL_STAGES,
+  JOB_FAMILIES,
+  JOB_FUNCTIONS,
+  PAYMENT_METHODS,
+  hasTarget,
+  vendorPriceEditable,
+} from '@/data/classOptions';
+import { toDate, toDateString } from '@/data/format';
+import CertTemplatePicker from '@/modules/certificate/CertTemplatePicker';
+import TrainerPicker from '@/modules/trainer/components/TrainerPicker';
+import RevisionNotes from '@/components/RevisionNotes';
+import { SectionLabel, Surface } from '@/components/ui';
+import VendorPriceField from './VendorPriceField';
+import { ClassImages, ContactPersonField, SubconPriceField, SubconSelect, SupportDocuments, TargetField, WalletPicker, formatRupiah } from './ClassAttributeInputs';
+
+const COPY_SKIP = ['key', 'name', 'batch'];
+const YES_NO = [
+  { value: 'yes', label: 'Ya' },
+  { value: 'no', label: 'Tidak' },
+];
+const yn = (v) => (v === true ? 'yes' : v === false ? 'no' : null);
+
+const rupiahFormatter = (v) => {
+  const digits = String(v ?? '').replace(/\D/g, '');
+  if (!digits) return '';
+  return `Rp ${digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+};
+const rupiahParser = (v) => String(v ?? '').replace(/\D/g, '');
+const today = () => new Date(new Date().toDateString());
+
+function Hint({ children }) {
+  return (
+    <Tooltip label={children} multiline width={260} withArrow withinPortal zIndex={400}>
+      <Box component="span" sx={{ display: 'inline-flex', verticalAlign: 'middle', marginLeft: 4, color: '#667085', cursor: 'help' }}>
+        <IconInfoCircle size={15} />
+      </Box>
+    </Tooltip>
+  );
+}
+
+// Form satu kelas berisi seluruh atribut kelas LMS lama. Isian yang saling
+// terkait dikunci otomatis lewat applyClassRules (mis. Target Wajib Kelas).
+export default function ClassEditor({
+  value,
+  index,
+  onChange,
+  onRemove,
+  siblings = [],
+  notes,
+  showErrors,
+  canRemove = true,
+  lockBatch = false,
+  vendorId = null,
+  organizerType = null,
+  showDetail = true,
+  requireDetail = true,
+}) {
+  const change = (next) => onChange(applyClassRules(next));
+  const patch = (p) => change({ ...value, ...p });
+  const all = siblings.length ? siblings.map((c) => (c.key === value.key ? value : c)) : [value];
+  const missing = showErrors
+    ? [...missingClassFields(value), ...(requireDetail ? [...missingClassDetail(value), ...missingClassAttributes(value, all)] : [])]
+    : [];
+  const err = (field) =>
+    missing
+      .filter((m) => m.field === field)
+      .map((m) => m.label)
+      .join('; ') || null;
+  const setInput = (field) => (e) => patch({ [field]: e.currentTarget.value });
+  const target = hasTarget(value);
+  const needsLocation = value.method === 'olv' || value.method === 'off';
+  const wantsCompletion = value.certificates?.includes('completion');
+  const levelLocksTests = evalLocksTests(value.evaluationLevel);
+  const nameIdx = siblings.length ? index : 0;
+
+  const copyFrom = (other) => {
+    const next = { ...value };
+    Object.keys(other).forEach((k) => {
+      if (!COPY_SKIP.includes(k)) next[k] = other[k];
+    });
+    change(next);
+  };
+  const copyable = siblings.filter((s) => s.key !== value.key);
+
+  return (
+    <Stack spacing="lg">
+      <RevisionNotes notes={notes} section={`class:${index}`} />
+
+      <Surface>
+        <Group position="apart" mb="md" align="flex-start">
+          <Box>
+            <SectionLabel>{defaultClassName(all, nameIdx, true)}</SectionLabel>
+            <Text weight={700} size="lg" mt={-4}>
+              {value.name || defaultClassName(all, nameIdx)}
+            </Text>
+          </Box>
+          <Group spacing={6}>
+            {copyable.length > 0 && (
+              <Menu position="bottom-end" width={260} shadow="md" withinPortal zIndex={400}>
+                <Menu.Target>
+                  <Button variant="default" size="xs" leftIcon={<IconCopy size={14} />}>
+                    Salin dari kelas lain
+                  </Button>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  <Menu.Label>Salin semua isian kecuali nama dan batch</Menu.Label>
+                  {copyable.map((s) => (
+                    <Menu.Item key={s.key} onClick={() => copyFrom(s)}>
+                      {classDisplayName(siblings, siblings.indexOf(s))}
+                    </Menu.Item>
+                  ))}
+                </Menu.Dropdown>
+              </Menu>
+            )}
+            {canRemove && (
+              <Tooltip label="Hapus kelas ini" withArrow>
+                <ActionIcon variant="default" size={30} onClick={onRemove} aria-label="Hapus kelas">
+                  <IconTrash size={16} />
+                </ActionIcon>
+              </Tooltip>
+            )}
+          </Group>
+        </Group>
+
+        {/* ---- Identitas kelas ---- */}
+        <SectionLabel>Identitas kelas</SectionLabel>
+        <Stack spacing="md">
+          <Group grow align="flex-start">
+            <TextInput
+              id="field-name"
+              label="Nama kelas"
+              placeholder={`Otomatis: ${defaultClassName(all, nameIdx)}`}
+              description="Opsional, mis. Kelas pagi atau Kelas Surabaya. Kosongkan untuk nama otomatis."
+              value={value.name}
+              onChange={setInput('name')}
+              sx={{ flex: 3 }}
+            />
+            <Select
+              label="Batch"
+              data={(() => {
+                const used = [...new Set([...siblings.map((c) => Number(c.batch) || 1), Number(value.batch) || 1])].sort((a, b) => a - b);
+                const next = Math.max(...used) + 1;
+                return [...used.map((b) => ({ value: String(b), label: `Batch ${b}` })), ...(siblings.length ? [{ value: String(next), label: `Batch ${next} (baru)` }] : [])];
+              })()}
+              value={String(Number(value.batch) || 1)}
+              onChange={(v) => patch({ batch: Number(v) || 1 })}
+              disabled={lockBatch}
+              sx={{ maxWidth: 170 }}
+              withinPortal
+              zIndex={400}
+            />
+          </Group>
+          <ClassImages value={value.images || []} onChange={(images) => patch({ images })} error={err('images')} />
+          <SimpleGrid cols={3} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
+            <Select id="field-category" label="Kategori kelas" withAsterisk placeholder="Pilih kategori" data={CLASS_CATEGORIES} value={value.category || null} onChange={(v) => patch({ category: v || '' })} error={err('category')} withinPortal zIndex={400} />
+            <Select id="field-classType" label="Tipe kelas" withAsterisk placeholder="Pilih tipe kelas" data={CLASS_TYPES} value={value.classType || null} onChange={(v) => patch({ classType: v || '' })} error={err('classType')} withinPortal zIndex={400} />
+            <Select id="field-difficulty" label="Tingkat kesulitan" withAsterisk placeholder="Pilih tingkat" data={DIFFICULTIES} value={value.difficulty || null} onChange={(v) => patch({ difficulty: v || '' })} error={err('difficulty')} withinPortal zIndex={400} />
+          </SimpleGrid>
+          <Textarea label="Deskripsi kelas" description="Opsional." placeholder="Hal khusus tentang kelas ini, misalnya jadwal harian" autosize minRows={2} value={value.description || ''} onChange={setInput('description')} />
+          {showDetail && (
+            <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
+              <Textarea id="field-specificInfo" label="Keterangan spesifik" withAsterisk={requireDetail} placeholder="Hal khusus kelas ini, mis. untuk operator shift malam" autosize minRows={3} value={value.specificInfo || ''} onChange={setInput('specificInfo')} error={err('specificInfo')} />
+              <Textarea id="field-specificGoal" label="Tujuan spesifik" withAsterisk={requireDetail} placeholder="Hasil yang ingin dicapai peserta kelas ini" autosize minRows={3} value={value.specificGoal || ''} onChange={setInput('specificGoal')} error={err('specificGoal')} />
+            </SimpleGrid>
+          )}
+        </Stack>
+
+        {/* ---- Metode dan jadwal ---- */}
+        <SectionLabel mt="xl">Metode dan jadwal</SectionLabel>
+        <Stack spacing="md">
+          <Box id="field-method">
+            <Text size="sm" weight={500} mb={6}>
+              Metode pembelajaran <span style={{ color: '#fa5252' }}>*</span>
+            </Text>
+            <SimpleGrid cols={4} spacing="sm" breakpoints={[{ maxWidth: 'md', cols: 2 }, { maxWidth: 'xs', cols: 1 }]}>
+              {Object.entries(METHODS).map(([key, m]) => {
+                const active = value.method === key;
+                return (
+                  <UnstyledButton
+                    key={key}
+                    onClick={() => patch({ method: key })}
+                    sx={(t) => ({
+                      border: `1px solid ${active ? t.colors.pelindo[6] : err('method') ? t.colors.red[6] : '#D0D5DD'}`,
+                      background: active ? t.colors.pelindo[0] : '#fff',
+                      borderRadius: 12,
+                      padding: '10px 14px',
+                    })}
+                  >
+                    <Text size="sm" weight={600} color={active ? 'pelindo' : undefined}>
+                      {m.label}
+                    </Text>
+                    <Text size="xs" color="dimmed">
+                      {m.hint}
+                    </Text>
+                  </UnstyledButton>
+                );
+              })}
+            </SimpleGrid>
+            {err('method') && (
+              <Text size="xs" color="red" mt={6}>
+                Pilih metode pembelajaran
+              </Text>
+            )}
+          </Box>
+          <TextInput
+            id="field-location"
+            label={
+              <>
+                Lokasi atau link pembelajaran
+                <Hint>Wajib diisi bila kelas memakai metode Online tatap maya atau Tatap muka.</Hint>
+              </>
+            }
+            disabled={!needsLocation}
+            placeholder={!value.method ? 'Pilih metode dulu' : needsLocation ? (value.method === 'off' ? 'Contoh: Pelindo Learning Center, Surabaya' : 'Contoh: tautan rapat daring') : 'Tidak perlu untuk metode ini'}
+            value={value.location || ''}
+            onChange={setInput('location')}
+            error={err('location')}
+          />
+          <SimpleGrid cols={4} spacing="md" breakpoints={[{ maxWidth: 'md', cols: 2 }, { maxWidth: 'xs', cols: 1 }]}>
+            <DatePicker id="field-startDate" label="Tanggal mulai kelas" withAsterisk placeholder="Pilih tanggal" locale="id" inputFormat="D MMMM YYYY" minDate={today()} value={toDate(value.startDate)} onChange={(d) => patch({ startDate: toDateString(d) })} error={err('startDate')} withinPortal zIndex={400} />
+            <TextInput id="field-startTime" type="time" label="Waktu mulai" withAsterisk value={value.startTime || ''} onChange={setInput('startTime')} error={err('startTime')} />
+            <DatePicker
+              id="field-endDate"
+              label={
+                <>
+                  Tanggal selesai kelas
+                  <Hint>Tanggal administrasi dan BAST dihitung dari tanggal selesai kelas.</Hint>
+                </>
+              }
+              withAsterisk
+              placeholder={value.startDate ? 'Pilih tanggal' : 'Isi tanggal mulai dulu'}
+              locale="id"
+              inputFormat="D MMMM YYYY"
+              disabled={!value.startDate}
+              minDate={toDate(value.startDate) || undefined}
+              value={toDate(value.endDate)}
+              onChange={(d) => patch({ endDate: toDateString(d) })}
+              error={err('endDate')}
+              withinPortal
+              zIndex={400}
+            />
+            <TextInput id="field-endTime" type="time" label="Waktu selesai" withAsterisk value={value.endTime || ''} onChange={setInput('endTime')} error={err('endTime')} />
+          </SimpleGrid>
+        </Stack>
+
+        {/* ---- Peserta, akses, pembayaran ---- */}
+        <SectionLabel mt="xl">Peserta, akses, dan pembayaran</SectionLabel>
+        <Stack spacing="md">
+          <TargetField value={value.target} onChange={(t) => patch({ target: t })} error={err('target')} required={vendorPriceEditable(value)} />
+          <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
+            <Select
+              id="field-isPublic"
+              label={
+                <>
+                  Akses publik
+                  <Hint>Jika Anda memilih Ya, maka seluruh pekerja dapat mengakses kelas ini.</Hint>
+                </>
+              }
+              withAsterisk
+              placeholder="Pilih akses"
+              data={YES_NO}
+              value={yn(value.isPublic)}
+              onChange={(v) => patch({ isPublic: v === 'yes' ? true : v === 'no' ? false : null })}
+              disabled={target}
+              description={target ? 'Otomatis Tidak karena ada Target Wajib Kelas.' : null}
+              error={err('isPublic')}
+              withinPortal
+              zIndex={400}
+            />
+            <Select
+              label={
+                <>
+                  Persetujuan admin
+                  <Hint>Jika Anda memilih Ya, maka Admin dapat menerima dan menolak peserta.</Hint>
+                </>
+              }
+              withAsterisk
+              data={YES_NO}
+              value={yn(!!value.needApproval)}
+              onChange={(v) => patch({ needApproval: v === 'yes' })}
+              disabled={target}
+              description={target ? 'Otomatis Tidak karena ada Target Wajib Kelas.' : null}
+              withinPortal
+              zIndex={400}
+            />
+            <NumberInput id="field-minParticipants" label="Peserta minimum" withAsterisk placeholder="Contoh: 10" min={1} hideControls value={value.minParticipants === '' || value.minParticipants == null ? undefined : Number(value.minParticipants)} onChange={(v) => patch({ minParticipants: v ?? '' })} error={err('minParticipants')} />
+            <NumberInput id="field-quota" label="Peserta maksimum" withAsterisk description="Jumlah kursi yang dibuka untuk peserta." placeholder="Contoh: 40" min={1} hideControls value={value.quota === '' || value.quota == null ? undefined : Number(value.quota)} onChange={(v) => patch({ quota: v ?? '' })} error={err('quota')} inputWrapperOrder={['label', 'input', 'description', 'error']} />
+          </SimpleGrid>
+          <Select
+            id="field-paymentMethod"
+            label="Metode pembayaran"
+            withAsterisk
+            placeholder="Pilih metode pembayaran"
+            data={Object.entries(PAYMENT_METHODS).map(([v, p]) => ({ value: v, label: p.label }))}
+            value={value.paymentMethod || null}
+            onChange={(v) => patch({ paymentMethod: v || '' })}
+            description={value.paymentMethod ? PAYMENT_METHODS[value.paymentMethod].hint : 'Individual Wallet tidak bisa dipakai bila ada Target Wajib Kelas.'}
+            error={err('paymentMethod')}
+            sx={{ maxWidth: 420 }}
+            withinPortal
+            zIndex={400}
+          />
+          {['CW', 'GW'].includes(value.paymentMethod) && (
+            <Box sx={{ maxWidth: 420 }}>
+              <WalletPicker cls={value} onChange={(p) => patch(p)} error={err('walletId')} />
+            </Box>
+          )}
+        </Stack>
+
+        {/* ---- Harga ---- */}
+        <SectionLabel mt="xl">Harga</SectionLabel>
+        <SimpleGrid cols={3} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
+          <SubconPriceField cls={value} onChange={(p) => patch(p)} disabled={target} error={err('priceSubcon')} />
+          <VendorPriceField cls={value} enabled={vendorPriceEditable(value)} onChange={(p) => patch(p)} />
+          <NumberInput
+            id="field-price"
+            label="Harga katalog"
+            withAsterisk
+            description={target ? 'Otomatis Rp 0 karena ada Target Wajib Kelas.' : 'Harga yang dibayar peserta. Isi 0 bila gratis.'}
+            placeholder="Rp 0"
+            min={0}
+            hideControls
+            disabled={target}
+            parser={rupiahParser}
+            formatter={rupiahFormatter}
+            value={value.price === '' || value.price == null ? undefined : Number(value.price)}
+            onChange={(v) => patch({ price: v ?? '' })}
+            error={err('price')}
+          />
+        </SimpleGrid>
+
+        {/* ---- Penyelenggara ---- */}
+        <SectionLabel mt="xl">Subcon, trainer, dan contact person</SectionLabel>
+        <Stack spacing="md">
+          <Box sx={{ maxWidth: 520 }}>
+            <SubconSelect cls={value} onChange={(p) => patch(p)} vendorId={vendorId} organizerType={organizerType} />
+          </Box>
+          <TrainerPicker
+            value={classTrainerIds(value)}
+            onChange={(ids) => patch({ trainerIds: ids })}
+            description="Opsional. Pilih dari Direktori Trainer, bisa lebih dari satu; trainer eksternal muncul setelah diverifikasi Corpu."
+          />
+          <ContactPersonField cls={value} onChange={(p) => patch(p)} errors={{ contactEmail: err('contactEmail'), contactPhone: err('contactPhone') }} />
+        </Stack>
+
+        {/* ---- Evaluasi, sertifikat, tes ---- */}
+        <SectionLabel mt="xl">Evaluasi, sertifikat, dan tes</SectionLabel>
+        <Stack spacing="md">
+          <SimpleGrid cols={3} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
+            <Select
+              id="field-evaluationLevel"
+              label={
+                <>
+                  Level evaluasi
+                  <Hint>Level 1: tanpa pre-test dan post-test. Level 2 dan 3: pre-test dan post-test bisa dipilih. Level 4: pre-test dan post-test wajib. Level 3 dinilai atasan sesuai tahapan dan periode.</Hint>
+                </>
+              }
+              data={EVAL_LEVELS}
+              value={value.evaluationLevel || ''}
+              onChange={(v) => patch(evalLevelPatch(v))}
+              error={err('evaluationLevel')}
+              withinPortal
+              zIndex={400}
+            />
+            {value.evaluationLevel === '3' && (
+              <>
+                <Select id="field-evalStages" label="Tahapan" withAsterisk placeholder="Pilih tahapan" data={EVAL_STAGES} value={value.evalStages || null} onChange={(v) => patch({ evalStages: v || '' })} error={err('evalStages')} withinPortal zIndex={400} />
+                <Select id="field-evalPeriod" label="Periode" withAsterisk placeholder="Pilih periode" description="Setelah kelas selesai." data={EVAL_PERIODS} value={value.evalPeriod || null} onChange={(v) => patch({ evalPeriod: v || '' })} error={err('evalPeriod')} withinPortal zIndex={400} />
+              </>
+            )}
+          </SimpleGrid>
+          <Box id="field-certificates">
+            <Text size="sm" weight={500} mb={6}>
+              Sertifikat <span style={{ color: '#fa5252' }}>*</span>
+            </Text>
+            <Stack spacing="xs">
+              {Object.entries(CERT_TYPES).map(([key, c]) => {
+                const checked = (value.certificates || []).includes(key);
+                return (
+                  <Stack key={key} spacing={6}>
+                    <Checkbox
+                      checked={checked}
+                      label={`${c.label} — ${c.rule.toLowerCase()}`}
+                      onChange={(e) => {
+                        const on = e.currentTarget.checked;
+                        const v = on ? [...(value.certificates || []), key] : (value.certificates || []).filter((x) => x !== key);
+                        patch({ certificates: v, hasPostTest: v.includes('completion') ? true : value.hasPostTest });
+                      }}
+                    />
+                    {checked && <CertTemplatePicker certType={key} cls={value} vendorId={vendorId} onChange={(certTemplates) => patch({ certTemplates })} />}
+                  </Stack>
+                );
+              })}
+              {err('certificates') && (
+                <Text size="xs" color="red">
+                  {err('certificates')}
+                </Text>
+              )}
+            </Stack>
+          </Box>
+          <Group spacing="xl">
+            <Switch label="Ada pre-test" checked={!!value.hasPreTest} disabled={levelLocksTests} onChange={(e) => patch({ hasPreTest: e.currentTarget.checked })} />
+            <Switch id="field-hasPostTest" label="Ada post-test" checked={!!value.hasPostTest} disabled={levelLocksTests} onChange={(e) => patch({ hasPostTest: e.currentTarget.checked })} error={err('hasPostTest')} />
+          </Group>
+          {levelLocksTests && (
+            <Text size="xs" color="dimmed" mt={-8}>
+              Pre-test dan post-test dikunci oleh level evaluasi yang dipilih.
+            </Text>
+          )}
+          {wantsCompletion && (
+            <NumberInput
+              id="field-passingGrade"
+              label="Batas nilai lulus"
+              description="Nilai minimal post-test untuk mendapat Sertifikat Kelulusan."
+              placeholder="Contoh: 70"
+              min={1}
+              max={100}
+              hideControls
+              value={value.passingGrade === '' || value.passingGrade == null ? undefined : Number(value.passingGrade)}
+              onChange={(v) => patch({ passingGrade: v ?? '' })}
+              error={err('passingGrade')}
+              sx={{ maxWidth: 260 }}
+            />
+          )}
+          <Text size="xs" color="dimmed">
+            Soal pre-test dan post-test disusun di langkah Materi, atau oleh Subcon bila materinya diserahkan.
+          </Text>
+        </Stack>
+
+        {/* ---- Kompetensi dan jabatan ---- */}
+        <SectionLabel mt="xl">Kompetensi dan jabatan (opsional)</SectionLabel>
+        <SimpleGrid cols={3} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
+          <MultiSelect label="Kompetensi" placeholder="Pilih kompetensi" data={COMPETENCY_OPTIONS} value={value.competencies || []} onChange={(v) => patch({ competencies: v })} searchable withinPortal zIndex={400} />
+          <MultiSelect label="Rumpun jabatan" placeholder="Pilih rumpun jabatan" data={JOB_FAMILIES} value={value.jobFamilies || []} onChange={(v) => patch({ jobFamilies: v })} searchable withinPortal zIndex={400} />
+          <MultiSelect label="Fungsi jabatan" placeholder="Pilih fungsi jabatan" data={JOB_FUNCTIONS} value={value.jobFunctions || []} onChange={(v) => patch({ jobFunctions: v })} searchable withinPortal zIndex={400} />
+        </SimpleGrid>
+
+        {/* ---- Administrasi ---- */}
+        <SectionLabel mt="xl">Administrasi</SectionLabel>
+        <Stack spacing="md">
+          <Select
+            id="field-needBast"
+            label={
+              <>
+                BAST
+                <Hint>Jika Anda memilih Ya, maka kelas tersebut membutuhkan BAST, dan setiap kelas terakhir wajib memiliki BAST.</Hint>
+              </>
+            }
+            data={YES_NO}
+            value={yn(!!value.needBast)}
+            onChange={(v) => patch({ needBast: v === 'yes' })}
+            error={err('needBast')}
+            sx={{ maxWidth: 200 }}
+            withinPortal
+            zIndex={400}
+          />
+          <Textarea label="Catatan administrasi" description="Opsional." autosize minRows={2} value={value.adminNote || ''} onChange={setInput('adminNote')} />
+          <SupportDocuments value={value.documents || []} onChange={(documents) => patch({ documents })} />
+        </Stack>
+      </Surface>
+    </Stack>
+  );
+}

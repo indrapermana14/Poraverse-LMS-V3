@@ -1,0 +1,407 @@
+// "Backend" tiruan modul Sertifikat: template, database sertifikat lintas kanal,
+// sinkronisasi, penerbitan manual, dan sertifikat luar LMS milik pegawai.
+import dayjs from 'dayjs';
+import { loadDb, mutate, uid } from './db';
+import { PEOPLE, USERS } from './seed';
+import { CERT_CHANNELS, SYNC_POOL, TEMPLATE_CATEGORIES, defaultDesign } from './seedExtra';
+import { CERT_TYPES, certRecordStatus, entityName, expiryFrom, inScope, resolveTemplate } from './rules';
+import { snapshotIfChanged, snapshotTemplate, versionAsTemplate } from './templateVersions';
+
+const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms));
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const now = () => dayjs().format('YYYY-MM-DDTHH:mm:ss');
+function fail(message) {
+  const err = new Error(message);
+  err.userMessage = message;
+  throw err;
+}
+
+const person = (id) => {
+  const u = Object.values(USERS).find((x) => x.id === id);
+  if (u) return { name: u.name, nipp: u.nipp, entityId: u.entityId || 'e0' };
+  const p = PEOPLE.find((x) => x.id === id);
+  return p ? { name: p.name, nipp: p.nipp, entityId: p.entityId } : { name: 'Peserta', nipp: '-', entityId: 'e0' };
+};
+
+// ---------- Template ----------
+
+function canEditTemplate(t, scope) {
+  if (scope?.kind === 'admin') return t.ownerType === 'corpu' && inScope(scope, t.entityId);
+  if (scope?.kind === 'vendor') return t.ownerType === 'vendor' && t.ownerVendorId === scope.vendorId;
+  return false;
+}
+
+function templateVisible(t, scope) {
+  if (scope?.kind === 'admin') return true;
+  if (scope?.kind === 'vendor') return (t.ownerType === 'corpu' && t.status === 'ACTIVE') || t.ownerVendorId === scope.vendorId;
+  return t.status === 'ACTIVE' && t.ownerType === 'corpu';
+}
+
+function usageCount(db, templateId) {
+  return db.classes.filter((k) => !k.archived && Object.values(k.certTemplates || {}).includes(templateId)).length;
+}
+
+const versionTemplateId = (db, vid) => db.templateVersions?.[vid]?.templateId;
+function issuedCount(db, templateId) {
+  const fromEnr = db.enrollments.reduce((s, e) => s + (e.certificates || []).filter((c) => versionTemplateId(db, c.templateVersionId) === templateId).length, 0);
+  return fromEnr + (db.certRecords || []).filter((r) => r.templateId === templateId).length;
+}
+
+function templateRow(db, t, scope) {
+  return {
+    ...t,
+    canEdit: canEditTemplate(t, scope),
+    ownerName: t.ownerType === 'vendor' ? db.vendors.find((v) => v.id === t.ownerVendorId)?.name || 'Vendor' : `Corpu ${entityName(t.entityId)}`,
+    usage: usageCount(db, t.id),
+    issued: issuedCount(db, t.id),
+    versionCount: Object.values(db.templateVersions || {}).filter((v) => v.templateId === t.id).length,
+    certType: TEMPLATE_CATEGORIES[t.category]?.certType,
+  };
+}
+
+export async function getCertTemplates({ scope } = {}) {
+  await wait();
+  const db = loadDb();
+  return clone(
+    (db.certTemplates || [])
+      .filter((t) => templateVisible(t, scope))
+      .map((t) => templateRow(db, t, scope))
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+  );
+}
+
+export async function getCertTemplate({ id, scope }) {
+  await wait();
+  const db = loadDb();
+  const t = (db.certTemplates || []).find((x) => x.id === id);
+  if (!t) fail('Template tidak ditemukan.');
+  return clone(templateRow(db, t, scope));
+}
+
+export function newTemplateDraft({ scope }) {
+  const vendor = scope?.kind === 'vendor';
+  return {
+    id: null,
+    title: '',
+    desc: '',
+    category: 'kehadiran',
+    status: 'ACTIVE',
+    ownerType: vendor ? 'vendor' : 'corpu',
+    ownerVendorId: vendor ? scope.vendorId : null,
+    entityId: vendor ? null : scope?.entityId || 'e0',
+    orientation: 'LANDSCAPE',
+    size: 'A4',
+    margin: { top: 15, right: 15, bottom: 15, left: 15 },
+    validity: { lifetime: false, value: 4, unit: 'YEAR' },
+    signer: { mode: 'manual', presetId: null, name: '', title: '', heading: '', signatureImage: null },
+    design: defaultDesign({ category: 'kehadiran' }),
+  };
+}
+
+// Kolom hitungan dari templateRow tidak ikut disimpan.
+const COMPUTED = ['canEdit', 'ownerName', 'usage', 'issued', 'versionCount', 'certType'];
+
+export async function saveCertTemplate({ scope, template }) {
+  await wait();
+  return mutate((db) => {
+    const t = Object.fromEntries(Object.entries(template).filter(([k]) => !COMPUTED.includes(k)));
+    if (!(t.title || '').trim()) fail('Isi nama template.');
+    if ((t.desc || '').length > 200) fail('Deskripsi template maksimal 200 karakter.');
+    if (!TEMPLATE_CATEGORIES[t.category]) fail('Pilih kategori template.');
+    if (!(t.signer?.name || '').trim()) fail('Isi nama penandatangan.');
+    if (!t.validity?.lifetime && !(Number(t.validity?.value) > 0)) fail('Isi masa aktif sertifikat atau pilih seumur hidup.');
+    if (!t.design?.elements?.length) fail('Desain sertifikat masih kosong.');
+    db.certTemplates = db.certTemplates || [];
+    const actor = scope?.kind === 'vendor' ? 'Vendor' : 'Admin Corpu';
+    if (t.id) {
+      const cur = db.certTemplates.find((x) => x.id === t.id);
+      if (!cur) fail('Template tidak ditemukan.');
+      if (!canEditTemplate(cur, scope)) fail('Anda tidak berhak mengubah template ini.');
+      Object.assign(cur, clone(t), { updatedAt: now(), updatedBy: actor });
+      snapshotIfChanged(db, cur, now());
+      return cur.id;
+    }
+    const id = uid('tpl');
+    const vendor = scope?.kind === 'vendor';
+    const created = {
+      ...clone(t),
+      id,
+      ownerType: vendor ? 'vendor' : 'corpu',
+      ownerVendorId: vendor ? scope.vendorId : null,
+      entityId: vendor ? db.vendors.find((v) => v.id === scope.vendorId)?.entityId || 'e0' : scope?.entityId || 'e0',
+      updatedAt: now(),
+      updatedBy: actor,
+    };
+    snapshotTemplate(db, created, now());
+    db.certTemplates.unshift(created);
+    return id;
+  });
+}
+
+export async function duplicateCertTemplate({ id, scope }) {
+  await wait();
+  return mutate((db) => {
+    const src = db.certTemplates.find((x) => x.id === id);
+    if (!src) fail('Template tidak ditemukan.');
+    const vendor = scope?.kind === 'vendor';
+    const copy = {
+      ...clone(src),
+      id: uid('tpl'),
+      title: `${src.title} (salinan)`,
+      status: 'INACTIVE',
+      ownerType: vendor ? 'vendor' : 'corpu',
+      ownerVendorId: vendor ? scope.vendorId : null,
+      entityId: vendor ? src.entityId : scope?.entityId || 'e0',
+      updatedAt: now(),
+      updatedBy: vendor ? 'Vendor' : 'Admin Corpu',
+    };
+    snapshotTemplate(db, copy, now());
+    db.certTemplates.unshift(copy);
+    return copy.id;
+  });
+}
+
+export async function setCertTemplateStatus({ id, status, scope }) {
+  await wait();
+  return mutate((db) => {
+    const t = db.certTemplates.find((x) => x.id === id);
+    if (!t) fail('Template tidak ditemukan.');
+    if (!canEditTemplate(t, scope)) fail('Anda tidak berhak mengubah template ini.');
+    t.status = status;
+    t.updatedAt = now();
+    return true;
+  });
+}
+
+export async function deleteCertTemplate({ id, scope }) {
+  await wait();
+  return mutate((db) => {
+    const t = db.certTemplates.find((x) => x.id === id);
+    if (!t) fail('Template tidak ditemukan.');
+    if (!canEditTemplate(t, scope)) fail('Anda tidak berhak menghapus template ini.');
+    const used = usageCount(db, id);
+    if (used) fail(`Template dipakai di ${used} kelas. Nonaktifkan saja supaya kelas baru tidak memakainya.`);
+    db.certTemplates = db.certTemplates.filter((x) => x.id !== id);
+    return true;
+  });
+}
+
+// ---------- Database sertifikat ----------
+
+// Sertifikat yang terbit dari kelas di prototype (enrollment).
+function lmsRecords(db) {
+  const out = [];
+  db.enrollments.forEach((e) => {
+    if (!e.certificates?.length) return;
+    const cls = db.classes.find((k) => k.id === e.classId);
+    const course = db.courses.find((c) => c.id === e.courseId);
+    const p = person(e.userId);
+    e.certificates.forEach((c) => {
+      const tpl = versionAsTemplate(db, c.templateVersionId) || resolveTemplate(db.certTemplates, cls, c.type, course?.organizerType === 'vendor' ? course.vendorId : null);
+      const issued = (c.issuedAt || '').slice(0, 10);
+      out.push({
+        id: `lms-${e.id}-${c.type}`,
+        ownerId: e.userId,
+        name: p.name,
+        nipp: p.nipp,
+        entityId: p.entityId,
+        title: course?.title || '-',
+        className: cls?.name || '',
+        kind: CERT_TYPES[c.type]?.label || 'Sertifikat',
+        source: 'LMS',
+        issuedAt: issued,
+        expiresAt: expiryFrom(issued, tpl?.validity),
+        templateId: tpl?.id || null,
+        templateVersionId: tpl?.versionId || null,
+        number: c.number,
+        courseId: course?.id,
+        vendorId: course?.vendorId || null,
+        subconId: cls?.subconId || null,
+        learningHours: e.learningSeconds ? Math.round(e.learningSeconds / 360) / 10 : null,
+        // Data dinamis tambahan untuk template komponen.
+        penyelenggara: course?.organizerType === 'vendor' ? db.vendors.find((v) => v.id === course.vendorId)?.name || 'Vendor' : 'Pelindo Corporate University',
+        tempat: cls?.method === 'off' ? cls?.location || '' : '',
+        pendukung: entityName(course?.entityId) || '',
+        nilai: e.progress?.postTest?.score ?? '',
+        durationHours: cls?.chapters ? Math.round((cls.chapters.reduce((s, ch) => s + (ch.minutes || 0), 0) / 60) * 10) / 10 : null,
+      });
+    });
+  });
+  return out;
+}
+
+function decorate(r) {
+  const status = r.verification === 'PENDING' || r.verification === 'REJECTED' ? null : certRecordStatus(r.expiresAt);
+  return { ...r, status, entityName: entityName(r.entityId), channel: CERT_CHANNELS[r.source] };
+}
+
+function allRecords(db) {
+  return [...lmsRecords(db), ...(db.certRecords || [])].map(decorate);
+}
+
+function recordVisible(r, scope) {
+  if (scope?.kind === 'admin') return inScope(scope, r.entityId) || inScope(scope, r.courseEntityId);
+  if (scope?.kind === 'vendor') return r.source === 'LMS' && r.vendorId === scope.vendorId;
+  if (scope?.kind === 'subcon') return r.source === 'LMS' && r.subconId === scope.subconId;
+  return false;
+}
+
+export async function getCertRecords({ scope } = {}) {
+  await wait();
+  const db = loadDb();
+  const rows = allRecords(db).filter((r) => recordVisible(r, scope));
+  return clone({
+    rows: rows.sort((a, b) => (b.issuedAt || '').localeCompare(a.issuedAt || '')),
+    lastSyncAt: db.certSync?.lastAt || null,
+    pendingSync: SYNC_POOL.filter((_, i) => !(db.certSync?.pooled || []).includes(i) && SYNC_POOL[i].ownerId !== 'u-peserta').length,
+  });
+}
+
+export async function getMyCertificates({ userId }) {
+  await wait();
+  const db = loadDb();
+  return clone(
+    allRecords(db)
+      .filter((r) => r.ownerId === userId)
+      .map((r) => ({ ...r, ...recordTemplate(db, r) }))
+      .sort((a, b) => (b.issuedAt || '').localeCompare(a.issuedAt || '')),
+  );
+}
+
+// Desain yang dipakai sertifikat: versi saat terbit, atau template terkini untuk
+// data lama tanpa versi. `designChanged` = template sudah diubah sejak terbit.
+function recordTemplate(db, r) {
+  const current = r.templateId ? (db.certTemplates || []).find((t) => t.id === r.templateId) || null : null;
+  const version = versionAsTemplate(db, r.templateVersionId);
+  return {
+    template: version || current,
+    designFrozenAt: version?.savedAt || null,
+    designChanged: !!(version && current && current.versionId !== version.versionId),
+  };
+}
+
+export async function getCertRecord({ id }) {
+  await wait(60);
+  const db = loadDb();
+  const r = allRecords(db).find((x) => x.id === id);
+  if (!r) fail('Sertifikat tidak ditemukan.');
+  return clone({ ...r, ...recordTemplate(db, r) });
+}
+
+// Sinkronisasi: data baru dari kanal yang dipilih masuk ke database.
+export async function syncCertificates({ channels = [], userId = null }) {
+  await wait(900);
+  return mutate((db) => {
+    db.certSync = db.certSync || { lastAt: null, pooled: [] };
+    const added = [];
+    SYNC_POOL.forEach((item, i) => {
+      if (db.certSync.pooled.includes(i)) return;
+      if (!channels.includes(item.source)) return;
+      if (userId ? item.ownerId !== userId : item.ownerId === 'u-peserta') return;
+      const r = { ...item, id: uid('cr'), number: `SERT/${item.source}/${item.issuedAt.slice(0, 4)}/${String(9000 + i)}`, templateId: null, verification: null, syncedAt: now() };
+      db.certRecords.unshift(r);
+      db.certSync.pooled.push(i);
+      added.push(r);
+    });
+    db.certSync.lastAt = now();
+    const byChannel = Object.fromEntries(channels.map((c) => [c, added.filter((r) => r.source === c).length]));
+    return clone({ added: added.map(decorate), byChannel });
+  });
+}
+
+// Penerbitan manual oleh Admin (mis. pelatihan di luar kelas LMS).
+export async function issueCertificates({ templateId, title, className, issuedAt, participantIds = [], scope }) {
+  await wait();
+  return mutate((db) => {
+    const tpl = db.certTemplates.find((t) => t.id === templateId);
+    if (!tpl || tpl.status !== 'ACTIVE') fail('Pilih template yang aktif.');
+    if (!(title || '').trim()) fail('Isi nama kursus atau pelatihan.');
+    if (!issuedAt) fail('Isi tanggal terbit.');
+    if (!participantIds.length) fail('Pilih minimal satu peserta.');
+    db.counters.certificate += participantIds.length;
+    const created = participantIds.map((pid, i) => {
+      const p = person(pid);
+      return {
+        id: uid('cr'),
+        ownerId: pid,
+        name: p.name,
+        nipp: p.nipp,
+        entityId: p.entityId,
+        title: title.trim(),
+        className: (className || '').trim(),
+        kind: TEMPLATE_CATEGORIES[tpl.category].label,
+        source: 'LMS',
+        issuedAt,
+        expiresAt: expiryFrom(issuedAt, tpl.validity),
+        templateId: tpl.id,
+        templateVersionId: tpl.versionId || snapshotTemplate(db, tpl, now()),
+        number: `SERT/MN/${issuedAt.slice(0, 4)}/${String(db.counters.certificate - i).padStart(5, '0')}`,
+        verification: null,
+        vendorId: scope?.kind === 'vendor' ? scope.vendorId : null,
+        issuedBy: scope?.kind === 'vendor' ? 'Vendor' : 'Admin Corpu',
+      };
+    });
+    db.certRecords.unshift(...created);
+    return created.length;
+  });
+}
+
+// Sertifikat luar LMS yang diunggah pegawai; perlu verifikasi Admin Corpu.
+export async function addExternalCertificate({ userId, title, issuer, kind, issuedAt, expiresAt, number, fileName }) {
+  await wait();
+  return mutate((db) => {
+    if (!(title || '').trim()) fail('Isi nama pelatihan atau sertifikasi.');
+    if (!(issuer || '').trim()) fail('Isi lembaga penerbit.');
+    if (!issuedAt) fail('Isi tanggal terbit.');
+    if (expiresAt && expiresAt < issuedAt) fail('Tanggal berakhir tidak boleh sebelum tanggal terbit.');
+    if (!fileName) fail('Unggah berkas sertifikat (PDF atau gambar).');
+    const p = person(userId);
+    const r = {
+      id: uid('cr'),
+      ownerId: userId,
+      name: p.name,
+      nipp: p.nipp,
+      entityId: p.entityId,
+      title: title.trim(),
+      className: '',
+      kind: kind || 'Pelatihan',
+      source: 'EKSTERNAL',
+      issuer: issuer.trim(),
+      issuedAt,
+      expiresAt: expiresAt || null,
+      templateId: null,
+      number: (number || '').trim() || '-',
+      verification: 'PENDING',
+      fileName,
+      submittedAt: now(),
+    };
+    db.certRecords.unshift(r);
+    return r.id;
+  });
+}
+
+export async function verifyExternalCertificate({ id, approve, note = '' }) {
+  await wait();
+  return mutate((db) => {
+    const r = db.certRecords.find((x) => x.id === id);
+    if (!r) fail('Sertifikat tidak ditemukan.');
+    if (!approve && !note.trim()) fail('Tuliskan alasan penolakan.');
+    r.verification = approve ? 'VERIFIED' : 'REJECTED';
+    r.verificationNote = note.trim();
+    r.verifiedAt = now();
+    return true;
+  });
+}
+
+// Rekap sertifikat yang kadaluarsa pada bulan tertentu (bawaan: Desember tahun ini),
+// untuk perencanaan TNA dan uji kompetensi ulang.
+export async function getExpiryRecap({ scope, year = dayjs().year(), month = 12 } = {}) {
+  await wait();
+  const db = loadDb();
+  const prefix = `${year}-${String(month).padStart(2, '0')}`;
+  return clone(
+    allRecords(db)
+      .filter((r) => recordVisible(r, scope) && r.expiresAt && r.expiresAt.startsWith(prefix))
+      .sort((a, b) => a.expiresAt.localeCompare(b.expiresAt)),
+  );
+}

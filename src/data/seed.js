@@ -1,0 +1,1965 @@
+import { convertLegacyDesign } from './certDesign';
+import {
+  TRAINER_PROFILES,
+  upgradeAssessment,
+  buildAssessmentResponses,
+  buildAssessments,
+  buildLmsWallets,
+  buildSignatures,
+  RESPONDENT_DIRECTORY,
+  buildCertRecords,
+  buildCertTemplates,
+} from './seedExtra';
+import { ensureVersions } from './templateVersions';
+// Data contoh prototype. Semua nama orang dan perusahaan fiktif.
+
+export const TODAY = '2026-11-12';
+
+export const USERS = {
+  vendor: {
+    id: 'u-vendor',
+    role: 'vendor',
+    name: 'Rina Kartika',
+    firstName: 'Rina',
+    nipp: 'V-0142',
+    title: 'PIC Pelatihan',
+    org: 'PT Mitra Latih Nusantara',
+    vendorId: 'v1',
+  },
+  crpu: {
+    id: 'u-crpu',
+    role: 'crpu',
+    name: 'Bagus Prasetyo',
+    firstName: 'Bagus',
+    nipp: '104522',
+    title: 'Admin Corpu Pusat',
+    org: 'PT Pelabuhan Indonesia (Persero)',
+    entityId: 'e0',
+  },
+  entitas: {
+    id: 'u-entitas',
+    role: 'entitas',
+    name: 'Sari Indrawati',
+    firstName: 'Sari',
+    nipp: '110288',
+    title: 'Admin Corpu Entitas',
+    org: 'PT Pelindo Multi Terminal',
+    entityId: 'e1',
+  },
+  subcon: {
+    id: 'u-subcon',
+    role: 'subcon',
+    name: 'Hendra Wijaya',
+    firstName: 'Hendra',
+    nipp: 'S-0031',
+    title: 'PIC Materi',
+    org: 'CV Mitra Materi Edukasi',
+    subconId: 's1',
+  },
+  peserta: {
+    id: 'u-peserta',
+    role: 'peserta',
+    name: 'Dewi Anggraini',
+    firstName: 'Dewi',
+    nipp: '118734',
+    title: 'Staf Operasi Terminal',
+    org: 'Regional 2 Tanjung Priok',
+    entityId: 'e0',
+  },
+};
+
+export const ROLE_LABELS = {
+  crpu: 'Admin Corpu Pusat',
+  entitas: 'Admin Corpu Entitas',
+  vendor: 'Vendor',
+  subcon: 'Subcon',
+  peserta: 'Peserta',
+};
+
+export const CATEGORIES = [
+  'Keselamatan Kerja',
+  'Operasional Pelabuhan',
+  'Manajemen Risiko',
+  'Kepemimpinan',
+  'Data dan Digital',
+  'Layanan Pelanggan',
+];
+
+export const LEVELS = ['Dasar', 'Menengah', 'Lanjutan'];
+
+// Sampul kursus: prototype tidak memakai unggahan gambar.
+export const COVERS = [
+  { bg: '#0B5C8F', fg: '#E8F3FB' },
+  { bg: '#0E7C66', fg: '#E3F6F0' },
+  { bg: '#8A4B0F', fg: '#FBEFDD' },
+  { bg: '#5B3FA6', fg: '#EFEBFB' },
+  { bg: '#9C2F4E', fg: '#FBE9EF' },
+  { bg: '#2F4858', fg: '#E6EEF2' },
+];
+
+let seq = 0;
+const nid = (p) => `${p}${++seq}`;
+
+const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+function chapter(title, minutes, type, points) {
+  const summary = `Materi ini membahas ${title.toLowerCase()} dalam konteks pekerjaan sehari-hari di lingkungan pelabuhan.`;
+  return {
+    id: nid('ch'),
+    title,
+    minutes,
+    type, // 'video' | 'artikel' | 'dokumen' | 'link' | 'kuis'
+    summary,
+    points,
+    // Isi sesuai tipe supaya materi contoh lolos pemeriksaan kelengkapan.
+    ...(type === 'video' ? { url: `https://video.contoh.id/${slug(title)}` } : {}),
+    ...(type === 'artikel' ? { body: `${summary}\n\n${points.join('\n')}` } : {}),
+    ...(type === 'dokumen' ? { fileName: `${slug(title)}.pdf` } : {}),
+  };
+}
+
+function test(rows, extra = {}) {
+  return {
+    durationMinutes: 15,
+    questions: rows.map(([text, options, answer]) => ({
+      id: nid('q'),
+      text,
+      options,
+      answer,
+    })),
+    ...extra,
+  };
+}
+
+export function makeSampleChapters(className) {
+  const label = className || 'kelas ini';
+  return [
+    chapter(`Pengantar ${label}`, 30, 'video', [
+      'Tujuan belajar dan hasil yang diharapkan.',
+      'Gambaran susunan materi dari awal sampai akhir.',
+    ]),
+    chapter('Konsep dan istilah utama', 45, 'artikel', [
+      'Istilah yang dipakai sepanjang kelas.',
+      'Hubungan antar konsep dan contoh sederhana.',
+    ]),
+    chapter('Penerapan di tempat kerja', 45, 'video', [
+      'Langkah penerapan pada situasi kerja nyata.',
+      'Kesalahan umum dan cara menghindarinya.',
+    ]),
+    chapter('Rangkuman dan tindak lanjut', 30, 'dokumen', [
+      'Ringkasan pokok materi.',
+      'Rencana penerapan setelah kelas selesai.',
+    ]),
+  ];
+}
+
+export function makeSampleTest() {
+  return test([
+    [
+      'Apa tujuan utama mengikuti kelas ini?',
+      [
+        'Memahami materi dan menerapkannya di tempat kerja',
+        'Mengumpulkan sertifikat sebanyak mungkin',
+        'Mengisi waktu luang',
+      ],
+      0,
+    ],
+    [
+      'Kapan sebaiknya materi kelas mulai diterapkan?',
+      [
+        'Menunggu perintah tertulis',
+        'Segera setelah kelas selesai, sesuai rencana tindak lanjut',
+        'Tidak perlu diterapkan',
+      ],
+      1,
+    ],
+    [
+      'Apa yang dilakukan bila menemukan bagian materi yang belum dipahami?',
+      [
+        'Melewatinya',
+        'Menebak jawabannya',
+        'Mengulang chapter terkait atau bertanya kepada trainer',
+      ],
+      2,
+    ],
+  ]);
+}
+
+function buildCatalog() {
+  const courses = [];
+  const classes = [];
+
+  const add = (course, quiz, classList) => {
+    const id = nid('c');
+    courses.push({
+      id,
+      vendorId: 'v1',
+      vendorName: 'PT Mitra Latih Nusantara',
+      organizerType: 'vendor',
+      entityId: 'e1',
+      archived: false,
+      changeLog: [],
+      status: 'PUBLISHED',
+      isExternal: false,
+      procurementNote: '',
+      ...course,
+    });
+    classList.forEach((cls) => {
+      classes.push({
+        id: nid('k'),
+        courseId: id,
+        batch: 1,
+        seatsTaken: 0,
+        trainerId: 't6',
+        subconId: 's1',
+        contentStatus: 'READY',
+        contentSubmittedAt: null,
+        contentConfirmedAt: '2026-06-10T10:00:00',
+        contentHistory: [],
+        contactPerson: 'Rina Kartika',
+        archived: false,
+        description: '',
+        needApproval: false,
+        needBast: false,
+        preTestGraded: false,
+        sampleMaterial: false,
+        preTest: cls.noPreTest ? null : test(quiz),
+        postTest: cls.noPostTest ? null : test(quiz, { maxAttempts: 3 }),
+        ...cls,
+      });
+    });
+    return id;
+  };
+
+  add(
+    {
+      title: 'Dasar Keselamatan Kerja Pelabuhan',
+      entityId: 'e0',
+      category: 'Keselamatan Kerja',
+      level: 'Dasar',
+      cover: 0,
+      fundamental:
+        'Angka insiden ringan di area dermaga masih terjadi pada pekerja baru. Kursus ini menjadi bekal wajib sebelum bertugas di lapangan.',
+      objective:
+        'Peserta mampu mengenali bahaya di area pelabuhan dan menerapkan prosedur keselamatan dasar.',
+      outcomes: { skill: true, knowledge: true, behaviour: true },
+      description:
+        'Kursus pengantar keselamatan dan kesehatan kerja untuk seluruh pekerja yang beraktivitas di area pelabuhan. Materi disusun dari kejadian nyata di lapangan dan dilengkapi contoh langkah pencegahan.',
+      outline:
+        'Mengenal area kerja pelabuhan\nJenis bahaya dan cara mengenalinya\nAlat pelindung diri\nProsedur darurat\nPelaporan kejadian',
+      rating: 4.7,
+      ratingCount: 312,
+      enrolledCount: 1284,
+      publishedAt: '2026-08-04',
+    },
+    [
+      [
+        'Alat pelindung diri wajib dipakai kapan?',
+        [
+          'Hanya saat ada pemeriksaan',
+          'Setiap kali memasuki area kerja yang mewajibkannya',
+          'Saat cuaca buruk saja',
+        ],
+        1,
+      ],
+      [
+        'Apa langkah pertama saat melihat kondisi tidak aman?',
+        [
+          'Mengamankan diri lalu melapor ke petugas berwenang',
+          'Mengabaikannya bila tidak mengganggu pekerjaan',
+          'Memperbaikinya sendiri tanpa izin',
+        ],
+        0,
+      ],
+      [
+        'Jalur evakuasi sebaiknya dikenali kapan?',
+        ['Saat keadaan darurat terjadi', 'Setelah diingatkan atasan', 'Sebelum mulai bekerja di area tersebut'],
+        2,
+      ],
+    ],
+    [
+      {
+        name: 'Kelas mandiri — sepanjang triwulan',
+        trainerId: 't2',
+        subconId: 's1',
+        method: 'osl',
+        startDate: '2026-10-01',
+        endDate: '2026-12-31',
+        location: '',
+        quota: 500,
+        seatsTaken: 318,
+        price: 0,
+        certificates: ['attendance', 'completion'],
+        passingGrade: 70,
+        chapters: [
+          chapter('Mengenal area kerja pelabuhan', 30, 'video', [
+            'Pembagian zona dermaga, lapangan penumpukan, dan gerbang.',
+            'Area terbatas dan rambu yang wajib dipatuhi.',
+          ]),
+          chapter('Jenis bahaya dan cara mengenalinya', 45, 'artikel', [
+            'Bahaya dari alat berat, muatan gantung, dan lalu lintas kendaraan.',
+            'Cara melakukan pengamatan singkat sebelum mulai bekerja.',
+          ]),
+          chapter('Alat pelindung diri', 30, 'video', [
+            'Helm, rompi, sepatu keselamatan, dan pelindung lain sesuai area.',
+            'Cara memeriksa kelayakan alat sebelum dipakai.',
+          ]),
+          chapter('Prosedur darurat', 45, 'video', [
+            'Titik kumpul dan jalur evakuasi.',
+            'Peran setiap pekerja saat alarm berbunyi.',
+          ]),
+          chapter('Pelaporan kejadian', 30, 'dokumen', [
+            'Apa yang perlu dilaporkan dan kepada siapa.',
+            'Contoh laporan singkat yang benar.',
+          ]),
+        ],
+      },
+    ],
+  );
+
+  add(
+    {
+      title: 'Operasional Terminal Peti Kemas',
+      entityId: 'e1',
+      category: 'Operasional Pelabuhan',
+      level: 'Menengah',
+      cover: 1,
+      fundamental:
+        'Standarisasi operasi terminal menuntut pemahaman yang sama tentang alur bongkar muat di seluruh regional.',
+      objective:
+        'Peserta mampu menjelaskan alur operasi terminal peti kemas dan perannya di setiap tahap.',
+      outcomes: { skill: true, knowledge: true, behaviour: false },
+      description:
+        'Membahas alur peti kemas dari kedatangan kapal sampai keluar gerbang, termasuk perencanaan lapangan penumpukan dan koordinasi antar bagian.',
+      outline:
+        'Alur kedatangan kapal\nPerencanaan sandar dan bongkar muat\nPengelolaan lapangan penumpukan\nOperasi gerbang\nIndikator kinerja terminal',
+      rating: 4.5,
+      ratingCount: 148,
+      enrolledCount: 562,
+      publishedAt: '2026-09-15',
+    },
+    [
+      [
+        'Apa tujuan perencanaan lapangan penumpukan?',
+        [
+          'Mengurangi perpindahan peti kemas yang tidak perlu',
+          'Menambah jumlah alat berat',
+          'Memperpanjang waktu sandar kapal',
+        ],
+        0,
+      ],
+      [
+        'Bagian mana yang memeriksa dokumen saat peti kemas keluar terminal?',
+        ['Perencanaan kapal', 'Operasi gerbang', 'Pemeliharaan alat'],
+        1,
+      ],
+      [
+        'Indikator mana yang menggambarkan kecepatan bongkar muat?',
+        ['Jumlah pegawai', 'Luas lapangan', 'Jumlah boks per jam per alat'],
+        2,
+      ],
+    ],
+    [
+      {
+        name: 'Batch 1 — November',
+        trainerId: 't1',
+        subconId: 's2',
+        method: 'olv',
+        startDate: '2026-11-23',
+        endDate: '2026-11-25',
+        location: 'Tautan rapat daring dikirim setelah terdaftar',
+        quota: 40,
+        seatsTaken: 28,
+        price: 750000,
+        certificates: ['attendance', 'completion'],
+        passingGrade: 70,
+        chapters: [
+          chapter('Alur kedatangan kapal', 45, 'video', [
+            'Tahapan sejak kapal dijadwalkan sampai sandar.',
+            'Informasi yang harus tersedia sebelum kapal tiba.',
+          ]),
+          chapter('Perencanaan sandar dan bongkar muat', 60, 'video', [
+            'Penentuan dermaga dan urutan bongkar muat.',
+            'Koordinasi dengan bagian alat dan lapangan.',
+          ]),
+          chapter('Pengelolaan lapangan penumpukan', 60, 'artikel', [
+            'Prinsip penempatan peti kemas.',
+            'Cara mengurangi perpindahan ulang.',
+          ]),
+          chapter('Operasi gerbang', 45, 'video', [
+            'Pemeriksaan dokumen dan fisik.',
+            'Penanganan antrean kendaraan.',
+          ]),
+          chapter('Indikator kinerja terminal', 30, 'dokumen', [
+            'Indikator yang dipantau harian.',
+            'Membaca laporan kinerja sederhana.',
+          ]),
+        ],
+      },
+    ],
+  );
+
+  add(
+    {
+      title: 'Manajemen Risiko Kepelabuhanan',
+      entityId: 'e0',
+      vendorId: 'v2',
+      vendorName: 'PT Edukasi Bahari Indonesia',
+      category: 'Manajemen Risiko',
+      level: 'Lanjutan',
+      cover: 2,
+      fundamental:
+        'Penerapan tata kelola risiko mewajibkan setiap unit mampu menyusun dan memantau daftar risikonya sendiri.',
+      objective:
+        'Peserta mampu menyusun daftar risiko unit kerja dan rencana penanganannya.',
+      outcomes: { skill: true, knowledge: true, behaviour: true },
+      description:
+        'Kelas tatap muka dengan studi kasus dari kegiatan kepelabuhanan. Peserta menyusun daftar risiko unitnya sebagai tugas akhir.',
+      outline:
+        'Kerangka manajemen risiko\nIdentifikasi dan penilaian risiko\nRencana penanganan\nPemantauan dan pelaporan',
+      rating: 4.6,
+      ratingCount: 64,
+      enrolledCount: 187,
+      publishedAt: '2026-09-28',
+    },
+    [
+      [
+        'Apa yang dinilai saat menentukan tingkat risiko?',
+        ['Kemungkinan dan dampak', 'Jumlah pegawai', 'Lama unit berdiri'],
+        0,
+      ],
+      [
+        'Siapa pemilik risiko suatu unit kerja?',
+        ['Auditor eksternal', 'Pimpinan unit kerja tersebut', 'Vendor pelatihan'],
+        1,
+      ],
+      [
+        'Apa guna pemantauan risiko secara berkala?',
+        [
+          'Menambah dokumen',
+          'Mengganti daftar risiko setiap minggu',
+          'Memastikan penanganan berjalan dan risiko baru terdeteksi',
+        ],
+        2,
+      ],
+    ],
+    [
+      {
+        name: 'Kelas tatap muka — Jakarta',
+        trainerId: 't3',
+        subconId: 's3',
+        method: 'off',
+        startDate: '2026-12-08',
+        endDate: '2026-12-10',
+        location: 'Pelindo Learning Center, Jakarta Utara',
+        quota: 25,
+        seatsTaken: 21,
+        price: 3500000,
+        certificates: ['attendance', 'completion'],
+        passingGrade: 75,
+        needApproval: true,
+        needBast: true,
+        chapters: [
+          chapter('Kerangka manajemen risiko', 60, 'video', [
+            'Prinsip dan tahapan pengelolaan risiko.',
+            'Peran tiap lini dalam organisasi.',
+          ]),
+          chapter('Identifikasi dan penilaian risiko', 90, 'artikel', [
+            'Teknik menggali risiko dari proses kerja.',
+            'Menilai kemungkinan dan dampak.',
+          ]),
+          chapter('Rencana penanganan', 90, 'video', [
+            'Memilih bentuk penanganan yang sesuai.',
+            'Menetapkan penanggung jawab dan tenggat.',
+          ]),
+          chapter('Pemantauan dan pelaporan', 60, 'dokumen', [
+            'Indikator risiko utama.',
+            'Format laporan berkala.',
+          ]),
+        ],
+      },
+    ],
+  );
+
+  add(
+    {
+      title: 'Kepemimpinan Lini Pertama',
+      entityId: 'e2',
+      category: 'Kepemimpinan',
+      level: 'Menengah',
+      cover: 3,
+      fundamental:
+        'Supervisor baru membutuhkan bekal memimpin tim sebelum memegang regu operasional.',
+      objective:
+        'Peserta mampu memberi arahan, umpan balik, dan menyelesaikan masalah tim sehari-hari.',
+      outcomes: { skill: true, knowledge: false, behaviour: true },
+      description:
+        'Kelas daring tatap maya untuk supervisor dan calon supervisor. Banyak latihan percakapan dan studi kasus.',
+      outline:
+        'Peran supervisor\nMemberi arahan yang jelas\nUmpan balik dan pembinaan\nMenyelesaikan masalah tim',
+      rating: 4.8,
+      ratingCount: 201,
+      enrolledCount: 734,
+      publishedAt: '2026-07-21',
+    },
+    [
+      [
+        'Umpan balik yang baik sebaiknya bersifat apa?',
+        ['Spesifik dan segera', 'Umum dan ditunda', 'Disampaikan di depan banyak orang'],
+        0,
+      ],
+      [
+        'Apa yang dilakukan supervisor sebelum memberi tugas?',
+        ['Menyerahkan semuanya ke tim', 'Memastikan tujuan dan hasil yang diharapkan jelas', 'Menunggu tim bertanya'],
+        1,
+      ],
+      [
+        'Saat ada konflik antar anggota tim, langkah awal yang tepat adalah apa?',
+        ['Memindahkan salah satu anggota', 'Mengabaikannya', 'Mendengarkan kedua pihak secara terpisah'],
+        2,
+      ],
+    ],
+    [
+      {
+        name: 'Batch Desember',
+        trainerId: 't6',
+        subconId: 's2',
+        method: 'olv',
+        startDate: '2026-12-01',
+        endDate: '2026-12-03',
+        location: 'Tautan rapat daring dikirim setelah terdaftar',
+        quota: 30,
+        seatsTaken: 12,
+        price: 1250000,
+        certificates: ['attendance', 'completion'],
+        passingGrade: 70,
+        chapters: [
+          chapter('Peran supervisor', 45, 'video', [
+            'Perbedaan bekerja sendiri dan memimpin tim.',
+            'Tanggung jawab utama lini pertama.',
+          ]),
+          chapter('Memberi arahan yang jelas', 45, 'video', [
+            'Menyusun arahan yang bisa ditindaklanjuti.',
+            'Memeriksa pemahaman tim.',
+          ]),
+          chapter('Umpan balik dan pembinaan', 60, 'artikel', [
+            'Struktur percakapan umpan balik.',
+            'Pembinaan singkat di tempat kerja.',
+          ]),
+          chapter('Menyelesaikan masalah tim', 60, 'video', [
+            'Mengenali akar masalah.',
+            'Menyepakati tindak lanjut bersama.',
+          ]),
+        ],
+      },
+    ],
+  );
+
+  add(
+    {
+      title: 'Analisis Data untuk Pengambilan Keputusan',
+      entityId: 'e11',
+      vendorId: 'v2',
+      vendorName: 'PT Edukasi Bahari Indonesia',
+      category: 'Data dan Digital',
+      level: 'Dasar',
+      cover: 4,
+      fundamental:
+        'Laporan operasional makin banyak tersedia, tetapi belum banyak dimanfaatkan untuk mengambil keputusan.',
+      objective:
+        'Peserta mampu membaca data operasional dan menyajikannya secara ringkas.',
+      outcomes: { skill: true, knowledge: true, behaviour: false },
+      description:
+        'Kursus belajar mandiri tentang dasar membaca data, memilih bentuk penyajian, dan menarik kesimpulan yang bisa dipertanggungjawabkan.',
+      outline:
+        'Jenis data operasional\nMerapikan data\nMemilih bentuk penyajian\nMenarik kesimpulan',
+      rating: 4.4,
+      ratingCount: 96,
+      enrolledCount: 421,
+      publishedAt: '2026-10-06',
+    },
+    [
+      [
+        'Apa langkah pertama sebelum menganalisis data?',
+        ['Memastikan data lengkap dan benar', 'Membuat grafik', 'Menulis kesimpulan'],
+        0,
+      ],
+      [
+        'Bentuk penyajian mana yang cocok untuk melihat perubahan dari waktu ke waktu?',
+        ['Tabel teks panjang', 'Grafik garis', 'Daftar bernomor'],
+        1,
+      ],
+      [
+        'Kesimpulan yang baik didasarkan pada apa?',
+        ['Dugaan pribadi', 'Satu angka tertinggi', 'Data yang cukup dan cara hitung yang jelas'],
+        2,
+      ],
+    ],
+    [
+      {
+        name: 'Kelas mandiri',
+        trainerId: 't3',
+        subconId: 's3',
+        method: 'osl',
+        startDate: '2026-10-06',
+        endDate: '2027-03-31',
+        location: '',
+        quota: 300,
+        seatsTaken: 142,
+        price: 450000,
+        certificates: ['attendance', 'completion'],
+        passingGrade: 70,
+        chapters: [
+          chapter('Jenis data operasional', 30, 'video', [
+            'Data kegiatan, data kinerja, dan data keuangan.',
+            'Sumber data yang umum dipakai.',
+          ]),
+          chapter('Merapikan data', 45, 'artikel', [
+            'Mengenali data ganda dan data kosong.',
+            'Menyamakan satuan dan format.',
+          ]),
+          chapter('Memilih bentuk penyajian', 45, 'video', [
+            'Kapan memakai tabel, grafik batang, atau grafik garis.',
+            'Kesalahan penyajian yang menyesatkan.',
+          ]),
+          chapter('Menarik kesimpulan', 30, 'dokumen', [
+            'Membedakan temuan dan dugaan.',
+            'Menulis ringkasan untuk atasan.',
+          ]),
+        ],
+      },
+    ],
+  );
+
+  add(
+    {
+      title: 'Layanan Pelanggan Kepelabuhanan',
+      entityId: 'e1',
+      category: 'Layanan Pelanggan',
+      level: 'Dasar',
+      cover: 5,
+      fundamental:
+        'Hasil survei kepuasan menunjukkan keluhan terbanyak ada pada kejelasan informasi layanan.',
+      objective:
+        'Peserta mampu melayani pengguna jasa dengan informasi yang jelas dan sikap yang tepat.',
+      outcomes: { skill: false, knowledge: true, behaviour: true },
+      description:
+        'Kursus singkat untuk petugas yang berhadapan langsung dengan pengguna jasa: menyampaikan informasi, menangani keluhan, dan menjaga sikap layanan.',
+      outline:
+        'Mengenal pengguna jasa\nMenyampaikan informasi layanan\nMenangani keluhan',
+      rating: 4.6,
+      ratingCount: 174,
+      enrolledCount: 903,
+      publishedAt: '2026-06-18',
+    },
+    [
+      [
+        'Apa yang dilakukan pertama kali saat menerima keluhan?',
+        ['Mendengarkan sampai selesai', 'Membela diri', 'Mengalihkan ke bagian lain'],
+        0,
+      ],
+      [
+        'Informasi layanan yang baik bersifat apa?',
+        ['Panjang dan rinci', 'Jelas, singkat, dan sama di semua saluran', 'Berbeda untuk tiap petugas'],
+        1,
+      ],
+      [
+        'Bila belum bisa menjawab pertanyaan pengguna jasa, sebaiknya apa?',
+        ['Menebak jawabannya', 'Meminta pengguna jasa datang lagi', 'Menyampaikan kapan dan dari siapa jawaban akan diberikan'],
+        2,
+      ],
+    ],
+    [
+      {
+        name: 'Kelas mandiri',
+        method: 'osl',
+        startDate: '2026-06-18',
+        endDate: '2026-12-31',
+        location: '',
+        quota: 800,
+        seatsTaken: 655,
+        price: 0,
+        certificates: ['attendance', 'completion'],
+        passingGrade: 70,
+        chapters: [
+          chapter('Mengenal pengguna jasa', 30, 'video', [
+            'Siapa saja pengguna jasa pelabuhan.',
+            'Kebutuhan dan harapan tiap kelompok.',
+          ]),
+          chapter('Menyampaikan informasi layanan', 30, 'artikel', [
+            'Menyusun jawaban yang singkat dan jelas.',
+            'Memastikan informasi sama di semua saluran.',
+          ]),
+          chapter('Menangani keluhan', 45, 'video', [
+            'Langkah mendengarkan, memastikan, dan menindaklanjuti.',
+            'Kapan keluhan perlu diteruskan.',
+          ]),
+        ],
+      },
+    ],
+  );
+
+  // --- Kursus terbit yang materinya masih disusun Subcon (putaran 2) ---
+  const emptyTest = (post) => ({ questions: [], durationMinutes: post ? 20 : 10, ...(post ? { maxAttempts: 3 } : {}) });
+
+  add(
+    {
+      title: 'Inspeksi Keselamatan Kapal Sandar',
+      entityId: 'e1',
+      category: 'Keselamatan Kerja',
+      level: 'Menengah',
+      cover: 5,
+      fundamental: 'Pemeriksaan kapal sandar belum seragam antar terminal.',
+      objective: 'Peserta mampu melakukan inspeksi keselamatan kapal sandar memakai daftar periksa standar.',
+      outcomes: { skill: true, knowledge: true, behaviour: false },
+      description:
+        'Kelas daring tentang langkah inspeksi keselamatan pada kapal yang sedang sandar, dari persiapan sampai pelaporan temuan.',
+      outline: 'Persiapan inspeksi\nTitik periksa utama\nPencatatan temuan\nTindak lanjut temuan',
+      rating: 0,
+      ratingCount: 0,
+      enrolledCount: 6,
+      publishedAt: '2026-11-04',
+    },
+    [],
+    [
+      {
+        name: 'Batch 1 — Desember',
+        method: 'olv',
+        startDate: '2026-12-01',
+        endDate: '2026-12-03',
+        location: 'Tautan rapat daring dikirim setelah terdaftar',
+        quota: 30,
+        seatsTaken: 6,
+        price: 950000,
+        certificates: ['attendance', 'completion'],
+        passingGrade: 70,
+        trainerId: 't4',
+        subconId: 's1',
+        contentStatus: 'IN_PROGRESS',
+        contentConfirmedAt: null,
+        contentHistory: [{ at: '2026-11-05T09:00:00', actor: 'Subcon', action: 'Mulai menyusun materi', note: '' }],
+        chapters: [
+          {
+            ...chapter('Persiapan inspeksi', 30, 'video', [
+              'Dokumen yang dibawa saat inspeksi.',
+              'Koordinasi dengan nakhoda dan agen kapal.',
+            ]),
+            url: 'https://video.contoh.id/persiapan-inspeksi',
+          },
+          {
+            ...chapter('Titik periksa utama', 45, 'artikel', [
+              'Tangga kapal, alat penolong, dan pemadam.',
+              'Kondisi tali tambat dan area kerja dek.',
+            ]),
+            body: 'Inspeksi dimulai dari akses naik ke kapal, lalu alat penolong, alat pemadam, dan area kerja dek. Catat setiap kondisi yang tidak sesuai beserta lokasinya.',
+          },
+        ],
+        preTest: {
+          durationMinutes: 10,
+          questions: [
+            {
+              id: nid('q'),
+              type: 'mc',
+              text: 'Siapa yang perlu dihubungi sebelum naik ke kapal untuk inspeksi?',
+              options: ['Nakhoda atau perwira jaga', 'Penumpang', 'Petugas parkir'],
+              answer: 0,
+            },
+            {
+              id: nid('q'),
+              type: 'mc',
+              text: 'Apa yang dicatat saat menemukan kondisi tidak aman?',
+              options: ['Hanya foto', 'Kondisi, lokasi, dan waktu temuan', 'Tidak perlu dicatat'],
+              answer: 1,
+            },
+          ],
+        },
+        postTest: emptyTest(true),
+      },
+    ],
+  );
+
+  add(
+    {
+      title: 'Dasar Kepabeanan untuk Petugas Pelabuhan',
+      entityId: 'e0',
+      category: 'Operasional Pelabuhan',
+      level: 'Dasar',
+      cover: 2,
+      fundamental: 'Petugas lapangan sering menerima pertanyaan pengguna jasa tentang dokumen kepabeanan.',
+      objective: 'Peserta memahami dokumen kepabeanan utama dan alur pemeriksaan barang.',
+      outcomes: { skill: false, knowledge: true, behaviour: false },
+      description:
+        'Kursus belajar mandiri tentang dokumen kepabeanan yang paling sering ditemui di terminal dan siapa yang mengurusnya.',
+      outline: 'Peran Bea Cukai di pelabuhan\nDokumen impor dan ekspor\nJalur pemeriksaan barang',
+      rating: 0,
+      ratingCount: 0,
+      enrolledCount: 0,
+      publishedAt: '2026-11-08',
+    },
+    [],
+    [
+      {
+        name: 'Kelas mandiri — Desember',
+        method: 'osl',
+        startDate: '2026-12-08',
+        endDate: '2027-02-28',
+        location: '',
+        quota: 200,
+        seatsTaken: 0,
+        price: 0,
+        certificates: ['attendance', 'completion'],
+        passingGrade: 70,
+        trainerId: 't1',
+        subconId: 's1',
+        contentStatus: 'WAITING_VENDOR',
+        contentSubmittedAt: '2026-11-11T16:40:00',
+        contentConfirmedAt: null,
+        contentHistory: [
+          { at: '2026-11-09T08:30:00', actor: 'Subcon', action: 'Mulai menyusun materi', note: '' },
+          { at: '2026-11-11T16:40:00', actor: 'Subcon', action: 'Dikirim ke Vendor untuk dikonfirmasi', note: '' },
+        ],
+        chapters: [
+          {
+            ...chapter('Peran Bea Cukai di pelabuhan', 30, 'video', [
+              'Tugas utama Bea Cukai di area pelabuhan.',
+              'Hubungan Bea Cukai dengan operator terminal.',
+            ]),
+            url: 'https://video.contoh.id/peran-bea-cukai',
+          },
+          {
+            ...chapter('Dokumen impor dan ekspor', 45, 'dokumen', [
+              'Dokumen pemberitahuan impor dan ekspor.',
+              'Siapa yang menyiapkan tiap dokumen.',
+            ]),
+            fileName: 'dokumen-impor-ekspor.pdf',
+          },
+          {
+            ...chapter('Jalur pemeriksaan barang', 30, 'artikel', [
+              'Arti jalur hijau, kuning, dan merah.',
+              'Dampak jalur pemeriksaan pada waktu keluar barang.',
+            ]),
+            body: 'Setiap pemberitahuan pabean ditetapkan jalurnya. Jalur menentukan apakah barang diperiksa dokumennya saja atau juga fisiknya.',
+          },
+        ],
+        preTest: {
+          durationMinutes: 10,
+          questions: [
+            {
+              id: nid('q'),
+              type: 'mc',
+              text: 'Instansi apa yang mengawasi lalu lintas barang impor dan ekspor?',
+              options: ['Bea Cukai', 'Dinas Perhubungan', 'Kepolisian'],
+              answer: 0,
+            },
+          ],
+        },
+        postTest: {
+          durationMinutes: 20,
+          maxAttempts: 3,
+          questions: [
+            {
+              id: nid('q'),
+              type: 'mc',
+              text: 'Jalur merah berarti apa?',
+              options: ['Barang langsung keluar', 'Pemeriksaan dokumen dan fisik', 'Hanya pemeriksaan dokumen'],
+              answer: 1,
+            },
+            {
+              id: nid('q'),
+              type: 'essay',
+              text: 'Jelaskan singkat apa yang Anda sampaikan bila pengguna jasa bertanya kenapa barangnya belum bisa keluar.',
+            },
+          ],
+        },
+      },
+    ],
+  );
+
+  add(
+    {
+      title: 'Komunikasi Radio Operasional',
+      entityId: 'e11',
+      organizerType: 'corpu',
+      vendorId: null,
+      vendorName: 'Corpu PT Prima Multi Terminal',
+      category: 'Operasional Pelabuhan',
+      level: 'Dasar',
+      cover: 3,
+      fundamental: 'Kesalahan komunikasi radio antar regu menyebabkan keterlambatan bongkar muat.',
+      objective: 'Peserta mampu berkomunikasi lewat radio dengan prosedur dan istilah standar.',
+      outcomes: { skill: true, knowledge: false, behaviour: true },
+      description: 'Kelas tatap muka untuk operator dan pengawas lapangan tentang prosedur komunikasi radio yang jelas dan singkat.',
+      outline: 'Etika dan prosedur radio\nAlfabet fonetik\nLatihan percakapan operasional',
+      rating: 0,
+      ratingCount: 0,
+      enrolledCount: 0,
+      publishedAt: '2026-11-10',
+    },
+    [],
+    [
+      {
+        name: 'Kelas tatap muka — Makassar',
+        method: 'off',
+        startDate: '2027-01-19',
+        endDate: '2027-01-20',
+        location: 'Terminal Petikemas Makassar',
+        quota: 20,
+        seatsTaken: 0,
+        price: 1500000,
+        certificates: ['attendance'],
+        passingGrade: 0,
+        trainerId: '',
+        subconId: 's1',
+        contentStatus: 'NOT_STARTED',
+        contentConfirmedAt: null,
+        contentHistory: [{ at: '2026-11-10T11:00:00', actor: 'Sistem', action: 'Kelas diterbitkan, menunggu materi dari Subcon', note: '' }],
+        chapters: [],
+        preTest: emptyTest(false),
+        postTest: emptyTest(true),
+      },
+    ],
+  );
+
+  return { courses, classes };
+}
+
+// Pohon entitas Pelindo Group (contoh). Corpu Pusat ada di akar.
+export const ENTITIES = [
+  { id: 'e0', name: 'PT Pelabuhan Indonesia (Persero)', short: 'Pelindo (Pusat)', parentId: null },
+  { id: 'e1', name: 'PT Pelindo Multi Terminal', short: 'SPMT', parentId: 'e0' },
+  { id: 'e11', name: 'PT Prima Multi Terminal', short: 'PMT', parentId: 'e1' },
+  { id: 'e2', name: 'PT Pelindo Terminal Petikemas', short: 'SPTP', parentId: 'e0' },
+  { id: 'e21', name: 'PT Terminal Teluk Lamong', short: 'TTL', parentId: 'e2' },
+  { id: 'e3', name: 'PT Pelindo Solusi Logistik', short: 'SPSL', parentId: 'e0' },
+  { id: 'e4', name: 'PT Pelindo Jasa Maritim', short: 'SPJM', parentId: 'e0' },
+];
+
+function buildVendors() {
+  return [
+    {
+      id: 'v1', name: 'PT Mitra Latih Nusantara', entityId: 'e1', pic: 'Rina Kartika', email: 'pelatihan@mitralatih.contoh.id',
+      phone: '021-555-0142', field: 'Operasional dan K3', status: 'ACTIVE', addedAt: '2025-09-01T09:00:00',
+    },
+    {
+      id: 'v2', name: 'PT Edukasi Bahari Indonesia', entityId: 'e0', pic: 'Yudi Hartono', email: 'kontak@edukasibahari.contoh.id',
+      phone: '021-555-0377', field: 'Manajemen dan Data', status: 'ACTIVE', addedAt: '2025-11-12T09:00:00',
+    },
+    {
+      id: 'v3', name: 'CV Samudra Kompetensi', entityId: 'e21', pic: 'Fitri Ayuningtyas', email: 'admin@samudrakompetensi.contoh.id',
+      phone: '031-555-0218', field: 'Teknik Pelabuhan', status: 'ACTIVE', addedAt: '2026-03-05T09:00:00',
+    },
+  ];
+}
+
+function buildSubcons() {
+  return [
+    { id: 's1', name: 'CV Mitra Materi Edukasi', vendorId: 'v1', pic: 'Hendra Wijaya', email: 'materi@mitramateri.contoh.id', field: 'Materi K3 dan operasional', status: 'ACTIVE', addedAt: '2025-10-01T09:00:00' },
+    { id: 's2', name: 'PT Sinergi Konten Nusantara', vendorId: 'v1', pic: 'Laras Puspita', email: 'halo@sinergikonten.contoh.id', field: 'Video pembelajaran', status: 'ACTIVE', addedAt: '2026-01-15T09:00:00' },
+    { id: 's3', name: 'CV Kreasi Modul Bahari', vendorId: 'v2', pic: 'Teguh Santosa', email: 'modul@kreasibahari.contoh.id', field: 'Modul manajemen', status: 'ACTIVE', addedAt: '2026-02-20T09:00:00' },
+  ];
+}
+
+// Daftar untuk kompatibilitas data lama; sumber utama ada di db.subcons.
+export const SUBCONS = buildSubcons();
+
+// Direktori pekerja untuk memilih trainer internal (Employee Directory).
+export const EMPLOYEES = [
+  { nipp: '107233', name: 'Rudi Santoso', unit: 'PT Pelindo Multi Terminal', entityId: 'e1', position: 'Manajer Operasi Terminal' },
+  { nipp: '109845', name: 'Lestari Wulandari', unit: 'Kantor Pusat', entityId: 'e0', position: 'Ahli K3 Madya' },
+  { nipp: '104410', name: 'Bambang Sudarsono', unit: 'Kantor Pusat', entityId: 'e0', position: 'Senior Manajer Manajemen Risiko' },
+  { nipp: '111502', name: 'Yohanes Siregar', unit: 'PT Pelindo Jasa Maritim', entityId: 'e4', position: 'Supervisor Pandu' },
+  { nipp: '112018', name: 'Ratna Kusumawati', unit: 'PT Terminal Teluk Lamong', entityId: 'e21', position: 'Manajer Layanan Pelanggan' },
+  { nipp: '108377', name: 'Dimas Prakoso', unit: 'PT Prima Multi Terminal', entityId: 'e11', position: 'Supervisor Komunikasi Operasi' },
+  { nipp: '113640', name: 'Wahyu Hidayat', unit: 'Kantor Pusat', entityId: 'e0', position: 'Analis Data Senior' },
+];
+
+// Peserta lain (selain pengguna contoh) untuk mengisi daftar peserta kelas.
+export const PEOPLE = [
+  { id: 'p1', name: 'Andi Saputra', nipp: '115320', org: 'PT Pelindo Multi Terminal', entityId: 'e1' },
+  { id: 'p2', name: 'Nurul Hidayah', nipp: '116804', org: 'PT Prima Multi Terminal', entityId: 'e11' },
+  { id: 'p3', name: 'Rizky Pratama', nipp: '117251', org: 'Kantor Pusat', entityId: 'e0' },
+  { id: 'p4', name: 'Melati Kurnia', nipp: '119012', org: 'PT Pelindo Multi Terminal', entityId: 'e1' },
+  { id: 'p5', name: 'Gilang Ramadhan', nipp: '114477', org: 'PT Terminal Teluk Lamong', entityId: 'e21' },
+];
+
+function buildTrainers() {
+  return [
+    {
+      id: 't1', entityId: 'e1', ownerVendorId: null, kind: 'internal', name: 'Rudi Santoso', nipp: '107233', unit: 'PT Pelindo Multi Terminal',
+      expertise: 'Operasi Terminal', status: 'ACTIVE', addedBy: 'Vendor', addedAt: '2026-05-02T09:00:00',
+      baseMinutes: 720, baseRatingSum: 45, baseRatingCount: 10,
+      reviews: ['Penjelasannya runtut dan banyak contoh lapangan.'],
+    },
+    {
+      id: 't2', entityId: 'e0', ownerVendorId: null, kind: 'internal', name: 'Lestari Wulandari', nipp: '109845', unit: 'Kantor Pusat',
+      expertise: 'Keselamatan dan Kesehatan Kerja', status: 'ACTIVE', addedBy: 'Subcon', addedAt: '2026-04-11T09:00:00',
+      baseMinutes: 1260, baseRatingSum: 96, baseRatingCount: 20,
+      reviews: ['Materi K3 jadi mudah diingat.', 'Contoh kasusnya sangat relevan.'],
+    },
+    {
+      id: 't3', entityId: 'e0', ownerVendorId: null, kind: 'internal', name: 'Bambang Sudarsono', nipp: '104410', unit: 'Kantor Pusat',
+      expertise: 'Manajemen Risiko', status: 'ACTIVE', addedBy: 'Vendor', addedAt: '2026-06-20T09:00:00',
+      baseMinutes: 480, baseRatingSum: 37, baseRatingCount: 8,
+      reviews: ['Studi kasusnya membantu menyusun daftar risiko unit.'],
+    },
+    {
+      id: 't4', entityId: 'e1', ownerVendorId: 'v1', kind: 'external', name: 'Ir. Sutanto Wibisono', email: 'sutanto.w@contoh.id', phone: '0812-3344-5566',
+      expertise: 'K3 Lingkungan dan Limbah B3', bio: 'Konsultan lingkungan dengan 15 tahun pengalaman di kawasan industri dan pelabuhan.',
+      payment: { npwp: '09.254.294.3-407.000', bank: 'Bank Mandiri', account: '1230004567890' },
+      status: 'VERIFIED', addedBy: 'Subcon', addedAt: '2026-03-14T09:00:00', verifiedAt: '2026-03-16T10:00:00',
+      baseMinutes: 2160, baseRatingSum: 169, baseRatingCount: 36,
+      reviews: ['Sangat menguasai regulasi limbah.', 'Praktik lapangannya bermanfaat.'],
+    },
+    {
+      id: 't5', entityId: 'e1', ownerVendorId: 'v1', kind: 'external', name: 'Agus Hariyadi', email: 'agus.hariyadi@contoh.id', phone: '0813-2211-9087',
+      expertise: 'Pengoperasian Alat Berat', bio: 'Instruktur bersertifikat untuk reach stacker dan forklift.',
+      payment: { npwp: '07.112.555.1-609.000', bank: 'BRI', account: '0021-01-998877-50-1' },
+      status: 'PENDING', addedBy: 'Subcon', addedAt: '2026-11-07T14:20:00',
+      baseMinutes: 0, baseRatingSum: 0, baseRatingCount: 0, reviews: [],
+    },
+    {
+      id: 't6', entityId: 'e1', ownerVendorId: 'v1', kind: 'external', name: 'Nadia Prameswari', email: 'nadia.p@contoh.id', phone: '0811-7788-1200',
+      expertise: 'Layanan Pelanggan dan Kepemimpinan', bio: 'Fasilitator pelatihan layanan dan kepemimpinan untuk BUMN.',
+      payment: { npwp: '08.771.302.6-012.000', bank: 'BNI', account: '0298877665' },
+      status: 'VERIFIED', addedBy: 'Vendor', addedAt: '2026-02-01T09:00:00', verifiedAt: '2026-02-03T09:00:00',
+      baseMinutes: 1800, baseRatingSum: 196, baseRatingCount: 42,
+      reviews: ['Interaktif dan tidak membosankan.'],
+    },
+  ];
+}
+
+function draftClass(overrides) {
+  return {
+    key: nid('dk'),
+    batch: 1,
+    name: '',
+    method: '',
+    startDate: null,
+    endDate: null,
+    location: '',
+    quota: '',
+    price: '',
+    certificates: ['attendance'],
+    passingGrade: '',
+    hasPreTest: false,
+    hasPostTest: false,
+    description: '',
+    trainerId: '',
+    subconId: '',
+    contactPerson: '',
+    competency: '',
+    needApproval: false,
+    needBast: false,
+    evaluationL3Months: '',
+    adminNote: '',
+    materialMode: '',
+    chapters: [],
+    preTest: null,
+    postTest: null,
+    ...overrides,
+  };
+}
+
+function buildSubmissions(courses, classes) {
+  const terminal = courses.find((c) => c.title === 'Operasional Terminal Peti Kemas');
+  const terminalClass = classes.find((k) => k.courseId === terminal.id);
+
+  return [
+    {
+      id: 'PGJ-2026-0041',
+      type: 'COURSE',
+      vendorId: 'v1',
+      vendorName: 'PT Mitra Latih Nusantara',
+      createdBy: 'vendor',
+      targetEntityId: 'e1',
+      organizerType: 'vendor',
+      courseId: null,
+      status: 'IN_REVIEW',
+      createdAt: '2026-11-06T09:12:00',
+      updatedAt: '2026-11-10T14:30:00',
+      submittedAt: '2026-11-10T14:30:00',
+      course: {
+        title: 'Pengelolaan Limbah B3 di Area Pelabuhan',
+        category: 'Keselamatan Kerja',
+        level: 'Menengah',
+        cover: 1,
+        fundamental:
+          'Audit lingkungan terakhir merekomendasikan peningkatan kompetensi petugas dalam menangani limbah bahan berbahaya dan beracun.',
+        objective:
+          'Peserta mampu mengenali, menyimpan sementara, dan menyerahkan limbah B3 sesuai prosedur.',
+        outcomes: { skill: true, knowledge: true, behaviour: true },
+        description:
+          'Kursus untuk petugas operasional dan pemeliharaan yang berhubungan dengan limbah B3. Berisi pengenalan jenis limbah, tata cara penyimpanan sementara, dan pencatatan.',
+        outline:
+          'Jenis dan ciri limbah B3\nPenyimpanan sementara\nPengangkutan dan penyerahan\nPencatatan dan pelaporan',
+        procurementNote: '',
+        isExternal: false,
+      },
+      classes: [
+        draftClass({
+          name: 'Batch 1 — Januari',
+          method: 'olv',
+          startDate: '2027-01-12',
+          endDate: '2027-01-14',
+          location: 'Tautan rapat daring dikirim setelah terdaftar',
+          quota: 40,
+          price: 900000,
+          certificates: ['attendance', 'completion'],
+          passingGrade: 70,
+          hasPreTest: true,
+          hasPostTest: true,
+          trainerId: 't4',
+          subconId: '',
+          contactPerson: 'Rina Kartika',
+          materialMode: 'self',
+          chapters: [
+            {
+              ...chapter('Jenis dan ciri limbah B3', 45, 'video', [
+                'Contoh limbah B3 yang sering ada di area pelabuhan.',
+                'Cara membaca simbol dan label bahaya.',
+              ]),
+              url: 'https://video.contoh.id/jenis-limbah-b3',
+            },
+            {
+              ...chapter('Penyimpanan sementara', 60, 'artikel', [
+                'Syarat tempat penyimpanan sementara.',
+                'Batas waktu penyimpanan.',
+              ]),
+              body: 'Limbah B3 disimpan di tempat yang beratap, berlantai kedap, dan diberi label. Wadah tidak boleh bocor dan harus dicatat setiap kali masuk atau keluar.',
+            },
+            {
+              ...chapter('Pencatatan dan pelaporan', 30, 'dokumen', [
+                'Format logbook limbah B3.',
+                'Pelaporan berkala ke unit lingkungan.',
+              ]),
+              fileName: 'logbook-limbah-b3.pdf',
+            },
+          ],
+          preTest: { ...makeSampleTest(), durationMinutes: 10 },
+          postTest: { ...makeSampleTest(), durationMinutes: 20, maxAttempts: 3 },
+        }),
+        draftClass({
+          batch: 2,
+          name: 'Batch 2 — Februari (tatap muka)',
+          method: 'off',
+          startDate: '2027-02-09',
+          endDate: '2027-02-11',
+          location: 'Pelindo Learning Center, Surabaya',
+          quota: 25,
+          price: 2750000,
+          certificates: ['attendance', 'completion'],
+          passingGrade: 70,
+          hasPreTest: true,
+          hasPostTest: true,
+          trainerId: 't4',
+          subconId: 's1',
+          contactPerson: 'Rina Kartika',
+          needBast: true,
+          materialMode: 'subcon',
+        }),
+      ],
+      notes: [],
+      history: [
+        { at: '2026-11-06T09:12:00', actor: 'Vendor', action: 'Draft dibuat', note: '' },
+        { at: '2026-11-10T14:30:00', actor: 'Vendor', action: 'Dikirim untuk direview', note: '' },
+      ],
+    },
+    {
+      id: 'PGJ-2026-0038',
+      type: 'COURSE',
+      vendorId: 'v1',
+      vendorName: 'PT Mitra Latih Nusantara',
+      createdBy: 'vendor',
+      targetEntityId: 'e1',
+      organizerType: 'vendor',
+      courseId: null,
+      status: 'REVISION',
+      createdAt: '2026-10-28T10:05:00',
+      updatedAt: '2026-11-09T16:20:00',
+      submittedAt: '2026-11-03T11:00:00',
+      course: {
+        title: 'Pengoperasian Reach Stacker Tingkat Dasar',
+        category: 'Operasional Pelabuhan',
+        level: 'Dasar',
+        cover: 2,
+        fundamental:
+          'Penambahan unit reach stacker di tiga terminal membutuhkan operator baru yang tersertifikasi.',
+        objective:
+          'Peserta mampu mengoperasikan reach stacker dengan aman pada kegiatan penumpukan dasar.',
+        outcomes: { skill: true, knowledge: true, behaviour: false },
+        description:
+          'Kelas gabungan teori dan praktik untuk calon operator reach stacker. Peserta berlatih di lapangan dengan pendampingan trainer.',
+        outline: 'Pengenalan unit dan panel kendali\nPemeriksaan sebelum operasi\nTeknik angkat dan tumpuk',
+        procurementNote: 'Praktik lapangan memakai unit milik terminal.',
+        isExternal: false,
+      },
+      classes: [
+        draftClass({
+          name: 'Kelas praktik — Tanjung Perak',
+          method: 'off',
+          startDate: '2026-12-15',
+          endDate: '2026-12-12',
+          location: 'Terminal Tanjung Perak, Surabaya',
+          quota: 12,
+          price: 4200000,
+          certificates: ['attendance', 'completion'],
+          passingGrade: 80,
+          hasPreTest: false,
+          hasPostTest: true,
+          trainerId: '',
+          subconId: 's1',
+          contactPerson: 'Rina Kartika',
+          needBast: true,
+          materialMode: 'subcon',
+        }),
+      ],
+      notes: [
+        {
+          id: 'n1',
+          section: 'course',
+          text: 'Outline belum menjelaskan sesi praktik lapangan. Mohon ditambahkan.',
+          by: 'Bagus Prasetyo',
+          at: '2026-11-09T16:20:00',
+          resolved: false,
+        },
+        {
+          id: 'n2',
+          section: 'class:0',
+          text: 'Tanggal selesai lebih awal dari tanggal mulai. Mohon diperiksa.',
+          by: 'Bagus Prasetyo',
+          at: '2026-11-09T16:20:00',
+          resolved: false,
+        },
+      ],
+      history: [
+        { at: '2026-10-28T10:05:00', actor: 'Vendor', action: 'Draft dibuat', note: '' },
+        { at: '2026-11-03T11:00:00', actor: 'Vendor', action: 'Dikirim untuk direview', note: '' },
+        {
+          at: '2026-11-09T16:20:00',
+          actor: 'Admin CRPU',
+          action: 'Diminta revisi',
+          note: '2 catatan: Tentang kursus, Kelas praktik — Tanjung Perak',
+        },
+      ],
+    },
+    {
+      id: 'PGJ-2026-0044',
+      type: 'COURSE',
+      vendorId: 'v1',
+      vendorName: 'PT Mitra Latih Nusantara',
+      createdBy: 'vendor',
+      targetEntityId: 'e1',
+      organizerType: 'vendor',
+      courseId: null,
+      status: 'DRAFT',
+      createdAt: '2026-11-11T13:40:00',
+      updatedAt: '2026-11-11T14:02:00',
+      submittedAt: null,
+      course: {
+        title: 'Komunikasi Efektif untuk Petugas Lapangan',
+        category: 'Layanan Pelanggan',
+        level: 'Dasar',
+        cover: 3,
+        fundamental: 'Koordinasi antar regu sering terhambat karena informasi serah terima tidak lengkap.',
+        objective: '',
+        outcomes: { skill: false, knowledge: false, behaviour: true },
+        description: '',
+        outline: '',
+        procurementNote: '',
+        isExternal: false,
+      },
+      classes: [draftClass({ name: '' })],
+      notes: [],
+      history: [{ at: '2026-11-11T13:40:00', actor: 'Vendor', action: 'Draft dibuat', note: '' }],
+    },
+    {
+      id: 'PGJ-2026-0027',
+      type: 'COURSE',
+      vendorId: 'v1',
+      vendorName: 'PT Mitra Latih Nusantara',
+      createdBy: 'vendor',
+      targetEntityId: 'e1',
+      organizerType: 'vendor',
+      courseId: terminal.id,
+      status: 'PUBLISHED',
+      createdAt: '2026-09-02T08:30:00',
+      updatedAt: '2026-09-15T10:00:00',
+      submittedAt: '2026-09-08T09:00:00',
+      course: {
+        title: terminal.title,
+        category: terminal.category,
+        level: terminal.level,
+        cover: terminal.cover,
+        fundamental: terminal.fundamental,
+        objective: terminal.objective,
+        outcomes: terminal.outcomes,
+        description: terminal.description,
+        outline: terminal.outline,
+        procurementNote: '',
+        isExternal: false,
+      },
+      classes: [
+        draftClass({
+          name: terminalClass.name,
+          method: terminalClass.method,
+          startDate: terminalClass.startDate,
+          endDate: terminalClass.endDate,
+          location: terminalClass.location,
+          quota: terminalClass.quota,
+          price: terminalClass.price,
+          certificates: terminalClass.certificates,
+          passingGrade: terminalClass.passingGrade,
+          hasPreTest: true,
+          hasPostTest: true,
+          trainerId: terminalClass.trainerId,
+          subconId: terminalClass.subconId,
+          materialMode: 'subcon',
+          contactPerson: terminalClass.contactPerson,
+        }),
+      ],
+      notes: [],
+      history: [
+        { at: '2026-09-02T08:30:00', actor: 'Vendor', action: 'Draft dibuat', note: '' },
+        { at: '2026-09-08T09:00:00', actor: 'Vendor', action: 'Dikirim untuk direview', note: '' },
+        { at: '2026-09-15T10:00:00', actor: 'Admin CRPU', action: 'Disetujui dan diterbitkan', note: '' },
+      ],
+    },
+    {
+      id: 'PGJ-2026-0043',
+      type: 'CLASS',
+      vendorId: 'v1',
+      vendorName: 'PT Mitra Latih Nusantara',
+      createdBy: 'vendor',
+      targetEntityId: 'e1',
+      organizerType: 'vendor',
+      courseId: terminal.id,
+      status: 'IN_REVIEW',
+      createdAt: '2026-11-11T09:00:00',
+      updatedAt: '2026-11-11T09:25:00',
+      submittedAt: '2026-11-11T09:25:00',
+      course: null,
+      classes: [
+        draftClass({
+          batch: 2,
+          name: 'Batch 2 — Desember',
+          method: 'olv',
+          startDate: '2026-12-14',
+          endDate: '2026-12-16',
+          location: 'Tautan rapat daring dikirim setelah terdaftar',
+          quota: 40,
+          price: 750000,
+          certificates: ['attendance', 'completion'],
+          passingGrade: 70,
+          hasPreTest: true,
+          hasPostTest: true,
+          trainerId: 't1',
+          subconId: 's2',
+          materialMode: 'subcon',
+          contactPerson: 'Rina Kartika',
+        }),
+      ],
+      notes: [],
+      history: [
+        { at: '2026-11-11T09:00:00', actor: 'Vendor', action: 'Draft dibuat', note: '' },
+        { at: '2026-11-11T09:25:00', actor: 'Vendor', action: 'Dikirim untuk direview', note: '' },
+      ],
+    },
+  ];
+}
+
+function buildOtherVendorSubmissions() {
+  return [
+    {
+      id: 'PGJ-2026-0042',
+      type: 'COURSE',
+      vendorId: 'v2',
+      vendorName: 'PT Edukasi Bahari Indonesia',
+      createdBy: 'vendor',
+      targetEntityId: 'e0',
+      organizerType: 'vendor',
+      courseId: null,
+      status: 'IN_REVIEW',
+      createdAt: '2026-11-08T10:00:00',
+      updatedAt: '2026-11-11T15:10:00',
+      submittedAt: '2026-11-11T15:10:00',
+      course: {
+        title: 'Penanganan Kapal Tunda Dasar',
+        category: 'Operasional Pelabuhan',
+        level: 'Dasar',
+        cover: 0,
+        fundamental: 'Jumlah kapal tunda bertambah di beberapa pelabuhan utama.',
+        objective: 'Peserta memahami peran kapal tunda dan komunikasi dengan pandu.',
+        outcomes: { skill: false, knowledge: true, behaviour: true },
+        description: 'Kursus belajar mandiri tentang peran kapal tunda saat kapal sandar dan lepas sandar.',
+        outline: 'Peran kapal tunda\nKomunikasi dengan pandu',
+        procurementNote: '',
+        isExternal: false,
+      },
+      classes: [
+        draftClass({
+          name: 'Kelas mandiri — Januari',
+          method: 'osl',
+          startDate: '2027-01-05',
+          endDate: '2027-03-31',
+          quota: 150,
+          price: 350000,
+          certificates: ['attendance', 'completion'],
+          passingGrade: 70,
+          hasPostTest: true,
+          trainerId: 't3',
+          materialMode: 'self',
+          chapters: [
+            {
+              ...chapter('Peran kapal tunda', 30, 'video', ['Jenis kapal tunda.', 'Kapan kapal tunda diperlukan.']),
+              url: 'https://video.contoh.id/kapal-tunda',
+            },
+            {
+              ...chapter('Komunikasi dengan pandu', 30, 'artikel', ['Istilah yang dipakai.', 'Urutan perintah.']),
+              body: 'Komunikasi antara pandu dan nakhoda kapal tunda memakai istilah baku dan selalu diulang untuk konfirmasi.',
+            },
+          ],
+          postTest: { ...makeSampleTest(), durationMinutes: 15, maxAttempts: 3 },
+        }),
+      ],
+      notes: [],
+      history: [
+        { at: '2026-11-08T10:00:00', actor: 'Vendor', action: 'Draft dibuat', note: '' },
+        { at: '2026-11-11T15:10:00', actor: 'Vendor', action: 'Dikirim untuk direview', note: '' },
+      ],
+    },
+  ];
+}
+
+function buildEnrollments(courses, classes) {
+  const k3 = classes.find((k) => k.courseId === courses[0].id);
+  const layanan = classes.find((k) => k.courseId === courses[5].id);
+
+  const ongoing = {
+    id: 'e1',
+    userId: 'u-peserta',
+    courseId: k3.courseId,
+    classId: k3.id,
+    status: 'ONGOING',
+    paidWith: null,
+    pricePaid: 0,
+    enrolledAt: '2026-11-03T08:10:00',
+    completedAt: null,
+    learningSeconds: (k3.chapters[0].minutes + k3.chapters[1].minutes) * 60,
+    progress: {
+      preTest: { score: 67, passed: null, at: '2026-11-03T08:25:00' },
+      chapters: {
+        [k3.chapters[0].id]: { at: '2026-11-04T19:40:00' },
+        [k3.chapters[1].id]: { at: '2026-11-07T20:15:00' },
+      },
+      postTest: null,
+      evaluation: null,
+    },
+    certificates: [],
+  };
+
+  const doneChapters = {};
+  layanan.chapters.forEach((c, i) => {
+    doneChapters[c.id] = { at: `2026-10-${String(12 + i * 3).padStart(2, '0')}T19:30:00` };
+  });
+
+  const completed = {
+    id: 'e2',
+    userId: 'u-peserta',
+    courseId: layanan.courseId,
+    classId: layanan.id,
+    status: 'COMPLETED',
+    paidWith: null,
+    pricePaid: 0,
+    enrolledAt: '2026-10-10T09:00:00',
+    completedAt: '2026-10-20T20:05:00',
+    learningSeconds: layanan.chapters.reduce((s, c) => s + c.minutes, 0) * 60,
+    progress: {
+      preTest: { score: 67, passed: null, at: '2026-10-10T09:15:00' },
+      chapters: doneChapters,
+      postTest: { score: 100, passed: true, attempts: 1, at: '2026-10-20T19:50:00' },
+      evaluation: {
+        rating: 5,
+        review: 'Materinya ringkas dan langsung bisa dipakai di loket.',
+        l1: { materi: 5, trainer: 4, penyelenggaraan: 5 },
+        at: '2026-10-20T20:05:00',
+      },
+    },
+    certificates: [
+      { type: 'attendance', number: 'SERT/KH/2026/00812', issuedAt: '2026-10-20T20:05:00' },
+      { type: 'completion', number: 'SERT/KL/2026/00655', issuedAt: '2026-10-20T20:05:00' },
+    ],
+  };
+
+  const terminal = classes.find((k) => k.courseId === courses[1].id);
+  const extra = [
+    ['p1', k3, 'ONGOING', 2],
+    ['p2', k3, 'COMPLETED', 5],
+    ['p3', k3, 'ONGOING', 1],
+    ['p4', terminal, 'ONGOING', 0],
+    ['p1', layanan, 'COMPLETED', 3],
+    ['p5', layanan, 'ONGOING', 2],
+  ].map(([userId, cls, status, done], i) => {
+    const chapters = {};
+    cls.chapters.slice(0, status === 'COMPLETED' ? cls.chapters.length : done).forEach((c) => {
+      chapters[c.id] = { at: '2026-11-01T10:00:00' };
+    });
+    const seconds = Object.keys(chapters).reduce((sum, id) => sum + (cls.chapters.find((c) => c.id === id)?.minutes || 0) * 60, 0);
+    return {
+      id: `e-x${i + 1}`,
+      userId,
+      courseId: cls.courseId,
+      classId: cls.id,
+      status,
+      paidWith: null,
+      pricePaid: 0,
+      enrolledAt: '2026-10-20T09:00:00',
+      completedAt: status === 'COMPLETED' ? '2026-11-05T15:00:00' : null,
+      learningSeconds: seconds,
+      progress: {
+        preTest: cls.preTest ? { score: 67, passed: null, at: '2026-10-20T09:20:00' } : null,
+        chapters,
+        postTest: status === 'COMPLETED' && cls.postTest ? { score: 100, passed: true, attempts: 1, at: '2026-11-05T14:40:00' } : null,
+        evaluation: status === 'COMPLETED' ? { rating: 5, review: '', l1: { materi: 5, trainer: 5, penyelenggaraan: 4 }, at: '2026-11-05T15:00:00' } : null,
+      },
+      certificates:
+        status === 'COMPLETED'
+          ? cls.certificates.map((type, j) => ({ type, number: `SERT/${type === 'completion' ? 'KL' : 'KH'}/2026/0${700 + i * 2 + j}`, issuedAt: '2026-11-05T15:00:00' }))
+          : [],
+    };
+  });
+
+  return [ongoing, completed, ...extra];
+}
+
+// ---------- Beranda peserta ----------
+
+// Banner promo beranda. Di LMS lama diunggah Admin Corpu lewat CMS; di
+// prototype memakai banner contoh tanpa gambar.
+export const HOME_BANNERS = [
+  {
+    id: 'b1',
+    eyebrow: 'Bulan K3 Pelabuhan',
+    title: 'Selesaikan Dasar Keselamatan Kerja sebelum 15 Desember',
+    body: 'Kursus wajib untuk seluruh pekerja lapangan. Gratis dan bisa dipelajari mandiri.',
+    cta: 'Lihat kursus',
+    courseTitle: 'Dasar Keselamatan Kerja Pelabuhan',
+    tone: 0,
+  },
+  {
+    id: 'b2',
+    eyebrow: 'Program kepemimpinan 2026',
+    title: 'Siapkan diri menjadi pemimpin lini pertama',
+    body: 'Kelas tatap muka dan daring bersama praktisi Pelindo Group. Kuota terbatas tiap batch.',
+    cta: 'Lihat kursus',
+    courseTitle: 'Kepemimpinan Lini Pertama',
+    tone: 1,
+  },
+  {
+    id: 'b3',
+    eyebrow: 'Punya kebutuhan belajar?',
+    title: 'Usulkan kursus yang Anda perlukan',
+    body: 'Usulan yang paling banyak didukung rekan kerja diprioritaskan Corporate University.',
+    cta: 'Usulkan kursus',
+    action: 'request',
+    tone: 2,
+  },
+];
+
+// Daftar kurasi per kategori beranda. Highlights diatur Admin Corpu ("Atur
+// Rekomendasi"); Wajib dan Rekomendasi di LMS lama berasal dari penugasan,
+// PICA, dan sistem talenta. PICA, kemampuan saat ini, dan kemampuan masa depan
+// belum punya sumber data di LMS lama, jadi di sini memakai data contoh.
+const CURATION_BY_TITLE = {
+  highlight: [
+    ['Dasar Keselamatan Kerja Pelabuhan', 'Pilihan Corpu bulan ini'],
+    ['Kepemimpinan Lini Pertama', 'Program unggulan 2026'],
+    ['Analisis Data untuk Pengambilan Keputusan', 'Pilihan Corpu bulan ini'],
+    ['Inspeksi Keselamatan Kapal Sandar', 'Baru diterbitkan'],
+  ],
+  assignment: [
+    ['Dasar Keselamatan Kerja Pelabuhan', 'Ditugaskan Corpu · batas 15 Des 2026'],
+    ['Komunikasi Radio Operasional', 'Ditugaskan atasan · batas 31 Jan 2027'],
+  ],
+  pica: [
+    ['Inspeksi Keselamatan Kapal Sandar', 'Tindak lanjut temuan audit K3 Q3'],
+    ['Manajemen Risiko Kepelabuhanan', 'Tindak lanjut temuan audit risiko'],
+  ],
+  current: [
+    ['Operasional Terminal Peti Kemas', 'Kompetensi inti jabatan Anda'],
+    ['Komunikasi Radio Operasional', 'Nilai kompetensi di bawah standar'],
+  ],
+  fundamental: [
+    ['Dasar Keselamatan Kerja Pelabuhan', 'Wajib untuk semua pekerja'],
+    ['Layanan Pelanggan Kepelabuhanan', 'Wajib untuk semua pekerja'],
+    ['Dasar Kepabeanan untuk Petugas Pelabuhan', 'Wajib untuk pekerja operasional'],
+  ],
+  competency: [
+    ['Operasional Terminal Peti Kemas', 'Sesuai kompetensi Operasi Terminal'],
+    ['Komunikasi Radio Operasional', 'Sesuai kompetensi Komunikasi Operasional'],
+    ['Analisis Data untuk Pengambilan Keputusan', 'Sesuai kompetensi Literasi Data'],
+  ],
+  future: [
+    ['Kepemimpinan Lini Pertama', 'Persiapan jabatan Supervisor Operasi'],
+    ['Manajemen Risiko Kepelabuhanan', 'Persiapan jabatan Supervisor Operasi'],
+    ['Analisis Data untuk Pengambilan Keputusan', 'Kemampuan digital masa depan'],
+  ],
+};
+
+function buildCuration(courses) {
+  const idOf = (title) => courses.find((c) => c.title === title)?.id;
+  return Object.fromEntries(
+    Object.entries(CURATION_BY_TITLE).map(([key, rows]) => [
+      key,
+      rows.map(([title, note]) => ({ courseId: idOf(title), note })).filter((r) => r.courseId),
+    ]),
+  );
+}
+
+const LEADERBOARD = [
+  { name: 'Abdi Prawoto', nipp: '106994', title: 'Head of Learning', org: 'Kantor Pusat', seconds: 1220088 },
+  { name: 'Tifani Puspita', nipp: '105947', title: 'Senior Officer Pengelolaan Keuangan', org: 'Regional 1 Belawan', seconds: 838336 },
+  { name: 'Krismanto B. Kusnodo', nipp: '105141', title: 'Junior Officer Pemeliharaan Fasilitas', org: 'Regional 3 Tanjung Perak', seconds: 552000 },
+  { name: 'Marinda Firmawati', nipp: '103374', title: 'Staf Pratama SDM dan Hukum', org: 'Regional 4 Makassar', seconds: 482399 },
+  { name: 'Hendra Saputra', nipp: '110482', title: 'Supervisor Operasi Terminal', org: 'Regional 1 Belawan', seconds: 401500 },
+  { name: 'Maya Lestari', nipp: '112093', title: 'Staf Layanan Pelanggan', org: 'Regional 3 Tanjung Perak', seconds: 331400 },
+  { name: 'Yusuf Rahman', nipp: '109921', title: 'Staf Keselamatan Kerja', org: 'Regional 4 Makassar', seconds: 297200 },
+  { name: 'Sinta Maharani', nipp: '111508', title: 'Analis Data Operasi', org: 'Kantor Pusat', seconds: 261200 },
+  { name: 'Fajar Nugroho', nipp: '113377', title: 'Staf Operasi Terminal', org: 'Regional 2 Tanjung Priok', seconds: 223400 },
+  { name: 'Lukman Hakim', nipp: '108265', title: 'Operator Alat Bongkar Muat', org: 'Regional 2 Tanjung Priok', seconds: 189000 },
+  { name: 'Rizky Pratama', nipp: '114620', title: 'Staf Perencanaan Operasi', org: 'Regional 2 Tanjung Priok', seconds: 98400 },
+  { name: 'Putri Handayani', nipp: '115034', title: 'Staf Administrasi Pelayanan', org: 'Regional 2 Tanjung Priok', seconds: 9000 },
+];
+
+function buildCourseRequests() {
+  const fakeSupporters = (n, prefix) => Array.from({ length: n }, (_, i) => `${prefix}-${i + 1}`);
+  return [
+    {
+      id: 'rq1',
+      title: 'Pengoperasian Ship-to-Shore Crane untuk Operator Baru',
+      category: 'Operasional Pelabuhan',
+      reason: 'Operator baru di terminal kami belajar langsung di lapangan tanpa materi baku. Perlu kursus dasar sebelum praktik.',
+      requesterId: 'u-lukman',
+      requesterName: 'Lukman Hakim',
+      requesterOrg: 'Regional 2 Tanjung Priok',
+      entityId: 'e0',
+      createdAt: '2026-10-28T08:30:00',
+      supporterIds: fakeSupporters(14, 'rq1'),
+      status: 'OPEN',
+      adminNote: '',
+      submissionId: null,
+    },
+    {
+      id: 'rq2',
+      title: 'Bahasa Inggris Maritim untuk Layanan Kapal Asing',
+      category: 'Layanan Pelanggan',
+      reason: 'Banyak komunikasi dengan awak kapal asing. Kami butuh istilah dan percakapan standar.',
+      requesterId: 'u-maya',
+      requesterName: 'Maya Lestari',
+      requesterOrg: 'Regional 3 Tanjung Perak',
+      entityId: 'e0',
+      createdAt: '2026-11-02T10:10:00',
+      supporterIds: fakeSupporters(9, 'rq2'),
+      status: 'OPEN',
+      adminNote: '',
+      submissionId: null,
+    },
+    {
+      id: 'rq3',
+      title: 'Membaca Dashboard Kinerja Terminal',
+      category: 'Data dan Digital',
+      reason: 'Dashboard baru sudah dipakai, tetapi belum semua staf paham cara membaca indikatornya.',
+      requesterId: 'u-sinta',
+      requesterName: 'Sinta Maharani',
+      requesterOrg: 'Kantor Pusat',
+      entityId: 'e0',
+      createdAt: '2026-10-15T13:00:00',
+      supporterIds: fakeSupporters(21, 'rq3'),
+      status: 'PLANNED',
+      adminNote: 'Masuk rencana kursus Januari 2027.',
+      submissionId: null,
+    },
+    {
+      id: 'rq4',
+      title: 'Penanganan Barang Berbahaya (Dangerous Goods)',
+      category: 'Keselamatan Kerja',
+      reason: 'Volume kontainer berisi barang berbahaya naik. Petugas lapangan perlu tahu label dan prosedur penanganannya.',
+      requesterId: 'u-peserta',
+      requesterName: 'Dewi Anggraini',
+      requesterOrg: 'Regional 2 Tanjung Priok',
+      entityId: 'e0',
+      createdAt: '2026-11-10T09:00:00',
+      supporterIds: fakeSupporters(3, 'rq4'),
+      status: 'OPEN',
+      adminNote: '',
+      submissionId: null,
+    },
+    {
+      id: 'rq5',
+      title: 'Standard Marine Communication Phrases (SMCP)',
+      category: 'Operasional Pelabuhan',
+      reason: 'Petugas pandu dan VTS perlu frasa komunikasi standar IMO saat berkomunikasi dengan kapal asing.',
+      requesterId: 'u-crpu',
+      requesterName: 'Bagus Prasetyo',
+      requesterOrg: 'Kantor Pusat',
+      requesterRole: 'admin',
+      entityId: 'e0',
+      createdAt: '2026-11-12T08:00:00',
+      supporterIds: fakeSupporters(6, 'rq5'),
+      status: 'OPEN',
+      adminNote: '',
+      submissionId: null,
+    },
+    {
+      id: 'rq6',
+      title: 'Business Judgment Rule dalam Pengambilan Keputusan',
+      category: 'Manajemen Risiko',
+      reason: 'Pejabat pengambil keputusan perlu memahami prinsip BJR, itikad baik, dan tata kelola agar keputusan bisnis terlindungi.',
+      requesterId: 'u-entitas',
+      requesterName: 'Sari Indrawati',
+      requesterOrg: 'PT Pelindo Multi Terminal',
+      requesterRole: 'admin',
+      entityId: 'e1',
+      createdAt: '2026-10-20T10:00:00',
+      supporterIds: fakeSupporters(11, 'rq6'),
+      status: 'DECLINED',
+      adminNote: 'Materi sudah tercakup di program Kepemimpinan Lini Pertama modul 4.',
+      submissionId: null,
+    },
+  ];
+}
+
+// Kelas: satu trainer (trainerId) menjadi banyak trainer (trainerIds), dan
+// template sertifikat per jenis (certTemplates).
+// Chapter video berganti dari tautan ke berkas unggahan; tautan contoh lama
+// menjadi video contoh (tanpa berkas).
+function videoFromUrl(ch) {
+  if (ch.type !== 'video' || ch.video || !ch.url) return false;
+  const slug = ch.url.split('/').pop() || 'video-materi';
+  ch.video = { id: null, name: `${slug}.mp4`, size: null, type: 'video/mp4', duration: (Number(ch.minutes) || 0) * 60 || null, sample: true };
+  delete ch.url;
+  return true;
+}
+
+function normalizeClass(k) {
+  let changed = false;
+  (k.chapters || []).forEach((ch) => {
+    if (videoFromUrl(ch)) changed = true;
+  });
+  if (!Array.isArray(k.trainerIds)) {
+    k.trainerIds = k.trainerId ? [k.trainerId] : [];
+    changed = true;
+  }
+  if ('trainerId' in k) {
+    delete k.trainerId;
+    changed = true;
+  }
+  if (!k.certTemplates) {
+    k.certTemplates = {};
+    changed = true;
+  }
+  // Atribut kelas LMS lama: kompetensi jadi daftar, Evaluasi Level 3 lama
+  // (bulan) jadi level evaluasi + periode.
+  if (!Array.isArray(k.competencies)) {
+    k.competencies = k.competency ? [k.competency] : [];
+    changed = true;
+  }
+  if (k.evaluationLevel === undefined) {
+    k.evaluationLevel = k.evaluationL3Months ? '3' : '';
+    k.evalPeriod = k.evaluationL3Months ? String(k.evaluationL3Months) : '';
+    k.evalStages = k.evaluationL3Months ? '1' : '';
+    changed = true;
+  }
+  if (!k.target) {
+    k.target = { individuals: [], groups: [], positions: [] };
+    changed = true;
+  }
+  return changed;
+}
+
+function normalizeTrainer(t) {
+  if (t.skills) return false;
+  const p = TRAINER_PROFILES[t.id] || {};
+  t.skills = (p.skills || [[t.expertise || 'Komunikasi', 7]]).map(([category, rate]) => ({ category, rate }));
+  t.about = t.about || p.about || t.bio || '';
+  return true;
+}
+
+// Kelas terbit dikunci ke template bawaan saat itu, supaya sertifikat yang
+// sudah terbit tidak berubah tampilan bila Corpu menambah template baru.
+const DEFAULT_TEMPLATE = { attendance: 'tpl1', completion: 'tpl2' };
+function pinTemplates(db, k) {
+  if (!db.certTemplates || Object.keys(k.certTemplates || {}).length || !k.certificates?.length) return false;
+  k.certTemplates = Object.fromEntries(k.certificates.filter((c) => DEFAULT_TEMPLATE[c]).map((c) => [c, DEFAULT_TEMPLATE[c]]));
+  return true;
+}
+
+// Sertifikat yang sudah terbit dikunci ke versi desain yang berlaku saat ini.
+function pinIssuedVersions(db) {
+  let changed = false;
+  const tpl = (id) => (db.certTemplates || []).find((t) => t.id === id);
+  db.enrollments.forEach((e) => {
+    const cls = db.classes.find((k) => k.id === e.classId);
+    (e.certificates || []).forEach((c) => {
+      if (c.templateVersionId) return;
+      const t = tpl(cls?.certTemplates?.[c.type] || DEFAULT_TEMPLATE[c.type]);
+      if (t?.versionId) {
+        c.templateVersionId = t.versionId;
+        changed = true;
+      }
+    });
+  });
+  (db.certRecords || []).forEach((r) => {
+    if (r.templateId && !r.templateVersionId && tpl(r.templateId)?.versionId) {
+      r.templateVersionId = tpl(r.templateId).versionId;
+      changed = true;
+    }
+  });
+  return changed;
+}
+
+function normalizeAll(db) {
+  let changed = false;
+  // Draft lama menamai kelas "Batch N"; batch kini isian sendiri, jadi nama itu
+  // dikosongkan supaya nama otomatis (Kelas / Tier 1, 2) yang tampil.
+  db.submissions
+    .filter((sub) => ['DRAFT', 'REVISION'].includes(sub.status))
+    .forEach((sub) =>
+      (sub.classes || []).forEach((k) => {
+        if (/^Batch \d+$/.test((k.name || '').trim())) {
+          k.name = '';
+          changed = true;
+        }
+      }),
+    );
+  db.classes.forEach((k) => {
+    if (normalizeClass(k)) changed = true;
+    if (pinTemplates(db, k)) changed = true;
+  });
+  (db.certTemplates || []).forEach((t) => {
+    if (t.isDefault === undefined && DEFAULT_TEMPLATE.attendance === t.id) t.isDefault = true;
+    if (t.isDefault === undefined && DEFAULT_TEMPLATE.completion === t.id) t.isDefault = true;
+  });
+  db.submissions.forEach((s) =>
+    (s.classes || []).forEach((k) => {
+      if (normalizeClass(k)) changed = true;
+    }),
+  );
+  db.trainers.forEach((t) => {
+    if (normalizeTrainer(t)) changed = true;
+  });
+  return changed;
+}
+
+// Melengkapi data lama di localStorage dengan bagian baru tanpa menghapus
+// perubahan yang sudah dibuat pengguna.
+export function upgradeDb(db) {
+  let changed = false;
+  if (!db.certTemplates) {
+    db.certTemplates = buildCertTemplates();
+    db.certRecords = buildCertRecords();
+    db.certSync = { lastAt: '2026-11-01T07:00:00', pooled: [] };
+    changed = true;
+  }
+  if (normalizeAll(db)) changed = true;
+  // Desain template format lama → format komponen (versi 2), termasuk salinan
+  // versi yang dipakai sertifikat terbit. Id elemen dipertahankan.
+  (db.certTemplates || []).forEach((t) => {
+    if (t.design && t.design.version !== 2) {
+      t.design = convertLegacyDesign(t.design);
+      changed = true;
+    }
+  });
+  Object.values(db.templateVersions || {}).forEach((v) => {
+    if (v.design && v.design.version !== 2) {
+      v.design = convertLegacyDesign(v.design);
+      changed = true;
+    }
+  });
+  if (ensureVersions(db, new Date().toISOString().slice(0, 19))) changed = true;
+  if (pinIssuedVersions(db)) changed = true;
+  (db.assessments || []).forEach((a) => {
+    if (upgradeAssessment(a)) changed = true;
+  });
+  if (!db.assessments) {
+    db.assessments = buildAssessments();
+    db.assessmentResponses = buildAssessmentResponses(db.assessments);
+    db.assessmentDrafts = {};
+    changed = true;
+  }
+  // Modul pendukung: wadah wallet, tanda tangan, saldo Individual Wallet pegawai.
+  if (!db.lmsWallets) {
+    db.lmsWallets = buildLmsWallets();
+    changed = true;
+  }
+  if (!db.signatures) {
+    db.signatures = buildSignatures();
+    changed = true;
+  }
+  RESPONDENT_DIRECTORY.filter((p) => p.role === 'peserta').forEach((p, i) => {
+    db.wallets = db.wallets || {};
+    if (!db.wallets[p.id]) {
+      db.wallets[p.id] = { personal: { label: 'Wallet pribadi', balance: [750000, 1500000, 500000, 2000000, 1250000, 300000, 900000, 1800000, 600000, 1100000][i % 10] } };
+      changed = true;
+    }
+  });
+  if (!db.curation) {
+    db.curation = buildCuration(db.courses);
+    changed = true;
+  }
+  if (!db.courseRequests) {
+    db.courseRequests = buildCourseRequests();
+    changed = true;
+  }
+  // Lengkapi usulan lama: peran dan NIPP pengusul, serta contoh usulan dari admin.
+  const seedRequests = buildCourseRequests();
+  seedRequests.forEach((r) => {
+    if (!db.courseRequests.some((x) => x.id === r.id)) {
+      db.courseRequests.push(r);
+      changed = true;
+    }
+  });
+  const NIPP = { 'u-peserta': '118734', 'u-lukman': '108265', 'u-maya': '112093', 'u-sinta': '111508', 'u-crpu': '104522', 'u-entitas': '110288' };
+  db.courseRequests.forEach((r) => {
+    if (!r.requesterRole) {
+      r.requesterRole = 'peserta';
+      changed = true;
+    }
+    if (r.requesterNipp === undefined) {
+      r.requesterNipp = NIPP[r.requesterId] || '-';
+      changed = true;
+    }
+  });
+  if (!db.leaderboard?.[0]?.nipp) {
+    db.leaderboard = LEADERBOARD;
+    changed = true;
+  }
+  return changed;
+}
+
+export function buildSeed() {
+  seq = 0;
+  const { courses, classes } = buildCatalog();
+  const db = {
+    version: 3,
+    trainers: buildTrainers(),
+    vendors: buildVendors(),
+    subcons: buildSubcons(),
+    courses,
+    classes,
+    submissions: [...buildSubmissions(courses, classes), ...buildOtherVendorSubmissions()],
+    enrollments: buildEnrollments(courses, classes),
+    wallets: {
+      'u-peserta': {
+        personal: { label: 'Wallet pribadi', balance: 1200000 },
+        group: { label: 'Wallet grup — Regional 2', balance: 8500000 },
+      },
+    },
+    topups: [],
+    counters: { submission: 44, certificate: 900 },
+    leaderboard: LEADERBOARD,
+    curation: buildCuration(courses),
+    courseRequests: buildCourseRequests(),
+  };
+  upgradeDb(db);
+  return db;
+}

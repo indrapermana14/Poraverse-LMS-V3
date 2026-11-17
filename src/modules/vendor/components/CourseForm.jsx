@@ -1,0 +1,219 @@
+import { useState } from 'react';
+import {
+  Box,
+  Checkbox,
+  Collapse,
+  Group,
+  Select,
+  SimpleGrid,
+  Stack,
+  Text,
+  TextInput,
+  Textarea,
+  UnstyledButton,
+} from '@mantine/core';
+import { IconChevronDown, IconChevronRight } from '@tabler/icons-react';
+import { CATEGORIES, COVERS, LEVELS } from '@/data/seed';
+import { missingCourseFields } from '@/data/rules';
+import RevisionNotes from '@/components/RevisionNotes';
+import { CoverArt, SectionLabel, Surface } from '@/components/ui';
+
+const OUTCOMES = [
+  { key: 'skill', label: 'Keterampilan', hint: 'Peserta bisa melakukan sesuatu' },
+  { key: 'knowledge', label: 'Pengetahuan', hint: 'Peserta memahami sesuatu' },
+  { key: 'behaviour', label: 'Perilaku', hint: 'Cara kerja peserta berubah' },
+];
+
+// Langkah 1 "Tentang kursus": gabungan langkah lama Informasi Pengajuan dan
+// Informasi Kursus. Isian opsional dilipat.
+export default function CourseForm({ value, onChange, notes, showErrors }) {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const missing = showErrors ? missingCourseFields(value) : [];
+  const err = (field) => (missing.some((m) => m.field === field) ? 'Wajib diisi' : null);
+  const set = (field) => (v) => onChange({ ...value, [field]: v });
+  const setInput = (field) => (e) => onChange({ ...value, [field]: e.currentTarget.value });
+
+  return (
+    <Stack spacing="lg">
+      <RevisionNotes notes={notes} section="course" />
+
+      <Surface>
+        <SectionLabel>Wajib diisi</SectionLabel>
+        <Stack spacing="md">
+          <TextInput
+            id="field-title"
+            label="Nama kursus"
+            description="Nama yang menggambarkan tema kursus dan kelas-kelas di dalamnya."
+            placeholder="Contoh: Pengelolaan Limbah B3 di Area Pelabuhan"
+            value={value.title}
+            onChange={setInput('title')}
+            error={err('title')}
+            size="md"
+          />
+          <Select
+            id="field-category"
+            label="Kategori"
+            placeholder="Pilih kategori"
+            data={CATEGORIES}
+            value={value.category || null}
+            onChange={set('category')}
+            error={err('category')}
+            size="md"
+            sx={{ maxWidth: 420 }}
+          />
+          <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
+            <Textarea
+              id="field-fundamental"
+              label="Dasar pembuatan kursus"
+              description="Kenapa kursus ini dibutuhkan."
+              placeholder="Contoh: Hasil audit lingkungan merekomendasikan peningkatan kompetensi petugas…"
+              autosize
+              minRows={4}
+              value={value.fundamental}
+              onChange={setInput('fundamental')}
+              error={err('fundamental')}
+            />
+            <Textarea
+              id="field-objective"
+              label="Tujuan kursus"
+              description="Apa yang bisa dilakukan peserta setelah selesai."
+              placeholder="Contoh: Peserta mampu mengenali dan menyimpan limbah B3 sesuai prosedur."
+              autosize
+              minRows={4}
+              value={value.objective}
+              onChange={setInput('objective')}
+              error={err('objective')}
+            />
+          </SimpleGrid>
+          <Box id="field-outcomes">
+            <Text size="sm" weight={500}>
+              Hasil yang diharapkan
+            </Text>
+            <Text size="xs" color="dimmed" mb={8}>
+              Pilih satu atau lebih.
+            </Text>
+            <SimpleGrid cols={3} spacing="sm" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
+              {OUTCOMES.map((o) => {
+                const checked = !!value.outcomes?.[o.key];
+                return (
+                  <UnstyledButton
+                    key={o.key}
+                    onClick={() => onChange({ ...value, outcomes: { ...value.outcomes, [o.key]: !checked } })}
+                    sx={(t) => ({
+                      border: `1px solid ${checked ? t.colors.pelindo[6] : '#D0D5DD'}`,
+                      background: checked ? t.colors.pelindo[0] : '#fff',
+                      borderRadius: 12,
+                      padding: '12px 14px',
+                    })}
+                  >
+                    <Group noWrap spacing={10} align="flex-start">
+                      <Checkbox checked={checked} readOnly tabIndex={-1} mt={2} />
+                      <Box>
+                        <Text size="sm" weight={600}>
+                          {o.label}
+                        </Text>
+                        <Text size="xs" color="dimmed">
+                          {o.hint}
+                        </Text>
+                      </Box>
+                    </Group>
+                  </UnstyledButton>
+                );
+              })}
+            </SimpleGrid>
+            {err('outcomes') && (
+              <Text size="xs" color="red" mt={6}>
+                Pilih minimal satu hasil yang diharapkan
+              </Text>
+            )}
+          </Box>
+          <Textarea
+            id="field-description"
+            label="Deskripsi pembelajaran"
+            description="Tampil di halaman kursus untuk peserta."
+            placeholder="Ceritakan isi kursus, untuk siapa, dan cara belajarnya."
+            autosize
+            minRows={4}
+            value={value.description}
+            onChange={setInput('description')}
+            error={err('description')}
+          />
+          <Textarea
+            id="field-outline"
+            label="Outline kursus"
+            description="Satu topik per baris."
+            placeholder={'Jenis dan ciri limbah B3\nPenyimpanan sementara\nPencatatan dan pelaporan'}
+            autosize
+            minRows={4}
+            value={value.outline}
+            onChange={setInput('outline')}
+            error={err('outline')}
+          />
+        </Stack>
+      </Surface>
+
+      <Surface p={0}>
+        <UnstyledButton
+          onClick={() => setMoreOpen((o) => !o)}
+          sx={{ width: '100%', padding: '18px 24px', display: 'flex', alignItems: 'center', gap: 10 }}
+        >
+          {moreOpen ? <IconChevronDown size={18} /> : <IconChevronRight size={18} />}
+          <Box sx={{ flex: 1, flexGrow: '1 !important' }}>
+            <Text weight={600}>Lanjutan (opsional)</Text>
+            <Text size="xs" color="dimmed">
+              Tingkat, sampul, catatan pengadaan, kursus eksternal
+            </Text>
+          </Box>
+        </UnstyledButton>
+        <Collapse in={moreOpen}>
+          <Stack spacing="md" px={24} pb={24}>
+            <Select
+              label="Tingkat"
+              placeholder="Pilih tingkat"
+              data={LEVELS}
+              value={value.level || null}
+              onChange={set('level')}
+              clearable
+              sx={{ maxWidth: 300 }}
+            />
+            <Box>
+              <Text size="sm" weight={500} mb={8}>
+                Warna sampul
+              </Text>
+              <Group spacing="sm">
+                {COVERS.map((c, i) => (
+                  <UnstyledButton
+                    key={c.bg}
+                    onClick={() => onChange({ ...value, cover: i })}
+                    aria-label={`Sampul ${i + 1}`}
+                    sx={{
+                      width: 120,
+                      borderRadius: 12,
+                      outline: value.cover === i ? '3px solid #0B5FA5' : 'none',
+                      outlineOffset: 2,
+                    }}
+                  >
+                    <CoverArt cover={i} height={64} title={value.title ? '' : ''} />
+                  </UnstyledButton>
+                ))}
+              </Group>
+            </Box>
+            <Textarea
+              label="Catatan pengadaan"
+              placeholder="Hal yang perlu diketahui tim pengadaan"
+              autosize
+              minRows={3}
+              value={value.procurementNote}
+              onChange={setInput('procurementNote')}
+            />
+            <Checkbox
+              label="Ini kursus eksternal (berada di luar Portaverse, misalnya platform lain)"
+              checked={!!value.isExternal}
+              onChange={(e) => onChange({ ...value, isExternal: e.currentTarget.checked })}
+            />
+          </Stack>
+        </Collapse>
+      </Surface>
+    </Stack>
+  );
+}

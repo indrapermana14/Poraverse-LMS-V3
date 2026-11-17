@@ -1,0 +1,93 @@
+import { forwardRef } from 'react';
+import { Avatar, Badge, Box, Group, MultiSelect, Paper, SimpleGrid, Text } from '@mantine/core';
+import { IconStarFilled } from '@tabler/icons-react';
+import { canAssignTrainer } from '@/data/rules';
+import { useTrainers } from '@/data/hooks';
+import { formatMinutes, initials } from '@/data/format';
+
+const topSkills = (t) => [...(t.skills || [])].sort((a, b) => b.rate - a.rate).slice(0, 3);
+
+const Item = forwardRef(({ label, trainer, ...others }, ref) => (
+  <div ref={ref} {...others}>
+    <Group noWrap spacing="sm">
+      <Avatar radius="xl" size={32} color={trainer.kind === 'internal' ? 'pelindo' : 'grape'}>
+        {initials(trainer.name)}
+      </Avatar>
+      <Box sx={{ minWidth: 0 }}>
+        <Text size="sm" weight={600} lineClamp={1}>
+          {trainer.name}{' '}
+          <Text component="span" size="xs" color="dimmed" weight={400}>
+            · {trainer.kind === 'internal' ? 'Internal' : 'Eksternal'}
+          </Text>
+        </Text>
+        <Text size="xs" color="dimmed" lineClamp={1}>
+          {topSkills(trainer)
+            .map((s) => `${s.category} ${s.rate}/10`)
+            .join(' · ') || trainer.expertise}
+        </Text>
+      </Box>
+    </Group>
+  </div>
+));
+
+// Pilih satu atau lebih trainer untuk kelas. Hanya trainer aktif dan trainer
+// eksternal yang sudah diverifikasi Corpu yang bisa dipilih.
+export default function TrainerPicker({ value = [], onChange, label = 'Trainer', description, disabled }) {
+  const trainers = useTrainers();
+  const list = (trainers.data || []).filter((t) => canAssignTrainer(t) || value.includes(t.id));
+  const chosen = list.filter((t) => value.includes(t.id));
+
+  return (
+    <Box>
+      <MultiSelect
+        label={label}
+        description={description || 'Bisa lebih dari satu. Trainer eksternal muncul setelah diverifikasi Corpu.'}
+        placeholder={value.length ? '' : 'Cari nama atau keahlian trainer'}
+        searchable
+        clearable
+        disabled={disabled}
+        nothingFound="Trainer tidak ditemukan"
+        itemComponent={Item}
+        filter={(q, selected, item) => !selected && `${item.trainer.name} ${item.trainer.expertise} ${(item.trainer.skills || []).map((s) => s.category).join(' ')}`.toLowerCase().includes(q.toLowerCase().trim())}
+        data={list.map((t) => ({ value: t.id, label: t.name, trainer: t }))}
+        value={value}
+        onChange={onChange}
+        withinPortal
+      />
+      {chosen.length > 0 && (
+        <SimpleGrid cols={2} spacing="xs" mt="xs" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
+          {chosen.map((t) => (
+            <Paper key={t.id} p="xs" sx={{ border: '1px solid #E4E8EE', borderRadius: 10 }}>
+              <Group noWrap spacing="sm" align="flex-start">
+                <Avatar radius="xl" size={30} color={t.kind === 'internal' ? 'pelindo' : 'grape'}>
+                  {initials(t.name)}
+                </Avatar>
+                <Box sx={{ minWidth: 0, flex: 1 }}>
+                  <Text size="sm" weight={600} lineClamp={1}>
+                    {t.name}
+                  </Text>
+                  <Group spacing={8}>
+                    <Group spacing={2}>
+                      <IconStarFilled size={12} color="#F79009" />
+                      <Text size="xs">{t.rating || '-'}</Text>
+                    </Group>
+                    <Text size="xs" color="dimmed">
+                      {formatMinutes(t.teachingMinutes)} mengajar
+                    </Text>
+                  </Group>
+                  <Group spacing={4} mt={4}>
+                    {topSkills(t).map((s) => (
+                      <Badge key={s.category} size="xs" variant="light" sx={{ textTransform: 'none' }}>
+                        {s.category} {s.rate}
+                      </Badge>
+                    ))}
+                  </Group>
+                </Box>
+              </Group>
+            </Paper>
+          ))}
+        </SimpleGrid>
+      )}
+    </Box>
+  );
+}

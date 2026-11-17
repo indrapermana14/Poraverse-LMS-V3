@@ -1,0 +1,192 @@
+import { useEffect } from 'react';
+import { Avatar, Box, Container, Group, Menu, Text, UnstyledButton } from '@mantine/core';
+import { IconClock, IconLogout, IconTrophy } from '@tabler/icons-react';
+import { useDispatch } from 'react-redux';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { setRole } from '@/app/sessionSlice';
+import AppsPopover from '@/components/AppsPopover';
+import ErrorBoundary from '@/components/ErrorBoundary';
+import RoleSwitcher from '@/components/RoleSwitcher';
+import { USERS } from '@/data/seed';
+import { useAchievements } from '@/data/hooks';
+import { formatLH, initials } from '@/data/format';
+import { LEARNER_NAV } from './navConfig';
+
+// Titik patah header: di layar sedang jarak dirapatkan dan label LH
+// disembunyikan; di layar sempit menu pindah ke baris kedua yang bisa digeser.
+const MEDIUM = '@media (max-width: 1320px)';
+const NARROW = '@media (max-width: 1180px)';
+
+// Sisi peserta: menu atas dan katalog berbasis kartu, tanpa sidebar.
+export default function LearnerLayout() {
+  const user = USERS.peserta;
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const ach = useAchievements();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  const inClassroom = /^\/belajar\/kelas\//.test(pathname);
+
+  const navLinks = LEARNER_NAV.map((item) => (
+    <Box
+      key={item.to}
+      component={NavLink}
+      to={item.to}
+      end={item.exact}
+      sx={(t) => ({
+        height: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        padding: '0 14px',
+        fontSize: 15,
+        fontWeight: 500,
+        whiteSpace: 'nowrap',
+        flexShrink: 0,
+        color: t.colors.gray[7],
+        textDecoration: 'none',
+        borderBottom: '2px solid transparent',
+        '&.active': { color: t.colors.pelindo[7], borderBottomColor: t.colors.pelindo[7], fontWeight: 600 },
+        '&:hover': { color: t.colors.pelindo[7] },
+        [MEDIUM]: { padding: '0 10px' },
+      })}
+    >
+      {item.label}
+    </Box>
+  ));
+
+  return (
+    <Box sx={{ minHeight: '100vh', background: '#F3F5F8' }}>
+      <Box
+        component="header"
+        sx={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 30,
+          background: '#fff',
+          borderBottom: '1px solid #E4E8EE',
+        }}
+      >
+        <Container size={1280} sx={{ height: 68, display: 'flex', alignItems: 'center', gap: 28, [MEDIUM]: { gap: 12 }, [NARROW]: { height: 60 } }}>
+          <UnstyledButton onClick={() => navigate('/belajar')} sx={{ flexShrink: 0 }}>
+            <Group spacing={10} noWrap>
+              <Box
+                sx={(t) => ({
+                  width: 32,
+                  height: 32,
+                  borderRadius: 10,
+                  background: t.colors.pelindo[7],
+                  color: '#fff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontWeight: 800,
+                  fontSize: 18,
+                })}
+              >
+                p
+              </Box>
+              <Box sx={{ '@media (max-width: 480px)': { display: 'none' } }}>
+                <Text weight={700} sx={{ fontSize: 17, lineHeight: 1.1 }}>
+                  Portaverse
+                </Text>
+                <Text size="xs" color="dimmed" sx={{ lineHeight: 1.1 }}>
+                  Learning
+                </Text>
+              </Box>
+            </Group>
+          </UnstyledButton>
+
+          <Group spacing={4} noWrap sx={{ height: '100%', [NARROW]: { display: 'none' } }}>
+            {navLinks}
+          </Group>
+
+          <Group spacing={10} noWrap ml="auto">
+            <UnstyledButton
+              onClick={() => navigate('/belajar/pencapaian')}
+              sx={(t) => ({
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '6px 12px',
+                borderRadius: 999,
+                background: t.colors.pelindo[0],
+                color: t.colors.pelindo[8],
+                whiteSpace: 'nowrap',
+                [MEDIUM]: { '& .lh-label': { display: 'none' } },
+                '@media (max-width: 480px)': { display: 'none' },
+              })}
+            >
+              <IconClock size={16} />
+              <Text size="sm" weight={600}>
+                {ach.data ? formatLH(ach.data.totalSeconds) : '…'}
+              </Text>
+              <Text size="xs" className="lh-label" sx={{ opacity: 0.8 }}>
+                LH tahun ini
+              </Text>
+            </UnstyledButton>
+            <RoleSwitcher />
+            <AppsPopover />
+            <Menu position="bottom-end" width={240} shadow="md">
+              <Menu.Target>
+                <UnstyledButton aria-label="Menu akun">
+                  <Avatar radius="xl" color="pelindo">
+                    {initials(user.name)}
+                  </Avatar>
+                </UnstyledButton>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Box px="sm" py={6}>
+                  <Text size="sm" weight={600}>
+                    {user.name}
+                  </Text>
+                  <Text size="xs" color="dimmed">
+                    {user.nipp} · {user.title}
+                  </Text>
+                </Box>
+                <Menu.Divider />
+                <Menu.Item icon={<IconTrophy size={16} />} onClick={() => navigate('/belajar/pencapaian')}>
+                  Pencapaian Saya
+                </Menu.Item>
+                <Menu.Item
+                  color="red"
+                  icon={<IconLogout size={16} />}
+                  onClick={() => {
+                    dispatch(setRole(null));
+                    navigate('/');
+                  }}
+                >
+                  Keluar
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+          </Group>
+        </Container>
+        <Box
+          component="nav"
+          aria-label="Menu peserta"
+          sx={{
+            display: 'none',
+            height: 44,
+            overflowX: 'auto',
+            borderTop: '1px solid #E4E8EE',
+            padding: '0 6px',
+            scrollbarWidth: 'none',
+            '&::-webkit-scrollbar': { display: 'none' },
+            [NARROW]: { display: 'flex' },
+          }}
+        >
+          {navLinks}
+        </Box>
+      </Box>
+      <Box component="main" py={inClassroom ? 24 : 32}>
+        <ErrorBoundary resetKey={pathname}>
+          <Outlet />
+        </ErrorBoundary>
+      </Box>
+    </Box>
+  );
+}

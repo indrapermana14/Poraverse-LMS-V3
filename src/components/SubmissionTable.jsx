@@ -1,0 +1,138 @@
+import { Badge, Box, Button, Group, Table, Text } from '@mantine/core';
+import { IconAlertTriangle, IconChevronRight } from '@tabler/icons-react';
+import { useNavigate } from 'react-router-dom';
+import { STATUS, SUBMISSION_TYPES } from '@/data/rules';
+import { formatDateTime } from '@/data/format';
+import { EmptyState, StatusBadge, Surface } from './ui';
+
+// Tabel pengajuan dipakai Vendor dan Admin CRPU. Setiap baris menunjukkan tahap,
+// menunggu siapa, dan langkah berikutnya (Masalah 4 di docs/context.md).
+export default function SubmissionTable({ rows, mode = 'vendor', emptyTitle, emptyBody, emptyAction }) {
+  const navigate = useNavigate();
+
+  const target = (s) => {
+    if (mode === 'crpu') return `/crpu/review/${s.id}`;
+    return ['DRAFT', 'REVISION'].includes(s.status) ? `/vendor/pengajuan/${s.id}/ubah` : `/vendor/pengajuan/${s.id}`;
+  };
+
+  const actionLabel = (s) => {
+    if (mode === 'crpu') return s.status === 'IN_REVIEW' ? 'Review' : 'Lihat';
+    if (s.status === 'DRAFT') return 'Lanjutkan';
+    if (s.status === 'REVISION') return 'Perbaiki';
+    return 'Lihat';
+  };
+
+  if (!rows?.length) {
+    return (
+      <Surface>
+        <EmptyState title={emptyTitle || 'Belum ada pengajuan'} body={emptyBody} action={emptyAction} />
+      </Surface>
+    );
+  }
+
+  return (
+    <Surface p={0} sx={{ overflow: 'hidden' }}>
+      <Box sx={{ overflowX: 'auto' }}>
+        <Table
+          verticalSpacing={14}
+          horizontalSpacing={20}
+          highlightOnHover
+          sx={{
+            minWidth: 900,
+            '& thead tr th': {
+              background: '#F8FAFC',
+              color: '#344054',
+              fontWeight: 600,
+              fontSize: 14,
+              borderBottom: '1px solid #E4E8EE',
+            },
+            '& tbody tr': { cursor: 'pointer' },
+          }}
+        >
+          <thead>
+            <tr>
+              <th>Pengajuan</th>
+              <th style={{ width: 150 }}>Tahap</th>
+              <th style={{ width: 130 }}>Menunggu</th>
+              <th>Langkah berikutnya</th>
+              <th style={{ width: 160 }}>Diperbarui</th>
+              <th style={{ width: 120 }} />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((s) => {
+              const st = STATUS[s.status];
+              const yourTurn = mode === 'vendor' ? ['DRAFT', 'REVISION'].includes(s.status) : s.status === 'IN_REVIEW';
+              return (
+                <tr key={s.id} onClick={() => navigate(target(s))}>
+                  <td>
+                    <Text weight={600} size="sm" lineClamp={2}>
+                      {s.title}
+                    </Text>
+                    <Group spacing={6} mt={4}>
+                      <Badge
+                        size="xs"
+                        radius="sm"
+                        variant="outline"
+                        color={s.type === 'CLASS' ? 'violet' : 'pelindo'}
+                        sx={{ textTransform: 'none' }}
+                      >
+                        {SUBMISSION_TYPES[s.type]}
+                      </Badge>
+                      <Text size="xs" color="dimmed">
+                        {s.id}
+                        {mode === 'crpu' ? ` · ${s.vendorName}` : ''}
+                      </Text>
+                    </Group>
+                  </td>
+                  <td>
+                    <StatusBadge status={s.status} />
+                  </td>
+                  <td>
+                    <Text size="sm" weight={yourTurn ? 600 : 400} color={yourTurn ? undefined : 'dimmed'}>
+                      {yourTurn ? 'Anda' : st.waiting}
+                    </Text>
+                  </td>
+                  <td>
+                    <Text size="sm" color="dimmed" lineClamp={2}>
+                      {mode === 'vendor' && s.status === 'REVISION' && s.openNotes > 0 ? (
+                        <Group spacing={6} noWrap component="span">
+                          <IconAlertTriangle size={15} color="#B54708" />
+                          <span>{s.openNotes} catatan dari Admin CRPU perlu diperbaiki</span>
+                        </Group>
+                      ) : mode === 'vendor' && s.status === 'DRAFT' && s.missingCount > 0 ? (
+                        `${s.missingCount} isian wajib belum lengkap`
+                      ) : mode === 'crpu' && s.status === 'IN_REVIEW' ? (
+                        'Periksa lalu setujui, minta revisi, atau tolak.'
+                      ) : (
+                        st.next
+                      )}
+                    </Text>
+                  </td>
+                  <td>
+                    <Text size="sm" color="dimmed">
+                      {formatDateTime(s.updatedAt)}
+                    </Text>
+                  </td>
+                  <td>
+                    <Button
+                      size="xs"
+                      variant={yourTurn ? 'filled' : 'default'}
+                      rightIcon={<IconChevronRight size={14} />}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(target(s));
+                      }}
+                    >
+                      {actionLabel(s)}
+                    </Button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </Table>
+      </Box>
+    </Surface>
+  );
+}
