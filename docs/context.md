@@ -23,7 +23,8 @@ kelas, dan chapter, serta pengalaman peserta.
 | Analisis kebutuhan | `docs/ANALISIS_KEBUTUHAN_ENHANCEMENT_PORTAVERSE_2025.md` | Dasar kebutuhan enhancement |
 | Kode LMS-v2 (lama) | `/Users/muhammadindrapermana/Documents/src/ilcs/portaverse/FE/lms-v2-frontend` | Hanya dibaca sebagai referensi; jangan diubah |
 | Kode LMS v1 (lama) | `/Users/muhammadindrapermana/Documents/src/ilcs/portaverse/FE/lms-frontend` | Hanya dibaca sebagai referensi; jangan diubah |
-| Prototype yang sudah tayang | https://enhancement-lms.vercel.app/ | Hasil terkini prototype ini |
+| Prototype yang sudah tayang | https://poraverse-lms-v3.vercel.app/ | Prototype Vite ini; proyek Vercel `poraverse-lms-v3`, otomatis deploy dari `main` repo Poraverse-LMS-V3 (sejak 2026-11-17) |
+| Prototype acuan Next.js | https://enhancement-lms.vercel.app/ | Proyek `Enhancement-LMS-V2-Nextjs`, bukan prototype ini |
 
 Urutan membaca saat butuh memahami fitur lama: dokumentasi modul → diagram
 teks di `docs/Docs-LMS-Old/File MD/` → kode lama. Gambar PNG hanya dibuka
