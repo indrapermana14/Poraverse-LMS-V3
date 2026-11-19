@@ -85,7 +85,7 @@ export function MyAssessments() {
             {a.title}
           </Text>
         </Box>
-        <Stack spacing={8} p="md" sx={{ flex: 1 }}>
+        <Stack spacing={8} p="md" sx={{ flex: 1, flexGrow: '1 !important' }}>
           <Text size="sm" color="dimmed" lineClamp={2}>
             {plainText(a.description)}
           </Text>
@@ -283,7 +283,7 @@ export function FillAssessment() {
       {editable && (
         <Paper p="sm" mt="lg" sx={{ border: '1px solid #E4E8EE', borderRadius: 12, position: 'sticky', top: 80, zIndex: 5 }}>
           <Group position="apart">
-            <Box sx={{ flex: 1 }}>
+            <Box sx={{ flex: 1, flexGrow: '1 !important' }}>
               <Text size="xs" color="dimmed" mb={4}>
                 {answered}/{a.questions.length} terjawab
               </Text>

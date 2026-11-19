@@ -130,7 +130,7 @@ function ChoiceInput({ q, value, onChange, other, onOtherChange, readOnly }) {
                 else onChange?.(OTHER);
               }
             }}
-            sx={{ flex: 1 }}
+            sx={{ flex: 1, flexGrow: '1 !important' }}
           />
         </Group>
       )}
@@ -267,7 +267,7 @@ export function DonutChart({ rows, total, centerLabel = 'Responden' }) {
           </Text>
         </Box>
       </Box>
-      <Stack spacing={8} sx={{ flex: 1, minWidth: 0 }}>
+      <Stack spacing={8} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 0 }}>
         {rows.map((x, i) => (
           <Group key={x.label} position="apart" noWrap spacing="xs">
             <Group spacing={8} noWrap sx={{ minWidth: 0 }}>

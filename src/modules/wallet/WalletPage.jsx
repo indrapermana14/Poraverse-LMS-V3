@@ -24,10 +24,13 @@ import {
   TextInput,
   Textarea,
 } from '@mantine/core';
-import { IconBuildingBank, IconDownload, IconPencil, IconPlus, IconSearch, IconTrash, IconUsersGroup, IconWallet } from '@tabler/icons-react';
+import { IconBuildingBank, IconCalendarRepeat, IconDownload, IconPencil, IconPlus, IconSearch, IconTrash, IconUsersGroup, IconWallet } from '@tabler/icons-react';
 import {
   useCreateLmsWallet,
   useIndividualWallets,
+  useIwPolicy,
+  useSetIwInitialBalance,
+  useSimulateIwRollover,
   useLmsWallet,
   useLmsWallets,
   useScope,
@@ -38,10 +41,10 @@ import {
   useUpdateLmsWalletAdmins,
   useWalletSummary,
 } from '@/data/hooks';
-import { RESPONDENT_DIRECTORY, WALLET_ADMIN_ROLES, WALLET_TX_TYPES, WALLET_TYPES } from '@/data/seedExtra';
+import { WALLET_ADMIN_ROLES, WALLET_TX_TYPES, WALLET_TYPES } from '@/data/seedExtra';
 import { TARGET_GROUPS } from '@/data/classOptions';
 import { CORPORATE_ENTITY_ID, walletProblems } from '@/data/opsApi';
-import { entityById, entityTree } from '@/data/rules';
+import { entityById, entityTree, isPusatRole } from '@/data/rules';
 import { formatDate, formatDateTime, rupiahPlain } from '@/data/format';
 import { EmptyState, PageHeader, PageLoader, SegmentTabs, StatCard, Surface } from '@/components/ui';
 import { downloadCsv } from '@/components/download';
@@ -54,12 +57,10 @@ const fmt = (v) => {
   return d ? `Rp ${d.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}` : '';
 };
 const GROUPS = TARGET_GROUPS.map((g) => ({ value: g.value, label: g.value }));
-// Admin wallet dipilih dari pegawai terdaftar + admin Corpu contoh.
-const PEOPLE = [
-  { name: 'Bagus Prasetyo', nipp: '104522' },
-  { name: 'Dr. Ratna Kusumawati, M.M.', nipp: '100118' },
-  ...RESPONDENT_DIRECTORY.filter((p) => p.role === 'peserta').map((p) => ({ name: p.name, nipp: p.nipp })),
-];
+// Admin dan approver wallet dicatat per peran + entitas, bukan nama orang
+// (catatan user 2026-11-18).
+const ENTITY_OPTIONS = entityTree('e0').map((e) => ({ value: e.id, label: `${'— '.repeat(e.depth)}${e.name}` }));
+const adminOf = (role, entityId) => ({ role, entityId, nipp: `${role}-${entityId}`, name: entityById(entityId)?.name || '' });
 
 const TypeBadge = ({ type }) => (
   <Badge color={WALLET_TYPES[type]?.color} variant="light" sx={{ textTransform: 'none' }}>
@@ -83,7 +84,7 @@ function eStatement(wallets, name) {
 }
 
 // ---------- Form buat wallet ----------
-const emptyWallet = (entityId) => ({ name: '', type: 'GW', entityId, ownerGroup: null, userGroups: [], initial: '', note: '', admins: [{ name: 'Bagus Prasetyo', nipp: '104522', role: 'ADMIN' }] });
+const emptyWallet = (entityId) => ({ name: '', type: 'GW', entityId, ownerGroup: null, userGroups: [], initial: '', note: '', admins: [adminOf('ADMIN', entityId || 'e0')] });
 
 function AdminRows({ admins, onChange, error }) {
   const used = admins.map((a) => a.nipp);
@@ -93,32 +94,28 @@ function AdminRows({ admins, onChange, error }) {
         Admin wallet <span style={{ color: '#fa5252' }}>*</span>
       </Text>
       <Text size="xs" color="dimmed" mb={6}>
-        Minimal satu Admin Wallet. Approver GH/DH menyetujui pemakaian dan top up.
+        Minimal satu Admin Wallet. Approver GH/DH menyetujui pemakaian dan top up. Dicatat per entitas, bukan per orang.
       </Text>
       <Stack spacing={6}>
         {admins.map((a, i) => (
           <Group key={`${a.nipp}-${i}`} spacing={6} noWrap>
             <Select
               size="xs"
-              data={PEOPLE.map((p) => ({ value: p.nipp, label: `${p.name} · ${p.nipp}`, disabled: used.includes(p.nipp) && p.nipp !== a.nipp }))}
-              value={a.nipp}
-              onChange={(v) => {
-                const p = PEOPLE.find((x) => x.nipp === v);
-                onChange(admins.map((x, j) => (j === i ? { ...x, name: p.name, nipp: p.nipp } : x)));
-              }}
-              searchable
+              data={Object.entries(WALLET_ADMIN_ROLES).map(([value, label]) => ({ value, label, disabled: value !== a.role && used.includes(`${value}-${a.entityId}`) }))}
+              value={a.role}
+              onChange={(v) => onChange(admins.map((x, j) => (j === i ? adminOf(v, x.entityId) : x)))}
               withinPortal
-              sx={{ flex: 1 }}
-              aria-label={`Admin ${i + 1}`}
+              sx={{ width: 230 }}
+              aria-label={`Peran admin ${i + 1}`}
             />
             <Select
               size="xs"
-              data={Object.entries(WALLET_ADMIN_ROLES).map(([value, label]) => ({ value, label }))}
-              value={a.role}
-              onChange={(v) => onChange(admins.map((x, j) => (j === i ? { ...x, role: v } : x)))}
+              data={ENTITY_OPTIONS.map((o) => ({ ...o, disabled: o.value !== a.entityId && used.includes(`${a.role}-${o.value}`) }))}
+              value={a.entityId}
+              onChange={(v) => onChange(admins.map((x, j) => (j === i ? adminOf(x.role, v) : x)))}
               withinPortal
-              sx={{ width: 210 }}
-              aria-label={`Peran admin ${i + 1}`}
+              sx={{ flex: 1, flexGrow: '1 !important' }}
+              aria-label={`Entitas admin ${i + 1}`}
             />
             <ActionIcon color="red" variant="subtle" disabled={admins.length <= 1} onClick={() => onChange(admins.filter((_, j) => j !== i))} aria-label="Hapus admin">
               <IconTrash size={15} />
@@ -131,10 +128,10 @@ function AdminRows({ admins, onChange, error }) {
         variant="subtle"
         leftIcon={<IconPlus size={14} />}
         mt={4}
-        disabled={admins.length >= PEOPLE.length}
         onClick={() => {
-          const p = PEOPLE.find((x) => !used.includes(x.nipp));
-          onChange([...admins, { name: p.name, nipp: p.nipp, role: 'GH' }]);
+          const role = ['GH', 'DH', 'ADMIN'].find((r) => !used.includes(`${r}-e0`)) || 'GH';
+          const entityId = ENTITY_OPTIONS.find((o) => !used.includes(`${role}-${o.value}`))?.value || 'e0';
+          onChange([...admins, adminOf(role, entityId)]);
         }}
       >
         Tambah admin
@@ -159,7 +156,7 @@ function WalletFormDrawer({ opened, onClose, scope, initial = null }) {
   const [show, setShow] = useState(false);
   const errors = show ? walletProblems(w, editing) : {};
   const set = (p) => setW((x) => ({ ...x, ...p }));
-  const pusat = scope.role === 'crpu';
+  const pusat = isPusatRole(scope.role);
   const isCW = w.type === 'CW';
   const typeLocked = editing && (initial.transactions || []).some((t) => t.type === 'DEBIT');
   const tree = entityTree(scope.entityId).map((e) => ({ value: e.id, label: `${'— '.repeat(e.depth)}${e.name}` }));
@@ -252,7 +249,7 @@ function WalletDetail({ id, onClose, scope }) {
   const [type, setType] = useState(null);
   const [admins, setAdminsDraft] = useState(null);
   const [editOpen, setEditOpen] = useState(false);
-  const canEdit = w && (w.type !== 'CW' || scope.role === 'crpu');
+  const canEdit = w && (w.type !== 'CW' || isPusatRole(scope.role));
   const txs = useMemo(() => [...(w?.transactions || [])].sort((a, b) => b.at.localeCompare(a.at)).filter((t) => !type || t.type === type), [w, type]);
   return (
     <Drawer opened={!!id} onClose={onClose} position="right" size={760} padding="lg" title={<Text weight={700}>Detail wallet</Text>}>
@@ -342,9 +339,7 @@ function WalletDetail({ id, onClose, scope }) {
                 <Stack spacing={4}>
                   {w.admins.map((a) => (
                     <Group key={a.nipp} position="apart">
-                      <Text size="sm">
-                        {a.name} <Text span color="dimmed" size="xs">· {a.nipp}</Text>
-                      </Text>
+                      <Text size="sm">{a.name}</Text>
                       <Badge variant="outline" color="gray" sx={{ textTransform: 'none' }}>
                         {WALLET_ADMIN_ROLES[a.role]}
                       </Badge>
@@ -360,7 +355,7 @@ function WalletDetail({ id, onClose, scope }) {
                 </Text>
                 <Group align="flex-end" spacing="sm">
                   <NumberInput label="Jumlah" placeholder="Rp 0" min={1} hideControls parser={digits} formatter={fmt} value={amount === '' ? undefined : Number(amount)} onChange={(v) => setAmount(v ?? '')} sx={{ width: 180 }} />
-                  <TextInput label="Catatan" placeholder="Mis. tambahan anggaran triwulan IV" value={note} onChange={(e) => setNote(e.currentTarget.value)} sx={{ flex: 1, minWidth: 220 }} />
+                  <TextInput label="Catatan" placeholder="Mis. tambahan anggaran triwulan IV" value={note} onChange={(e) => setNote(e.currentTarget.value)} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 220 }} />
                   <Button
                     loading={topUp.isLoading}
                     onClick={() =>
@@ -484,7 +479,7 @@ function ContainerTab({ scope }) {
     <>
       <Surface p={0}>
         <Group p="md" spacing="sm">
-          <TextInput icon={<IconSearch size={16} />} placeholder="Cari nama wallet atau group" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ flex: 1, minWidth: 220 }} />
+          <TextInput icon={<IconSearch size={16} />} placeholder="Cari nama wallet atau group" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 220 }} />
           <Select placeholder="Tipe wallet" data={Object.entries(WALLET_TYPES).map(([value, t]) => ({ value, label: t.label }))} value={type} onChange={setType} clearable withinPortal sx={{ width: 180 }} />
           <Select placeholder="Status" data={[{ value: 'ACTIVE', label: 'Aktif' }, { value: 'INACTIVE', label: 'Nonaktif' }]} value={status} onChange={setStatus} clearable withinPortal sx={{ width: 140 }} />
           <Button variant="default" leftIcon={<IconDownload size={16} />} onClick={() => eStatement(rows, 'e-statement-wadah-wallet')}>
@@ -554,6 +549,121 @@ function ContainerTab({ scope }) {
   );
 }
 
+// ---------- Aturan saldo Individual Wallet (catatan user 2026-11-19) ----------
+// Saldo berlaku satu tahun kalender; 1 Januari sisa saldo hangus dan direset
+// ke saldo awal yang ditetapkan Admin Corpu Pusat untuk semua pegawai.
+function IwPolicyCard({ scope }) {
+  const { data: p, isLoading } = useIwPolicy();
+  const save = useSetIwInitialBalance();
+  const simulate = useSimulateIwRollover();
+  const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [amount, setAmount] = useState('');
+  const pusat = isPusatRole(scope.role);
+  if (isLoading || !p) return null;
+  return (
+    <Surface mb="lg">
+      <Group position="apart" align="flex-start">
+        <Group spacing="md" noWrap align="flex-start">
+          <Box sx={{ width: 44, height: 44, borderRadius: 22, background: '#E8F1FB', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <IconCalendarRepeat size={22} color="#0B5FA5" />
+          </Box>
+          <Box>
+            <Text weight={700}>Aturan saldo Individual Wallet</Text>
+            <Text size="sm" color="dimmed">
+              Saldo berlaku satu tahun (1 Januari – 31 Desember). Pada 1 Januari, sisa saldo tahun sebelumnya hangus dan saldo setiap pegawai direset ke saldo awal di bawah ini. Top up di tengah tahun ikut hangus di akhir tahun.
+            </Text>
+          </Box>
+        </Group>
+        {pusat && (
+          <Group spacing="sm">
+            <Button
+              variant="light"
+              leftIcon={<IconPencil size={16} />}
+              onClick={() => {
+                setAmount(p.initialBalance);
+                setOpen(true);
+              }}
+            >
+              Ubah saldo awal
+            </Button>
+            <Button variant="subtle" color="gray" onClick={() => setConfirm(true)}>
+              Simulasikan pergantian tahun
+            </Button>
+          </Group>
+        )}
+      </Group>
+      <SimpleGrid cols={4} spacing="md" mt="md" breakpoints={[{ maxWidth: 'md', cols: 2 }]}>
+        <Box>
+          <Text size="xs" color="dimmed">
+            Periode berjalan
+          </Text>
+          <Text weight={700}>{p.periodYear}</Text>
+        </Box>
+        <Box>
+          <Text size="xs" color="dimmed">
+            Saldo berlaku sampai
+          </Text>
+          <Text weight={700}>{formatDate(p.validUntil)}</Text>
+          <Text size="xs" color="dimmed">
+            {p.daysLeft} hari lagi
+          </Text>
+        </Box>
+        <Box>
+          <Text size="xs" color="dimmed">
+            Saldo awal per pegawai
+          </Text>
+          <Text weight={700}>{rupiahPlain(p.initialBalance)}</Text>
+          <Text size="xs" color="dimmed">
+            Dipakai pada reset {formatDate(p.resetAt)}
+          </Text>
+        </Box>
+        <Box>
+          <Text size="xs" color="dimmed">
+            Terakhir diubah
+          </Text>
+          <Text weight={700}>{p.history[0] ? formatDate(p.history[0].at) : '-'}</Text>
+          <Text size="xs" color="dimmed">
+            {p.history[0]?.by || ''}
+          </Text>
+        </Box>
+      </SimpleGrid>
+      {!pusat && (
+        <Text size="xs" color="dimmed" mt="sm">
+          Saldo awal diatur Admin Corpu Pusat dan berlaku untuk semua pegawai.
+        </Text>
+      )}
+      <Modal opened={open} onClose={() => setOpen(false)} centered radius="md" title={<Text weight={700}>Saldo awal Individual Wallet</Text>}>
+        <NumberInput label="Saldo awal per pegawai" min={0} hideControls parser={digits} formatter={fmt} value={amount === '' ? undefined : Number(amount)} onChange={(v) => setAmount(v ?? '')} />
+        <Text size="xs" color="dimmed" mt="xs">
+          Berlaku untuk semua pegawai mulai reset {formatDate(p.resetAt)}. Saldo pegawai tahun ini tidak berubah.
+        </Text>
+        <Group position="right" mt="lg">
+          <Button variant="default" onClick={() => setOpen(false)}>
+            Batal
+          </Button>
+          <Button loading={save.isLoading} disabled={amount === ''} onClick={() => save.mutate({ scope, amount }, { onSuccess: () => setOpen(false) })}>
+            Simpan
+          </Button>
+        </Group>
+      </Modal>
+      <Modal opened={confirm} onClose={() => setConfirm(false)} centered radius="md" title={<Text weight={700}>Simulasikan pergantian tahun?</Text>}>
+        <Text size="sm">
+          Khusus prototype. Sistem akan menjalankan reset 1 Januari {p.periodYear + 1} sekarang: sisa saldo semua pegawai hangus, lalu saldo diisi {rupiahPlain(p.initialBalance)}. Tindakan ini tidak bisa dibatalkan kecuali dengan mengatur ulang data contoh.
+        </Text>
+        <Group position="right" mt="lg">
+          <Button variant="default" onClick={() => setConfirm(false)}>
+            Batal
+          </Button>
+          <Button color="orange" loading={simulate.isLoading} onClick={() => simulate.mutate({ scope }, { onSuccess: () => setConfirm(false) })}>
+            Jalankan reset
+          </Button>
+        </Group>
+      </Modal>
+    </Surface>
+  );
+}
+
 // ---------- Tab Individual Wallet ----------
 function IndividualTab({ scope }) {
   const { data = [], isLoading } = useIndividualWallets();
@@ -566,13 +676,15 @@ function IndividualTab({ scope }) {
   const allOn = rows.length > 0 && rows.every((r) => picked.includes(r.id));
   if (isLoading) return <PageLoader />;
   return (
+    <>
+    <IwPolicyCard scope={scope} />
     <Surface p={0}>
       <Group p="md" spacing="sm">
-        <TextInput icon={<IconSearch size={16} />} placeholder="Cari nama, NIPP, atau unit kerja" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ flex: 1, minWidth: 220 }} />
+        <TextInput icon={<IconSearch size={16} />} placeholder="Cari nama, NIPP, atau unit kerja" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 220 }} />
         <Button
           variant="default"
           leftIcon={<IconDownload size={16} />}
-          onClick={() => downloadCsv(['Nama', 'NIPP', 'Unit kerja', 'Entitas', 'Saldo (Rp)', 'Terpakai (Rp)'], rows.map((r) => [r.name, r.nipp, r.org, r.entityName, r.balance, r.spent]), 'e-statement-individual-wallet')}
+          onClick={() => downloadCsv(['Nama', 'NIPP', 'Unit kerja', 'Entitas', 'Saldo (Rp)', 'Terpakai tahun ini (Rp)', 'Hangus pada reset terakhir (Rp)'], rows.map((r) => [r.name, r.nipp, r.org, r.entityName, r.balance, r.spent, r.expiredLast]), 'e-statement-individual-wallet')}
         >
           Unduh e-statement
         </Button>
@@ -591,7 +703,8 @@ function IndividualTab({ scope }) {
               <th>NIPP</th>
               <th>Unit kerja</th>
               <th style={{ textAlign: 'right' }}>Saldo</th>
-              <th style={{ textAlign: 'right' }}>Terpakai</th>
+              <th style={{ textAlign: 'right' }}>Terpakai tahun ini</th>
+              <th style={{ textAlign: 'right' }}>Hangus saat reset</th>
             </tr>
           </thead>
           <tbody>
@@ -612,6 +725,7 @@ function IndividualTab({ scope }) {
                 <td>{r.org}</td>
                 <td style={{ textAlign: 'right', fontWeight: 700 }}>{rupiahPlain(r.balance)}</td>
                 <td style={{ textAlign: 'right' }}>{rupiahPlain(r.spent)}</td>
+                <td style={{ textAlign: 'right', color: r.expiredLast ? '#B42318' : undefined }}>{r.expiredLast ? rupiahPlain(r.expiredLast) : '-'}</td>
               </tr>
             ))}
           </tbody>
@@ -650,6 +764,7 @@ function IndividualTab({ scope }) {
         </Group>
       </Modal>
     </Surface>
+    </>
   );
 }
 

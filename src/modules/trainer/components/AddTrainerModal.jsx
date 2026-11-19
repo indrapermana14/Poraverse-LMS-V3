@@ -200,7 +200,7 @@ export default function AddTrainerModal({ opened, onClose, role, existingNipps =
           </SimpleGrid>
           <Alert color="blue" radius="md" icon={<IconInfoCircle size={18} />}>
             <Text size="sm">
-              {role === 'crpu' || role === 'entitas'
+              {['crpu', 'entitas', 'superadmin'].includes(role)
                 ? 'Trainer eksternal yang ditambahkan Admin Corpu langsung terverifikasi.'
                 : 'Trainer eksternal baru bisa ditugaskan ke kelas setelah diverifikasi Admin Corpu.'}
             </Text>
@@ -220,7 +220,7 @@ export default function AddTrainerModal({ opened, onClose, role, existingNipps =
               </Text>
             )}
             <Button loading={add.isLoading} onClick={submit}>
-              {kind === 'internal' || role === 'crpu' || role === 'entitas' ? 'Tambah trainer' : 'Kirim untuk verifikasi'}
+              {kind === 'internal' || ['crpu', 'entitas', 'superadmin'].includes(role) ? 'Tambah trainer' : 'Kirim untuk verifikasi'}
             </Button>
           </Group>
         </Group>

@@ -1,5 +1,5 @@
 import { Badge, Box, Container, Group, SimpleGrid, Stack, Text, ThemeIcon, Title, UnstyledButton } from '@mantine/core';
-import { IconArrowRight, IconBooks, IconBuildingStore, IconSchool, IconShieldCheck, IconSitemap } from '@tabler/icons-react';
+import { IconArrowRight, IconBooks, IconBuildingStore, IconSchool, IconShieldCheck, IconSitemap, IconUserShield } from '@tabler/icons-react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { setRole } from '@/app/sessionSlice';
@@ -7,6 +7,12 @@ import { ROLE_HOME } from '@/components/RoleSwitcher';
 import { USERS } from '@/data/seed';
 
 const OPTIONS = [
+  {
+    role: 'superadmin',
+    icon: IconUserShield,
+    title: 'Superadmin',
+    body: 'Dashboard LMS semua entitas, manajemen user dan role (hak akses per menu), serta sinkronisasi sertifikat dengan SAP.',
+  },
   {
     role: 'vendor',
     icon: IconBuildingStore,

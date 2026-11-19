@@ -98,7 +98,7 @@ Aplikasi akan aktif secara lokal di `http://localhost:5173`.
 
 ## 3. Konfigurasi Environment & Network Proxy
 
-Aplikasi menggunakan lapisan abstraksi API Factory di [Networks/factory.js](file:///Users/muhammadindrapermana/Documents/src/ilcs/portaverse/FE/lms-v2-frontend/src/Networks/factory.js) dan definisi endpoint di [Networks/endpoint.js](file:///Users/muhammadindrapermana/Documents/src/ilcs/portaverse/FE/lms-v2-frontend/src/Networks/endpoint.js).
+Aplikasi menggunakan lapisan abstraksi API Factory di [Networks/factory.js](file://~/Documents/src/ilcs/portaverse/FE/lms-v2-frontend/src/Networks/factory.js) dan definisi endpoint di [Networks/endpoint.js](file://~/Documents/src/ilcs/portaverse/FE/lms-v2-frontend/src/Networks/endpoint.js).
 
 ### Pola Konsumsi API Menggunakan Query Factory:
 ```javascript

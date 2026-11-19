@@ -1,5 +1,6 @@
 // Pilihan atribut kelas mengikuti LMS lama (langkah Atribut Kelas di
 // lms-v2-frontend). Jumlah pegawai per grup dan jabatan adalah data contoh.
+import { ALL_FUNCTIONS, COMPETENCIES, RUMPUN_NAMES } from './orgData';
 
 export const CLASS_CATEGORIES = [
   { value: 'seminar', label: 'Seminar' },
@@ -45,30 +46,12 @@ export const EVAL_PERIODS = [
   { value: '4', label: '4 bulan' },
 ];
 
-export const COMPETENCY_OPTIONS = [
-  'K3 Pelabuhan',
-  'K3 Lingkungan',
-  'Operasional Alat Berat',
-  'Pelayanan Pelanggan',
-  'Kepemimpinan',
-  'Manajemen Risiko',
-  'Digitalisasi Pelabuhan',
-  'Keuangan dan Anggaran',
-  'Komunikasi Efektif',
-];
+// Nama asli dari database (tb_competency, tb_jobfam, tb_job_function); lihat orgData.js.
+export const COMPETENCY_OPTIONS = COMPETENCIES;
 
-export const JOB_FAMILIES = ['Operasional Pelabuhan', 'Teknik dan Pemeliharaan', 'Keuangan', 'SDM dan Umum', 'Teknologi Informasi', 'Komersial'];
+export const JOB_FAMILIES = RUMPUN_NAMES;
 
-export const JOB_FUNCTIONS = [
-  'Operator Alat Berat',
-  'Supervisor Operasional',
-  'Staf K3',
-  'Teknisi Mekanik',
-  'Staf SDM',
-  'Analis Keuangan',
-  'Pengembang Aplikasi',
-  'Account Manager',
-];
+export const JOB_FUNCTIONS = ALL_FUNCTIONS;
 
 // Target Wajib Kelas: grup (unit kerja) dan jabatan, dengan jumlah pegawai.
 export const TARGET_GROUPS = [

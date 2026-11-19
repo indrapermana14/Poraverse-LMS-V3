@@ -99,7 +99,7 @@ Course Pool adalah pusat kontrol operasional pelatihan korporasi.
 ## 5. Modul Signature Management (`src/Modules/SignatureManagement/`)
 
 ### A. Proteksi Keamanan SMS OTP
-- Dilindungi oleh komponen [PrivateSMSAuthChecker.jsx](file:///Users/muhammadindrapermana/Documents/src/ilcs/portaverse/FE/lms-v2-frontend/src/Modules/SignatureManagement/Components/PrivateSMSAuthChecker.jsx).
+- Dilindungi oleh komponen [PrivateSMSAuthChecker.jsx](file://~/Documents/src/ilcs/portaverse/FE/lms-v2-frontend/src/Modules/SignatureManagement/Components/PrivateSMSAuthChecker.jsx).
 - Setiap kali administrator mengakses menu ini, sistem mengirimkan kode verifikasi OTP via SMS ke nomor HP pejabat terdaftar untuk mencegah penyalahgunaan aset tanda tangan resmi.
 
 ### B. Pengelolaan Tanda Tangan

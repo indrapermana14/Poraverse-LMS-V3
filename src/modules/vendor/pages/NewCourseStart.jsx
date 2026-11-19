@@ -1,32 +1,35 @@
-import { Box, Button, Group, List, SimpleGrid, Stack, Text, ThemeIcon } from '@mantine/core';
+import { Box, Button, Group, List, Stack, Text, ThemeIcon } from '@mantine/core';
 import { IconArrowRight, IconCloudCheck, IconFilePencil } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import { USERS } from '@/data/seed';
 import { useCreateSubmission, useSubmissions } from '@/data/hooks';
 import { formatDateTime } from '@/data/format';
 import { PageHeader, SectionLabel, Surface } from '@/components/ui';
+import { StartBlocked, useCanStartNew } from '@/components/VendorAccess';
 
 const STEPS = [
   {
     title: 'Tentang kursus',
     body: 'Nama, kategori, alasan dan tujuan kursus, deskripsi, dan outline.',
-    was: 'Dulu langkah 1 dan 2',
   },
   {
     title: 'Kelas dan jadwal',
     body: 'Setiap kelas diisi di satu panel: jadwal, metode, kuota, harga, sertifikat, dan tes.',
-    was: 'Dulu langkah 3, 4, dan 5',
+  },
+  {
+    title: 'Materi',
+    body: 'Susun chapter dan soal tes sendiri, atau serahkan ke Subcon setelah kursus disetujui.',
   },
   {
     title: 'Periksa dan kirim',
     body: 'Lihat isian yang belum lengkap, langsung lompat ke kolomnya, lalu kirim.',
-    was: 'Dulu langkah 6',
   },
 ];
 
 export default function NewCourseStart() {
   const navigate = useNavigate();
   const create = useCreateSubmission();
+  const canStartNew = useCanStartNew();
   const subs = useSubmissions({ vendorId: USERS.vendor.vendorId });
   const drafts = (subs.data || []).filter((s) => s.type === 'COURSE' && s.status === 'DRAFT');
 
@@ -35,10 +38,12 @@ export default function NewCourseStart() {
 
   return (
     <>
-      <PageHeader title="Ajukan kursus baru" subtitle="Tiga langkah, draft tersimpan otomatis" />
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 360px', gap: 20, alignItems: 'start' }}>
+      <PageHeader title="Ajukan kursus baru" subtitle="Empat langkah, draft tersimpan otomatis" />
+      {!canStartNew && <StartBlocked />}
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 360px', gap: 20, alignItems: 'start', '@media (max-width: 1280px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
         <Surface p="xl">
-          <SimpleGrid cols={3} spacing="lg" breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
+          {/* Kolom langkah mengikuti lebar kartu, bukan lebar layar (sidebar ikut memakan tempat). */}
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 24 }}>
             {STEPS.map((s, i) => (
               <Box key={s.title}>
                 <ThemeIcon radius="xl" size={34} variant="light">
@@ -50,20 +55,17 @@ export default function NewCourseStart() {
                 <Text size="sm" color="dimmed" mt={4}>
                   {s.body}
                 </Text>
-                <Text size="xs" color="dimmed" mt={8} sx={{ fontStyle: 'italic' }}>
-                  {s.was}
-                </Text>
               </Box>
             ))}
-          </SimpleGrid>
+          </Box>
           <Group mt="xl" position="apart" sx={{ borderTop: '1px solid #EEF1F5', paddingTop: 20 }}>
-            <Group spacing={8}>
-              <IconCloudCheck size={18} color="#12B886" />
+            <Group spacing={8} noWrap align="flex-start" sx={{ flex: 1, flexGrow: '1 !important', minWidth: 240 }}>
+              <IconCloudCheck size={18} color="#12B886" style={{ flexShrink: 0, marginTop: 2 }} />
               <Text size="sm" color="dimmed">
                 Setiap perubahan tersimpan otomatis. Anda bisa berhenti dan melanjutkan kapan saja.
               </Text>
             </Group>
-            <Button size="md" rightIcon={<IconArrowRight size={18} />} onClick={start} loading={create.isLoading}>
+            <Button size="md" rightIcon={<IconArrowRight size={18} />} onClick={start} loading={create.isLoading} disabled={!canStartNew}>
               Mulai mengisi
             </Button>
           </Group>
@@ -78,7 +80,7 @@ export default function NewCourseStart() {
               <List.Item>Jenis sertifikat dan batas nilai lulus</List.Item>
             </List>
             <Text size="xs" color="dimmed" mt="sm">
-              Chapter dan soal tes disusun Subcon setelah kursus terbit.
+              Chapter dan soal tes boleh disusun sekarang di langkah Materi, atau diserahkan ke Subcon setelah kursus disetujui.
             </Text>
           </Surface>
           {drafts.length > 0 && (

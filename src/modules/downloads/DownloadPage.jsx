@@ -107,7 +107,7 @@ function FilterModal({ report, onClose, scope }) {
   );
 }
 
-export default function DownloadPage() {
+export default function DownloadPage({ embedded = false }) {
   const scope = useScope();
   const { data: reports, isLoading } = useDownloadReports();
   const logs = useDownloadLogs();
@@ -116,7 +116,7 @@ export default function DownloadPage() {
   if (isLoading) return <PageLoader />;
   return (
     <>
-      <PageHeader title="Download Management" subtitle={scope.kind === 'vendor' ? 'Unduh data kursus dan kelas yang Anda selenggarakan' : 'Unduh data pembelajaran dalam cakupan entitas Anda'} />
+      {!embedded && <PageHeader title="Download Management" subtitle={scope.kind === 'vendor' ? 'Unduh data kursus dan kelas yang Anda selenggarakan' : 'Unduh data pembelajaran dalam cakupan entitas Anda'} />}
       {notice && (
         <Surface mb="lg" p="sm" sx={{ background: '#ECFDF5', borderColor: '#A7F3D0' }}>
           <Text size="sm" color="teal">
@@ -144,7 +144,7 @@ export default function DownloadPage() {
                   </Group>
                 </Box>
               </Group>
-              <Text size="sm" color="dimmed" sx={{ flex: 1 }}>
+              <Text size="sm" color="dimmed" sx={{ flex: 1, flexGrow: '1 !important' }}>
                 {r.desc}
               </Text>
               <Button mt="md" variant="light" leftIcon={<IconDownload size={16} />} onClick={() => setOpen(r)}>

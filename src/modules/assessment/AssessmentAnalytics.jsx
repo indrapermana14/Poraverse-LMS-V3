@@ -107,7 +107,7 @@ export default function AssessmentAnalyticsModal({ id, onClose }) {
             </Group>
           </Box>
 
-          <Stack spacing="lg" p="xl" sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+          <Stack spacing="lg" p="xl" sx={{ flex: 1, flexGrow: '1 !important', minHeight: 0, overflowY: 'auto' }}>
             <SimpleGrid cols={4} spacing="md" breakpoints={[{ maxWidth: 'md', cols: 2 }]}>
               <StatBox label="Total responden" foot={`${Math.max(0, a.targetCount - a.responseCount)} belum mengisi`}>
                 <Text weight={800} sx={{ fontSize: 30, lineHeight: 1 }}>

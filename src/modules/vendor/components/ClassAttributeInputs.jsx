@@ -383,7 +383,7 @@ export function SubconSelect({ cls, onChange, vendorId, organizerType, compact =
       description={compact ? undefined : 'Wajib bila materi diserahkan ke Subcon. Pilih "Tanpa Subcon" bila materi disusun sendiri.'}
       placeholder="Pilih Subcon"
       size={compact ? 'xs' : 'sm'}
-      data={[{ value: 'self', label: 'Tanpa Subcon (disusun sendiri)' }, ...options]}
+      data={[{ value: 'self', label: 'Kerjakan sendiri (Vendor)' }, ...options]}
       value={value}
       onChange={(v) =>
         onChange(v === 'self' ? { materialMode: 'self', subconId: '' } : v ? { materialMode: 'subcon', subconId: v } : { materialMode: '', subconId: '' })

@@ -372,9 +372,10 @@ export function InfoRow({ label, children }) {
   );
 }
 
-export function SectionLabel({ children, mt = 0 }) {
+export function SectionLabel({ children, mt = 0, ...rest }) {
   return (
     <Text
+      {...rest}
       size="xs"
       weight={700}
       color="dimmed"

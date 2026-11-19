@@ -395,7 +395,7 @@ function StatusBanner({ cls, role, canEdit }) {
       icon = <IconPencil size={18} />;
       text = `Dikirim ${cls.subconName} ${formatDateTime(cls.contentSubmittedAt)}. Anda bisa mengubah langsung; setiap ubahan dicatat dan terlihat oleh Subcon. Tekan Konfirmasi materi bila sudah sesuai.`;
     } else if (!cls.subconId && canEdit) {
-      text = 'Kelas ini tidak punya Subcon. Susun materinya di sini, lalu tekan Konfirmasi materi.';
+      text = 'Anda mengerjakan materi kelas ini sendiri (tanpa Subcon). Susun chapter dan tes di sini, lalu tekan Tandai materi siap. Tidak perlu langkah konfirmasi lagi.';
     } else if (cls.contentStatus === 'READY') {
       color = 'teal';
       icon = <IconCircleCheck size={18} />;
@@ -432,7 +432,7 @@ export default function ContentEditor({ role }) {
   const lastSaved = useRef(null);
   const [debounced] = useDebouncedValue(draft, 700);
   const canEdit = canEditContent(cls, role);
-  const backTo = role === 'subcon' ? '/subcon' : role === 'admin' ? '/crpu/materi' : '/vendor/review-materi';
+  const backTo = role === 'subcon' ? '/subcon' : role === 'admin' ? '/crpu/tugas' : '/vendor/tugas';
 
   useEffect(() => {
     if (cls && loadedFor.current !== cls.id) {
@@ -469,6 +469,8 @@ export default function ContentEditor({ role }) {
 
   if (isLoading || (cls && !draft)) return <PageLoader />;
   if (!cls) return <Navigate to={backTo} replace />;
+  // Vendor mengerjakan sendiri (kelas tanpa Subcon): langsung ditandai siap.
+  const selfDone = role === 'vendor' && !cls.subconId;
 
   const pr = contentProgress(draft);
   const st = CONTENT_STATUS[cls.contentStatus];
@@ -539,7 +541,7 @@ export default function ContentEditor({ role }) {
   return (
     <>
       <Button variant="subtle" leftIcon={<IconArrowLeft size={16} />} px={0} mb="sm" onClick={() => navigate(backTo)}>
-        {role === 'subcon' ? 'Tugas Saya' : role === 'admin' ? 'Materi Kelas' : 'Review Materi'}
+        {role === 'subcon' ? 'Tugas Saya' : 'Tugas Saya'}
       </Button>
 
       <Surface mb="lg">
@@ -620,7 +622,7 @@ export default function ContentEditor({ role }) {
                 </Button>
               ) : role === 'admin' && cls.contentStatus === 'READY' ? null : (
                 <Button leftIcon={<IconCircleCheck size={16} />} onClick={tryPrimary}>
-                  Konfirmasi materi
+                  {selfDone ? 'Tandai materi siap' : 'Konfirmasi materi'}
                 </Button>
               )}
             </Group>
@@ -737,7 +739,7 @@ export default function ContentEditor({ role }) {
         </Group>
       </Modal>
 
-      <Modal opened={modal === 'confirm'} onClose={() => setModal(null)} centered title={<Text weight={700}>Konfirmasi materi?</Text>}>
+      <Modal opened={modal === 'confirm'} onClose={() => setModal(null)} centered title={<Text weight={700}>{selfDone ? 'Tandai materi siap?' : 'Konfirmasi materi?'}</Text>}>
         <Text size="sm">
           Materi langsung dipakai peserta yang sudah terdaftar. Ruang belajar mereka terbuka sesuai jadwal kelas.
         </Text>
@@ -751,12 +753,12 @@ export default function ContentEditor({ role }) {
               flushThen(async () => {
                 await confirm.mutateAsync(classId);
                 setModal(null);
-                showNotification({ color: 'teal', message: 'Materi dikonfirmasi dan siap dipakai peserta.' });
+                showNotification({ color: 'teal', message: selfDone ? 'Materi siap dipakai peserta.' : 'Materi dikonfirmasi dan siap dipakai peserta.' });
                 navigate(backTo);
               })
             }
           >
-            Konfirmasi
+            {selfDone ? 'Tandai siap' : 'Konfirmasi'}
           </Button>
         </Group>
       </Modal>

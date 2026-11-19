@@ -128,9 +128,7 @@ export function buildCertTemplates() {
 
 export const CERT_CHANNELS = {
   LMS: { label: 'LMS Portaverse', note: 'Internal', color: 'pelindo' },
-  SAP: { label: 'SAP HCM', note: 'Organik/PKWT', color: 'grape' },
-  THANOS: { label: 'THANOS/PDS', note: 'Alih daya', color: 'orange' },
-  ISMA: { label: 'ISMA', note: 'Pelaut/ABK', color: 'cyan' },
+  SAP: { label: 'SAP', note: 'Kepegawaian', color: 'grape' },
   EKSTERNAL: { label: 'Unggahan pegawai', note: 'Luar LMS', color: 'gray' },
 };
 
@@ -148,13 +146,13 @@ export function buildCertRecords() {
     rec('cr1', { ownerId: 'p1', name: 'Andi Saputra', nipp: '115320', entityId: 'e1', title: 'Dasar Keselamatan Kerja Pelabuhan', className: 'Kelas mandiri — sepanjang triwulan', kind: 'Kelulusan kursus', source: 'LMS', issuedAt: '2026-09-18', expiresAt: '2030-09-18', templateId: 'tpl2' }),
     rec('cr2', { ownerId: 'p3', name: 'Rizky Pratama', nipp: '117251', entityId: 'e0', title: 'Kepemimpinan Lini Pertama', className: 'Batch Oktober', kind: 'Kehadiran', source: 'LMS', issuedAt: '2026-10-30', expiresAt: null, templateId: 'tpl1' }),
     rec('cr3', { ownerId: 'p4', name: 'Melati Kurnia', nipp: '119012', entityId: 'e1', title: 'Operasional Terminal Peti Kemas', className: 'Batch 1', kind: 'Kelulusan kursus', source: 'LMS', issuedAt: '2026-07-12', expiresAt: '2030-07-12', templateId: 'tpl6' }),
-    rec('cr4', { ownerId: 'x1', name: 'Hendra Firmawan', nipp: '110023', entityId: 'e2', title: 'Operator Rubber Tyred Gantry (RTG)', className: 'Kelas Sertifikasi Alat Berat A', kind: 'Uji kompetensi', source: 'THANOS', issuedAt: '2021-12-20', expiresAt: '2025-12-20', issuer: 'BNSP' }),
-    rec('cr5', { ownerId: 'x2', name: 'Siti Rahmawati', nipp: '108841', entityId: 'e4', title: 'Basic Safety Training Maritime (BST)', className: 'Angkatan IV', kind: 'Kehadiran', source: 'ISMA', issuedAt: '2026-03-02', expiresAt: '2031-03-02', issuer: 'PT PMLI' }),
-    rec('cr6', { ownerId: 'x3', name: 'Agus Salim', nipp: '106620', entityId: 'e2', title: 'Signalman dan Rigger Pelabuhan', className: 'Batch 5', kind: 'Uji kompetensi', source: 'THANOS', issuedAt: '2022-12-14', expiresAt: '2026-12-14', issuer: 'BNSP' }),
+    rec('cr4', { ownerId: 'x1', name: 'Hendra Firmawan', nipp: '110023', entityId: 'e2', title: 'Operator Rubber Tyred Gantry (RTG)', className: 'Kelas Sertifikasi Alat Berat A', kind: 'Uji kompetensi', source: 'SAP', issuedAt: '2021-12-20', expiresAt: '2025-12-20', issuer: 'BNSP' }),
+    rec('cr5', { ownerId: 'x2', name: 'Siti Rahmawati', nipp: '108841', entityId: 'e4', title: 'Basic Safety Training Maritime (BST)', className: 'Angkatan IV', kind: 'Kehadiran', source: 'SAP', issuedAt: '2026-03-02', expiresAt: '2031-03-02', issuer: 'PT PMLI' }),
+    rec('cr6', { ownerId: 'x3', name: 'Agus Salim', nipp: '106620', entityId: 'e2', title: 'Signalman dan Rigger Pelabuhan', className: 'Batch 5', kind: 'Uji kompetensi', source: 'SAP', issuedAt: '2022-12-14', expiresAt: '2026-12-14', issuer: 'BNSP' }),
     rec('cr7', { ownerId: 'x4', name: 'Wulan Sari', nipp: '113902', entityId: 'e3', title: 'Port Strategy dan Modern Logistics', className: 'Batch 3 Executive', kind: 'Kelulusan kursus', source: 'SAP', issuedAt: '2024-05-20', expiresAt: '2028-05-20' }),
     rec('cr8', { ownerId: 'x5', name: 'Bayu Nugraha', nipp: '112210', entityId: 'e4', title: 'Pelayanan Kapal dan Pandu Pelabuhan', className: 'Batch 1 Pandu', kind: 'Uji kompetensi', source: 'SAP', issuedAt: '2022-12-05', expiresAt: '2026-12-05', issuer: 'Kemenhub' }),
     rec('cr9', { ownerId: 'x6', name: 'Dedi Kurniawan', nipp: '109577', entityId: 'e21', title: 'Ahli K3 Umum', className: '', kind: 'Uji kompetensi', source: 'SAP', issuedAt: '2023-02-11', expiresAt: '2026-02-11', issuer: 'Kemnaker' }),
-    rec('cr10', { ownerId: 'x7', name: 'Rina Marlina', nipp: '114418', entityId: 'e11', title: 'Webinar Maritime Safety 4.0', className: 'Webinar Series Okt', kind: 'Kehadiran', source: 'ISMA', issuedAt: '2026-10-08', expiresAt: null }),
+    rec('cr10', { ownerId: 'x7', name: 'Rina Marlina', nipp: '114418', entityId: 'e11', title: 'Webinar Maritime Safety 4.0', className: 'Webinar Series Okt', kind: 'Kehadiran', source: 'SAP', issuedAt: '2026-10-08', expiresAt: null }),
     rec('cr11', { ownerId: 'u-crpu', name: 'Bagus Prasetyo', nipp: '104522', entityId: 'e0', title: 'Asesor Kompetensi', className: '', kind: 'Uji kompetensi', source: 'SAP', issuedAt: '2023-06-01', expiresAt: '2026-12-31', issuer: 'BNSP' }),
     rec('cr12', { ownerId: 'u-crpu', name: 'Bagus Prasetyo', nipp: '104522', entityId: 'e0', title: 'Training of Trainers', className: 'Angkatan 2', kind: 'Kelulusan kursus', source: 'LMS', issuedAt: '2026-04-15', expiresAt: '2030-04-15', templateId: 'tpl2' }),
     rec('cr13', { ownerId: 'u-peserta', name: 'Dewi Anggraini', nipp: '118734', entityId: 'e0', title: 'Operator Reach Stacker', className: 'Kelas Sertifikasi Alat Berat B', kind: 'Uji kompetensi', source: 'SAP', issuedAt: '2022-12-12', expiresAt: '2026-12-12', issuer: 'BNSP' }),
@@ -166,10 +164,10 @@ export function buildCertRecords() {
 export const SYNC_POOL = [
   { ownerId: 'x8', name: 'Taufik Hidayat', nipp: '111934', entityId: 'e1', title: 'Operator Ship-to-Shore Crane', className: 'Batch 2', kind: 'Uji kompetensi', source: 'SAP', issuedAt: '2026-11-03', expiresAt: '2030-11-03', issuer: 'BNSP' },
   { ownerId: 'x9', name: 'Maria Ulfa', nipp: '116602', entityId: 'e3', title: 'Pengelolaan Gudang Logistik', className: '', kind: 'Pelatihan', source: 'SAP', issuedAt: '2026-10-21', expiresAt: null },
-  { ownerId: 'x10', name: 'Joko Susilo', nipp: '107788', entityId: 'e2', title: 'Operator Forklift', className: 'Kelas Alat Berat C', kind: 'Uji kompetensi', source: 'THANOS', issuedAt: '2026-11-01', expiresAt: '2030-11-01', issuer: 'BNSP' },
-  { ownerId: 'x11', name: 'Yusuf Maulana', nipp: '118210', entityId: 'e4', title: 'Survival at Sea', className: 'Angkatan V', kind: 'Kehadiran', source: 'ISMA', issuedAt: '2026-11-07', expiresAt: '2031-11-07', issuer: 'PT PMLI' },
+  { ownerId: 'x10', name: 'Joko Susilo', nipp: '107788', entityId: 'e2', title: 'Operator Forklift', className: 'Kelas Alat Berat C', kind: 'Uji kompetensi', source: 'SAP', issuedAt: '2026-11-01', expiresAt: '2030-11-01', issuer: 'BNSP' },
+  { ownerId: 'x11', name: 'Yusuf Maulana', nipp: '118210', entityId: 'e4', title: 'Survival at Sea', className: 'Angkatan V', kind: 'Kehadiran', source: 'SAP', issuedAt: '2026-11-07', expiresAt: '2031-11-07', issuer: 'PT PMLI' },
   { ownerId: 'u-peserta', name: 'Dewi Anggraini', nipp: '118734', entityId: 'e0', title: 'Pertolongan Pertama di Tempat Kerja', className: '', kind: 'Pelatihan', source: 'SAP', issuedAt: '2026-06-18', expiresAt: '2029-06-18', issuer: 'PMI' },
-  { ownerId: 'u-peserta', name: 'Dewi Anggraini', nipp: '118734', entityId: 'e0', title: 'Keselamatan Kerja di Ketinggian', className: 'Angkatan 3', kind: 'Uji kompetensi', source: 'THANOS', issuedAt: '2025-09-09', expiresAt: '2029-09-09', issuer: 'BNSP' },
+  { ownerId: 'u-peserta', name: 'Dewi Anggraini', nipp: '118734', entityId: 'e0', title: 'Keselamatan Kerja di Ketinggian', className: 'Angkatan 3', kind: 'Uji kompetensi', source: 'SAP', issuedAt: '2025-09-09', expiresAt: '2029-09-09', issuer: 'BNSP' },
 ];
 
 // ---------- Keahlian trainer (skala 1–10) ----------
@@ -466,7 +464,7 @@ export const WALLET_TX_TYPES = {
   REFUND: { label: 'Pengembalian', sign: 1, color: 'blue' },
 };
 
-const tx = (id, at, type, amount, extra = {}) => ({ id, at, type, amount, note: '', courseTitle: '', className: '', requester: 'Admin Corpu', approver: '', ...extra });
+const tx = (id, at, type, amount, extra = {}) => ({ id, at, type, amount, note: '', courseTitle: '', className: '', requester: 'Admin Corpu Pusat · PT Pelabuhan Indonesia (Persero)', approver: '', ...extra });
 
 export function buildLmsWallets() {
   return [
@@ -478,16 +476,16 @@ export function buildLmsWallets() {
       ownerGroup: 'Kantor Pusat',
       userGroups: ['Kantor Pusat', 'Regional 1 Belawan', 'Regional 2 Tanjung Priok', 'Regional 3 Tanjung Perak', 'Regional 4 Makassar'],
       admins: [
-        { name: 'Bagus Prasetyo', nipp: '104522', role: 'ADMIN' },
-        { name: 'Dr. Ratna Kusumawati, M.M.', nipp: '100118', role: 'DH' },
+        { name: 'PT Pelabuhan Indonesia (Persero)', nipp: 'ADMIN-e0', entityId: 'e0', role: 'ADMIN' },
+        { name: 'PT Pelabuhan Indonesia (Persero)', nipp: 'DH-e0', entityId: 'e0', role: 'DH' },
       ],
       status: 'ACTIVE',
       createdAt: '2026-01-05T09:00:00',
       balance: 482500000,
       transactions: [
-        tx('wt1', '2026-01-05T09:00:00', 'INITIAL', 500000000, { note: 'Anggaran pengembangan SDM 2026', approver: 'Dr. Ratna Kusumawati, M.M.' }),
-        tx('wt2', '2026-08-12T10:20:00', 'DEBIT', 12500000, { courseTitle: 'Kepemimpinan Lini Pertama', className: 'Batch Oktober', requester: 'Bagus Prasetyo', approver: 'Dr. Ratna Kusumawati, M.M.' }),
-        tx('wt3', '2026-10-02T14:05:00', 'DEBIT', 5000000, { courseTitle: 'Dasar Keselamatan Kerja Pelabuhan', className: 'Kelas mandiri', requester: 'Bagus Prasetyo', approver: 'Dr. Ratna Kusumawati, M.M.' }),
+        tx('wt1', '2026-01-05T09:00:00', 'INITIAL', 500000000, { note: 'Anggaran pengembangan SDM 2026', approver: 'Approver DH · PT Pelabuhan Indonesia (Persero)' }),
+        tx('wt2', '2026-08-12T10:20:00', 'DEBIT', 12500000, { courseTitle: 'Kepemimpinan Lini Pertama', className: 'Batch Oktober', requester: 'Admin Corpu Pusat · PT Pelabuhan Indonesia (Persero)', approver: 'Approver DH · PT Pelabuhan Indonesia (Persero)' }),
+        tx('wt3', '2026-10-02T14:05:00', 'DEBIT', 5000000, { courseTitle: 'Dasar Keselamatan Kerja Pelabuhan', className: 'Kelas mandiri', requester: 'Admin Corpu Pusat · PT Pelabuhan Indonesia (Persero)', approver: 'Approver DH · PT Pelabuhan Indonesia (Persero)' }),
       ],
     },
     {
@@ -498,15 +496,15 @@ export function buildLmsWallets() {
       ownerGroup: 'Regional 2 Tanjung Priok',
       userGroups: ['Regional 2 Tanjung Priok'],
       admins: [
-        { name: 'Bagus Prasetyo', nipp: '104522', role: 'ADMIN' },
-        { name: 'Sinta Maharani', nipp: '111508', role: 'GH' },
+        { name: 'PT Pelabuhan Indonesia (Persero)', nipp: 'ADMIN-e0', entityId: 'e0', role: 'ADMIN' },
+        { name: 'PT Pelabuhan Indonesia (Persero)', nipp: 'GH-e0', entityId: 'e0', role: 'GH' },
       ],
       status: 'ACTIVE',
       createdAt: '2026-02-10T08:30:00',
       balance: 36000000,
       transactions: [
-        tx('wt4', '2026-02-10T08:30:00', 'INITIAL', 40000000, { note: 'Alokasi pelatihan Regional 2', approver: 'Sinta Maharani' }),
-        tx('wt5', '2026-09-20T11:00:00', 'DEBIT', 4000000, { courseTitle: 'Komunikasi Radio Operasional', className: 'Kelas tatap muka — Jakarta', requester: 'Bagus Prasetyo', approver: 'Sinta Maharani' }),
+        tx('wt4', '2026-02-10T08:30:00', 'INITIAL', 40000000, { note: 'Alokasi pelatihan Regional 2', approver: 'Approver GH · PT Pelabuhan Indonesia (Persero)' }),
+        tx('wt5', '2026-09-20T11:00:00', 'DEBIT', 4000000, { courseTitle: 'Komunikasi Radio Operasional', className: 'Kelas tatap muka — Jakarta', requester: 'Admin Corpu Pusat · PT Pelabuhan Indonesia (Persero)', approver: 'Approver GH · PT Pelabuhan Indonesia (Persero)' }),
       ],
     },
     {
@@ -516,7 +514,7 @@ export function buildLmsWallets() {
       entityId: 'e1',
       ownerGroup: 'Regional 3 Tanjung Perak',
       userGroups: ['Regional 3 Tanjung Perak'],
-      admins: [{ name: 'Bagus Prasetyo', nipp: '104522', role: 'ADMIN' }],
+      admins: [{ name: 'PT Pelabuhan Indonesia (Persero)', nipp: 'ADMIN-e0', entityId: 'e0', role: 'ADMIN' }],
       status: 'ACTIVE',
       createdAt: '2026-03-01T08:00:00',
       balance: 2500000,
@@ -529,7 +527,7 @@ export function buildLmsWallets() {
       entityId: 'e0',
       ownerGroup: 'Kantor Pusat',
       userGroups: ['Kantor Pusat'],
-      admins: [{ name: 'Bagus Prasetyo', nipp: '104522', role: 'ADMIN' }],
+      admins: [{ name: 'PT Pelabuhan Indonesia (Persero)', nipp: 'ADMIN-e0', entityId: 'e0', role: 'ADMIN' }],
       status: 'INACTIVE',
       createdAt: '2025-01-03T08:00:00',
       balance: 0,

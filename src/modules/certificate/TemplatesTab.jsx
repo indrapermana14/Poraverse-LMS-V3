@@ -76,7 +76,7 @@ export default function TemplatesTab() {
                   <CertificateStage template={t} data={sampleVars(t)} width={t.orientation === 'PORTRAIT' ? 170 : 300} />
                 </Box>
               </Box>
-              <Stack spacing={6} p="md" sx={{ flex: 1 }}>
+              <Stack spacing={6} p="md" sx={{ flex: 1, flexGrow: '1 !important' }}>
                 <Group position="apart" noWrap align="flex-start">
                   <Box sx={{ minWidth: 0 }}>
                     <Text weight={700} lineClamp={1}>

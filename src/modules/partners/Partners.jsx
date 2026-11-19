@@ -1,22 +1,29 @@
 import { useEffect, useState } from 'react';
 import {
+  Alert,
   Badge,
   Box,
   Button,
   Drawer,
   Group,
   Modal,
+  Radio,
   Select,
   SimpleGrid,
   Stack,
   Table,
   Text,
   TextInput,
+  Textarea,
+  Timeline,
+  UnstyledButton,
 } from '@mantine/core';
+import { DatePicker } from '@mantine/dates';
+import dayjs from 'dayjs';
 import { IconPlus, IconSearch } from '@tabler/icons-react';
 import { usePartners, useSavePartner, useScope, useSetPartnerStatus } from '@/data/hooks';
-import { PARTNER_STATUS, entityTree } from '@/data/rules';
-import { formatDate } from '@/data/format';
+import { PARTNER_STATUS, VENDOR_SOON_DAYS, VENDOR_STATUS_EFFECT, VENDOR_TYPE, entityTree, vendorDaysLeft } from '@/data/rules';
+import { formatDate, formatDateTime } from '@/data/format';
 import { EmptyState, InfoRow, PageHeader, PageLoader, SectionLabel, Surface } from '@/components/ui';
 import EntityFilter, { matchesEntity } from '@/components/EntityFilter';
 
@@ -25,7 +32,111 @@ const tableSx = {
   '& tbody tr': { cursor: 'pointer' },
 };
 
-const EMPTY = { name: '', pic: '', email: '', phone: '', field: '', entityId: null, vendorId: null };
+const EMPTY = { name: '', pic: '', email: '', phone: '', field: '', entityId: null, vendorId: null, type: null, validFrom: null, validUntil: null };
+const toDate = (x) => (x ? dayjs(x).toDate() : null);
+const toIso = (d) => (d ? dayjs(d).format('YYYY-MM-DD') : null);
+
+// Teks masa berlaku: tanggal berakhir + sisa hari.
+function Validity({ v, compact }) {
+  const left = vendorDaysLeft(v);
+  if (left === null) return <Text size="sm">-</Text>;
+  const tone = left < 0 ? 'red' : left <= VENDOR_SOON_DAYS ? 'orange' : 'dimmed';
+  const hint = left < 0 ? 'Habis' : left === 0 ? 'Berakhir hari ini' : left <= VENDOR_SOON_DAYS ? `Tinggal ${left} hari` : null;
+  return (
+    <Box>
+      <Text size="sm">{compact ? formatDate(v.validUntil) : `${formatDate(v.validFrom)} – ${formatDate(v.validUntil)}`}</Text>
+      {hint && (
+        <Text size="xs" color={tone} weight={600}>
+          {hint}
+        </Text>
+      )}
+    </Box>
+  );
+}
+
+const STATUS_CARDS = [
+  { key: 'ACTIVE', label: 'Aktif', bg: 'linear-gradient(135deg,#E6FCF5,#C3FAE8)', ink: '#087F5B', match: (v) => v.status === 'ACTIVE' },
+  { key: 'FREEZE', label: 'Freeze', bg: 'linear-gradient(135deg,#FFF9DB,#FFEC99)', ink: '#E67700', match: (v) => v.status === 'FREEZE' },
+  { key: 'INACTIVE', label: 'Nonaktif', bg: 'linear-gradient(135deg,#F1F3F5,#DEE2E6)', ink: '#495057', match: (v) => v.status === 'INACTIVE' },
+  {
+    key: 'SOON',
+    label: `Akan habis (${VENDOR_SOON_DAYS} hari)`,
+    bg: 'linear-gradient(135deg,#FFF4E6,#FFD8A8)',
+    ink: '#D9480F',
+    match: (v) => v.status === 'ACTIVE' && vendorDaysLeft(v) !== null && vendorDaysLeft(v) >= 0 && vendorDaysLeft(v) <= VENDOR_SOON_DAYS,
+  },
+];
+
+function StatusModal({ vendor, onClose }) {
+  const scope = useScope();
+  const setStatus = useSetPartnerStatus();
+  const [to, setTo] = useState(null);
+  const [reason, setReason] = useState('');
+  useEffect(() => {
+    setTo(null);
+    setReason('');
+  }, [vendor?.id]);
+  if (!vendor) return null;
+  const expired = vendorDaysLeft(vendor) < 0;
+  const needReason = to && to !== 'ACTIVE';
+  const ok = to && to !== vendor.status && (!needReason || reason.trim().length >= 5) && !(to === 'ACTIVE' && expired);
+  return (
+    <Modal opened={!!vendor} onClose={onClose} centered size={520} zIndex={310} title={<Text weight={700}>Ubah status {vendor.name}</Text>}>
+      <Stack spacing="md">
+        <Text size="sm" color="dimmed">
+          Status sekarang: <b>{PARTNER_STATUS[vendor.status].label}</b>. Status berlaku juga untuk semua Subcon di bawah Vendor ini.
+        </Text>
+        <Radio.Group value={to} onChange={setTo} orientation="vertical" spacing="sm">
+          {Object.keys(PARTNER_STATUS).map((k) => (
+            <Radio
+              key={k}
+              value={k}
+              disabled={k === vendor.status || (k === 'ACTIVE' && expired)}
+              label={
+                <Box>
+                  <Text size="sm" weight={600}>
+                    {PARTNER_STATUS[k].label}
+                    {k === vendor.status ? ' (sekarang)' : ''}
+                  </Text>
+                  <Text size="xs" color="dimmed">
+                    {VENDOR_STATUS_EFFECT[k]}
+                  </Text>
+                </Box>
+              }
+            />
+          ))}
+        </Radio.Group>
+        {expired && (
+          <Alert color="orange">Masa berlaku sudah habis. Untuk mengaktifkan kembali, perpanjang tanggal berakhir lewat tombol Ubah data; status akan kembali Aktif.</Alert>
+        )}
+        {needReason && (
+          <Textarea
+            label="Alasan"
+            description="Ditampilkan ke Vendor dan dicatat di riwayat status."
+            withAsterisk
+            minRows={2}
+            value={reason}
+            onChange={(e) => setReason(e.currentTarget.value)}
+            error={reason && reason.trim().length < 5 ? 'Minimal 5 huruf' : null}
+          />
+        )}
+        <Group position="right">
+          <Button variant="default" onClick={onClose}>
+            Batal
+          </Button>
+          <Button
+            color={to === 'INACTIVE' ? 'red' : to === 'FREEZE' ? 'yellow' : 'teal'}
+            disabled={!ok}
+            loading={setStatus.isLoading}
+            onClick={() => setStatus.mutate({ kind: 'vendor', id: vendor.id, status: to, reason, scope }, { onSuccess: onClose })}
+          >
+            Simpan status
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
+  );
+}
 
 function PartnerForm({ kind, opened, onClose, initial, vendors, fixedVendorId }) {
   const scope = useScope();
@@ -45,15 +156,19 @@ function PartnerForm({ kind, opened, onClose, initial, vendors, fixedVendorId })
     const err = {};
     if (!v.name.trim()) err.name = 'Nama wajib diisi';
     if (kind === 'vendor' && !v.entityId) err.entityId = 'Pilih entitas';
+    if (kind === 'vendor' && !v.type) err.type = 'Pilih tipe Vendor';
+    if (kind === 'vendor' && !v.validFrom) err.validFrom = 'Isi tanggal mulai';
+    if (kind === 'vendor' && !v.validUntil) err.validUntil = 'Isi tanggal berakhir';
+    if (kind === 'vendor' && v.validFrom && v.validUntil && v.validUntil < v.validFrom) err.validUntil = 'Harus sesudah tanggal mulai';
     if (kind === 'subcon' && !fixedVendorId && !v.vendorId) err.vendorId = 'Pilih Vendor induk';
     if (v.email.trim() && !/^\S+@\S+\.\S+$/.test(v.email.trim())) err.email = 'Format email belum benar';
     setErrors(err);
     if (Object.keys(err).length) return;
     const data =
       kind === 'vendor'
-        ? { name: v.name, pic: v.pic, email: v.email, phone: v.phone, field: v.field, entityId: v.entityId }
+        ? { name: v.name, pic: v.pic, email: v.email, phone: v.phone, field: v.field, entityId: v.entityId, type: v.type, validFrom: v.validFrom, validUntil: v.validUntil }
         : { name: v.name, pic: v.pic, email: v.email, field: v.field, vendorId: fixedVendorId || v.vendorId };
-    save.mutate({ kind, id: initial?.id, data }, { onSuccess: onClose });
+    save.mutate({ kind, id: initial?.id, data, scope }, { onSuccess: onClose });
   };
   const label = kind === 'vendor' ? 'Vendor' : 'Subcon';
   return (
@@ -73,7 +188,58 @@ function PartnerForm({ kind, opened, onClose, initial, vendors, fixedVendorId })
               setErrors((y) => ({ ...y, entityId: null }));
             }}
           />
-        ) : (
+        ) : null}
+        {kind === 'vendor' && (
+          <>
+            <Select
+              label="Tipe Vendor"
+              withAsterisk
+              data={Object.entries(VENDOR_TYPE).map(([value, t]) => ({ value, label: `${t.label} · ${t.hint}` }))}
+              value={v.type}
+              error={errors.type}
+              onChange={(x) => {
+                setV((y) => ({ ...y, type: x }));
+                setErrors((y) => ({ ...y, type: null }));
+              }}
+            />
+            <Box>
+              <SimpleGrid cols={2} spacing="md">
+                <DatePicker
+                  label="Berlaku mulai"
+                  withAsterisk
+                  locale="id"
+                  inputFormat="D MMM YYYY"
+                  value={toDate(v.validFrom)}
+                  error={errors.validFrom}
+                  zIndex={400}
+                  onChange={(d) => {
+                    setV((y) => ({ ...y, validFrom: toIso(d) }));
+                    setErrors((y) => ({ ...y, validFrom: null }));
+                  }}
+                />
+                <DatePicker
+                  label="Berlaku sampai"
+                  withAsterisk
+                  locale="id"
+                  inputFormat="D MMM YYYY"
+                  minDate={toDate(v.validFrom) || undefined}
+                  value={toDate(v.validUntil)}
+                  error={errors.validUntil}
+                  zIndex={400}
+                  onChange={(d) => {
+                    setV((y) => ({ ...y, validUntil: toIso(d) }));
+                    setErrors((y) => ({ ...y, validUntil: null }));
+                  }}
+                />
+              </SimpleGrid>
+              <Text size="xs" color="dimmed" mt={4}>
+                Isi dari tanggal kontrak. Setelah tanggal berakhir, Vendor otomatis dibekukan (Freeze).
+                {initial?.status === 'FREEZE' && initial?.frozenBySystem ? ' Memperpanjang tanggal akan mengaktifkan Vendor kembali.' : ''}
+              </Text>
+            </Box>
+          </>
+        )}
+        {kind !== 'vendor' && (
           !fixedVendorId && (
             <Select
               label="Vendor induk"
@@ -118,6 +284,9 @@ export default function Partners({ kind, mode = 'admin' }) {
   const [q, setQ] = useState('');
   const [form, setForm] = useState(null); // {initial}
   const [detail, setDetail] = useState(null);
+  const [statusOf, setStatusOf] = useState(null);
+  const [card, setCard] = useState(null);
+  const [type, setType] = useState(null);
   if (isLoading) return <PageLoader />;
 
   const isVendorKind = kind === 'vendor';
@@ -125,7 +294,9 @@ export default function Partners({ kind, mode = 'admin' }) {
   const ownVendor = data.vendors.find((v) => v.id === ownVendorId);
   const list = (isVendorKind ? data.vendors : data.subcons)
     .filter((x) => matchesEntity(entity, x.entityId))
-    .filter((x) => !q || `${x.name} ${x.pic} ${x.vendorName || ''}`.toLowerCase().includes(q.toLowerCase()));
+    .filter((x) => !q || `${x.name} ${x.pic} ${x.vendorName || ''}`.toLowerCase().includes(q.toLowerCase()))
+    .filter((x) => !isVendorKind || ((!card || STATUS_CARDS.find((c) => c.key === card).match(x)) && (!type || x.type === type)));
+  const scopedVendors = data.vendors.filter((x) => matchesEntity(entity, x.entityId));
   const current = detail && (isVendorKind ? data.vendors : data.subcons).find((x) => x.id === detail);
   const vendorSubcons = current && isVendorKind ? data.subcons.filter((s) => s.vendorId === current.id) : [];
   const title = isVendorKind ? 'Vendor' : mode === 'vendor' ? 'Subcon Saya' : 'Subcon';
@@ -144,14 +315,50 @@ export default function Partners({ kind, mode = 'admin' }) {
           <Button
             leftIcon={<IconPlus size={18} />}
             onClick={() => setForm({ initial: null })}
-            disabled={mode === 'vendor' && ownVendor?.status === 'INACTIVE'}
+            disabled={mode === 'vendor' && ownVendor && ownVendor.status !== 'ACTIVE'}
+            title={mode === 'vendor' && ownVendor && ownVendor.status !== 'ACTIVE' ? 'Akun Vendor sedang dibekukan (Freeze). Hubungi Admin Corpu.' : undefined}
           >
             Tambah {isVendorKind ? 'Vendor' : 'Subcon'}
           </Button>
         }
       />
+      {isVendorKind && (
+        <SimpleGrid cols={4} spacing="sm" mb="md" breakpoints={[{ maxWidth: 'md', cols: 2 }]}>
+          {STATUS_CARDS.map((c) => {
+            const on = card === c.key;
+            return (
+              <UnstyledButton
+                key={c.key}
+                onClick={() => setCard(on ? null : c.key)}
+                aria-pressed={on}
+                sx={{ padding: '14px 16px', borderRadius: 14, background: c.bg, outline: on ? `2px solid ${c.ink}` : 'none', '&:hover': { filter: 'brightness(0.98)' } }}
+              >
+                <Text size="xs" weight={700} sx={{ color: c.ink }}>
+                  {c.label}
+                </Text>
+                <Text weight={800} sx={{ fontSize: 26, lineHeight: 1.2, color: '#101828' }}>
+                  {scopedVendors.filter(c.match).length}
+                </Text>
+                <Text size="xs" color="dimmed">
+                  {on ? 'Klik lagi untuk semua' : 'Klik untuk menyaring'}
+                </Text>
+              </UnstyledButton>
+            );
+          })}
+        </SimpleGrid>
+      )}
       <Group mb="md" spacing="sm">
         {mode === 'admin' && <EntityFilter value={entity} onChange={setEntity} />}
+        {isVendorKind && (
+          <Select
+            placeholder="Semua tipe"
+            clearable
+            data={Object.entries(VENDOR_TYPE).map(([value, t]) => ({ value, label: t.label }))}
+            value={type}
+            onChange={setType}
+            sx={{ width: 160 }}
+          />
+        )}
         <TextInput
           icon={<IconSearch size={16} />}
           placeholder="Cari nama atau PIC"
@@ -168,7 +375,9 @@ export default function Partners({ kind, mode = 'admin' }) {
             <thead>
               <tr>
                 <th>Nama</th>
+                {isVendorKind && <th>Tipe</th>}
                 {isVendorKind ? <th>Entitas</th> : mode === 'admin' && <th>Vendor induk</th>}
+                {isVendorKind && <th>Masa berlaku</th>}
                 <th>PIC</th>
                 {isVendorKind ? (
                   <>
@@ -196,10 +405,20 @@ export default function Partners({ kind, mode = 'admin' }) {
                       {x.field || '-'}
                     </Text>
                   </td>
-                  {isVendorKind ? (
+                  {isVendorKind && (
                     <td>
-                      <Text size="sm">{x.entityName}</Text>
+                      <Text size="sm">{VENDOR_TYPE[x.type]?.label || '-'}</Text>
                     </td>
+                  )}
+                  {isVendorKind ? (
+                    <>
+                      <td>
+                        <Text size="sm">{x.entityName}</Text>
+                      </td>
+                      <td>
+                        <Validity v={x} compact />
+                      </td>
+                    </>
                   ) : (
                     mode === 'admin' && (
                       <td>
@@ -229,6 +448,11 @@ export default function Partners({ kind, mode = 'admin' }) {
                     <Badge color={PARTNER_STATUS[x.status].color} variant="light" sx={{ textTransform: 'none' }}>
                       {PARTNER_STATUS[x.status].label}
                     </Badge>
+                    {isVendorKind && x.status !== 'ACTIVE' && x.statusReason && (
+                      <Text size="xs" color="dimmed" lineClamp={1} mt={2}>
+                        {x.statusReason}
+                      </Text>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -266,7 +490,13 @@ export default function Partners({ kind, mode = 'admin' }) {
             </Box>
             <Box>
               {isVendorKind ? (
-                <InfoRow label="Terdaftar di">{current.entityName}</InfoRow>
+                <>
+                  <InfoRow label="Terdaftar di">{current.entityName}</InfoRow>
+                  <InfoRow label="Tipe">{VENDOR_TYPE[current.type]?.label || '-'}</InfoRow>
+                  <InfoRow label="Masa berlaku">
+                    <Validity v={current} />
+                  </InfoRow>
+                </>
               ) : (
                 <InfoRow label="Vendor induk">{current.vendorName}</InfoRow>
               )}
@@ -297,6 +527,32 @@ export default function Partners({ kind, mode = 'admin' }) {
                 )}
               </Box>
             )}
+            {isVendorKind && (
+              <Alert color={PARTNER_STATUS[current.status].color} radius="md" title={`Status: ${PARTNER_STATUS[current.status].label}`}>
+                <Text size="sm">{VENDOR_STATUS_EFFECT[current.status]}</Text>
+                {current.status !== 'ACTIVE' && current.statusReason && (
+                  <Text size="sm" mt={4}>
+                    Alasan: {current.statusReason}
+                  </Text>
+                )}
+              </Alert>
+            )}
+            {isVendorKind && (
+              <Box>
+                <SectionLabel>Riwayat status</SectionLabel>
+                <Timeline active={0} bulletSize={14} lineWidth={2}>
+                  {(current.statusHistory || []).map((h, i) => (
+                    <Timeline.Item key={i} color={PARTNER_STATUS[h.to]?.color} title={<Text size="sm" weight={600}>{h.from ? `${PARTNER_STATUS[h.from]?.label} → ${PARTNER_STATUS[h.to]?.label}` : PARTNER_STATUS[h.to]?.label}</Text>}>
+                      <Text size="xs" color="dimmed">
+                        {formatDateTime(h.at)} · {h.by}
+                      </Text>
+                      {h.reason && <Text size="xs">{h.reason}</Text>}
+                    </Timeline.Item>
+                  ))}
+                </Timeline>
+              </Box>
+            )}
+            {!isVendorKind && (
             <Text size="xs" color="dimmed">
               {current.status === 'ACTIVE'
                 ? isVendorKind
@@ -304,10 +560,14 @@ export default function Partners({ kind, mode = 'admin' }) {
                   : 'Menonaktifkan Subcon membuatnya tidak muncul di pilihan penyusun materi. Tugas yang sudah ada tetap berjalan.'
                 : 'Aktifkan kembali untuk mengizinkan pengajuan atau penugasan baru.'}
             </Text>
+            )}
             <Group>
               <Button variant="default" onClick={() => setForm({ initial: current })}>
-                Ubah
+                Ubah data
               </Button>
+              {isVendorKind ? (
+                <Button onClick={() => setStatusOf(current)}>Ubah status</Button>
+              ) : (
               <Button
                 variant="default"
                 color={current.status === 'ACTIVE' ? 'red' : 'teal'}
@@ -316,10 +576,12 @@ export default function Partners({ kind, mode = 'admin' }) {
               >
                 {current.status === 'ACTIVE' ? 'Nonaktifkan' : 'Aktifkan kembali'}
               </Button>
+              )}
             </Group>
           </Stack>
         )}
       </Drawer>
+      <StatusModal vendor={statusOf} onClose={() => setStatusOf(null)} />
     </>
   );
 }

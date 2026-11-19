@@ -149,7 +149,7 @@ export default function AssessmentList() {
                     {a.title}
                   </Text>
                 </Box>
-                <Stack spacing={10} p="md" sx={{ flex: 1 }}>
+                <Stack spacing={10} p="md" sx={{ flex: 1, flexGrow: '1 !important' }}>
                   <Group spacing={6}>
                     <AssessmentStatusBadge status={a.status} />
                     {a.anonymous && (

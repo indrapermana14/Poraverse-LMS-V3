@@ -164,7 +164,7 @@ export default function ClassEditor({
         </Group>
 
         {/* ---- Identitas kelas ---- */}
-        <SectionLabel>Identitas kelas</SectionLabel>
+        <SectionLabel id="sec-identitas">Identitas kelas</SectionLabel>
         <Stack spacing="md">
           <Group grow align="flex-start">
             <TextInput
@@ -176,20 +176,8 @@ export default function ClassEditor({
               onChange={setInput('name')}
               sx={{ flex: 3 }}
             />
-            <Select
-              label="Batch"
-              data={(() => {
-                const used = [...new Set([...siblings.map((c) => Number(c.batch) || 1), Number(value.batch) || 1])].sort((a, b) => a - b);
-                const next = Math.max(...used) + 1;
-                return [...used.map((b) => ({ value: String(b), label: `Batch ${b}` })), ...(siblings.length ? [{ value: String(next), label: `Batch ${next} (baru)` }] : [])];
-              })()}
-              value={String(Number(value.batch) || 1)}
-              onChange={(v) => patch({ batch: Number(v) || 1 })}
-              disabled={lockBatch}
-              sx={{ maxWidth: 170 }}
-              withinPortal
-              zIndex={400}
-            />
+            {/* Fase 3: satu batch = satu kelas; nomor batch otomatis mengikuti urutan. */}
+            <TextInput label="Batch" value={`Batch ${Number(value.batch) || 1}`} readOnly disabled description="Otomatis" sx={{ maxWidth: 170 }} />
           </Group>
           <ClassImages value={value.images || []} onChange={(images) => patch({ images })} error={err('images')} />
           <SimpleGrid cols={3} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
@@ -207,7 +195,7 @@ export default function ClassEditor({
         </Stack>
 
         {/* ---- Metode dan jadwal ---- */}
-        <SectionLabel mt="xl">Metode dan jadwal</SectionLabel>
+        <SectionLabel mt="xl" id="sec-jadwal">Metode dan jadwal</SectionLabel>
         <Stack spacing="md">
           <Box id="field-method">
             <Text size="sm" weight={500} mb={6}>
@@ -285,7 +273,7 @@ export default function ClassEditor({
         </Stack>
 
         {/* ---- Peserta, akses, pembayaran ---- */}
-        <SectionLabel mt="xl">Peserta, akses, dan pembayaran</SectionLabel>
+        <SectionLabel mt="xl" id="sec-peserta">Peserta, akses, dan pembayaran</SectionLabel>
         <Stack spacing="md">
           <TargetField value={value.target} onChange={(t) => patch({ target: t })} error={err('target')} required={vendorPriceEditable(value)} />
           <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
@@ -325,7 +313,7 @@ export default function ClassEditor({
               zIndex={400}
             />
             <NumberInput id="field-minParticipants" label="Peserta minimum" withAsterisk placeholder="Contoh: 10" min={1} hideControls value={value.minParticipants === '' || value.minParticipants == null ? undefined : Number(value.minParticipants)} onChange={(v) => patch({ minParticipants: v ?? '' })} error={err('minParticipants')} />
-            <NumberInput id="field-quota" label="Peserta maksimum" withAsterisk description="Jumlah kursi yang dibuka untuk peserta." placeholder="Contoh: 40" min={1} hideControls value={value.quota === '' || value.quota == null ? undefined : Number(value.quota)} onChange={(v) => patch({ quota: v ?? '' })} error={err('quota')} inputWrapperOrder={['label', 'input', 'description', 'error']} />
+            <NumberInput id="field-quota" label="Peserta maksimum" withAsterisk description={hasTarget(value) ? 'Mengikuti jumlah peserta Target Wajib Kelas.' : 'Jumlah kursi yang dibuka untuk peserta.'} placeholder="Contoh: 40" min={1} hideControls disabled={hasTarget(value)} value={value.quota === '' || value.quota == null ? undefined : Number(value.quota)} onChange={(v) => patch({ quota: v ?? '' })} error={err('quota')} inputWrapperOrder={['label', 'input', 'description', 'error']} />
           </SimpleGrid>
           <Select
             id="field-paymentMethod"
@@ -349,7 +337,7 @@ export default function ClassEditor({
         </Stack>
 
         {/* ---- Harga ---- */}
-        <SectionLabel mt="xl">Harga</SectionLabel>
+        <SectionLabel mt="xl" id="sec-harga">Harga</SectionLabel>
         <SimpleGrid cols={3} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
           <SubconPriceField cls={value} onChange={(p) => patch(p)} disabled={target} error={err('priceSubcon')} />
           <VendorPriceField cls={value} enabled={vendorPriceEditable(value)} onChange={(p) => patch(p)} />
@@ -371,7 +359,7 @@ export default function ClassEditor({
         </SimpleGrid>
 
         {/* ---- Penyelenggara ---- */}
-        <SectionLabel mt="xl">Subcon, trainer, dan contact person</SectionLabel>
+        <SectionLabel mt="xl" id="sec-kontak">Subcon, trainer, dan contact person</SectionLabel>
         <Stack spacing="md">
           <Box sx={{ maxWidth: 520 }}>
             <SubconSelect cls={value} onChange={(p) => patch(p)} vendorId={vendorId} organizerType={organizerType} />
@@ -385,7 +373,7 @@ export default function ClassEditor({
         </Stack>
 
         {/* ---- Evaluasi, sertifikat, tes ---- */}
-        <SectionLabel mt="xl">Evaluasi, sertifikat, dan tes</SectionLabel>
+        <SectionLabel mt="xl" id="sec-evaluasi">Evaluasi, sertifikat, dan tes</SectionLabel>
         <Stack spacing="md">
           <SimpleGrid cols={3} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
             <Select
@@ -469,7 +457,7 @@ export default function ClassEditor({
         </Stack>
 
         {/* ---- Kompetensi dan jabatan ---- */}
-        <SectionLabel mt="xl">Kompetensi dan jabatan (opsional)</SectionLabel>
+        <SectionLabel mt="xl" id="sec-jabatan">Kompetensi dan jabatan (opsional)</SectionLabel>
         <SimpleGrid cols={3} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
           <MultiSelect label="Kompetensi" placeholder="Pilih kompetensi" data={COMPETENCY_OPTIONS} value={value.competencies || []} onChange={(v) => patch({ competencies: v })} searchable withinPortal zIndex={400} />
           <MultiSelect label="Rumpun jabatan" placeholder="Pilih rumpun jabatan" data={JOB_FAMILIES} value={value.jobFamilies || []} onChange={(v) => patch({ jobFamilies: v })} searchable withinPortal zIndex={400} />
@@ -477,7 +465,7 @@ export default function ClassEditor({
         </SimpleGrid>
 
         {/* ---- Administrasi ---- */}
-        <SectionLabel mt="xl">Administrasi</SectionLabel>
+        <SectionLabel mt="xl" id="sec-administrasi">Administrasi</SectionLabel>
         <Stack spacing="md">
           <Select
             id="field-needBast"

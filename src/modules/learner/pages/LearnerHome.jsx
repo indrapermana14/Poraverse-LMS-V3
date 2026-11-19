@@ -1,197 +1,213 @@
+// Beranda peserta (catatan user 2026-11-18, putaran 2): katalog personal seperti
+// Coursera/Udemy. Baris personal (lanjutkan, wajib, jabatan,
+// minat, lanjutan) di atas, baris umum di bawah. Baris kosong disembunyikan.
+// Tanpa banner promo dan leaderboard.
 import { useState } from 'react';
-import { Badge, Box, Button, Container, Group, Paper, SimpleGrid, Stack, Text, ThemeIcon } from '@mantine/core';
-import { IconCertificate, IconClock, IconHourglass, IconMessagePlus, IconTrophy } from '@tabler/icons-react';
-import { useNavigate } from 'react-router-dom';
-import { USERS } from '@/data/seed';
-import { useAchievements, useLearnerCourses, useMyEnrollments } from '@/data/hooks';
-import { formatLH } from '@/data/format';
+import { Badge, Box, Button, Container, Group, Paper, SimpleGrid, Stack, Text, TextInput, ThemeIcon, UnstyledButton } from '@mantine/core';
+import { IconBriefcase, IconChevronRight, IconClock, IconPencil, IconSearch } from '@tabler/icons-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { CATEGORIES, USERS } from '@/data/seed';
+import { useAchievements, useGrowthProfile, useHomeCatalog, useLearnerCourses, useMyEnrollments } from '@/data/hooks';
 import { PageLoader } from '@/components/ui';
-import { ContinueCard } from '../components/LearnerUI';
-import HomeBanner from '../components/HomeBanner';
-import CuratedCourses from '../components/CuratedCourses';
-import LearningLeaderboard from '../components/LearningLeaderboard';
-import CourseExplorer from '../components/CourseExplorer';
-import CourseRequestDrawer from '../components/CourseRequestDrawer';
-import { AssessmentInvitation, MandatoryAssessmentBanner } from '@/modules/assessment/RespondentPages';
+import CuratedCourses, { ENR_BADGE, enrollmentStatusByCourse } from '../components/CuratedCourses';
+import { CourseRow, MyCourseCard, RowHeader, Scroller, relatedCourses } from '../components/HomeRows';
 import { SignatureInviteBanner } from '@/modules/signature/SignaturePages';
+import CertificateSummaryCard from '../components/CertificateSummary';
+import InterestPicker from '../components/InterestPicker';
+import IwExpiryAlert from '../components/IwExpiryAlert';
+import { courseRumpun, coursesFor, coursesForPosition, isShort, takenIds } from '../growth';
 
-function Row({ title, subtitle, action, children }) {
+const ORDER = { ONGOING: 0, PENDING_APPROVAL: 1, COMPLETED: 2 };
+
+function StatCard({ icon: Icon, label, value, children, onClick }) {
   return (
-    <Box>
-      <Group position="apart" align="flex-end" mb="md">
-        <Box>
-          <Text weight={700} sx={{ fontSize: 20 }}>
-            {title}
-          </Text>
-          {subtitle && (
-            <Text size="sm" color="dimmed">
-              {subtitle}
+    <UnstyledButton onClick={onClick} sx={{ height: '100%', width: '100%', textAlign: 'left' }}>
+      <Paper p="sm" sx={(t) => ({ border: '1px solid #E4E8EE', borderRadius: 14, height: '100%', '&:hover': { borderColor: t.colors.pelindo[4] }, '@media (max-width: 768px)': { padding: 10 } })}>
+        <Group spacing={10} noWrap align="flex-start">
+          <ThemeIcon size={34} radius="md" variant="light" sx={{ '@media (max-width: 768px)': { display: 'none' } }}>
+            <Icon size={18} />
+          </ThemeIcon>
+          {/* flex-basis auto: dengan basis 0 isi kartu bisa menyusut jadi 0 px di tombol. */}
+          <Box sx={{ minWidth: 0, flex: '1 1 auto', flexGrow: '1 !important' }}>
+            <Text size="xs" color="dimmed" lineClamp={1}>
+              {label}
             </Text>
-          )}
-        </Box>
-        {action}
-      </Group>
-      {children}
-    </Box>
+            <Text weight={700} lineClamp={1}>
+              {value}
+            </Text>
+            {children}
+          </Box>
+        </Group>
+      </Paper>
+    </UnstyledButton>
   );
 }
 
 export default function LearnerHome() {
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const [q, setQ] = useState('');
   const user = USERS.peserta;
   const courses = useLearnerCourses();
   const enr = useMyEnrollments();
   const ach = useAchievements();
-  const [requestOpen, setRequestOpen] = useState(false);
-  if (courses.isLoading || enr.isLoading || ach.isLoading) return <PageLoader />;
+  const catalog = useHomeCatalog();
+  const growth = useGrowthProfile();
+  if (courses.isLoading || enr.isLoading || ach.isLoading || catalog.isLoading || growth.isLoading) return <PageLoader />;
 
-  const ongoing = enr.data.filter((e) => e.status === 'ONGOING');
-  const pending = enr.data.filter((e) => e.status === 'PENDING_APPROVAL');
-  const me = ach.data.ranking.find((r) => r.me);
+  const profile = growth.data;
+  const pickerOpen = !profile.onboarded || params.get('minat') === '1';
+  const closePicker = () => setParams({}, { replace: true });
+
+  const mine = enr.data.filter((e) => e.status !== 'REJECTED').sort((a, b) => ORDER[a.status] - ORDER[b.status]);
+  const ongoing = mine.filter((e) => e.status === 'ONGOING');
+  const enrStatus = enrollmentStatusByCourse(enr.data);
+  const withStatus = (list) => list.map((r) => ({ ...r, status: ENR_BADGE[enrStatus[r.course.id]] }));
+  const taken = takenIds(enr.data);
+  const all = courses.data;
+
+  // Jam belajar.
+  const lhHours = ach.data.totalSeconds / 3600;
+
+  // Baris personal. "Untuk jabatan Anda" = kelas dengan fungsi/rumpun jabatan
+  // yang sama (tb_lms_class_job_function / _job_family), ditambah kurasi
+  // "Kemampuan saat ini" dari Admin Corpu.
+  const pos = profile.position;
+  const assigned = withStatus((catalog.data.assignment || []).filter((r) => enrStatus[r.course.id] !== 'COMPLETED'));
+  const forPosition = [...(catalog.data.current || []), ...coursesForPosition(pos, all, taken)].filter((r, i, a) => a.findIndex((x) => x.course.id === r.course.id) === i);
+  const interestRows = profile.interests.slice(0, 3).map((topic) => ({
+    topic,
+    items: coursesFor(topic, all, taken).map((c) => ({ course: c, note: `Rumpun ${topic} · tingkat ${c.level || '-'}` })),
+  }));
+  const lastDone = mine.filter((e) => e.status === 'COMPLETED').sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''))[0];
+  const afterDone = lastDone ? relatedCourses(lastDone.course, all, taken).slice(0, 8) : [];
+
+  // Baris umum.
+  const short = all.filter(isShort).sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 8).map((course) => ({ course, note: 'Selesai dalam 2 jam atau kurang' }));
+  const popular = [...all]
+    .sort((a, b) => (b.enrolledCount || 0) - (a.enrolledCount || 0))
+    .slice(0, 8)
+    .map((course) => ({ course, note: `${(course.enrolledCount || 0).toLocaleString('id-ID')} pekerja sudah ikut` }));
+
+  const search = (e) => {
+    e.preventDefault();
+    navigate(q.trim() ? `/belajar/jelajah?q=${encodeURIComponent(q.trim())}` : '/belajar/jelajah');
+  };
 
   return (
     <Container size={1280}>
+      <InterestPicker key={String(pickerOpen)} opened={pickerOpen} onClose={closePicker} initial={profile.interests} firstTime={!profile.onboarded} aspiration={profile.aspiration} />
+
       <Paper
-        p={32}
-        mb={24}
-        sx={(t) => ({
-          borderRadius: 20,
-          background: t.colors.pelindo[8],
-          color: '#fff',
-          position: 'relative',
-          overflow: 'hidden',
-        })}
+        p="xl"
+        mb="lg"
+        sx={{ borderRadius: 20, background: 'linear-gradient(120deg, #0B5FA5 0%, #0E7C9A 100%)', color: '#fff', '@media (max-width: 768px)': { padding: 18 } }}
       >
-        <Box
-          sx={{
-            position: 'absolute',
-            right: -80,
-            top: -80,
-            width: 320,
-            height: 320,
-            borderRadius: '50%',
-            border: '40px solid rgba(255,255,255,0.07)',
-          }}
-        />
-        <Text size="sm" sx={{ opacity: 0.8 }}>
-          Selamat datang kembali
-        </Text>
-        <Text weight={700} sx={{ fontSize: 30 }} mt={4}>
+        <Text weight={700} sx={{ fontSize: 26, '@media (max-width: 768px)': { fontSize: 21 } }}>
           Halo, {user.firstName}
         </Text>
-        <Text sx={{ opacity: 0.85 }} mt={4}>
-          {ongoing.length > 0
-            ? `Anda punya ${ongoing.length} kelas yang sedang berjalan. Lanjutkan dari langkah terakhir.`
-            : 'Cari kursus yang sesuai dengan pekerjaan Anda dan mulai belajar.'}
+        <Text sx={{ opacity: 0.9 }}>
+          {ongoing.length ? `Anda punya ${ongoing.length} kelas yang sedang berjalan. Ayo lanjutkan.` : 'Mau belajar apa hari ini?'}
         </Text>
-        <SimpleGrid cols={3} spacing="md" mt={24} breakpoints={[{ maxWidth: 'sm', cols: 1 }]} sx={{ maxWidth: 760 }}>
-          {[
-            { icon: IconClock, label: 'Learning Hours tahun ini', value: formatLH(ach.data.totalSeconds) },
-            { icon: IconCertificate, label: 'Sertifikat', value: ach.data.certificates.length },
-            { icon: IconTrophy, label: 'Peringkat LH', value: me ? `#${me.rank} dari ${ach.data.ranking.length}` : '-' },
-          ].map((s) => (
-            <Group
-              key={s.label}
-              spacing={12}
-              noWrap
-              sx={{ background: 'rgba(255,255,255,0.1)', borderRadius: 14, padding: '12px 14px', cursor: 'pointer' }}
-              onClick={() => navigate('/belajar/pencapaian')}
+        <form onSubmit={search}>
+          <Group spacing={8} mt="md" noWrap>
+            <TextInput
+              aria-label="Cari kursus"
+              icon={<IconSearch size={18} />}
+              placeholder="Cari kursus, topik, atau penyelenggara"
+              size="md"
+              radius="md"
+              value={q}
+              onChange={(e) => setQ(e.currentTarget.value)}
+              sx={{ flex: 1, flexGrow: '1 !important', maxWidth: 640 }}
+            />
+            <Button type="submit" size="md" radius="md" color="dark" variant="white">
+              Cari
+            </Button>
+          </Group>
+        </form>
+        <Group spacing={8} mt="md">
+          {(profile.interests.length ? profile.interests : CATEGORIES.slice(0, 4)).map((c) => (
+            <Badge
+              key={c}
+              component="button"
+              onClick={() => navigate(`/belajar/jelajah?kategori=${encodeURIComponent(c)}`)}
+              size="lg"
+              radius="xl"
+              sx={{ textTransform: 'none', background: 'rgba(255,255,255,0.16)', color: '#fff', cursor: 'pointer', border: 0, fontWeight: 500, '&:hover': { background: 'rgba(255,255,255,0.28)' } }}
             >
-              <ThemeIcon size={38} radius="md" sx={{ background: 'rgba(255,255,255,0.16)' }}>
-                <s.icon size={20} />
-              </ThemeIcon>
-              <Box>
-                <Text size="xs" sx={{ opacity: 0.8 }}>
-                  {s.label}
-                </Text>
-                <Text weight={700}>{s.value}</Text>
-              </Box>
-            </Group>
+              {c}
+            </Badge>
           ))}
-        </SimpleGrid>
+          <Button size="xs" variant="subtle" leftIcon={<IconPencil size={14} />} onClick={() => setParams({ minat: '1' })} sx={{ color: '#fff', '&:hover': { background: 'rgba(255,255,255,0.12)' } }}>
+            {profile.interests.length ? 'Ubah minat' : 'Pilih minat'}
+          </Button>
+        </Group>
       </Paper>
 
-      <HomeBanner courses={courses.data} onRequest={() => setRequestOpen(true)} />
+      <SimpleGrid cols={3} spacing="sm" mb="md" breakpoints={[{ maxWidth: 'xs', cols: 1 }]}>
+        <StatCard icon={IconClock} label="Jam belajar (LH) tahun ini" value={`${lhHours.toFixed(1).replace('.', ',')} jam`} onClick={() => navigate('/belajar/perkembangan')}>
+          <Text size="xs" color="dimmed" lineClamp={1}>
+            Dari {enr.data.filter((e) => e.learningSeconds > 0).length} kursus · lihat per bulan
+          </Text>
+        </StatCard>
+        <CertificateSummaryCard />
+        <StatCard icon={IconBriefcase} label="Jabatan Anda" value={pos.title} onClick={() => navigate('/belajar/perkembangan?tab=karier')}>
+          <Text size="xs" color="dimmed" lineClamp={1}>
+            Rumpun {pos.rumpun} · fungsi {pos.fungsi}
+          </Text>
+        </StatCard>
+      </SimpleGrid>
+
+      <IwExpiryAlert mb="md" />
       <SignatureInviteBanner />
-      <MandatoryAssessmentBanner />
-      <AssessmentInvitation />
 
-      <Stack spacing={44} mt={44}>
-        {(ongoing.length > 0 || pending.length > 0) && (
-          <Row title="Lanjutkan belajar" subtitle="Kelas yang sedang Anda ikuti">
-            <SimpleGrid cols={2} spacing="lg" breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
-              {ongoing.map((e) => (
-                <ContinueCard key={e.id} enr={e} />
+      <Stack spacing={40} mt="md">
+        {mine.length > 0 && (
+          <Box>
+            <RowHeader title="Lanjutkan belajar" subtitle="Kursus yang sedang dan pernah Anda ikuti" to="/belajar/jelajah?saya=1" />
+            <Scroller>
+              {mine.slice(0, 8).map((e) => (
+                <MyCourseCard key={e.id} enr={e} />
               ))}
-              {pending.map((e) => (
-                <Paper key={e.id} p="md" sx={{ border: '1px dashed #F3D9A4', borderRadius: 16, background: '#FFFBF2' }}>
-                  <Group noWrap spacing={14}>
-                    <ThemeIcon size={44} radius="md" color="yellow" variant="light">
-                      <IconHourglass size={22} />
-                    </ThemeIcon>
-                    <Box sx={{ flex: 1, flexGrow: '1 !important', minWidth: 0 }}>
-                      <Badge color="yellow" variant="light" sx={{ textTransform: 'none' }}>
-                        Menunggu persetujuan CRPU
-                      </Badge>
-                      <Text weight={700} mt={6} lineClamp={1}>
-                        {e.course.title}
-                      </Text>
-                      <Text size="xs" color="dimmed">
-                        {e.cls.name}. Ruang belajar terbuka setelah pendaftaran disetujui.
-                      </Text>
-                    </Box>
-                  </Group>
-                </Paper>
-              ))}
-            </SimpleGrid>
-          </Row>
+            </Scroller>
+          </Box>
         )}
-
+        <CourseRow title="Wajib untuk Anda" subtitle="Ditugaskan atasan atau Admin Corpu. Perhatikan tanggal mulainya." to="/belajar/jelajah?pilihan=assignment" items={assigned} />
+        <CourseRow title="Untuk jabatan Anda" subtitle={`Fungsi ${pos.fungsi} dan rumpun ${pos.rumpun}`} to="/belajar/jelajah?pilihan=current" items={withStatus(forPosition)} />
+        {interestRows.map((r) => (
+          <CourseRow key={r.topic} title={`Karena Anda tertarik pada ${r.topic}`} subtitle="Rumpun jabatan yang Anda pilih sebagai minat" to={`/belajar/jelajah?kategori=${encodeURIComponent(r.topic)}`} items={r.items} />
+        ))}
+        {lastDone && <CourseRow title={`Karena Anda menyelesaikan ${lastDone.course.title}`} subtitle="Kursus lanjutan dan yang berkaitan" to={`/belajar/jelajah?kategori=${encodeURIComponent(lastDone.course.category)}`} items={afterDone} />}
         <CuratedCourses enrollments={enr.data} />
-
-        <LearningLeaderboard ranking={ach.data.ranking} />
-
-        <Paper
-          p="xl"
-          sx={(t) => ({
-            borderRadius: 16,
-            background: t.colors.pelindo[0],
-            border: `1px solid ${t.colors.pelindo[1]}`,
-          })}
-        >
-          <Group position="apart" noWrap sx={{ '@media (max-width: 768px)': { flexWrap: 'wrap' } }}>
-            <Group noWrap spacing={14}>
-              <ThemeIcon size={44} radius="md" variant="light">
-                <IconMessagePlus size={22} />
-              </ThemeIcon>
-              <Box>
-                <Text weight={700}>Tidak menemukan kursus yang Anda butuhkan?</Text>
-                <Text size="sm" color="dimmed">
-                  Usulkan kursus baru atau dukung usulan rekan kerja. Admin Corpu meninjau usulan yang paling banyak didukung.
-                </Text>
-              </Box>
-            </Group>
-            <Group spacing="sm" noWrap>
-              <Button variant="default" onClick={() => navigate('/belajar/usulan')}>
-                Lihat semua usulan
-              </Button>
-              <Button onClick={() => setRequestOpen(true)}>Usulkan kursus</Button>
-            </Group>
-          </Group>
-        </Paper>
-
-        <Row title="Learning Explore" subtitle="Cari seluruh kursus yang ingin Anda pelajari">
-          <CourseExplorer courses={courses.data} />
-        </Row>
+        <CourseRow title="Belajar singkat" subtitle="Bisa diselesaikan dalam 2 jam atau kurang" to="/belajar/jelajah?urut=popular" items={withStatus(short)} />
+        <CourseRow title="Baru di Portaverse" subtitle="Kursus yang baru diterbitkan" to="/belajar/jelajah?urut=newest" items={withStatus((catalog.data.newest || []).slice(0, 8))} />
+        <CourseRow title="Populer di Pelindo Group" subtitle="Paling banyak diikuti pekerja lain" to="/belajar/jelajah?urut=popular" items={withStatus(popular)} />
+        <Box>
+          <RowHeader title="Jelajah per rumpun jabatan" subtitle="Pilih rumpun untuk melihat semua kursusnya" />
+          <SimpleGrid cols={3} spacing="sm" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
+            {CATEGORIES.map((c) => ({ c, count: all.filter((x) => courseRumpun(x).includes(c)).length }))
+              .filter((r) => r.count > 0)
+              .map(({ c, count }) => {
+              return (
+                <UnstyledButton key={c} onClick={() => navigate(`/belajar/jelajah?kategori=${encodeURIComponent(c)}`)}>
+                  <Paper p="md" sx={(t) => ({ border: '1px solid #E4E8EE', borderRadius: 14, '&:hover': { borderColor: t.colors.pelindo[5] } })}>
+                    <Group position="apart" noWrap>
+                      <Box>
+                        <Text weight={700}>{c}</Text>
+                        <Text size="xs" color="dimmed">
+                          {count} kursus
+                        </Text>
+                      </Box>
+                      <IconChevronRight size={18} color="#98A2B3" />
+                    </Group>
+                  </Paper>
+                </UnstyledButton>
+              );
+            })}
+          </SimpleGrid>
+        </Box>
       </Stack>
-      <CourseRequestDrawer
-        opened={requestOpen}
-        onClose={() => setRequestOpen(false)}
-        onCreated={() => {
-          setRequestOpen(false);
-          navigate('/belajar/usulan?tab=mine');
-        }}
-      />
     </Container>
   );
 }

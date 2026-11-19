@@ -213,7 +213,7 @@ function QuestionCard({ q, index, open, onToggle, onChange, onDuplicate, onRemov
                 Gambar pendukung
               </Text>
               <Group spacing={6} noWrap sx={{ border: '1px solid #DDE2E8', borderRadius: 8, padding: '4px 4px 4px 10px' }}>
-                <Text size="sm" color={q.image ? undefined : 'dimmed'} lineClamp={1} sx={{ flex: 1 }}>
+                <Text size="sm" color={q.image ? undefined : 'dimmed'} lineClamp={1} sx={{ flex: 1, flexGrow: '1 !important' }}>
                   {q.image?.name || 'Belum ada gambar'}
                 </Text>
                 {q.image && (
@@ -261,7 +261,7 @@ function QuestionCard({ q, index, open, onToggle, onChange, onDuplicate, onRemov
                       placeholder={`Pilihan ${oi + 1}`}
                       value={o.label}
                       onChange={(e) => onChange({ ...q, options: q.options.map((x) => (x.id === o.id ? { ...x, label: e.currentTarget.value } : x)) })}
-                      sx={{ flex: 1 }}
+                      sx={{ flex: 1, flexGrow: '1 !important' }}
                     />
                     <Group spacing={4} noWrap sx={{ border: '1px solid #A8CDEC', background: '#F5F9FE', borderRadius: 8, padding: '2px 8px' }}>
                       <Text size="xs" weight={600} color="pelindo.7">

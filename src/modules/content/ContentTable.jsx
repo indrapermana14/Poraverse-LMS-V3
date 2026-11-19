@@ -7,9 +7,9 @@ import { formatDate, formatDateTime } from '@/data/format';
 import { EmptyState, Surface } from '@/components/ui';
 
 // Tabel materi kelas, dipakai di Tugas Saya (Subcon) dan Review Materi (Vendor).
-export default function ContentTable({ rows, role, emptyTitle, emptyBody }) {
+export default function ContentTable({ rows, role, emptyTitle, emptyBody, basePath }) {
   const navigate = useNavigate();
-  const base = role === 'subcon' ? '/subcon/materi' : role === 'admin' ? '/crpu/materi' : '/vendor/review-materi';
+  const base = basePath || (role === 'subcon' ? '/subcon/materi' : role === 'admin' ? '/crpu/tugas/materi' : '/vendor/tugas/materi');
 
   if (!rows?.length) {
     return (
@@ -27,7 +27,7 @@ export default function ContentTable({ rows, role, emptyTitle, emptyBody }) {
     }
     if (role === 'admin') return { label: k.contentStatus === 'READY' ? 'Lihat' : 'Buka', primary: k.contentStatus !== 'READY' };
     if (k.contentStatus === 'WAITING_VENDOR') return { label: 'Periksa', primary: true };
-    if (!k.subconId && k.contentStatus !== 'READY') return { label: 'Susun materi', primary: true };
+    if (!k.subconId && k.contentStatus !== 'READY') return { label: k.contentStatus === 'NOT_STARTED' ? 'Mulai kerjakan' : 'Lanjutkan', primary: true };
     return { label: 'Lihat', primary: false };
   };
 

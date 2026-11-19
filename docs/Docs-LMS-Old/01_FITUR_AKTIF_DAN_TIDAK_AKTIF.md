@@ -1,6 +1,6 @@
 # 🔍 Pemetaan Fitur Aktif vs Tidak Aktif (Audit Codebase LMS V2)
 
-Dokumen ini memetakan seluruh modul, sub-fitur, dan berkas di dalam `src/Modules/` serta routing di [App.jsx](file:///Users/muhammadindrapermana/Documents/src/ilcs/portaverse/FE/lms-v2-frontend/src/App.jsx) untuk membedakan dengan jelas mana fitur yang **Aktif & Digunakan di Production**, mana fitur **Deprecated / Dead Code**, mana fitur **Placeholder / Stub**, dan mana fitur yang **Hidden / Disembunyikan**.
+Dokumen ini memetakan seluruh modul, sub-fitur, dan berkas di dalam `src/Modules/` serta routing di [App.jsx](file://~/Documents/src/ilcs/portaverse/FE/lms-v2-frontend/src/App.jsx) untuk membedakan dengan jelas mana fitur yang **Aktif & Digunakan di Production**, mana fitur **Deprecated / Dead Code**, mana fitur **Placeholder / Stub**, dan mana fitur yang **Hidden / Disembunyikan**.
 
 ---
 

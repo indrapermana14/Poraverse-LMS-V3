@@ -52,8 +52,8 @@ export default function CourseForm({ value, onChange, notes, showErrors }) {
           />
           <Select
             id="field-category"
-            label="Kategori"
-            placeholder="Pilih kategori"
+            label="Rumpun jabatan"
+            placeholder="Pilih rumpun jabatan"
             data={CATEGORIES}
             value={value.category || null}
             onChange={set('category')}

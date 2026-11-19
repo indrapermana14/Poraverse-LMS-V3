@@ -39,6 +39,11 @@ export const useEnrollment = (id) =>
 export const useWallets = () => useQuery(k('wallets'), () => api.getWallets());
 export const useAchievements = () => useQuery(k('achievements'), () => api.getAchievements());
 export const useHomeCatalog = () => useQuery(k('homeCatalog'), () => api.getHomeCatalog());
+// Dashboard LMS: filter ikut kunci query supaya hasil per kombinasi filter tersimpan.
+export const useDashboard = (filters) => {
+  const scope = useScope();
+  return useQuery(k('dashboard', scope.role, JSON.stringify(filters)), () => api.getDashboard({ scope, filters }), { keepPreviousData: true });
+};
 export const useCourseRequests = () => {
   const scope = useScope();
   return useQuery(k('courseRequests', scope.role), () => api.getCourseRequests({ scope }));
@@ -157,17 +162,23 @@ export const useAllSubcons = () => useQuery(k('partners', 'all'), () => api.getP
 export const useSavePartner = () =>
   useApiMutation(api.savePartner, { success: (_, v) => (v.id ? 'Perubahan disimpan' : `${v.kind === 'vendor' ? 'Vendor' : 'Subcon'} ditambahkan`) });
 export const useSetPartnerStatus = () =>
-  useApiMutation(api.setPartnerStatus, { success: (_, v) => (v.active ? 'Diaktifkan kembali' : 'Dinonaktifkan') });
+  useApiMutation(api.setPartnerStatus, {
+    success: (st, v) => (v.kind === 'vendor' ? `Status Vendor diubah menjadi ${{ ACTIVE: 'Aktif', FREEZE: 'Freeze', INACTIVE: 'Nonaktif' }[st]}` : v.active ? 'Diaktifkan kembali' : 'Dinonaktifkan'),
+  });
+// Status akses Vendor untuk akun Vendor atau Subcon yang sedang login.
+export const useVendorAccess = () => {
+  const scope = useScope();
+  return useQuery(k('vendorAccess', scope.role, scope.vendorId || scope.subconId), () => api.getMyVendorAccess({ scope }), {
+    enabled: scope.kind === 'vendor' || scope.kind === 'subcon',
+  });
+};
 export const useUpdateTrainer = () => useApiMutation(api.updateTrainer, { success: 'Data trainer disimpan' });
 export const useSetTrainerActive = () =>
   useApiMutation(api.setTrainerActive, { success: (_, v) => (v.active ? 'Trainer diaktifkan kembali' : 'Trainer dinonaktifkan') });
-export const useCreateCourseRequest = () => useApiMutation(api.createCourseRequest, { success: 'Usulan kursus terkirim ke Admin Corpu' });
-export const useToggleSupportRequest = () =>
-  useApiMutation(api.toggleSupportRequest, { success: (on) => (on ? 'Anda mendukung usulan ini' : 'Dukungan dibatalkan') });
-export const useDecideCourseRequest = () =>
-  useApiMutation(api.decideCourseRequest, {
-    success: (_, v) => (v.status === 'DECLINED' ? 'Usulan ditolak' : v.status === 'PLANNED' ? 'Usulan masuk rencana' : 'Usulan dibuka kembali'),
-  });
+export const useCreateCourseRequest = () => useApiMutation(api.createCourseRequest, { success: 'Permintaan kursus terkirim ke Vendor' });
+export const useCancelCourseRequest = () => useApiMutation(api.cancelCourseRequest, { success: 'Permintaan dibatalkan' });
+export const useRespondCourseRequest = () =>
+  useApiMutation(api.respondCourseRequest, { success: (_, v) => (v.accept ? 'Permintaan diterima. Draft pengajuan sudah dibuat.' : 'Permintaan ditolak') });
 
 // ---------- Sertifikat ----------
 export const useCertTemplates = () => {
@@ -256,6 +267,9 @@ export const useSetLmsWalletStatus = () =>
   useApiMutation(api.setLmsWalletStatus, { success: (_, v) => (v.active ? 'Wallet diaktifkan' : 'Wallet dinonaktifkan') });
 export const useUpdateLmsWalletAdmins = () => useApiMutation(api.updateLmsWalletAdmins, { success: 'Admin wallet diperbarui' });
 export const useSetIndividualBalances = () => useApiMutation(api.setIndividualBalances, { success: (n) => `Saldo ${n} pegawai diperbarui` });
+export const useIwPolicy = () => useQuery(k('iwPolicy'), () => api.getIwPolicy());
+export const useSetIwInitialBalance = () => useApiMutation(api.setIwInitialBalance, { success: 'Saldo awal Individual Wallet disimpan' });
+export const useSimulateIwRollover = () => useApiMutation(api.simulateIwRollover, { success: (y) => `Pergantian tahun disimulasikan: periode ${y} dimulai` });
 
 // ---------- Manajemen Tanda Tangan ----------
 export const useSignatures = (opts = {}) => {
@@ -297,5 +311,36 @@ export const useWalletPayments = () => {
 };
 export const useDecideWalletPayment = () =>
   useApiMutation(api.decideWalletPayment, {
-    success: (r) => (r === 'APPROVED' ? 'Pembayaran disetujui, saldo wallet dipotong' : r === 'NEXT' ? 'Disetujui, lanjut ke approver berikutnya' : 'Pembayaran ditolak, saldo yang ditahan dilepas'),
+    success: (r) => (r === 'APPROVED' ? 'Pembayaran disetujui: saldo dipotong dan peserta target otomatis terdaftar' : r === 'NEXT' ? 'Disetujui, lanjut ke approver berikutnya' : 'Pembayaran ditolak, saldo yang ditahan dilepas'),
   });
+
+// ---------- User & Role Management (Superadmin) ----------
+export const useAccessMatrix = () => useQuery(k('access'), () => api.getAccessMatrix());
+// Hak akses persona yang sedang aktif (gabungan Master Role-nya). Selama dimuat,
+// menu dianggap boleh supaya tidak berkedip.
+export function usePermissions(persona) {
+  const { data } = useAccessMatrix();
+  const perms = data?.perms?.[persona];
+  // Superadmin bisa melakukan semua hal di LMS.
+  return (feature, action = 'view') => persona === 'superadmin' || !feature || !perms || (perms[feature] || []).includes(action);
+}
+export const useUserRoleData = () => useQuery(k('userRole'), () => api.getUserRoleData());
+export const useSaveMasterRole = () => useApiMutation(api.saveMasterRole, { success: (_, v) => (v.role.id ? 'Role disimpan' : 'Role ditambahkan') });
+export const useAssignRoles = () => useApiMutation(api.assignRoles, { success: 'Role user disimpan' });
+export const useSetUserArchived = () => useApiMutation(api.setUserArchived, { success: (_, v) => (v.archived ? 'User diarsipkan' : 'User dipulihkan') });
+export const useInviteUser = () => useApiMutation(api.inviteUser, { success: 'Undangan dikirim' });
+export const useResendInvitation = () => useApiMutation(api.resendInvitation, { success: 'Undangan dikirim ulang' });
+export const useDecideSignup = () => useApiMutation(api.decideSignup, { success: (_, v) => (v.approve ? 'Pendaftaran disetujui, email aktivasi dikirim' : 'Pendaftaran ditolak') });
+export const useDecideRoleRequest = () =>
+  useApiMutation(api.decideRoleRequest, { success: (r) => (r === 'APPROVED' ? 'Permintaan disetujui, role ditambahkan' : r === 'NEXT' ? 'Disetujui, lanjut ke Superadmin' : 'Permintaan ditolak') });
+export const useMyRoleAccess = (userId) => useQuery(k('myRoleAccess', userId), () => api.getMyRoleAccess({ userId }), { enabled: !!userId });
+export const useRequestRole = () => useApiMutation(api.requestRole, { success: 'Permintaan role dikirim ke atasan' });
+export const useSapSync = () => useQuery(k('sapSync'), () => api.getSapSyncOverview());
+export const useGrowthProfile = () => useQuery(k('growth'), () => api.getGrowthProfile());
+export const useSaveInterests = () => useApiMutation(api.saveInterests, { success: (_, v) => (v.skipped ? null : 'Minat disimpan. Rekomendasi di beranda sudah disesuaikan.') });
+
+// Dashboard laporan (Fase 3).
+export const useReportDashboard = () => {
+  const scope = useScope();
+  return useQuery(k('reports', scope.role), () => api.getReportDashboard({ scope }));
+};

@@ -23,7 +23,7 @@ function DecisionModal({ item, approve, onClose }) {
         </Text>
         <Select
           label={`Diputuskan oleh (${item.stepLabel})`}
-          description={item.step === 'CORPU' ? 'Corporate Wallet diputuskan Admin Corpu Pusat.' : 'Prototype: Admin Corpu bertindak atas nama approver.'}
+          description={item.step === 'CORPU' ? 'Corporate Wallet diputuskan Admin Corpu Pusat.' : 'Approver dicatat per entitas. Prototype: Admin Corpu bertindak atas nama approver.'}
           data={item.approvers.length ? item.approvers : ['Admin Wallet']}
           value={who}
           onChange={setWho}
@@ -112,7 +112,7 @@ export function WalletPaymentsTable({ walletId = null, compact = false }) {
                   </Text>
                   {(r.approvals || []).map((a) => (
                     <Text key={a.at} size="xs" color="teal">
-                      ✓ {a.name} ({a.role})
+                      ✓ {a.name}
                     </Text>
                   ))}
                 </td>

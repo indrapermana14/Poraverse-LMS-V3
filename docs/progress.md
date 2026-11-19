@@ -9,10 +9,17 @@ project: rebuild-lms-v2
 
 > Bagian ini selalu ditimpa dengan kondisi terbaru. Riwayat ada di log di bawah.
 
-- **Sedang dikerjakan:** modul Sertifikat (terbit lintas kanal, template kanvas), Trainer (profil, keahlian), dan Assessment (builder, hasil, pengisian) untuk semua POV; template sertifikat dan banyak trainer dipilih di form kelas. Sebelumnya: beranda peserta lengkap dan putaran 3.
-- **Langkah berikutnya:** tinjauan pemilik proyek; putuskan pengelola data penandatangan, dan pengaturan kurasi/banner beranda ([[2026-11-16-sertifikat-trainer-assessment]], [[2026-11-16-beranda-peserta-kategori-dan-usulan-kursus]]).
-- **Blocker / menunggu:** konfirmasi tim untuk status `UNDER_REVIEW` vs `READY_PUBLISH`, rantai pengadaan, dan CRPU HO vs Unit.
-- **Terakhir diperbarui:** 2026-11-16
+- **Sedang dikerjakan:** catatan user setelah demo, 4 fase ([[2026-11-18-catatan-user-dan-fase-1]]). Fase 1–4 selesai (Fase 4: [[2026-11-19-fase-4-master-vendor-dan-subcon]]).
+- **Langkah berikutnya:**
+  - Tunggu catatan user berikutnya; semua 19 catatan demo sudah dibangun.
+  - Dokumen teknis perlu ditambah kolom Master Vendor (tipe, masa berlaku, status, riwayat).
+  - Dokumentasi teknis draft pertama selesai di `docs/teknis/` ([[README]]); menunggu keputusan tech lead di dokumen 05 bagian 10.
+- **Blocker / menunggu:**
+  - mekanisme kirim sertifikat ke SAP (IT);
+  - status `UNDER_REVIEW` vs `READY_PUBLISH`.
+- **Prototype tayang:** https://poraverse-lms-v3.vercel.app (deploy otomatis dari `main`).
+- **Figma:** file "Portaverse LMS – Redesign UI": fondasi, 11 komponen, layar 01–06. Ikon SVG ada di `design/icons/`. Layar 07–10 tertunda karena batas Figma MCP Starter.
+- **Terakhir diperbarui:** 2026-11-19
 
 ## Log
 
@@ -36,6 +43,299 @@ project: rebuild-lms-v2
 - hal yang perlu ditanyakan ke tim/klien
 
 -->
+
+### 2026-11-19 — Merapikan docs sebelum push
+
+**Dikerjakan:** nama database staging diganti "staging Portaverse" (`docs/teknis/README.md`, lampiran A, analisis data staging); host staging TMS dihapus dari [[2026-11-18-catatan-user-dan-fase-1]]; path lokal `/Users/...` diganti `~` di semua `.md` di `docs/`; `docs/.obsidian/workspace*.json` ditambahkan ke `.gitignore` dan dikeluarkan dari indeks git (berkas lokal tetap ada).
+
+**Dicek:** pindai ulang semua berkas repo: host, password, nama database, host staging, path lokal di `docs/` = 0. Build Vercel tidak memuat kredensial atau isi `docs/`.
+
+**Aturan:** jangan menulis nama database, host, atau URL staging internal ke `docs/`; sebut "staging Portaverse".
+
+### 2026-11-19 — Dashboard LMS (pengganti Learning Analytics)
+
+**Dikerjakan:** [[2026-11-19-dashboard-lms]]. API `getDashboard` (filter pegawai + kursus, perbandingan periode, corong, sebaran, kualitas, penyelenggaraan, biaya wallet, tabel), halaman `DashboardPage.jsx`, menu diganti "Dashboard" untuk semua peran admin dan Vendor. Perbaikan bawaan: bilah filter hanya menempel di layar lebar; daftar rating tertinggi/terendah tidak tumpang tindih; tanpa pembanding tidak menampilkan perubahan.
+
+**Dicek di browser:** Admin Pusat (semua bagian terisi, klik baris Sebaran → filter rumpun, periode Triwulan ini, chip dan Reset), Vendor (tanpa entitas dan biaya, Kursi terisi), Admin Entitas (cakupan lebih sempit, Filter kursus → Metode). Build berhasil.
+
+**Belum dicek:** rentang tanggal sendiri, unduh tabel, tampilan ponsel, Superadmin di `/admin`.
+
+### 2026-11-19 — Tugas Saya untuk Admin Corpu dan Superadmin
+
+**Dikerjakan:** halaman dipindah ke `src/modules/tasks/TaskCenter.jsx` dan dipakai Vendor serta Admin (Pusat, Entitas, Superadmin); menu Permintaan Kursus dan Materi Kelas Admin digabung. Detail: [[2026-11-19-fase-4-master-vendor-dan-subcon]] bagian Pembaruan kedua. Stat baru `adminTasks`; `CreateModal` menerima isian awal.
+
+**Dicek di browser:** Admin Pusat (pengalihan rute lama, kartu, badge 4, Minta ke Vendor lain → form terisi, Buka materi → penyusun dengan kembali ke Tugas Saya), Superadmin (menu dan isi), Admin Entitas (cakupan lebih sempit). Tidak ada error di console.
+
+**Belum dicek:** mengirim permintaan ulang sampai selesai, tampilan ponsel.
+
+### 2026-11-19 — Menu Vendor digabung: Tugas Saya
+
+**Dikerjakan:** Permintaan Kursus + Review Materi + Tugas Materi → satu menu Tugas Saya (`VendorTasks.jsx`); detail di [[2026-11-19-fase-4-master-vendor-dan-subcon]] bagian Pembaruan. `DetailDrawer` dan `DeclineModal` di `CourseRequestsPage.jsx` diekspor dan dipakai ulang (tombol Tolak di laci). Stat baru `vendorRequestAction` di `getAdminStats`. `VendorMaterialTasks.jsx` dihapus. Perbaikan tata letak `NewCourseStart.jsx` di layar sempit.
+
+**Dicek di browser:** pengalihan rute lama, kartu jenis + filter, tiga tab, badge sidebar cocok, Periksa → penyusun materi dengan tombol kembali "Tugas Saya", Lanjutkan pengajuan → editor pengajuan, laci permintaan, Jawab → Tolak (dengan permintaan uji yang lalu dihapus).
+
+**Belum dicek:** Terima permintaan dari menu baru (alur sama dengan sebelumnya), tampilan ponsel.
+
+### 2026-11-19 — Fase 4: Master Vendor dan Vendor menangani Subcon
+
+**Dikerjakan:** keputusan di [[2026-11-19-fase-4-master-vendor-dan-subcon]].
+- Data: `src/data/vendorMaster.js` (sisa hari, Freeze otomatis), `rules.js` (`VENDOR_TYPE`, `VENDOR_STATUS_EFFECT`, `vendorAccess`, `assertVendorCanStartNew`, status FREEZE), migrasi `seedVendorMaster` + `seedVendorSelfTask` di `seed.js`.
+- API (`api.js`): `savePartner` wajib tipe + masa berlaku, perpanjangan membuka Freeze otomatis; `setPartnerStatus` vendor dengan status + alasan + riwayat; `getMyVendorAccess`; penjaga Freeze di `createSubmission`, `submitSubmission`, `respondCourseRequest`, `createCourseRequest`, tambah Subcon.
+- Layar: `Partners.jsx` (kartu status, filter tipe, kolom tipe/masa berlaku, dialog Ubah status, riwayat), `components/VendorAccess.jsx` (banner Freeze, peringatan 30 hari, layar Akses ditutup, dipasang di `AdminLayout`), tombol ajukan/terima/tambah Subcon dinonaktifkan saat Freeze.
+- Kerjakan sendiri: label "Kerjakan sendiri (Vendor)", menu baru Tugas Materi (`VendorMaterialTasks.jsx`, `/vendor/tugas-materi`), tombol "Tandai materi siap", tab "Tanpa Subcon" pindah dari Review Materi Vendor (Admin tetap punya).
+
+**Dicek di browser:** daftar Vendor sebagai Admin Corpu Pusat (kartu, Freeze otomatis CV Samudra, akan habis 21 hari), ubah status ke Freeze lewat dialog, banner dan tombol terkunci di sisi Vendor, penjaga data (4 aksi ditolak), perpanjangan → Aktif, Nonaktif → Akses ditutup untuk Vendor dan Subcon, Tugas Materi + penyusun + validasi kelengkapan. Data uji dikembalikan ke kondisi demo.
+
+**Belum dicek:** form Ubah data Vendor lewat klik DatePicker (diuji lewat API), tandai materi siap sampai sukses, tampilan ponsel.
+
+### 2026-11-19 — Superadmin akses penuh LMS
+
+**Dikerjakan:** [[2026-11-19-superadmin-akses-penuh]]. Dicek di browser sebagai Superadmin: menu lengkap, halaman pertama dengan Perlu tindakan, area `/crpu/wallet` tetap Superadmin, tombol saldo awal IW tampil.
+
+**Belum dicek:** semua aksi Admin Corpu satu per satu sebagai Superadmin (review, terbitkan, materi, dst.).
+
+### 2026-11-19 — Fase 3: batch = kelas (A) dan dashboard laporan (D)
+
+**Dikerjakan:** lihat [[2026-11-19-fase-3-analytics-dan-permintaan-kursus]] bagian A dan D. Dicek di browser: tambah/hapus batch, navigasi bagian, kartu batch (perbaikan tombol bersarang); Laporan sebagai Vendor (1.042 baris) dan Admin Corpu Pusat (1.206 baris), tab Sertifikasi/Rekap entitas/Laporan lain, pilih baris, filter status, pengalihan `/unduhan`.
+
+**Belum dicek:** unduh file Excel/CSV (tidak ditekan), tampilan ponsel halaman Laporan dan form batch, Superadmin.
+
+**Fase 3 selesai** (A, B, C, D). Berikutnya: Fase 4 (Vendor menangani Subcon, Master Vendor).
+
+### 2026-11-19 — Fase 3: Analytics halaman pertama (C) dan permintaan kursus (B)
+
+**Dikerjakan:** lihat [[2026-11-19-fase-3-analytics-dan-permintaan-kursus]]. Dicek di browser sebagai Admin Corpu Pusat dan Vendor: baris Perlu tindakan, tolak permintaan (alasan), terima permintaan (draft PGJ-2026-0046 terisi), status di sisi Admin, validasi form.
+
+**Catatan data demo:** pengujian mengubah data contoh: permintaan "Pelayanan Kapal Pandu" ditolak, "Ship-to-Shore Crane" diterima (draft PGJ-2026-0046). Pulihkan lewat menu peran → atur ulang data contoh bila perlu.
+
+**Berikutnya:** usulan layout A (batch = kelas, form satu halaman) dan D (dashboard laporan), tunggu persetujuan.
+
+### 2026-11-19 — peringatan saldo Individual Wallet akan hangus
+
+**Dikerjakan:** `iwExpiryWarning` + `IwExpiryAlert.jsx`: peringatan bila saldo masih ada dan masa berlaku masuk 2 bulan terakhir; tampil di beranda, Dashboard, dan "Perlu perhatian"; tombol ke Jelajah berbayar (`CourseExplorer` menerima `?harga=`). Dicek di browser dan diuji batas tanggal.
+
+**Belum:** notifikasi email/push (modul notifikasi belum ada).
+
+### 2026-11-19 — aturan masa berlaku Individual Wallet
+
+**Dikerjakan:** saldo berlaku per tahun kalender; 1 Januari sisa hangus dan direset ke saldo awal dari Admin Corpu Pusat (`src/data/iwPolicy.js`, `opsApi.js`: `getIwPolicy`, `setIwInitialBalance`, `simulateIwRollover`; kartu aturan di `WalletPage.jsx`; info masa berlaku dan baris "Saldo hangus" di `WalletPanel.jsx`). Saldo awal contoh 2026 = Rp 2.000.000 untuk semua pegawai; saldo peserta contoh kini Rp 1.000.000. Dokumen teknis 03 dan 05 diperbarui.
+
+**Keputusan:** [[2026-11-19-masa-berlaku-individual-wallet]] (tafsiran: tahun kalender, Admin Corpu Pusat).
+
+**Belum dicek:** tombol "Ubah saldo awal" dan "Simulasikan pergantian tahun" tidak ditekan di browser (supaya data demo tidak berubah); logika reset diuji pada salinan data.
+
+### 2026-11-19 — riwayat kursus detail (asal + status waktu)
+
+**Dikerjakan:**
+- `CourseHistory.jsx` (baru) menggantikan kartu "Riwayat kursus" di Dashboard: asal kursus (Undangan Target Wajib Kelas dari Admin Corpu/Vendor, termasuk "didaftarkan otomatis"; Ditugaskan; Daftar sendiri), status waktu (Segera dimulai ≤ 14 hari, Terjadwal, Sedang berlangsung, Sedang dikerjakan, Undangan belum terdaftar, Menunggu persetujuan, Selesai, Terlewat, Ditolak) dengan keterangan (mis. "Mulai 4 hari lagi", "Berakhir 105 hari lalu · 1/4 materi"), jadwal, progres materi, nilai, sertifikat, tombol aksi; chip status yang bisa diklik, filter asal, cari, unduh Excel/CSV.
+- Aturan di `growth.js` (`courseHistory`, `TIMELINE`, `SOURCE`). Undangan tanpa pendaftaran diambil dari kelas `assignedToMe`.
+- Data contoh (`seedLearnerHistory`, sekali jalan): undangan Kepemimpinan Lini Pertama (Vendor, didaftarkan otomatis) + batch Agustus yang terlewat (kelas baru `k44-past`), undangan Komunikasi Radio Operasional (Admin Corpu, belum terdaftar), dua kursus dibeli dengan Individual Wallet (Operasional Terminal Peti Kemas, Analisis Data; tercatat di riwayat wallet), Dasar Kepabeanan menunggu persetujuan (kelas `k87` diberi `needApproval`).
+
+**Catatan:** sumber produk asal undangan = `tb_lms_class_target_participant` (dan aturan target baru `tb_lms_v3_class_target_rule`); pembuat target = penyelenggara kelas (Admin Corpu/Vendor).
+
+### 2026-11-19 — Dashboard Perkembangan Saya + Individual Wallet
+
+**Dikerjakan:**
+- Tab "Ringkasan" → "Dashboard" (`MyGrowth.jsx`, nilai tab `dashboard`): 5 kartu berwarna (LH, kursus selesai, peningkatan nilai, sertifikat berlaku → tab Sertifikat, Individual Wallet → bagian wallet), panel "Perlu perhatian" (wajib belum selesai, sertifikat segera kadaluarsa, pendaftaran menunggu, top up menunggu), LH per bulan + LH per rumpun jabatan, unduh riwayat kursus (Excel/CSV).
+- `WalletPanel.jsx` (baru): saldo, status aktif/beku, saldo masuk dan dipakai tahun ini, top up menunggu, top up terakhir, riwayat (saldo masuk, pembelian kursus, permintaan top up) dengan saldo berjalan, filter jenis, unduh Excel/CSV, dialog "Minta top up".
+- Data: `db.walletTx` (bentuk `tb_lms_transaction`), dicatat otomatis saat bayar kelas dengan wallet (`enroll`) dan saat top up disetujui (`decideTopup`); migrasi `seedWalletHistory` (alokasi awal + 1 top up disetujui + 1 menunggu). `src/data/exportTable.js` (unduh CSV/.xls tanpa dependensi).
+
+**Keputusan:**
+- Sumber produk: saldo `tb_employee.learning_wallet` (6.510 pegawai bersaldo di staging), beku `learning_wallet_is_freeze`, riwayat `tb_lms_transaction` (`addition`/`reduction`), ekspor sudah ada di `GET /lms-dashboard/wallet-transaction?is_download`.
+- **Tanggal kadaluarsa saldo tidak ada di data Portaverse** → ditampilkan sebagai catatan "menunggu sumber data", bukan dikarang.
+- Riwayat pembelian contoh kosong karena pendaftaran peserta contoh gratis; pembelian tercatat saat peserta membayar kelas dengan wallet.
+
+**Belum selesai:** pembelian dengan wallet dan unduhan file belum dicoba di browser (supaya data demo tidak berubah dan tidak mengunduh file). Usulan flow Fase 3 menunggu perubahan dari user.
+
+### 2026-11-19 — tab Sertifikat Perkembangan Saya
+
+**Dikerjakan:**
+- `MyCertificates.jsx`: filter asal dan kanal jadi dropdown; kartu ringkasan (Total, Aktif, Segera kadaluarsa, Kadaluarsa) berwarna dan bisa diklik untuk memfilter daftar di bawahnya; filter selebar layar di ponsel.
+- `MyGrowth.jsx`: tab KPI dan CV disembunyikan (kode tetap ada, `hidden: true` di `TABS`).
+- CV menampilkan jenis sertifikat; tab Kompetensi, KPI, CV, dan filter Jelajah dicek di browser.
+- Catatan 19 butir user disimpan di `docs/analisis/2026-11-18-catatan-user-demo.md`.
+
+**Belum selesai:** usulan flow Fase 3 menunggu perubahan dari user.
+
+### 2026-11-19 — struktur tabel diganti: tb_lms_v3_ untuk modul redesign
+
+**Dikerjakan:**
+- `docs/teknis/05-rekomendasi-struktur-tabel.md` ditulis ulang: batas modul (baru vs tetap), 33 tabel `tb_lms_v3_*` dengan kamus kolom, DDL tabel inti, view kompatibilitas, integrasi wallet/LH, migrasi + cutover, aturan target/mutasi, risiko. Versi opsi A diarsipkan di `docs/teknis/arsip/`.
+- Pemeriksaan kode `lms-service`: modul tetap yang membaca/menulis tabel inti (Qubisa menulis banyak; cron, wallet, dashboard menulis sedikit).
+- README, 02, 03, 04, 06 diselaraskan (nama tabel v3, essay tidak dinilai, `ACCEPTED`/`REJECTED` = permintaan Admin → Vendor).
+
+**Keputusan:** [[2026-11-19-struktur-tabel-v3]].
+
+**Belum selesai / catatan:**
+- Konfirmasi: trainer `tb_lms_v3_trainer` dengan ID dari `tb_lms_trainer`; penahanan saldo dihitung dari kelas v3; aturan mutasi pegawai; nasib `tb_lms_class_request`.
+- Pemeriksaan penulis/pembaca tabel inti baru di `lms-service`; repo BE lain belum.
+- DDL lengkap baru untuk tabel inti; tabel lain mengikuti kamus.
+
+### 2026-11-19 — jawaban tim atas pertanyaan struktur tabel
+
+**Dikerjakan:** dokumen `docs/teknis/` 02–06 dan README diperbarui: trainer pakai `tb_lms_trainer` (+ 2 tabel baru, migrasi dari `tb_trainer`), pemetaan `waiting shregap`/`waiting stakeholder`, draft JSON. Total 9 tabel baru, 35 kolom baru.
+
+**Keputusan:** [[2026-11-19-keputusan-struktur-tabel-awal]].
+
+**Belum selesai / catatan:**
+- Dikonfirmasi: persetujuan DH/GH (`waiting stakeholder`) = persetujuan pembayaran wallet.
+- Sisa pertanyaan di dokumen 05 bagian 10: no. 1, 5–9.
+
+### 2026-11-19 — dokumentasi teknis untuk tim developer
+
+**Tujuan:** dokumentasi teknis lengkap (flow, diagram, rekomendasi struktur tabel) agar developer cepat paham.
+
+**Dikerjakan:**
+- `docs/teknis/README.md` (indeks, ringkasan rekomendasi, istilah), `01-arsitektur-dan-aktor.md`, `02-flow-proses.md` (P1–P12, flowchart + sequence), `03-status-dan-aturan-bisnis.md` (state diagram, pemetaan status lama), `04-model-data-dan-erd.md` (ERD lama + usulan, pemetaan koleksi prototype), `05-rekomendasi-struktur-tabel.md` (opsi, keputusan per tabel, ALTER/CREATE, migrasi, indeks, risiko), `06-api-dan-pemetaan-layar.md` (layar → endpoint lama/baru, QA).
+- `lampiran-a-skema-tb-lms.md` dibuat otomatis dari `information_schema` staging (85 tabel).
+- Minat diisi awal dari aspirasi karyawan (`InterestPicker.jsx`, `growthApi.js`).
+
+**Keputusan:**
+- Rekomendasi: tetap pakai `tb_lms_*` + 7 tabel baru + 28 kolom baru; alasannya di dokumen 05. Belum disetujui tech lead.
+- Tabel lama yang dipakai ulang: `tb_trainer` + `tb_trainer_competency` (sudah ada tipe dan keahlian 1–10), `tb_course_certificate(_layout)`, `tb_signature_management`.
+
+**Belum selesai / catatan:**
+- Diagram Mermaid hanya dicek dengan lint lokal; render di browser ditolak pengaman otomatis (memuat skrip dari CDN). Cek tampilan di Obsidian.
+- 9 keputusan untuk tim di dokumen 05 bagian 10.
+
+### 2026-11-19 — data nyata saja: rumpun, fungsi, organisasi; minat dari aspirasi
+
+**Tujuan:** arahan user: data yang tidak ada jangan dikarang; pasangkan dengan tabel yang benar-benar dipakai BE (`lms-service`, `employee-service`, `pms-service`, `smartplan-kpi`).
+
+**Dikerjakan:**
+- Pemetaan tabel BE dan staging (read-only) di [[analisis-data-staging-perkembangan]]. LH resmi = `SUM(time_track)` chapter selesai.
+- `src/data/orgData.js` (baru): 11 rumpun jabatan, fungsi jabatan, organisasi penyelenggara, kompetensi; nama dari staging.
+- `seed.js`: `CATEGORIES` = rumpun jabatan; migrasi `alignTaxonomy` (kursus, kelas, pengajuan, usulan, minat). `classOptions.js` pakai daftar asli.
+- `growthApi.js`: dihapus jalur karier, level keahlian, KPI ↔ kursus; ditambah jabatan, riwayat jabatan, pendidikan, asesmen kompetensi (kosong), KPI berbentuk kpi_v3 (`polarity`), aspirasi. `PENDING_SOURCES` + `PendingSource.jsx` untuk catatan "menunggu sumber data".
+- `MyGrowth.jsx`: tab Jabatan, Kompetensi (dari kelas selesai), KPI (target/realisasi), CV tanpa keahlian karangan.
+- Beranda: kartu "Jabatan Anda", "Untuk jabatan Anda" via fungsi/rumpun, baris "Persiapan menjadi…" dihapus, Jelajah per rumpun.
+- Jelajah: filter rumpun, fungsi, organisasi (`CourseExplorer.jsx`); detail kursus menampilkan ketiganya.
+- Minat diisi awal dari aspirasi karyawan (`InterestPicker.jsx`).
+- Label "Kategori" kursus → "Rumpun jabatan" di Vendor, Admin, ringkasan pengajuan.
+
+**Keputusan:** [[2026-11-19-data-nyata-rumpun-dan-minat-aspirasi]].
+
+**Belum selesai / catatan:**
+- Belum dicek di browser: tab Kompetensi, KPI, CV, halaman Jelajah (tab Jabatan, beranda, dan dialog minat sudah).
+- Dokumentasi teknis untuk developer (lihat Status saat ini).
+- Belum di-commit.
+
+### 2026-11-18 — beranda personal, Perkembangan Saya, perbaikan UX peserta/Vendor/Corpu
+
+**Tujuan:** sisi peserta senyaman Coursera/Udemy (minat, jabatan, analitik diri) dan perbaikan 5 temuan UX prioritas tinggi dari uji sebagai pengguna awam.
+
+**Dikerjakan:**
+- Data: `src/data/growthApi.js` (minat tersimpan di `db.learnerProfiles`; jenjang karier, keahlian, KPI, CV = data contoh), hooks `useGrowthProfile`, `useSaveInterests`; perhitungan di `src/modules/learner/growth.js`.
+- Pilih minat: `InterestPicker.jsx`, muncul saat pertama masuk, bisa dilewati; menu akun "Minat saya" (`/belajar?minat=1`).
+- Beranda (`LearnerHome.jsx`): hero dengan kotak cari + chip minat; kartu LH vs target, Sertifikat, Jenjang karier; baris: Lanjutkan belajar (dengan materi berikutnya), Wajib untuk Anda, Untuk jabatan Anda, Persiapan jabatan berikutnya, Karena Anda tertarik pada …, Karena Anda menyelesaikan …, Kursus dan kelas pilihan, Belajar singkat, Baru, Populer, Kategori.
+- Perkembangan Saya (`MyGrowth.jsx`, `/belajar/perkembangan`) menggantikan menu Sertifikat: Ringkasan (LH per bulan, hasil tes pre/post, riwayat), Jenjang Karier, Keahlian, KPI, Sertifikat, CV (cetak/PDF).
+- Jelajah menerima `?q=` dari kotak cari beranda (`CourseExplorer` `initialQuery`).
+- Perbaikan UX: pesan daftar tidak lagi bilang ruang belajar terbuka bila materi belum siap (`CourseDetail.jsx`); "Kembali ke Kursus Saya" → "Kembali ke beranda" (`Classroom.jsx`); halaman Ajukan kursus jadi 4 langkah tanpa rujukan sistem lama (`NewCourseStart.jsx`); penghitung isian kosong per langkah (`SubmissionEditor.jsx`); Review Corpu menampilkan isian yang kurang (`ReviewPage.jsx`); migrasi `fillSampleClassAttributes` (`seed.js`) supaya pengajuan contoh bisa disetujui; kartu sertifikat tidak lagi berkedip "0".
+- `RowHeader`: judul tidak terhimpit saat tanpa dropdown.
+
+**Keputusan:** [[2026-11-18-beranda-personal-dan-perkembangan-saya]].
+
+**Belum selesai / catatan:**
+- Dicek di browser 1440 px dan 375 px; alur daftar kelas yang materinya belum siap hanya dicek lewat kode.
+- Temuan UX prioritas sedang (istilah CRPU/LH/bahasa Inggris di User & Role, legenda grafik terpotong, tombol ajukan ganda Vendor) belum dikerjakan.
+- Belum di-commit.
+
+### 2026-11-18 — ruang belajar: kursus lanjutan dan terkait
+
+- **Detail kursus** (`CourseDetail.jsx`): baris "Kursus lanjutan dan terkait" di bagian bawah, memakai urutan yang sama. Dicek di Inspeksi Keselamatan Kapal Sandar.
+- **Ruang belajar** (`Classroom.jsx`): di bagian bawah ada baris kursus.
+  - Judulnya "Kursus lanjutan dan terkait" selama kelas berjalan, dan "Lanjutkan ke kursus berikutnya" setelah kelas selesai.
+  - "Lihat semua" membuka Jelajah dengan kategori kursus itu.
+- **Urutan isi** (`relatedCourses` dan `RelatedCourses` di `HomeRows.jsx`):
+  1. tingkat berikutnya di kategori yang sama;
+  2. kursus lain di kategori yang sama;
+  3. kursus dari penyelenggara yang sama.
+  - Kursus yang sudah diikuti tidak tampil.
+- **Dicek di browser (1440 px):**
+  - kelas selesai (Layanan Pelanggan): tidak ada kursus lain sekategori, jadi yang tampil kursus dari Vendor yang sama;
+  - kelas berjalan (Dasar K3): "Lanjutan · tingkat Menengah" tampil lebih dulu.
+- Build lolos.
+
+### 2026-11-18 — beranda peserta: menu Jelajah dihapus, kartu sertifikat
+
+- **Menu peserta:** tinggal Beranda · Sertifikat. Jelajah tetap bisa dibuka dari "Lihat semua" dan kartu kategori di beranda.
+- **Kartu Sertifikat di beranda** (`CertificateSummary.jsx`): menampilkan total, jumlah aktif, dan jumlah segera kadaluarsa (≤ 60 hari).
+  - Diklik → popup "Sertifikat saya" dengan tab Aktif, Segera kadaluarsa, Kadaluarsa, Menunggu verifikasi.
+  - Angka "segera kadaluarsa" langsung membuka tab itu.
+  - Klik sertifikat → detail sertifikat.
+  - Data dari semua kanal (`useMyCertificates`).
+- **Dicek di browser (1440 px):** kartu 4 / 3 aktif / 1 segera kadaluarsa, popup per tab, dan detail sertifikat. Build lolos.
+
+### 2026-11-18 — Fase 2: pengalaman peserta
+
+**Dikerjakan:**
+- **Menu peserta:** Beranda · Jelajah · Sertifikat (`navConfig.js`). Rute lama `/kursus-saya`, `/pencapaian`, `/usulan` dialihkan. Halaman Achievements, MyCourses, CourseRequestsPage, HomeBanner, LearningLeaderboard, dan CourseRequestDrawer dihapus.
+- **Beranda** (`LearnerHome.jsx`, `HomeRows.jsx`), berisi:
+  - rangkuman LH, sertifikat, dan kursus aktif;
+  - "Lanjutkan penjelajahan Anda" (ringkasan tanpa progress bar) dan "Lanjutan dari kursus Anda";
+  - Kursus dan Kelas Pilihan dengan dropdown kategori dan sub-kategori;
+  - baris Baru, Sesuai jabatan, Sertifikat paling populer, dan Kursus populer;
+  - kategori.
+  - Baris kartu bisa digeser.
+- **Jelajah** (`Explore.jsx`, `CourseExplorer.jsx`):
+  - dropdown Tampilkan (Semua kursus / Kursus saya / daftar pilihan);
+  - filter dropdown kategori, metode, harga, sertifikat, dan urutan;
+  - membaca parameter dari tautan beranda.
+- **Detail kursus** (`CourseDetail.jsx`):
+  - pilih batch: batch Anda atau batch terdekat yang masih dibuka tampil dulu;
+  - lebih dari 3 batch: sisanya di dropdown per bulan;
+  - status "terdaftar otomatis" dan "menunggu persetujuan pembayaran perusahaan".
+- **Kepemilikan otomatis:**
+  - `autoEnrollTargets` di `opsApi.js` dipanggil saat pembayaran wallet disetujui, atau saat Harga Vendor 0;
+  - `enroll` menolak daftar manual untuk kelas bertarget yang dibayar wallet;
+  - `applyClassRules` mengunci Peserta maksimum = jumlah target (input dinonaktifkan di form dan tabel).
+- **Ponsel:**
+  - bilah menu bawah berikon dan header ringkas (`LearnerLayout.jsx`);
+  - ruang belajar satu kolom dengan laci daftar materi (`Classroom.jsx`);
+  - detail kursus satu kolom dengan panel daftar di atas.
+
+**Dicek:**
+- Lewat API: kelas uji bertarget CW → pembayaran PENDING → daftar manual ditolak → disetujui Corpu Pusat → Dewi dan Andi otomatis terdaftar. Kuota = jumlah target.
+- Di browser 1440 px dan 375 px: beranda, Kursus Pilihan, Jelajah per kategori, Kursus saya (alih dari `/kursus-saya`), daftar pilihan, detail kursus terdaftar otomatis, ruang belajar dan laci materi.
+- Data contoh di panel pratinjau diatur ulang setelah uji. Build lolos.
+
+**Belum selesai:** Fase 3–4. Belum di-commit.
+
+### 2026-11-18 — catatan user, Fase 1: Superadmin dan User & Role Management
+
+**Tujuan:** menindaklanjuti 19 catatan user setelah demo, dimulai dari Fase 1.
+
+**Dikerjakan:**
+- **Superadmin:** peran baru `superadmin` (`seed.js`, `rules.js`, `RoleSwitcher`, `Landing`); area `/admin` di `App.jsx` dan `navConfig.js`.
+- **User & Role Management** (`accessApi.js`, `modules/admin/UserRoleManagement.jsx`, `modules/admin/userRole/*`):
+  - acuan Figma, kode `tms-frontend`, dan prototype user eksternal;
+  - Master Role, review dan log request role, undangan, review signup, user list, arsip, dashboard.
+- **Akses role saya:** `/belajar/akses-role` (`MyRoleAccess.jsx`).
+- **Menu mengikuti akses:** `usePermissions` di `AdminLayout` dan `LearnerLayout`.
+- **Sinkronisasi SAP:** `SapSyncPage.jsx`, `syncCertificates` khusus Superadmin, `getSapSyncOverview`; kanal THANOS/ISMA dihapus.
+- **Pembersihan:** Assessment dihapus dari menu dan rute; leaderboard dan peringkat dihapus; sub-kategori Kursus Pilihan memakai dropdown.
+- **Wallet:** admin/approver = peran + entitas (`WalletPage`, `opsApi`, migrasi `migrateWalletActors`).
+- Deploy ke Vercel proyek baru `poraverse-lms-v3` (+ `vercel.json` rewrite SPA). Deck presentasi + diagram alur. Figma: fondasi, komponen, layar 01–06. Ikon SVG di `design/icons/`.
+
+**Dicek:**
+- Validasi form Master Role tampil di browser.
+- Lewat API:
+  - role ganda ditolak; non-Superadmin ditolak;
+  - Wallet dicabut dari `HO_Admin_LMS` → menu Wallet Admin Corpu hilang;
+  - undangan NIPP salah ditolak; undangan internal dan eksternal tersimpan;
+  - signup internal tanpa tanggal SK ditolak;
+  - request role: Atasan → Superadmin → role bertambah; alasan reject terlalu pendek ditolak;
+  - role mitra ke Vendor ditolak; arsip diri sendiri ditolak;
+  - sinkronisasi oleh Corpu ditolak; oleh Superadmin menarik 6 data;
+  - riwayat wallet tanpa nama orang.
+- Beranda peserta tanpa leaderboard/asesmen.
+- Data uji dikembalikan. Build lolos.
+
+**Keputusan:** [[2026-11-18-catatan-user-dan-fase-1]].
+
+**Belum selesai:**
+- Fase 2–4.
+- Layar sempit untuk halaman User & Role Management belum dicek.
 
 ### 2026-11-17 — entitas Corporate Wallet otomatis PT Pelabuhan Indonesia (Persero)
 

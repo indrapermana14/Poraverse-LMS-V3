@@ -33,6 +33,7 @@ import {
   IconUser,
 } from '@tabler/icons-react';
 import { useDispatch, useSelector } from 'react-redux';
+import VendorAccessGate from '@/components/VendorAccess';
 import { Outlet, matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { setRole, toggleSidebar } from '@/app/sessionSlice';
 import { ui } from '@/app/theme';
@@ -40,7 +41,7 @@ import AppsPopover from '@/components/AppsPopover';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import RoleSwitcher from '@/components/RoleSwitcher';
 import { USERS } from '@/data/seed';
-import { useAdminStats } from '@/data/hooks';
+import { useAdminStats, usePermissions } from '@/data/hooks';
 import { initials } from '@/data/format';
 import { ADMIN_FOOTER_LINK, ADMIN_NAV } from './navConfig';
 
@@ -290,10 +291,15 @@ function Sidebar({ role, collapsed, inDrawer = false }) {
     review: stats.data?.byStatus.IN_REVIEW || 0,
     approvals:
       (stats.data?.pendingParticipants || 0) + (stats.data?.pendingTopups || 0) + (stats.data?.pendingTrainers || 0) + (stats.data?.pendingWalletPayments || 0),
-    contentReview: (stats.data?.contentReview || 0) + (stats.data?.contentNoSubcon || 0),
+    contentReview: (stats.data?.contentReview || 0) + (role === 'vendor' ? 0 : stats.data?.contentNoSubcon || 0),
+    adminTasks: stats.data?.adminTasks || 0,
+    vendorTasks: (stats.data?.vendorRequestAction || 0) + (stats.data?.contentReview || 0) + (stats.data?.contentNoSubcon || 0),
     requests: stats.data?.openRequests || 0,
   };
   const FooterIcon = ADMIN_FOOTER_LINK.icon;
+  // Menu mengikuti hak "Lihat" di Manajemen Role (Superadmin).
+  const can = usePermissions(role);
+  const items = ADMIN_NAV[role].filter((item) => can(item.perm));
 
   return (
     <Box
@@ -331,7 +337,7 @@ function Sidebar({ role, collapsed, inDrawer = false }) {
       <Divider mx={collapsed ? 12 : 18} />
       <ScrollArea sx={{ flex: 1, flexGrow: '1 !important' }} px={collapsed ? 12 : 14} py={14}>
         <Stack spacing={6}>
-          {ADMIN_NAV[role].map((item) => (
+          {items.map((item) => (
             <NavItem key={item.label} item={item} collapsed={collapsed} badge={item.badgeKey ? badges[item.badgeKey] : 0} />
           ))}
         </Stack>
@@ -471,7 +477,8 @@ function TopBar({ role, collapsed, mobile, compact, onOpenMenu }) {
 export default function AdminLayout({ role: areaRole }) {
   const sessionRole = useSelector((s) => s.session.role);
   // Area /crpu dipakai Admin Corpu Pusat dan Admin Corpu Entitas.
-  const role = areaRole === 'crpu' && ['crpu', 'entitas'].includes(sessionRole) ? sessionRole : areaRole;
+  // Superadmin juga memakai area /crpu (semua fitur LMS) dengan menunya sendiri.
+  const role = areaRole === 'crpu' && ['crpu', 'entitas', 'superadmin'].includes(sessionRole) ? sessionRole : areaRole;
   const collapsed = useSelector((s) => s.session.sidebarCollapsed);
   const { pathname } = useLocation();
   // Ponsel: sidebar jadi laci dari kiri. Layar sedang: bilah atas diringkas.
@@ -497,7 +504,9 @@ export default function AdminLayout({ role: areaRole }) {
         <TopBar role={role} collapsed={collapsed} mobile={mobile} compact={compact} onOpenMenu={() => setMenuOpen(true)} />
         <Box pt={mobile ? 20 : 32} pb={48} sx={{ maxWidth: 1360, margin: '0 auto' }}>
           <ErrorBoundary resetKey={pathname}>
-            <Outlet />
+            <VendorAccessGate>
+              <Outlet />
+            </VendorAccessGate>
           </ErrorBoundary>
         </Box>
       </Box>

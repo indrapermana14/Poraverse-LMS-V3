@@ -1,5 +1,4 @@
 import { Accordion, Badge, Box, Divider, Group, Image, List, SimpleGrid, Stack, Text } from '@mantine/core';
-import { CATEGORIES } from '@/data/seed';
 import { useAllSubcons, useCertTemplates, useLmsWallets, useTrainers } from '@/data/hooks';
 import { CLASS_CATEGORIES, CLASS_TYPES, DIFFICULTIES, PAYMENT_METHODS, hasTarget, labelOf, targetCount } from '@/data/classOptions';
 import { CERT_TYPES, CHAPTER_TYPES, METHODS, QUESTION_TYPES, classDisplayName, classTrainerIds, draftContent, resolveTemplate } from '@/data/rules';
@@ -36,7 +35,7 @@ export function CourseSummary({ course, extra, compact }) {
         </Box>
         <SimpleGrid cols={2} spacing="md" sx={{ flex: 1, flexGrow: '1 !important' }}>
           <Field label="Nama kursus">{course.title}</Field>
-          <Field label="Kategori">{CATEGORIES.includes(course.category) ? course.category : course.category}</Field>
+          <Field label="Rumpun jabatan">{course.category}</Field>
           <Field label="Hasil yang diharapkan">{outcomes}</Field>
           <Field label="Tingkat">{course.level}</Field>
         </SimpleGrid>

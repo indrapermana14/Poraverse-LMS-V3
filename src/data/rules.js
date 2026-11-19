@@ -164,7 +164,7 @@ export function missingCourseFields(course) {
   const missing = [];
   if (!course) return missing;
   if (isBlank(course.title)) missing.push({ field: 'title', label: 'Nama kursus' });
-  if (isBlank(course.category)) missing.push({ field: 'category', label: 'Kategori' });
+  if (isBlank(course.category)) missing.push({ field: 'category', label: 'Rumpun jabatan' });
   if (isBlank(course.fundamental)) missing.push({ field: 'fundamental', label: 'Dasar pembuatan kursus' });
   if (isBlank(course.objective)) missing.push({ field: 'objective', label: 'Tujuan kursus' });
   const o = course.outcomes || {};
@@ -203,17 +203,13 @@ export function missingClassFields(cls) {
   return missing;
 }
 
-// Nama bawaan kelas yang belum diberi nama, dihitung per batch: kelas tunggal
-// di sebuah batch disebut "Kelas"; bila batch berisi lebih dari satu kelas,
-// namanya "Tier 1", "Tier 2", dst. (penomoran mulai lagi di tiap batch),
-// mengikuti istilah LMS lama.
-export function defaultClassName(classes, index, withBatch = false) {
-  const b = Number(classes[index]?.batch) || 1;
-  const same = classes.map((c, i) => ({ c, i })).filter((x) => (Number(x.c.batch) || 1) === b);
-  const pos = same.findIndex((x) => x.i === index) + 1;
-  const base = same.length <= 1 ? 'Kelas' : `Tier ${pos}`;
-  return withBatch ? `Batch ${b} · ${base}` : base;
+// Nama bawaan kelas yang belum diberi nama. Fase 3 (catatan user no. 14):
+// satu batch = satu kelas, istilah Tier dihapus. Nama bawaan "Batch N".
+export function defaultClassName(classes, index) {
+  return `Batch ${Number(classes[index]?.batch) || index + 1}`;
 }
+// Nomor batch mengikuti urutan kelas (satu kelas per batch).
+export const renumberBatches = (classes) => classes.map((c, i) => ({ ...c, batch: i + 1 }));
 export const classDisplayName = (classes, index, withBatch = true) => classes[index]?.name || defaultClassName(classes, index, withBatch);
 
 // Keterangan dan tujuan spesifik kelas (langkah Detail kelas di LMS lama).
@@ -243,6 +239,8 @@ export function applyClassRules(cls) {
     next.priceSubcon = 0;
     next.subconLumpsum = false;
     next.price = 0;
+    // Catatan user 2026-11-18: peserta maksimum = jumlah peserta target.
+    next.quota = targetCount(next.target);
   }
   // Harga Vendor: diisi sendiri (import RAB / tabel item) bila Corporate atau
   // Group Wallet; selain itu otomatis dari harga Subcon + margin.
@@ -628,12 +626,17 @@ export function entityTree(rootId = 'e0') {
   return out;
 }
 
-export const ADMIN_ROLES = ['crpu', 'entitas'];
+// Superadmin bisa melakukan semua hal di LMS (catatan user 2026-11-19).
+export const ADMIN_ROLES = ['crpu', 'entitas', 'superadmin'];
 export const isAdminRole = (role) => ADMIN_ROLES.includes(role);
+// Hak setara Admin Corpu Pusat (Corporate Wallet, saldo awal IW, dll.).
+export const isPusatRole = (role) => role === 'crpu' || role === 'superadmin';
 
 // Cakupan data pengguna. Admin: entitasnya dan seluruh turunannya.
 export function scopeFor(user) {
   if (!user) return { role: null };
+  // Superadmin melihat data semua entitas (analytics, unduhan), tanpa peran admin kursus.
+  if (user.role === 'superadmin') return { role: 'superadmin', kind: 'admin', entityId: user.entityId, entityIds: descendantIds(user.entityId) };
   if (isAdminRole(user.role)) {
     return { role: user.role, kind: 'admin', entityId: user.entityId, entityIds: descendantIds(user.entityId) };
   }
@@ -646,8 +649,45 @@ export const inScope = (scope, entityId) => !!scope?.entityIds?.includes(entityI
 
 export const PARTNER_STATUS = {
   ACTIVE: { label: 'Aktif', color: 'teal' },
+  FREEZE: { label: 'Freeze', color: 'yellow' },
   INACTIVE: { label: 'Nonaktif', color: 'gray' },
 };
+
+// ---------- Master Vendor (Fase 4, [[2026-11-19-fase-4-master-vendor-dan-subcon]]) ----------
+
+export const VENDOR_TYPE = {
+  INTERNAL: { label: 'Internal', hint: 'Perusahaan di grup Pelindo' },
+  EXTERNAL: { label: 'Eksternal', hint: 'Perusahaan di luar grup Pelindo' },
+};
+
+// Akibat status pada akses Portaverse (berlaku juga untuk Subcon di bawahnya).
+export const VENDOR_STATUS_EFFECT = {
+  ACTIVE: 'Bisa login dan memakai semua fitur Vendor.',
+  FREEZE: 'Masih bisa login dan menyelesaikan kelas yang sedang berjalan, tetapi tidak bisa mengajukan kursus atau kelas baru, menerima permintaan kursus, atau menambah Subcon.',
+  INACTIVE: 'Vendor dan Subcon di bawahnya tidak bisa login ke Portaverse.',
+};
+
+export const VENDOR_SOON_DAYS = 30;
+
+export { applyVendorExpiry, vendorDaysLeft } from './vendorMaster';
+
+export function vendorAccess(v) {
+  const status = v?.status || 'ACTIVE';
+  return { status, canLogin: status !== 'INACTIVE', canStartNew: status === 'ACTIVE' };
+}
+
+// Penjaga di lapisan data untuk pekerjaan baru Vendor.
+export function assertVendorCanStartNew(v, action = 'melakukan ini') {
+  const a = vendorAccess(v);
+  if (a.canStartNew) return;
+  const msg =
+    a.status === 'FREEZE'
+      ? `Akun Vendor sedang dibekukan (Freeze), jadi belum bisa ${action}. Hubungi Admin Corpu.`
+      : 'Akun Vendor nonaktif. Hubungi Admin Corpu.';
+  const err = new Error(msg);
+  err.userMessage = msg;
+  throw err;
+}
 
 
 // ---------- Sertifikat: template dan masa berlaku ----------

@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { SpotlightProvider } from '@mantine/spotlight';
 import { IconBook2, IconFileDescription, IconSearch } from '@tabler/icons-react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { setRole } from '@/app/sessionSlice';
 import AdminLayout from '@/layouts/AdminLayout';
 import LearnerLayout from '@/layouts/LearnerLayout';
@@ -10,14 +10,12 @@ import { ADMIN_NAV, LEARNER_NAV } from '@/layouts/navConfig';
 import { useCourses, useSubmissions } from '@/data/hooks';
 import { STATUS } from '@/data/rules';
 import Landing from '@/modules/Landing';
-import VendorHome from '@/modules/vendor/pages/VendorHome';
 import SubmissionList from '@/modules/vendor/pages/SubmissionList';
 import SubmissionEditor from '@/modules/vendor/pages/SubmissionEditor';
 import SubmissionDetail from '@/modules/vendor/pages/SubmissionDetail';
 import NewCourseStart from '@/modules/vendor/pages/NewCourseStart';
 import NewClassStart from '@/modules/vendor/pages/NewClassStart';
 import VendorCourses from '@/modules/vendor/pages/VendorCourses';
-import CrpuHome from '@/modules/crpu/pages/CrpuHome';
 import ReviewQueue from '@/modules/crpu/pages/ReviewQueue';
 import ReviewPage from '@/modules/crpu/pages/ReviewPage';
 import AdminCourses from '@/modules/crpu/pages/AdminCourses';
@@ -27,28 +25,30 @@ import Partners from '@/modules/partners/Partners';
 import Approvals from '@/modules/crpu/pages/Approvals';
 import LearnerHome from '@/modules/learner/pages/LearnerHome';
 import Explore from '@/modules/learner/pages/Explore';
-import CourseRequestsPage from '@/modules/learner/pages/CourseRequestsPage';
-import CourseRequests from '@/modules/crpu/pages/CourseRequests';
-import { CertificatesPage, LearnerCertificatesPage } from '@/modules/certificate/CertificatesPage';
+import { CertificatesPage } from '@/modules/certificate/CertificatesPage';
+import MyGrowth from '@/modules/learner/pages/MyGrowth';
 import TemplateEditorPage from '@/modules/certificate/TemplateEditorPage';
 import WalletPage from '@/modules/wallet/WalletPage';
-import AnalyticsPage from '@/modules/analytics/AnalyticsPage';
-import DownloadPage from '@/modules/downloads/DownloadPage';
+import AdminHome from '@/modules/analytics/AdminHome';
+import ReportsPage from '@/modules/downloads/ReportsPage';
 import { MySignaturePage, SignatureManagementPage } from '@/modules/signature/SignaturePages';
 import TrainerProfile from '@/modules/trainer/pages/TrainerProfile';
-import AssessmentList from '@/modules/assessment/AssessmentList';
-import AssessmentBuilder from '@/modules/assessment/AssessmentBuilder';
-import AssessmentResult from '@/modules/assessment/AssessmentResult';
-import { FillAssessment, MyAssessments } from '@/modules/assessment/RespondentPages';
 import CourseDetail from '@/modules/learner/pages/CourseDetail';
-import MyCourses from '@/modules/learner/pages/MyCourses';
 import Classroom from '@/modules/learner/pages/Classroom';
-import Achievements from '@/modules/learner/pages/Achievements';
 import SubconTasks from '@/modules/subcon/pages/SubconTasks';
 import ContentEditor from '@/modules/content/ContentEditor';
-import ContentReviewList from '@/modules/vendor/pages/ContentReviewList';
+import TaskCenter from '@/modules/tasks/TaskCenter';
+
+// Tautan lama ke penyusun materi Vendor dialihkan ke Tugas Saya.
+function LegacyMaterialRedirect({ base = '/vendor' }) {
+  const { classId } = useParams();
+  return <Navigate to={`${base}/tugas/materi/${classId}`} replace />;
+}
 import Trainers from '@/modules/trainer/pages/Trainers';
 import TrainerDirectory from '@/modules/trainer/pages/TrainerDirectory';
+import UserRoleManagement from '@/modules/admin/UserRoleManagement';
+import MyRoleAccess from '@/modules/learner/pages/MyRoleAccess';
+import SapSyncPage from '@/modules/admin/SapSyncPage';
 
 // Menyelaraskan peran dengan area yang dibuka lewat URL langsung.
 function RoleGate({ role, roles, children }) {
@@ -65,18 +65,19 @@ function useSpotlightActions(role) {
   const navigate = useNavigate();
   const courses = useCourses();
   const subs = useSubmissions();
-  const admin = role === 'crpu' || role === 'entitas';
+  const admin = role === 'crpu' || role === 'entitas' || role === 'superadmin';
+  const superadmin = role === 'superadmin';
 
   return useMemo(() => {
     const actions = [];
-    if (role === 'vendor' || admin || role === 'subcon') {
+    if (role === 'vendor' || admin || role === 'subcon' || superadmin) {
       ADMIN_NAV[role].forEach((item) => {
         const entries = item.children ? item.children.map((c) => ({ ...c, description: item.label })) : [item];
         entries.forEach((e) =>
           actions.push({ title: e.label, description: e.description, group: 'Menu', onTrigger: () => navigate(e.to) }),
         );
       });
-      (role === 'subcon' ? [] : subs.data || []).forEach((s) => {
+      (role === 'subcon' || superadmin ? [] : subs.data || []).forEach((s) => {
         const target =
           admin
             ? s.createdBy === 'vendor'
@@ -98,7 +99,7 @@ function useSpotlightActions(role) {
         actions.push({ title: item.label, group: 'Menu', onTrigger: () => navigate(item.to) }),
       );
     }
-    (courses.data || []).forEach((c) =>
+    (superadmin ? [] : courses.data || []).forEach((c) =>
       actions.push({
         title: c.title,
         description: `${c.category} · ${c.level}`,
@@ -108,7 +109,7 @@ function useSpotlightActions(role) {
       }),
     );
     return actions;
-  }, [role, admin, courses.data, subs.data, navigate]);
+  }, [role, admin, superadmin, courses.data, subs.data, navigate]);
 }
 
 export default function App() {
@@ -120,6 +121,8 @@ export default function App() {
       ? 'subcon'
       : pathname.startsWith('/crpu')
       ? 'crpu'
+      : pathname.startsWith('/admin')
+      ? 'superadmin'
       : pathname.startsWith('/belajar')
         ? 'peserta'
         : role;
@@ -146,24 +149,29 @@ export default function App() {
             </RoleGate>
           }
         >
-          <Route index element={<VendorHome />} />
+          <Route index element={<AdminHome />} />
           <Route path="pengajuan" element={<SubmissionList />} />
           <Route path="pengajuan/:id" element={<SubmissionDetail />} />
           <Route path="pengajuan/:id/ubah" element={<SubmissionEditor />} />
           <Route path="kursus" element={<VendorCourses />} />
           <Route path="ajukan/kursus" element={<NewCourseStart />} />
           <Route path="ajukan/kelas" element={<NewClassStart />} />
-          <Route path="review-materi" element={<ContentReviewList />} />
-          <Route path="review-materi/:classId" element={<ContentEditor role="vendor" />} />
+          <Route path="tugas" element={<TaskCenter />} />
+          <Route path="tugas/materi/:classId" element={<ContentEditor role="vendor" />} />
+          {/* Menu lama digabung ke Tugas Saya. */}
+          <Route path="review-materi" element={<Navigate to="/vendor/tugas?jenis=review" replace />} />
+          <Route path="review-materi/:classId" element={<LegacyMaterialRedirect />} />
+          <Route path="tugas-materi" element={<Navigate to="/vendor/tugas?jenis=sendiri" replace />} />
+          <Route path="tugas-materi/:classId" element={<LegacyMaterialRedirect />} />
           <Route path="trainer" element={<Trainers role="vendor" />} />
           <Route path="trainer/:id" element={<TrainerProfile />} />
           <Route path="subcon" element={<Partners kind="subcon" mode="vendor" />} />
           <Route path="sertifikat" element={<CertificatesPage />} />
-          <Route path="analytics" element={<AnalyticsPage />} />
-          <Route path="unduhan" element={<DownloadPage />} />
+          <Route path="analytics" element={<Navigate to="/vendor" replace />} />
+          <Route path="permintaan" element={<Navigate to="/vendor/tugas?jenis=permintaan" replace />} />
+          <Route path="laporan" element={<ReportsPage />} />
+          <Route path="unduhan" element={<Navigate to="/vendor/laporan" replace />} />
           <Route path="sertifikat/template/:id" element={<TemplateEditorPage />} />
-          <Route path="asesmen" element={<MyAssessments />} />
-          <Route path="asesmen/:id" element={<FillAssessment />} />
         </Route>
 
         <Route
@@ -179,43 +187,57 @@ export default function App() {
           <Route path="trainer" element={<Trainers role="subcon" />} />
           <Route path="trainer/:id" element={<TrainerProfile />} />
           <Route path="sertifikat" element={<CertificatesPage />} />
-          <Route path="asesmen" element={<MyAssessments />} />
-          <Route path="asesmen/:id" element={<FillAssessment />} />
         </Route>
 
         <Route
           path="/crpu"
           element={
-            <RoleGate roles={['crpu', 'entitas']}>
+            <RoleGate roles={['crpu', 'entitas', 'superadmin']}>
               <AdminLayout role="crpu" />
             </RoleGate>
           }
         >
-          <Route index element={<CrpuHome />} />
+          <Route index element={<AdminHome />} />
           <Route path="review" element={<ReviewQueue />} />
           <Route path="review/:id" element={<ReviewPage />} />
           <Route path="kursus" element={<AdminCourses />} />
           <Route path="kursus/:id" element={<AdminCourseDetail />} />
           <Route path="buat" element={<AdminNewCourse />} />
           <Route path="buat/:id" element={<SubmissionEditor />} />
-          <Route path="materi" element={<ContentReviewList role="admin" />} />
-          <Route path="materi/:classId" element={<ContentEditor role="admin" />} />
+          <Route path="tugas" element={<TaskCenter />} />
+          <Route path="tugas/materi/:classId" element={<ContentEditor role="admin" />} />
+          {/* Permintaan Kursus dan Materi Kelas digabung ke Tugas Saya. */}
+          <Route path="materi" element={<Navigate to="/crpu/tugas?tab=berjalan" replace />} />
+          <Route path="materi/:classId" element={<LegacyMaterialRedirect base="/crpu" />} />
           <Route path="vendor" element={<Partners kind="vendor" />} />
           <Route path="subcon" element={<Partners kind="subcon" />} />
           <Route path="persetujuan" element={<Approvals />} />
-          <Route path="usulan" element={<CourseRequests />} />
+          <Route path="permintaan" element={<Navigate to="/crpu/tugas?jenis=permintaan" replace />} />
+          <Route path="usulan" element={<Navigate to="/crpu/tugas?jenis=permintaan" replace />} />
           <Route path="wallet" element={<WalletPage />} />
-          <Route path="analytics" element={<AnalyticsPage />} />
-          <Route path="unduhan" element={<DownloadPage />} />
+          <Route path="analytics" element={<Navigate to="/crpu" replace />} />
+          <Route path="laporan" element={<ReportsPage />} />
+          <Route path="unduhan" element={<Navigate to="/crpu/laporan" replace />} />
           <Route path="tanda-tangan" element={<SignatureManagementPage />} />
-          <Route path="assessment" element={<AssessmentList />} />
-          <Route path="assessment/baru" element={<AssessmentBuilder />} />
-          <Route path="assessment/:id" element={<AssessmentResult />} />
-          <Route path="assessment/:id/ubah" element={<AssessmentBuilder />} />
           <Route path="sertifikat" element={<CertificatesPage />} />
           <Route path="sertifikat/template/:id" element={<TemplateEditorPage />} />
           <Route path="trainer" element={<TrainerDirectory />} />
           <Route path="trainer/:id" element={<TrainerProfile />} />
+        </Route>
+
+        <Route
+          path="/admin"
+          element={
+            <RoleGate role="superadmin">
+              <AdminLayout role="superadmin" />
+            </RoleGate>
+          }
+        >
+          <Route index element={<AdminHome />} />
+          <Route path="user-role" element={<UserRoleManagement />} />
+          <Route path="sinkronisasi" element={<SapSyncPage />} />
+          <Route path="laporan" element={<ReportsPage />} />
+          <Route path="unduhan" element={<Navigate to="/admin/laporan" replace />} />
         </Route>
 
         <Route
@@ -229,14 +251,14 @@ export default function App() {
           <Route index element={<LearnerHome />} />
           <Route path="jelajah" element={<Explore />} />
           <Route path="kursus/:id" element={<CourseDetail />} />
-          <Route path="kursus-saya" element={<MyCourses />} />
+          <Route path="kursus-saya" element={<Navigate to="/belajar/jelajah?saya=1" replace />} />
           <Route path="kelas/:enrollmentId" element={<Classroom />} />
-          <Route path="pencapaian" element={<Achievements />} />
-          <Route path="sertifikat" element={<LearnerCertificatesPage />} />
-          <Route path="usulan" element={<CourseRequestsPage />} />
+          <Route path="pencapaian" element={<Navigate to="/belajar" replace />} />
+          <Route path="perkembangan" element={<MyGrowth />} />
+          <Route path="sertifikat" element={<Navigate to="/belajar/perkembangan?tab=sertifikat" replace />} />
+          <Route path="usulan" element={<Navigate to="/belajar" replace />} />
           <Route path="tanda-tangan" element={<MySignaturePage />} />
-          <Route path="asesmen" element={<MyAssessments />} />
-          <Route path="asesmen/:id" element={<FillAssessment />} />
+          <Route path="akses-role" element={<MyRoleAccess />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

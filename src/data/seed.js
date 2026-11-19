@@ -11,11 +11,24 @@ import {
   buildCertTemplates,
 } from './seedExtra';
 import { ensureVersions } from './templateVersions';
+import { applyIwRollover, ensureIwPolicy } from './iwPolicy';
+import { applyVendorExpiry } from './vendorMaster';
+import { COMPETENCIES, LEGACY_CATEGORY, LEGACY_COMPETENCY, LEGACY_JOB_FAMILY, LEGACY_JOB_FUNCTION, ORGANIZERS, RUMPUN_NAMES, functionsOf } from './orgData';
 // Data contoh prototype. Semua nama orang dan perusahaan fiktif.
 
 export const TODAY = '2026-11-12';
 
 export const USERS = {
+  superadmin: {
+    id: 'u-sa',
+    role: 'superadmin',
+    name: 'Arif Nugroho',
+    firstName: 'Arif',
+    nipp: '102233',
+    title: 'Superadmin',
+    org: 'PT Pelabuhan Indonesia (Persero)',
+    entityId: 'e0',
+  },
   vendor: {
     id: 'u-vendor',
     role: 'vendor',
@@ -69,6 +82,7 @@ export const USERS = {
 };
 
 export const ROLE_LABELS = {
+  superadmin: 'Superadmin',
   crpu: 'Admin Corpu Pusat',
   entitas: 'Admin Corpu Entitas',
   vendor: 'Vendor',
@@ -76,14 +90,9 @@ export const ROLE_LABELS = {
   peserta: 'Peserta',
 };
 
-export const CATEGORIES = [
-  'Keselamatan Kerja',
-  'Operasional Pelabuhan',
-  'Manajemen Risiko',
-  'Kepemimpinan',
-  'Data dan Digital',
-  'Layanan Pelanggan',
-];
+// "Kategori" kursus = Rumpun Jabatan (tb_jobfam); tb_lms_course tidak punya
+// kolom kategori sendiri. Lihat orgData.js.
+export const CATEGORIES = RUMPUN_NAMES;
 
 export const LEVELS = ['Dasar', 'Menengah', 'Lanjutan'];
 
@@ -1852,6 +1861,52 @@ function normalizeAll(db) {
 
 // Melengkapi data lama di localStorage dengan bagian baru tanpa menghapus
 // perubahan yang sudah dibuat pengguna.
+// Catatan user 2026-11-18: wallet menampilkan entitas, bukan nama orang.
+// Admin/approver wallet lama (orang) → peran + entitas; riwayat transaksi ikut diganti.
+const WALLET_PERSON_ENTITY = { 104522: 'e0', 100118: 'e0', 111508: 'e0', 110288: 'e1' };
+export const WALLET_ROLE_TEXT = { ADMIN: 'Admin Wallet', GH: 'Approver GH', DH: 'Approver DH', CORPU: 'Admin Corpu Pusat' };
+function migrateWalletActors(db) {
+  let changed = false;
+  const ent = (id) => ENTITIES.find((e) => e.id === id)?.name || '';
+  // Nama contoh yang pernah tersimpan di riwayat transaksi wallet.
+  const names = {
+    [USERS.crpu.name]: `Admin Corpu Pusat · ${ent('e0')}`,
+    [USERS.entitas.name]: `Admin Corpu Entitas · ${ent('e1')}`,
+    'Admin Corpu': `Admin Corpu Pusat · ${ent('e0')}`,
+    'Dr. Ratna Kusumawati, M.M.': `Approver DH · ${ent('e0')}`,
+    'Sinta Maharani': `Approver GH · ${ent('e0')}`,
+  };
+  (db.lmsWallets || []).forEach((w) =>
+    (w.admins || []).forEach((a) => {
+      if (a.entityId) return;
+      const entityId = WALLET_PERSON_ENTITY[a.nipp] || RESPONDENT_DIRECTORY.find((p) => p.nipp === a.nipp)?.entityId || w.entityId;
+      if (!names[a.name]) names[a.name] = `${WALLET_ROLE_TEXT[a.role]} · ${ent(entityId)}`;
+      Object.assign(a, { entityId, nipp: `${a.role}-${entityId}`, name: ent(entityId) });
+      changed = true;
+    }),
+  );
+  (db.lmsWallets || []).forEach((w) =>
+    (w.transactions || []).forEach((t) => {
+      ['requester', 'approver'].forEach((f) => {
+        if (!t[f]) return;
+        // Nama bergelar mengandung koma, jadi cocokkan utuh dulu sebelum dipecah per approver.
+        const mapped = names[t[f]] || t[f].split(', ').map((n) => names[n] || n).join(', ');
+        if (mapped !== t[f]) {
+          t[f] = mapped;
+          changed = true;
+        }
+      });
+      (t.approvals || []).forEach((a) => {
+        if (names[a.name]) {
+          a.name = names[a.name];
+          changed = true;
+        }
+      });
+    }),
+  );
+  return changed;
+}
+
 export function upgradeDb(db) {
   let changed = false;
   if (!db.certTemplates) {
@@ -1911,7 +1966,8 @@ export function upgradeDb(db) {
     changed = true;
   }
   // Lengkapi usulan lama: peran dan NIPP pengusul, serta contoh usulan dari admin.
-  const seedRequests = buildCourseRequests();
+  // Tidak dipakai lagi setelah permintaan Admin → Vendor (courseRequestsV2).
+  const seedRequests = db.sampleFlags?.courseRequestsV2 ? [] : buildCourseRequests();
   seedRequests.forEach((r) => {
     if (!db.courseRequests.some((x) => x.id === r.id)) {
       db.courseRequests.push(r);
@@ -1933,6 +1989,385 @@ export function upgradeDb(db) {
     db.leaderboard = LEADERBOARD;
     changed = true;
   }
+  // Catatan user 2026-11-18: integrasi sertifikat hanya ke SAP.
+  (db.certRecords || []).forEach((r) => {
+    if (r.source === 'THANOS' || r.source === 'ISMA') {
+      r.source = 'SAP';
+      changed = true;
+    }
+  });
+  if (migrateWalletActors(db)) changed = true;
+  if (fillSampleClassAttributes(db)) changed = true;
+  if (alignTaxonomy(db)) changed = true;
+  if (seedWalletHistory(db)) changed = true;
+  if (seedLearnerHistory(db)) changed = true;
+  if (seedCourseRequestsV2(db)) changed = true;
+  if (oneClassPerBatch(db)) changed = true;
+  // Aturan Individual Wallet: saldo per tahun kalender, reset tiap 1 Januari.
+  if (ensureIwPolicy(db)) changed = true;
+  if (applyIwRollover(db)) changed = true;
+  // Master Vendor: tipe, masa berlaku, status, riwayat (Fase 4).
+  if (seedVendorMaster(db)) changed = true;
+  if (applyVendorExpiry(db)) changed = true;
+  if (seedVendorSelfTask(db)) changed = true;
+  return changed;
+}
+
+// Contoh "Kerjakan sendiri" (catatan user no. 18): batch Januari dari kursus
+// kelas k79 yang materinya disusun Vendor tanpa Subcon.
+function seedVendorSelfTask(db) {
+  db.sampleFlags = db.sampleFlags || {};
+  if (db.sampleFlags.vendorSelfTask) return false;
+  db.sampleFlags.vendorSelfTask = true;
+  const base = (db.classes || []).find((k) => k.id === 'k79');
+  if (!base || db.classes.some((k) => k.id === 'k79-self')) return true;
+  const siblings = db.classes.filter((k) => k.courseId === base.courseId);
+  db.classes.push({
+    ...JSON.parse(JSON.stringify(base)),
+    id: 'k79-self',
+    name: 'Batch 2 — Januari',
+    batch: siblings.length + 1,
+    startDate: '2027-01-12',
+    endDate: '2027-01-14',
+    subconId: '',
+    subconName: '',
+    materialMode: 'self',
+    seatsTaken: 0,
+    contentStatus: 'IN_PROGRESS',
+    chapters: (base.chapters || []).slice(0, 1),
+    contentSubmittedAt: null,
+    contentConfirmedAt: null,
+    contentHistory: [{ at: '2026-11-18T10:00:00', actor: 'Vendor', action: 'Materi dikerjakan sendiri oleh Vendor', note: '' }],
+  });
+  return true;
+}
+
+// Data contoh tipe dan masa berlaku Vendor. Di LMS lama belum ada kolomnya
+// (tb_vendor hanya punya join_date), jadi tanggal kontrak diisi admin.
+const VENDOR_MASTER = {
+  v1: { type: 'EXTERNAL', validFrom: '2025-09-01', validUntil: '2027-08-31' },
+  v2: { type: 'INTERNAL', validFrom: '2025-11-12', validUntil: '2026-12-10' },
+  v3: { type: 'EXTERNAL', validFrom: '2026-03-05', validUntil: '2026-10-31' },
+};
+
+function seedVendorMaster(db) {
+  db.sampleFlags = db.sampleFlags || {};
+  if (db.sampleFlags.vendorMaster) return false;
+  (db.vendors || []).forEach((v) => {
+    const m = VENDOR_MASTER[v.id] || { type: 'EXTERNAL', validFrom: (v.addedAt || '2026-01-01').slice(0, 10), validUntil: '2027-12-31' };
+    Object.assign(v, { ...m, ...Object.fromEntries(Object.entries(v).filter(([key]) => ['type', 'validFrom', 'validUntil'].includes(key) && v[key])) });
+    if (v.status !== 'INACTIVE' && v.status !== 'FREEZE') v.status = 'ACTIVE';
+    v.statusHistory = v.statusHistory || [{ at: v.addedAt || '2026-01-01T09:00:00', by: 'Admin Corpu Pusat', from: null, to: 'ACTIVE', reason: 'Vendor didaftarkan' }];
+  });
+  db.sampleFlags.vendorMaster = true;
+  return true;
+}
+
+// Riwayat Individual Wallet peserta contoh (catatan user 2026-11-19). Bentuk
+// mengikuti tb_lms_transaction; saldo = jumlah penambahan − pemakaian.
+function seedWalletHistory(db) {
+  if (db.walletTx) return false;
+  const uidP = USERS.peserta.id;
+  const wallet = db.wallets?.[uidP]?.personal;
+  db.walletTx = [];
+  if (!wallet) return true;
+  const topupApproved = {
+    id: 't-seed-1', userId: uidP, userName: USERS.peserta.name, entityId: USERS.peserta.entityId, wallet: 'personal',
+    walletLabel: wallet.label, amount: 200000, note: 'Untuk kursus sertifikasi operator', status: 'APPROVED', at: '2026-08-10T09:15:00', decidedAt: '2026-08-12T10:00:00',
+  };
+  const topupPending = {
+    id: 't-seed-2', userId: uidP, userName: USERS.peserta.name, entityId: USERS.peserta.entityId, wallet: 'personal',
+    walletLabel: wallet.label, amount: 500000, note: 'Rencana ikut Manajemen Risiko Kepelabuhanan', status: 'PENDING', at: '2026-11-15T14:20:00',
+  };
+  db.topups = [...(db.topups || []).filter((t) => !t.id.startsWith('t-seed-')), topupApproved, topupPending];
+  const spent = (db.walletTx || []).filter((t) => t.action === 'reduction').reduce((s, t) => s + t.amount, 0);
+  const opening = Math.max(0, wallet.balance - topupApproved.amount + spent);
+  db.walletTx.push(
+    { id: 'wt-seed-1', userId: uidP, wallet: 'personal', action: 'addition', amount: opening, at: '2026-01-06T08:00:00', note: 'Alokasi anggaran belajar 2026 dari Admin Corpu' },
+    { id: 'wt-seed-2', userId: uidP, wallet: 'personal', action: 'addition', amount: topupApproved.amount, at: topupApproved.decidedAt, note: 'Top up disetujui Admin Corpu', topupId: topupApproved.id },
+  );
+  return true;
+}
+
+// Fase 3 (catatan user no. 14): satu batch = satu kelas. Kelas lama yang
+// berbagi batch (tier) dinomori ulang berurutan per kursus.
+function oneClassPerBatch(db) {
+  if (db.sampleFlags?.oneClassPerBatch) return false;
+  db.sampleFlags = { ...(db.sampleFlags || {}), oneClassPerBatch: true };
+  const renumber = (list) =>
+    list
+      .map((k, i) => ({ k, i }))
+      .sort((a, b) => (Number(a.k.batch) || 1) - (Number(b.k.batch) || 1) || (a.k.startDate || '').localeCompare(b.k.startDate || '') || a.i - b.i)
+      .forEach(({ k }, n) => {
+        k.batch = n + 1;
+      });
+  const byCourse = {};
+  (db.classes || []).forEach((k) => (byCourse[k.courseId] = byCourse[k.courseId] || []).push(k));
+  Object.values(byCourse).forEach(renumber);
+  (db.submissions || []).forEach((s) => renumber(s.classes || []));
+  return true;
+}
+
+// Permintaan kursus Admin Corpu → Vendor (Fase 3, catatan user no. 11).
+// Usulan dari peserta dihapus; data contoh diganti permintaan dari Admin.
+function seedCourseRequestsV2(db) {
+  if (db.sampleFlags?.courseRequestsV2) {
+    // Usulan peserta lama (tanpa Vendor tujuan) tidak dipakai lagi.
+    const before = (db.courseRequests || []).length;
+    db.courseRequests = (db.courseRequests || []).filter((r) => r.vendorId);
+    return db.courseRequests.length !== before;
+  }
+  db.sampleFlags = { ...(db.sampleFlags || {}), courseRequestsV2: true };
+  const admin = USERS.crpu;
+  const vendorName = (id) => (db.vendors || []).find((v) => v.id === id)?.name || id;
+  const req = (o) => ({
+    category: '',
+    need: '',
+    objective: '',
+    targetNote: '',
+    expectedDate: null,
+    requesterRole: 'crpu',
+    requesterName: admin.name,
+    entityId: 'e1',
+    status: 'SENT',
+    declineReason: '',
+    submissionId: null,
+    history: [{ at: o.createdAt, actor: 'Admin Corpu', action: `Permintaan dikirim ke ${vendorName(o.vendorId)}`, note: '' }],
+    vendorName: vendorName(o.vendorId),
+    ...o,
+  });
+  const accepted = (db.submissions || []).find((x) => x.type === 'COURSE' && x.status === 'IN_REVIEW' && (x.vendorId === 'v1' || x.createdBy === 'vendor'));
+  db.courseRequests = [
+    req({
+      id: 'rq-a1', vendorId: 'v1', createdAt: '2026-11-14T09:30:00', expectedDate: '2027-02-01',
+      title: 'Pengoperasian Ship-to-Shore Crane untuk Operator Baru', category: 'Operasi Terminal',
+      need: 'Operator baru di terminal peti kemas belajar langsung di lapangan tanpa materi baku. Perlu kursus dasar sebelum praktik.',
+      objective: 'Peserta mampu mengoperasikan STS crane sesuai prosedur keselamatan dan standar produktivitas.',
+      targetNote: 'Sekitar 25 operator baru Regional 1 dan 2',
+    }),
+    req({
+      id: 'rq-a2', vendorId: 'v1', createdAt: '2026-11-17T13:00:00', expectedDate: '2027-03-01',
+      title: 'Pelayanan Kapal Pandu untuk Petugas Baru', category: 'Operasi Kapal',
+      need: 'Petugas pandu baru belum seragam dalam komunikasi dan prosedur pemanduan kapal.',
+      objective: 'Peserta memahami prosedur pemanduan dan komunikasi radio dengan nakhoda.',
+    }),
+    req({
+      id: 'rq-a3', vendorId: 'v1', createdAt: '2026-10-28T10:00:00', status: 'DECLINED',
+      title: 'Audit Mutu ISO 9001 Internal', category: 'Kepatuhan',
+      need: 'Unit membutuhkan auditor internal mutu bersertifikat.', objective: 'Peserta mampu melakukan audit internal ISO 9001.',
+      declineReason: 'Kami belum memiliki trainer bersertifikat lead auditor untuk topik ini.', decidedAt: '2026-10-30T15:00:00',
+    }),
+  ];
+  db.courseRequests[2].history.push({ at: '2026-10-30T15:00:00', actor: 'Vendor', action: 'Permintaan ditolak', note: db.courseRequests[2].declineReason });
+  if (accepted) {
+    const r = req({
+      id: 'rq-a4', vendorId: accepted.vendorId || 'v1', createdAt: '2026-10-20T08:00:00', status: 'ACCEPTED',
+      title: accepted.course?.title || 'Kursus permintaan', category: accepted.course?.category || '',
+      need: accepted.course?.fundamental || '', objective: accepted.course?.objective || '',
+      submissionId: accepted.id, decidedAt: '2026-10-22T09:00:00',
+    });
+    r.history.push({ at: '2026-10-22T09:00:00', actor: 'Vendor', action: 'Permintaan diterima, draft pengajuan dibuat', note: accepted.id });
+    accepted.requestId = r.id;
+    db.courseRequests.push(r);
+  }
+  return true;
+}
+
+// Riwayat kursus peserta contoh yang lebih lengkap (catatan user 2026-11-19):
+// undangan Target Wajib Kelas dari Admin Corpu/Vendor, kursus yang dibeli
+// sendiri, kelas yang segera dimulai, berlangsung, terlewat, dan menunggu
+// persetujuan. Bentuknya mengikuti tb_lms_enrollment dan
+// tb_lms_class_target_participant.
+function seedLearnerHistory(db) {
+  if (db.sampleFlags?.learnerHistoryV1) return false;
+  db.sampleFlags = { ...(db.sampleFlags || {}), learnerHistoryV1: true };
+  const uidP = USERS.peserta.id;
+  const cls = (id) => db.classes.find((k) => k.id === id);
+  const base = (k, extra) => ({
+    id: `e-h-${k.id}`,
+    userId: uidP,
+    courseId: k.courseId,
+    classId: k.id,
+    status: 'ONGOING',
+    paidWith: null,
+    pricePaid: 0,
+    assigned: false,
+    enrolledAt: '2026-11-01T08:00:00',
+    completedAt: null,
+    learningSeconds: 0,
+    progress: { preTest: null, chapters: {}, postTest: null, evaluation: null },
+    certificates: [],
+    ...extra,
+  });
+  const invite = (k) => {
+    k.target = k.target || { individuals: [], groups: [], positions: [] };
+    if (!k.target.individuals.includes(uidP)) k.target.individuals.push(uidP);
+  };
+  const add = (k, extra) => {
+    if (!k || db.enrollments.some((e) => e.userId === uidP && e.classId === k.id)) return null;
+    const e = base(k, extra);
+    db.enrollments.push(e);
+    k.seatsTaken = (k.seatsTaken || 0) + 1;
+    const c = db.courses.find((x) => x.id === k.courseId);
+    if (c) c.enrolledCount = (c.enrolledCount || 0) + 1;
+    return e;
+  };
+  const buy = (k, at) => {
+    if (!k) return;
+    const c = db.courses.find((x) => x.id === k.courseId);
+    const opening = (db.walletTx || []).find((t) => t.id === 'wt-seed-1');
+    if (!opening) return;
+    opening.amount += k.price;
+    db.walletTx.push({ id: `wt-h-${k.id}`, userId: uidP, wallet: 'personal', action: 'reduction', amount: k.price, at, note: 'Pembelian kursus', courseId: k.courseId, courseTitle: c?.title || '', classId: k.id, className: k.name });
+  };
+
+  // Undangan Target Wajib Kelas, didaftarkan otomatis, segera dimulai.
+  const k44 = cls('k44');
+  if (k44) {
+    invite(k44);
+    add(k44, { assigned: true, autoEnrolled: true, enrolledAt: '2026-11-10T07:00:00' });
+  }
+  // Dibeli sendiri dengan Individual Wallet: segera dimulai dan sedang berlangsung.
+  const k20 = cls('k20');
+  if (add(k20, { paidWith: 'personal', pricePaid: k20?.price || 0, enrolledAt: '2026-11-12T10:30:00' })) buy(k20, '2026-11-12T10:30:00');
+  const k56 = cls('k56');
+  if (add(k56, { paidWith: 'personal', pricePaid: k56?.price || 0, enrolledAt: '2026-10-20T13:00:00' })) buy(k56, '2026-10-20T13:00:00');
+  // Menunggu persetujuan Admin Corpu.
+  const k87 = cls('k87');
+  if (k87) {
+    k87.needApproval = true;
+    add(k87, { status: 'PENDING_APPROVAL', enrolledAt: '2026-11-17T09:00:00' });
+  }
+  // Undangan Admin Corpu yang belum terdaftar (tanpa pendaftaran).
+  const k89 = cls('k89');
+  if (k89) invite(k89);
+  // Batch lalu yang terlewat: undangan, baru 1 chapter dikerjakan.
+  if (k44 && !cls('k44-past')) {
+    const past = JSON.parse(JSON.stringify(k44));
+    past.id = 'k44-past';
+    past.name = 'Batch Agustus';
+    past.batch = 0;
+    past.startDate = '2026-08-04';
+    past.endDate = '2026-08-06';
+    past.seatsTaken = 18;
+    past.target = { individuals: [uidP], groups: [], positions: [] };
+    past.chapters = (past.chapters || []).map((ch) => ({ ...ch, id: `${ch.id}-past` }));
+    db.classes.push(past);
+    const first = past.chapters[0];
+    add(past, {
+      assigned: true,
+      autoEnrolled: true,
+      enrolledAt: '2026-07-28T07:00:00',
+      learningSeconds: first ? (first.minutes || 0) * 60 : 0,
+      progress: { preTest: { score: 55, passed: null, at: '2026-08-04T08:30:00' }, chapters: first ? { [first.id]: { at: '2026-08-04T10:00:00' } } : {}, postTest: null, evaluation: null },
+    });
+  }
+  return true;
+}
+
+// Penggolongan asli Portaverse (catatan user 2026-11-19): kategori lama →
+// rumpun jabatan, ditambah fungsi jabatan, organisasi penyelenggara, dan
+// kompetensi kelas dengan nama dari database. Lihat orgData.js.
+function alignTaxonomy(db) {
+  let changed = false;
+  const mapList = (list, dict, allowed) => {
+    const out = [...new Set((list || []).map((v) => dict[v] || v).filter((v) => !allowed || allowed.includes(v)))];
+    return out;
+  };
+  const fixCourse = (c) => {
+    if (!c) return null;
+    const legacy = LEGACY_CATEGORY[c.category];
+    if (legacy) {
+      c.category = legacy.rumpun;
+      changed = true;
+    }
+    if (c.category && !RUMPUN_NAMES.includes(c.category)) {
+      c.category = '';
+      changed = true;
+    }
+    if (c.jobFunction === undefined) {
+      c.jobFunction = legacy?.fn || functionsOf(c.category)[0] || '';
+      changed = true;
+    }
+    if (c.organizer === undefined) {
+      c.organizer = legacy?.organizer || ORGANIZERS[0];
+      changed = true;
+    }
+    return legacy;
+  };
+  const fixClass = (k, course, legacy) => {
+    const before = JSON.stringify([k.jobFamilies, k.jobFunctions, k.competencies]);
+    k.jobFamilies = mapList(k.jobFamilies, LEGACY_JOB_FAMILY, RUMPUN_NAMES);
+    k.jobFunctions = mapList(k.jobFunctions, LEGACY_JOB_FUNCTION);
+    k.competencies = mapList(k.competencies, LEGACY_COMPETENCY, COMPETENCIES);
+    if (course?.category && !k.jobFamilies.length) k.jobFamilies = [course.category];
+    if (course?.jobFunction && !k.jobFunctions.length) k.jobFunctions = [course.jobFunction];
+    if (legacy?.competency && !k.competencies.length) k.competencies = [legacy.competency];
+    if (JSON.stringify([k.jobFamilies, k.jobFunctions, k.competencies]) !== before) changed = true;
+  };
+  (db.courses || []).forEach((c) => {
+    const legacy = fixCourse(c);
+    (db.classes || []).filter((k) => k.courseId === c.id).forEach((k) => fixClass(k, c, legacy));
+  });
+  (db.submissions || []).forEach((s) => {
+    const legacy = fixCourse(s.course);
+    (s.classes || []).forEach((k) => fixClass(k, s.course, legacy));
+  });
+  (db.courseRequests || []).forEach((r) => {
+    if (LEGACY_CATEGORY[r.category]) {
+      r.category = LEGACY_CATEGORY[r.category].rumpun;
+      changed = true;
+    }
+  });
+  Object.values(db.learnerProfiles || {}).forEach((p) => {
+    const next = [...new Set((p.interests || []).map((v) => LEGACY_CATEGORY[v]?.rumpun || v).filter((v) => RUMPUN_NAMES.includes(v)))];
+    if (JSON.stringify(next) !== JSON.stringify(p.interests || [])) {
+      p.interests = next;
+      changed = true;
+    }
+  });
+  return changed;
+}
+
+// Pengajuan contoh yang sudah dikirim dibuat sebelum atribut kelas wajib
+// ditambahkan, sehingga Admin Corpu tidak bisa menyetujuinya (temuan UX
+// 2026-11-18). Isi atribut yang kosong dengan nilai contoh yang wajar.
+const SAMPLE_CLASS_IMAGE =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#0B5FA5"/><text x="40" y="200" font-family="Arial" font-size="36" fill="#fff">Portaverse Learning</text></svg>');
+function fillSampleClassAttributes(db) {
+  let changed = false;
+  (db.submissions || [])
+    .filter((s) => s.status === 'IN_REVIEW' || s.status === 'REVISION')
+    .forEach((s) =>
+      (s.classes || []).forEach((c) => {
+        const blank = (v) => v === null || v === undefined || String(v).trim() === '';
+        const set = (field, value) => {
+          if (blank(c[field])) {
+            c[field] = value;
+            changed = true;
+          }
+        };
+        set('specificInfo', `Kelas ${c.name || 'ini'} untuk pekerja Pelindo Group.`);
+        set('specificGoal', 'Peserta mampu menerapkan materi kelas di pekerjaan sehari-hari.');
+        set('category', 'pelatihan');
+        set('classType', 'external');
+        set('difficulty', 'basic');
+        set('startTime', '08:00');
+        set('endTime', '16:00');
+        set('minParticipants', Math.min(5, Number(c.quota) || 5));
+        if (c.isPublic === null || c.isPublic === undefined || c.isPublic === '') {
+          c.isPublic = true;
+          changed = true;
+        }
+        if (c.materialMode === 'subcon') set('priceSubcon', Math.round((Number(c.price) || 0) * 0.7));
+        set('paymentMethod', 'IW');
+        if (!(c.images || []).length) {
+          c.images = [{ id: `img-sample-${c.key || 'k'}`, name: 'sampul-kelas.svg', dataUrl: SAMPLE_CLASS_IMAGE }];
+          changed = true;
+        }
+      }),
+    );
   return changed;
 }
 

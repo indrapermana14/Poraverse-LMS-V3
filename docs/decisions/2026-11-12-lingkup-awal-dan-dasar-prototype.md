@@ -54,8 +54,8 @@ Aturan yang ditetapkan pemilik proyek:
   peserta melihat progresnya dan angka prototype sama dengan produk.
 
 Repo backend acuan (hanya dibaca): LMS v1
-`/Users/muhammadindrapermana/Documents/src/ilcs/portaverse/BE/course-service`,
-LMS v2 `/Users/muhammadindrapermana/Documents/src/ilcs/portaverse/BE/lms-service`.
+`~/Documents/src/ilcs/portaverse/BE/course-service`,
+LMS v2 `~/Documents/src/ilcs/portaverse/BE/lms-service`.
 
 ## Belum tercakup keputusan ini
 

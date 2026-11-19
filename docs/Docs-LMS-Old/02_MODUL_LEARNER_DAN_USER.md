@@ -32,8 +32,8 @@ graph TD
 - **Permintaan Kelas Kustom (`RequestClass.jsx`)**: Pegawai dapat mengajukan pembukaan kelas baru jika kuota kelas reguler telah penuh atau jadwal belum tersedia.
 
 ### B. Routing & Lokasi File
-- Halaman Utama: `/` -> [NewHome.jsx](file:///Users/muhammadindrapermana/Documents/src/ilcs/portaverse/FE/lms-v2-frontend/src/Modules/Home/Pages/NewHome.jsx)
-- Request Kelas: `/explore/:courseId/request-class` -> [RequestClass.jsx](file:///Users/muhammadindrapermana/Documents/src/ilcs/portaverse/FE/lms-v2-frontend/src/Modules/Home/Pages/RequestClass.jsx)
+- Halaman Utama: `/` -> [NewHome.jsx](file://~/Documents/src/ilcs/portaverse/FE/lms-v2-frontend/src/Modules/Home/Pages/NewHome.jsx)
+- Request Kelas: `/explore/:courseId/request-class` -> [RequestClass.jsx](file://~/Documents/src/ilcs/portaverse/FE/lms-v2-frontend/src/Modules/Home/Pages/RequestClass.jsx)
 
 ---
 
@@ -90,7 +90,7 @@ Komponen pemutar materi interaktif yang mendukung berbagai format media:
 ## 4. Modul Kuis Harian Peserta (`src/Modules/DailyQuiz/`)
 
 ### A. Mekanisme Kerja
-- Saat pengguna login dan membuka halaman apa pun, [DailyQuizRoute.jsx](file:///Users/muhammadindrapermana/Documents/src/ilcs/portaverse/FE/lms-v2-frontend/src/Modules/DailyQuiz/Route.jsx) mengecek status apakah peserta memiliki kuis harian aktif untuk hari tersebut.
+- Saat pengguna login dan membuka halaman apa pun, [DailyQuizRoute.jsx](file://~/Documents/src/ilcs/portaverse/FE/lms-v2-frontend/src/Modules/DailyQuiz/Route.jsx) mengecek status apakah peserta memiliki kuis harian aktif untuk hari tersebut.
 - Jika kuis tersedia dan belum dikerjakan, modal kuis akan muncul di layar.
 - Peserta menjawab pertanyaan pilihan ganda secara singkat, mendapatkan poin gamifikasi harian, dan penjelasan kunci jawaban langsung ditampilkan.
 

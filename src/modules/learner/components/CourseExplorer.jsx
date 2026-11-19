@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Badge, Box, Button, Checkbox, CloseButton, Group, Indicator, Popover, Radio, Select, SimpleGrid, Stack, Text, TextInput } from '@mantine/core';
-import { IconAdjustmentsHorizontal, IconSearch } from '@tabler/icons-react';
+import { Box, Button, Group, Select, SimpleGrid, Text, TextInput } from '@mantine/core';
+import { IconSearch } from '@tabler/icons-react';
 import { CATEGORIES } from '@/data/seed';
 import { METHODS } from '@/data/rules';
 import { EmptyState } from '@/components/ui';
+import { ALL_FUNCTIONS, ORGANIZERS, functionsOf } from '@/data/orgData';
 import { CourseCard, courseFacts } from './LearnerUI';
+import { courseFunctions, courseRumpun } from '../growth';
 
 const SORTS = [
   { value: 'newest', label: 'Terbaru' },
@@ -18,23 +20,32 @@ const PAGE = 8;
 
 // Pencarian dan filter katalog. Dipakai di beranda (Learning Explore) dan di
 // halaman Jelajah, supaya perilakunya sama di kedua tempat.
-export default function CourseExplorer({ courses = [], pageSize = PAGE }) {
-  const [q, setQ] = useState('');
-  const [cats, setCats] = useState([]);
-  const [methods, setMethods] = useState([]);
-  const [price, setPrice] = useState('all');
-  const [sort, setSort] = useState('newest');
+// Catatan user 2026-11-18: filter memakai dropdown yang terlihat langsung,
+// bukan deretan pilihan mendatar. Nilai awal bisa datang dari tautan beranda.
+// Catatan user 2026-11-19: penggolongan memakai rumpun jabatan, fungsi
+// jabatan, dan organisasi penyelenggara seperti data Portaverse.
+export default function CourseExplorer({ courses = [], pageSize = PAGE, initialCategory = null, initialSort = 'newest', initialCert = null, initialQuery = '', initialPrice = 'all' }) {
+  const [q, setQ] = useState(initialQuery);
+  const [cat, setCat] = useState(initialCategory);
+  const [fn, setFn] = useState(null);
+  const [org, setOrg] = useState(null);
+  const [method, setMethod] = useState(null);
+  const [price, setPrice] = useState(PRICES[initialPrice] ? initialPrice : 'all');
+  const [cert, setCert] = useState(initialCert);
+  const [sort, setSort] = useState(initialSort);
   const [shown, setShown] = useState(pageSize);
-  const [filterOpen, setFilterOpen] = useState(false);
 
   const rows = useMemo(() => {
     const term = q.trim().toLowerCase();
     const list = courses.filter((c) => {
       const f = courseFacts(c);
-      const hay = `${c.title} ${c.vendorName || ''} ${(c.subconNames || []).join(' ')}`.toLowerCase();
+      const hay = `${c.title} ${courseRumpun(c).join(' ')} ${courseFunctions(c).join(' ')} ${c.organizer || ''} ${c.vendorName || ''} ${(c.subconNames || []).join(' ')}`.toLowerCase();
       if (term && !hay.includes(term)) return false;
-      if (cats.length && !cats.includes(c.category)) return false;
-      if (methods.length && !methods.some((m) => f.methods.includes(m))) return false;
+      if (cat && !courseRumpun(c).includes(cat)) return false;
+      if (fn && !courseFunctions(c).includes(fn)) return false;
+      if (org && c.organizer !== org) return false;
+      if (method && !f.methods.includes(method)) return false;
+      if (cert && !f.certs.includes(cert)) return false;
       if (price === 'free' && f.minPrice > 0) return false;
       if (price === 'paid' && f.minPrice === 0) return false;
       return true;
@@ -48,82 +59,61 @@ export default function CourseExplorer({ courses = [], pageSize = PAGE }) {
       expensive: (a, b) => price0(b) - price0(a),
     };
     return [...list].sort(sorters[sort]);
-  }, [courses, q, cats, methods, price, sort]);
+  }, [courses, q, cat, fn, org, method, cert, price, sort]);
 
-  const activeCount = cats.length + methods.length + (price !== 'all' ? 1 : 0);
+  const activeCount = (cat ? 1 : 0) + (fn ? 1 : 0) + (org ? 1 : 0) + (method ? 1 : 0) + (cert ? 1 : 0) + (price !== 'all' ? 1 : 0);
   const reset = () => {
-    setCats([]);
-    setMethods([]);
+    setCat(null);
+    setFn(null);
+    setOrg(null);
+    setMethod(null);
+    setCert(null);
     setPrice('all');
   };
-  const chips = [
-    ...cats.map((c) => ({ key: `c-${c}`, label: c, clear: () => setCats(cats.filter((x) => x !== c)) })),
-    ...methods.map((m) => ({ key: `m-${m}`, label: METHODS[m]?.label, clear: () => setMethods(methods.filter((x) => x !== m)) })),
-    ...(price !== 'all' ? [{ key: 'p', label: PRICES[price], clear: () => setPrice('all') }] : []),
-  ];
 
   return (
     <Box>
-      <Group spacing="sm" noWrap align="flex-start" sx={{ '@media (max-width: 768px)': { flexWrap: 'wrap' } }}>
-        <TextInput
-          icon={<IconSearch size={18} />}
-          placeholder="Cari kursus berdasarkan judul, Vendor, atau Subcon"
-          value={q}
-          onChange={(e) => {
-            setQ(e.currentTarget.value);
-            setShown(pageSize);
+      <TextInput
+        icon={<IconSearch size={18} />}
+        placeholder="Cari kursus berdasarkan judul, rumpun, fungsi, atau penyelenggara"
+        value={q}
+        onChange={(e) => {
+          setQ(e.currentTarget.value);
+          setShown(pageSize);
+        }}
+      />
+      <SimpleGrid cols={4} spacing="sm" mt="sm" breakpoints={[{ maxWidth: 'md', cols: 3 }, { maxWidth: 'xs', cols: 2 }]}>
+        <Select
+          placeholder="Semua rumpun jabatan"
+          aria-label="Rumpun jabatan"
+          data={CATEGORIES}
+          value={cat}
+          onChange={(v) => {
+            setCat(v);
+            if (v && fn && !functionsOf(v).includes(fn)) setFn(null);
           }}
-          sx={{ flex: 1, flexGrow: '1 !important', minWidth: 240 }}
+          clearable
+          searchable
+          withinPortal
         />
-        <Popover opened={filterOpen} onChange={setFilterOpen} position="bottom-end" width={320} shadow="md" withinPortal zIndex={150} middlewares={{ flip: false, shift: true }}>
-          <Popover.Target>
-            <Indicator label={activeCount} size={18} disabled={!activeCount} inline offset={4}>
-              <Button variant="default" leftIcon={<IconAdjustmentsHorizontal size={16} />} onClick={() => setFilterOpen((o) => !o)}>
-                Filter kursus
-              </Button>
-            </Indicator>
-          </Popover.Target>
-          <Popover.Dropdown>
-            <Stack spacing="md">
-              <Checkbox.Group label="Kategori" value={cats} onChange={setCats} orientation="vertical" spacing={6}>
-                {CATEGORIES.map((c) => (
-                  <Checkbox key={c} value={c} label={c} />
-                ))}
-              </Checkbox.Group>
-              <Checkbox.Group label="Metode belajar" value={methods} onChange={setMethods} orientation="vertical" spacing={6}>
-                {Object.entries(METHODS).map(([v, m]) => (
-                  <Checkbox key={v} value={v} label={m.label} />
-                ))}
-              </Checkbox.Group>
-              <Radio.Group label="Harga" value={price} onChange={setPrice} orientation="vertical" spacing={6}>
-                {Object.entries(PRICES).map(([v, l]) => (
-                  <Radio key={v} value={v} label={l} />
-                ))}
-              </Radio.Group>
-              <Group position="apart">
-                <Button variant="subtle" size="xs" onClick={reset} disabled={!activeCount}>
-                  Hapus filter
-                </Button>
-                <Button size="xs" onClick={() => setFilterOpen(false)}>
-                  Tampilkan {rows.length} kursus
-                </Button>
-              </Group>
-            </Stack>
-          </Popover.Dropdown>
-        </Popover>
-        <Select data={SORTS} value={sort} onChange={setSort} aria-label="Urutkan" sx={{ width: 200 }} />
-      </Group>
+        <Select placeholder="Semua fungsi jabatan" aria-label="Fungsi jabatan" data={cat ? functionsOf(cat) : ALL_FUNCTIONS} value={fn} onChange={setFn} clearable searchable withinPortal />
+        <Select placeholder="Semua organisasi" aria-label="Organisasi penyelenggara" data={ORGANIZERS} value={org} onChange={setOrg} clearable searchable withinPortal />
+        <Select placeholder="Semua metode" aria-label="Metode belajar" data={Object.entries(METHODS).map(([value, m]) => ({ value, label: m.label }))} value={method} onChange={setMethod} clearable withinPortal />
+        <Select aria-label="Harga" data={Object.entries(PRICES).map(([value, label]) => ({ value, label }))} value={price} onChange={setPrice} withinPortal />
+        <Select placeholder="Semua sertifikat" aria-label="Sertifikat" data={[{ value: 'attendance', label: 'Sertifikat Kehadiran' }, { value: 'completion', label: 'Sertifikat Kelulusan' }]} value={cert} onChange={setCert} clearable withinPortal />
+        <Select data={SORTS} value={sort} onChange={setSort} aria-label="Urutkan" withinPortal />
+      </SimpleGrid>
 
       <Group spacing={8} mt="sm" mb="md">
         <Text size="sm" color="dimmed">
           Menampilkan {Math.min(shown, rows.length)} dari {rows.length} kursus
           {rows.length !== courses.length ? ` (total katalog ${courses.length})` : ''}
         </Text>
-        {chips.map((c) => (
-          <Badge key={c.key} variant="light" sx={{ textTransform: 'none' }} pr={3} rightSection={<CloseButton size="xs" aria-label={`Hapus filter ${c.label}`} onClick={c.clear} />}>
-            {c.label}
-          </Badge>
-        ))}
+        {activeCount > 0 && (
+          <Button variant="subtle" size="xs" onClick={reset}>
+            Hapus filter
+          </Button>
+        )}
       </Group>
 
       {rows.length ? (

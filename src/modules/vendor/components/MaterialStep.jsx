@@ -7,7 +7,7 @@ import { SectionLabel, Surface } from '@/components/ui';
 import MaterialWorkspace from '@/modules/content/MaterialWorkspace';
 
 function modeLabel(cls) {
-  if (cls.materialMode === 'self') return `Disusun sendiri · ${(cls.chapters || []).length} chapter`;
+  if (cls.materialMode === 'self') return `Dikerjakan Vendor · ${(cls.chapters || []).length} chapter`;
   if (cls.materialMode === 'subcon') return 'Diserahkan ke Subcon';
   return 'Belum dipilih';
 }
@@ -38,7 +38,7 @@ export function ClassMaterial({ cls, index, classes, onChange, sub, notes, showE
           value={cls.materialMode || ''}
           onChange={(v) => onChange({ ...cls, materialMode: v, subconId: v === 'self' ? '' : cls.subconId })}
           data={[
-            { value: 'self', label: 'Susun sendiri' },
+            { value: 'self', label: 'Kerjakan sendiri (Vendor)' },
             { value: 'subcon', label: 'Serahkan ke Subcon' },
           ]}
           disabled={!canEdit}

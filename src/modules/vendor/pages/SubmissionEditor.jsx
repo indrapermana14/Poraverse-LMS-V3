@@ -46,9 +46,10 @@ import SubmissionSummary, { CourseSummary } from '@/components/SubmissionSummary
 import { PageHeader, PageLoader, SectionLabel, Surface } from '@/components/ui';
 import StepBar from '@/components/StepBar';
 import ClassEditor from '../components/ClassEditor';
-import { AttributePart, BatchPart, CLASS_PARTS, ClassPartBar, DetailPart, partDone } from '../components/ClassSteps';
+import BatchStep, { batchMissing } from '../components/BatchStep';
 import CourseForm from '../components/CourseForm';
 import MaterialStep, { ClassMaterial } from '../components/MaterialStep';
+import { FREEZE_HINT, useCanStartNew } from '@/components/VendorAccess';
 
 function SaveIndicator({ state, savedAt }) {
   if (state === 'saving') {
@@ -187,6 +188,7 @@ export default function SubmissionEditor() {
   const { data: sub, isLoading } = useSubmission(id);
   const saveDraft = useSaveDraft();
   const submit = useSubmitSubmission();
+  const canStartNew = useCanStartNew();
   const publish = usePublishDirect();
 
   const [draft, setDraft] = useState(null);
@@ -199,20 +201,14 @@ export default function SubmissionEditor() {
   const lastSaved = useRef(null);
   const [debounced] = useDebouncedValue(draft, 700);
 
-  const [editing, setEditing] = useState(null);
   const step = Number(params.get('langkah')) || 1;
-  const part = CLASS_PARTS.some((p) => p.key === params.get('bagian')) ? params.get('bagian') : 'batch';
-  const setStep = (n, nextPart) => {
-    setParams(n === 2 ? { langkah: '2', bagian: nextPart || 'batch' } : { langkah: String(n) }, { replace: true });
+  // Fase 3: langkah 2 satu halaman (daftar batch + form batch), tanpa sub-langkah.
+  const setStep = (n) => {
+    setParams({ langkah: String(n) }, { replace: true });
     window.scrollTo({ top: 0 });
   };
-  const partIndex = CLASS_PARTS.findIndex((p) => p.key === part);
-  const goNext = () => (step === 2 && partIndex < CLASS_PARTS.length - 1 ? setStep(2, CLASS_PARTS[partIndex + 1].key) : setStep(step + 1));
-  const goBack = () => {
-    if (step === 2 && partIndex > 0) setStep(2, CLASS_PARTS[partIndex - 1].key);
-    else if (step === 3) setStep(2, 'atribut');
-    else setStep(step - 1);
-  };
+  const goNext = () => setStep(step + 1);
+  const goBack = () => setStep(step - 1);
 
   useEffect(() => {
     if (sub && loadedFor.current !== sub.id) {
@@ -260,8 +256,7 @@ export default function SubmissionEditor() {
   const done = useMemo(() => {
     if (!draft) return {};
     const courseOk = draft.type !== 'COURSE' || (missingCourseFields(draft.course).length === 0 && !!draft.meta.targetEntityId);
-    const parts = partDone(draft.classes);
-    const classesOk = parts.batch && parts.detail && parts.atribut;
+    const classesOk = draft.classes.length > 0 && draft.classes.every((c) => batchMissing(c, draft.classes).length === 0);
     const materialOk = draft.classes.length > 0 && draft.classes.every((c) => missingClassMaterial(c).length === 0);
     return { 1: courseOk, 2: classesOk, 3: materialOk, 4: false };
   }, [draft]);
@@ -285,6 +280,14 @@ export default function SubmissionEditor() {
     { n: 4, label: isAdmin ? 'Periksa dan terbitkan' : 'Periksa dan kirim' },
   ];
   const lastStep = steps.length;
+  // Temuan UX 2026-11-18: hitung isian kosong per langkah supaya angka di bawah
+  // tidak terasa berat sejak langkah 1 (sisanya ditampilkan sebagai keterangan).
+  const missingByStep = {
+    1: missing.course.length,
+    2: missing.classes.reduce((n, c) => n + c.missing.length, 0) + (missing.noClass ? 1 : 0),
+    3: missing.classes.reduce((n, c) => n + c.material.length, 0),
+  };
+  const stepMissing = missingByStep[step];
   const subForMaterial = { organizerType: draft.meta.organizerType, vendorId: draft.meta.vendorId };
   // Vendor penyelenggara menentukan template Vendor mana yang boleh dipilih.
   const classVendorId = draft.meta.organizerType === 'vendor' ? draft.meta.vendorId || sub.vendorId : isAdmin ? null : sub.vendorId;
@@ -303,23 +306,15 @@ export default function SubmissionEditor() {
 
   const updateClass = (i, next) => setDraft((d) => ({ ...d, classes: d.classes.map((c, j) => (j === i ? next : c)) }));
   // Tambah kelas ke batch tertentu (bawaan: batch terakhir).
-  const addClass = (batch) => {
-    const lastBatch = Math.max(1, ...draft.classes.map((c) => Number(c.batch) || 1));
-    setDraft((d) => ({ ...d, classes: [...d.classes, emptyClass(typeof batch === 'number' ? batch : lastBatch)] }));
+  const addClass = () => {
+    setDraft((d) => ({ ...d, classes: [...d.classes, emptyClass(d.classes.length + 1)] }));
     setSelected(draft.classes.length);
   };
   const jump = ({ step: s, classIndex, field }) => {
     setShowErrors(true);
     if (typeof classIndex === 'number') setSelected(classIndex);
     if (s === 2 && draft.classes.length === 0) addClass();
-    const detailField = field === 'specificInfo' || field === 'specificGoal';
-    if (!isClass) {
-      if (s === 2) {
-        const target = draft.classes.length === 0 ? 'batch' : detailField ? 'detail' : 'atribut';
-        setStep(2, target);
-        if (target === 'atribut' && typeof classIndex === 'number') setEditing(classIndex);
-      } else setStep(s);
-    }
+    if (!isClass) setStep(s);
     if (field) {
       setTimeout(() => {
         const el = document.getElementById(`field-${field}`);
@@ -374,6 +369,7 @@ export default function SubmissionEditor() {
       : isRevision
         ? 'Perbaiki pengajuan kursus'
         : 'Ajukan kursus baru';
+  const blocked = !isAdmin && !canStartNew;
   const primaryLabel = isAdmin ? 'Terbitkan' : isRevision ? 'Kirim ulang' : 'Kirim ke Admin Corpu';
   const PrimaryIcon = isAdmin ? IconWorldUpload : IconSend;
 
@@ -522,7 +518,7 @@ export default function SubmissionEditor() {
                   <Text size="sm">Semua isian wajib lengkap.</Text>
                 </Group>
               )}
-              <Button leftIcon={<PrimaryIcon size={16} />} onClick={tryOpenConfirm}>
+              <Button leftIcon={<PrimaryIcon size={16} />} onClick={tryOpenConfirm} disabled={blocked} title={blocked ? FREEZE_HINT : undefined}>
                 {primaryLabel}
               </Button>
             </Group>,
@@ -556,30 +552,16 @@ export default function SubmissionEditor() {
 
       {step === 2 && (
         <>
-          <ClassPartBar part={part} onPart={(p) => setStep(2, p)} classes={draft.classes} />
-          {part === 'batch' && <BatchPart classes={draft.classes} onChange={(classes) => setDraft((d) => ({ ...d, classes }))} />}
-          {part === 'detail' && (
-            <DetailPart
-              classes={draft.classes}
-              selected={selected}
-              onSelect={setSelected}
-              onChange={(classes) => setDraft((d) => ({ ...d, classes }))}
-              showErrors={showErrors}
-            />
-          )}
-          {part === 'atribut' && (
-            <AttributePart
-              classes={draft.classes}
-              onChange={(classes) => setDraft((d) => ({ ...d, classes }))}
-              showErrors={showErrors}
-              editing={editing}
-              onEdit={setEditing}
-              notes={sub.notes}
-              vendorId={classVendorId}
-              organizerType={draft.meta.organizerType}
-              courseTitle={draft.course?.title}
-            />
-          )}
+          <BatchStep
+            classes={draft.classes}
+            onChange={(classes) => setDraft((d) => ({ ...d, classes }))}
+            selected={selected}
+            onSelect={setSelected}
+            showErrors={showErrors}
+            notes={sub.notes}
+            vendorId={classVendorId}
+            organizerType={draft.meta.organizerType}
+          />
         </>
       )}
 
@@ -636,15 +618,20 @@ export default function SubmissionEditor() {
           </Button>
           <Text size="sm" color="dimmed">
             Langkah {step} dari {lastStep}
-            {step === 2 ? ` · ${CLASS_PARTS[partIndex].label}` : ''}
-            {missing.total > 0 ? ` · ${missing.total} isian wajib belum lengkap` : ' · semua isian wajib lengkap'}
+            {stepMissing === undefined
+              ? missing.total > 0
+                ? ` · ${missing.total} isian wajib belum lengkap`
+                : ' · semua isian wajib lengkap'
+              : stepMissing > 0
+                ? ` · ${stepMissing} isian wajib lagi di langkah ini`
+                : ' · langkah ini sudah lengkap'}
           </Text>
           {step < lastStep ? (
             <Button rightIcon={<IconArrowRight size={16} />} onClick={goNext}>
               Lanjut
             </Button>
           ) : (
-            <Button leftIcon={<PrimaryIcon size={16} />} onClick={tryOpenConfirm}>
+            <Button leftIcon={<PrimaryIcon size={16} />} onClick={tryOpenConfirm} disabled={blocked} title={blocked ? FREEZE_HINT : undefined}>
               {primaryLabel}
             </Button>
           )}

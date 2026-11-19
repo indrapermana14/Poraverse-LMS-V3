@@ -239,6 +239,11 @@ function allRecords(db) {
   return [...lmsRecords(db), ...(db.certRecords || [])].map(decorate);
 }
 
+// Untuk dashboard laporan: semua sertifikat yang boleh dilihat peran ini.
+export function certRecordsFor(db, scope) {
+  return allRecords(db).filter((r) => recordVisible(r, scope));
+}
+
 function recordVisible(r, scope) {
   if (scope?.kind === 'admin') return inScope(scope, r.entityId) || inScope(scope, r.courseEntityId);
   if (scope?.kind === 'vendor') return r.source === 'LMS' && r.vendorId === scope.vendorId;
@@ -253,7 +258,7 @@ export async function getCertRecords({ scope } = {}) {
   return clone({
     rows: rows.sort((a, b) => (b.issuedAt || '').localeCompare(a.issuedAt || '')),
     lastSyncAt: db.certSync?.lastAt || null,
-    pendingSync: SYNC_POOL.filter((_, i) => !(db.certSync?.pooled || []).includes(i) && SYNC_POOL[i].ownerId !== 'u-peserta').length,
+    pendingSync: SYNC_POOL.filter((x, i) => x.source === 'SAP' && !(db.certSync?.pooled || []).includes(i)).length,
   });
 }
 
@@ -288,24 +293,44 @@ export async function getCertRecord({ id }) {
   return clone({ ...r, ...recordTemplate(db, r) });
 }
 
-// Sinkronisasi: data baru dari kanal yang dipilih masuk ke database.
-export async function syncCertificates({ channels = [], userId = null }) {
+// Sinkronisasi SAP (catatan user 2026-11-18): hanya Superadmin, hanya ke SAP.
+// Tarik = sertifikat dari SAP masuk ke database Portaverse. Kirim = sertifikat
+// terbitan Portaverse diantrekan ke SAP; mekanismenya masih ditentukan IT.
+export async function syncCertificates({ scope }) {
   await wait(900);
+  if (scope?.role !== 'superadmin') fail('Sinkronisasi hanya bisa dijalankan Superadmin.');
   return mutate((db) => {
     db.certSync = db.certSync || { lastAt: null, pooled: [] };
     const added = [];
     SYNC_POOL.forEach((item, i) => {
       if (db.certSync.pooled.includes(i)) return;
-      if (!channels.includes(item.source)) return;
-      if (userId ? item.ownerId !== userId : item.ownerId === 'u-peserta') return;
-      const r = { ...item, id: uid('cr'), number: `SERT/${item.source}/${item.issuedAt.slice(0, 4)}/${String(9000 + i)}`, templateId: null, verification: null, syncedAt: now() };
+      if (item.source !== 'SAP') return;
+      const r = { ...item, id: uid('cr'), number: `SERT/SAP/${item.issuedAt.slice(0, 4)}/${String(9000 + i)}`, templateId: null, verification: null, syncedAt: now() };
       db.certRecords.unshift(r);
       db.certSync.pooled.push(i);
       added.push(r);
     });
-    db.certSync.lastAt = now();
-    const byChannel = Object.fromEntries(channels.map((c) => [c, added.filter((r) => r.source === c).length]));
-    return clone({ added: added.map(decorate), byChannel });
+    const at = now();
+    db.certSync.lastAt = at;
+    const lms = allRecords(db).filter((r) => r.source === 'LMS');
+    db.certSync.log = [{ at, pulled: added.length, queued: lms.length, by: 'Superadmin' }, ...(db.certSync.log || [])].slice(0, 20);
+    return clone({ added: added.map(decorate), byChannel: { SAP: added.length } });
+  });
+}
+
+export async function getSapSyncOverview() {
+  await wait(80);
+  const db = loadDb();
+  const lms = allRecords(db)
+    .filter((r) => r.source === 'LMS')
+    .sort((a, b) => (b.issuedAt || '').localeCompare(a.issuedAt || ''));
+  return clone({
+    lastAt: db.certSync?.lastAt || null,
+    pendingPull: SYNC_POOL.filter((x, i) => x.source === 'SAP' && !(db.certSync?.pooled || []).includes(i)).length,
+    sapCount: allRecords(db).filter((r) => r.source === 'SAP').length,
+    toSap: lms.slice(0, 12).map(decorate),
+    toSapCount: lms.length,
+    log: db.certSync?.log || [],
   });
 }
 

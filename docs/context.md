@@ -21,8 +21,8 @@ kelas, dan chapter, serta pengalaman peserta.
 | Dokumentasi LMS lama | `docs/Docs-LMS-Old/` | Diagram bispro, use case, activity, sequence |
 | Dokumentasi modul | `docs/01_...md` s.d. `docs/06_...md` | Fitur aktif/tidak aktif dan penjelasan tiap modul |
 | Analisis kebutuhan | `docs/ANALISIS_KEBUTUHAN_ENHANCEMENT_PORTAVERSE_2025.md` | Dasar kebutuhan enhancement |
-| Kode LMS-v2 (lama) | `/Users/muhammadindrapermana/Documents/src/ilcs/portaverse/FE/lms-v2-frontend` | Hanya dibaca sebagai referensi; jangan diubah |
-| Kode LMS v1 (lama) | `/Users/muhammadindrapermana/Documents/src/ilcs/portaverse/FE/lms-frontend` | Hanya dibaca sebagai referensi; jangan diubah |
+| Kode LMS-v2 (lama) | `~/Documents/src/ilcs/portaverse/FE/lms-v2-frontend` | Hanya dibaca sebagai referensi; jangan diubah |
+| Kode LMS v1 (lama) | `~/Documents/src/ilcs/portaverse/FE/lms-frontend` | Hanya dibaca sebagai referensi; jangan diubah |
 | Prototype yang sudah tayang | https://poraverse-lms-v3.vercel.app/ | Prototype Vite ini; proyek Vercel `poraverse-lms-v3`, otomatis deploy dari `main` repo Poraverse-LMS-V3 (sejak 2026-11-17) |
 | Prototype acuan Next.js | https://enhancement-lms.vercel.app/ | Proyek `Enhancement-LMS-V2-Nextjs`, bukan prototype ini |
 
@@ -180,10 +180,21 @@ lihat [[2026-11-12-flow-dan-layout-putaran-1]] dan
 | Atribut kelas lengkap LMS lama + validasi/kondisi, Target Wajib Kelas dan wallet di sisi peserta | Selesai (2026-11-16) |
 | Penilaian essay/unggah oleh trainer, profil Subcon, struktur entitas dan akun admin (Superadmin) | Belum |
 | BAST, pengadaan, Evaluasi Level 3, Qubisa, notifikasi | Belum |
+| Catatan user Fase 1: Superadmin, User & Role Management (Master Role, request role, undangan, signup, arsip), sinkronisasi hanya SAP, Assessment dan leaderboard dihapus, wallet pakai entitas | Selesai (2026-11-18, [[2026-11-18-catatan-user-dan-fase-1]]) |
+| Catatan user Fase 2: beranda peserta baru (Kursus Pilihan, baris kursus, lanjutan), Jelajah dengan dropdown + Kursus saya, pilihan batch, kepemilikan otomatis peserta target, versi mobile peserta | Selesai (2026-11-18) |
+| Beranda personal (minat, jabatan, jabatan berikutnya), Perkembangan Saya (LH, karier, keahlian, KPI, sertifikat, CV) | Selesai (2026-11-18, [[2026-11-18-beranda-personal-dan-perkembangan-saya]]) |
+| Data nyata saja: kategori = rumpun jabatan, filter fungsi/organisasi, minat dari aspirasi, fitur tanpa sumber diberi catatan | Selesai (2026-11-19, [[2026-11-19-data-nyata-rumpun-dan-minat-aspirasi]]) |
+| Catatan user Fase 3: batch = kelas (form satu halaman), permintaan kursus Admin → Vendor, Analytics halaman pertama, dashboard laporan | Selesai (2026-11-19, [[2026-11-19-fase-3-analytics-dan-permintaan-kursus]]) |
+| Dashboard LMS (pengganti Learning Analytics): filter periode, entitas, pegawai, kursus; perbandingan periode | Selesai (2026-11-19, [[2026-11-19-dashboard-lms]]) |
+| Catatan user Fase 4: Master Vendor (tipe, masa berlaku, Aktif/Freeze/Nonaktif), Vendor "Kerjakan sendiri"; menu Tugas Saya (permintaan + materi) untuk Vendor, Admin Corpu, Superadmin | Selesai (2026-11-19, [[2026-11-19-fase-4-master-vendor-dan-subcon]]) |
 
 ## Belum diputuskan
 
 Tanyakan dulu sebelum mengasumsikan salah satu dari ini:
+
+- Mekanisme kirim sertifikat Portaverse ke SAP (belum ada, masih diajukan ke pihak terkait; prototype: "Menunggu integrasi")
+- ~~Tipe dan masa berlaku Vendor~~ → Internal/Eksternal, tanggal kontrak diisi manual; habis → otomatis Freeze;
+  Freeze = login tetap tanpa pekerjaan baru, Nonaktif = tidak bisa login ([[2026-11-19-fase-4-master-vendor-dan-subcon]])
 
 - ~~Sumber data prototype~~ → data tiruan di localStorage
   ([[2026-11-12-lingkup-awal-dan-dasar-prototype]])
@@ -197,13 +208,19 @@ Tanyakan dulu sebelum mengasumsikan salah satu dari ini:
 - Apakah pre-test ikut menentukan Sertifikat Kelulusan (prototype: hanya bila
   diberi batas nilai)
 - Apakah materi terkunci untuk Subcon setelah dikirim ke Vendor (prototype: ya)
-- Siapa menilai soal essay dan unggah file (prototype: tidak dinilai, dihitung
-  dikerjakan)
+- ~~Siapa menilai soal essay dan unggah file~~ → belum ada; penilaian manual di luar sistem, sistem hanya mengecek terisi ([[2026-11-19-struktur-tabel-v3]])
 - ~~Siapa mengelola data penandatangan sertifikat~~ → Admin Corpu lewat Manajemen Tanda Tangan, pemilik mengisi sendiri lewat undangan + PIN ([[2026-11-17-wallet-analytics-unduhan-tanda-tangan]])
 - ~~Persetujuan approver GH/DH atas pemotongan saldo wallet~~ → saldo ditahan saat kelas terbit; Corporate Wallet disetujui Admin Corpu Pusat; Group Wallet cukup satu approver (GH atau DH)
 - Isi pilihan "Modul" di assessment (prototype: LMS, KMS, TMS, Performance, EM) dan
   apakah admin juga bisa menjadi responden (prototype: Pegawai, Vendor, Subcon)
 - Sumber data jumlah pegawai per grup/jabatan untuk Target Wajib Kelas (prototype: data contoh)
+- ~~Sumber data jenjang karier, keahlian, KPI~~ → hanya data yang ada di BE; jalur karier, level keahlian, KPI ↔ kursus belum ada sumbernya ([[2026-11-19-data-nyata-rumpun-dan-minat-aspirasi]]). LH tidak punya target
+- ~~Tempat menyimpan minat peserta~~ → tabel baru; aspirasi dipakai sebagai isian awal ([[2026-11-19-struktur-tabel-v3]])
+- ~~Struktur tabel LMS~~ → modul redesign memakai tabel baru `tb_lms_v3_*`, modul lain tetap tabel lama; draft pengajuan JSON (sementara); `waiting shregap` = menunggu Corpu, `waiting stakeholder` = menunggu DH/GH ([[05-rekomendasi-struktur-tabel]], [[2026-11-19-struktur-tabel-v3]])
+- Trainer: `tb_lms_v3_trainer` dengan ID dari `tb_lms_trainer` (tafsiran, perlu dikonfirmasi)
+- Aturan mutasi pegawai untuk target kelas (usulan di dokumen 05 bagian 9)
+- Permintaan kelas (`tb_lms_class_request`) dan persetujuan PIC tetap dipakai atau tidak
+- ~~Persetujuan DH/GH (`waiting stakeholder`)~~ → persetujuan pembayaran wallet ([[2026-11-19-keputusan-struktur-tabel-awal]])
 - Siapa mengatur daftar kurasi beranda (Pilihan Pelindo, Wajib, Fundamental)
   dan banner; sumber data PICA dan sistem talenta (prototype: data contoh)
 

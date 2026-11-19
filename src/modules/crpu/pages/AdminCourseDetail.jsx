@@ -58,7 +58,7 @@ function CourseDrawer({ course, opened, onClose }) {
       </Box>
       <Group position="right" mt="md">
         {showErrors && missing.length > 0 && (
-          <Text size="sm" color="red" sx={{ flex: 1 }}>
+          <Text size="sm" color="red" sx={{ flex: 1, flexGrow: '1 !important' }}>
             Lengkapi dulu: {missing.map((m) => m.label).join(', ')}
           </Text>
         )}
@@ -131,7 +131,7 @@ function ClassDrawer({ cls, course, onClose }) {
           </Box>
           <Group position="right" mt="md">
             {showErrors && missing.length > 0 && (
-              <Text size="sm" color="red" sx={{ flex: 1 }}>
+              <Text size="sm" color="red" sx={{ flex: 1, flexGrow: '1 !important' }}>
                 Lengkapi dulu: {missing.map((m) => m.label).join(', ')}
               </Text>
             )}

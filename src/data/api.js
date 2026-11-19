@@ -5,7 +5,7 @@ import { loadDb, mutate, resetDb, uid } from './db';
 import { EMPLOYEES, PEOPLE, USERS } from './seed';
 import { RESPONDENT_DIRECTORY } from './seedExtra';
 import { isTargeted } from './classOptions';
-import { cancelClassWalletRequest, chargeClassWallet, txStatus, walletAvailable } from './opsApi';
+import { ADMIN_TITLE, cancelClassWalletRequest, chargeClassWallet, txStatus, walletAvailable } from './opsApi';
 import {
   STATUS,
   missingForSubmission,
@@ -19,12 +19,15 @@ import {
   entityName,
   inScope,
   isAdminRole,
+  assertVendorCanStartNew,
+  vendorDaysLeft,
   missingCourseFields,
   missingClassFields,
   classTrainerIds,
   defaultClassName,
   resolveTemplate,
 } from './rules';
+import { iwPolicyView } from './iwPolicy';
 
 const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms));
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -174,7 +177,7 @@ export async function createSubmission({ type, courseId = null, actor = 'vendor'
   return mutate((db) => {
     const isAdmin = actor === 'admin';
     const vendor = !isAdmin ? vendorOf(db, vendorId) : null;
-    if (!isAdmin && vendor?.status === 'INACTIVE') fail('Akun Vendor nonaktif. Hubungi Admin Corpu.');
+    if (!isAdmin) assertVendorCanStartNew(vendor, 'mengajukan kursus atau kelas baru');
     db.counters.submission += 1;
     const id = `PGJ-2026-${String(db.counters.submission).padStart(4, '0')}`;
     let course = null;
@@ -252,13 +255,14 @@ export async function createSubmission({ type, courseId = null, actor = 'vendor'
       history: [{ at: now(), actor: isAdmin ? 'Admin Corpu' : 'Vendor', action: 'Draft dibuat', note: '' }],
     };
     db.submissions.push(sub);
-    // Draft yang dibuat dari usulan peserta: usulan ditandai sedang disiapkan.
+    // Draft dari permintaan Admin Corpu: permintaan diterima dan ditautkan.
     const req = requestId ? (db.courseRequests || []).find((r) => r.id === requestId) : null;
     if (req) {
-      req.status = 'PLANNED';
+      req.status = 'ACCEPTED';
       req.submissionId = id;
-      req.adminNote = req.adminNote || 'Kursus sedang disiapkan Corporate University.';
       req.decidedAt = now();
+      req.history = [...(req.history || []), { at: now(), actor: 'Vendor', action: 'Permintaan diterima, draft pengajuan dibuat', note: id }];
+      sub.requestId = req.id;
     }
     return id;
   });
@@ -327,6 +331,7 @@ export async function submitSubmission(id) {
     const sub = db.submissions.find((s) => s.id === id);
     if (!sub) fail('Pengajuan tidak ditemukan.');
     if (!['DRAFT', 'REVISION'].includes(sub.status)) fail('Pengajuan ini sudah dikirim.');
+    if (sub.vendorId && sub.organizerType !== 'corpu') assertVendorCanStartNew(vendorOf(db, sub.vendorId), 'mengirim pengajuan');
     const missing = missingForSubmission(sub);
     if (missing.total > 0) fail(`Masih ada ${missing.total} isian wajib yang belum lengkap.`);
     const wasRevision = sub.status === 'REVISION';
@@ -582,7 +587,16 @@ export async function getAdminStats({ scope } = {}) {
     contentReview: classes.filter((k) => k.contentStatus === 'WAITING_VENDOR').length,
     contentNoSubcon: classes.filter((k) => !k.subconId && k.contentStatus !== 'READY').length,
     contentPending: classes.filter((k) => k.contentStatus !== 'READY').length,
-    openRequests: (db.courseRequests || []).filter((r) => r.status === 'OPEN' && (!admin || inScope(scope, r.entityId))).length,
+    // Badge menu: Vendor = permintaan menunggu jawaban; Admin = permintaan ditolak Vendor.
+    // Tugas Saya Admin: permintaan ditolak Vendor / pengajuannya menunggu review,
+    // dan materi kelas yang belum siap padahal kelas mulai dalam 14 hari.
+    adminTasks: admin
+      ? (db.courseRequests || []).filter((r) => canSeeRequest(scope, r) && ['DECLINED', 'IN_REVIEW'].includes(requestStage(db, r))).length +
+        classes.filter((k) => k.contentStatus !== 'READY' && k.startDate && dayjs(k.startDate).startOf('day').diff(dayjs().startOf('day'), 'day') <= 14).length
+      : 0,
+    // Tugas Saya Vendor: permintaan yang menunggu Vendor (jawab, susun, revisi).
+    vendorRequestAction: (db.courseRequests || []).filter((r) => scope?.kind === 'vendor' && canSeeRequest(scope, r) && ['SENT', 'DRAFTING', 'REVISION'].includes(requestStage(db, r))).length,
+    openRequests: (db.courseRequests || []).filter((r) => canSeeRequest(scope, r) && (scope?.kind === 'vendor' ? r.status === 'SENT' : r.status === 'DECLINED')).length,
   };
 }
 
@@ -637,82 +651,123 @@ export async function getHomeCatalog() {
 
 const REQUEST_MIN_TITLE = 5;
 
-function requestView(r, userId) {
-  return {
-    ...r,
-    supportCount: r.supporterIds.length,
-    mine: r.requesterId === userId,
-    supported: r.supporterIds.includes(userId),
-  };
+// ---------- Permintaan kursus Admin Corpu → Vendor (Fase 3, catatan user no. 11) ----------
+// Admin Corpu (pengelola unit) meminta kursus ke Vendor. Vendor menerima
+// (draft pengajuan otomatis terisi dari permintaan) atau menolak dengan alasan.
+// Status lanjutan mengikuti pengajuan yang dibuat Vendor.
+// Bentuk produk: tb_lms_v3_course_request (docs/teknis/05).
+export const REQUEST_STAGE = {
+  SENT: { label: 'Menunggu Vendor', color: 'yellow', waiting: 'Vendor', next: 'Vendor menerima atau menolak permintaan.' },
+  DRAFTING: { label: 'Vendor menyusun pengajuan', color: 'blue', waiting: 'Vendor', next: 'Vendor melengkapi pengajuan lalu mengirim ke Admin Corpu.' },
+  IN_REVIEW: { label: 'Menunggu review Admin Corpu', color: 'violet', waiting: 'Admin Corpu', next: 'Admin Corpu memeriksa pengajuan dari permintaan ini.' },
+  REVISION: { label: 'Direvisi Vendor', color: 'orange', waiting: 'Vendor', next: 'Vendor memperbaiki pengajuan sesuai catatan.' },
+  FULFILLED: { label: 'Kursus terbit', color: 'teal', waiting: 'Tidak ada', next: 'Kursus sudah tampil di katalog.' },
+  SUB_REJECTED: { label: 'Pengajuan ditolak', color: 'red', waiting: 'Admin Corpu', next: 'Buat permintaan baru bila kebutuhan masih ada.' },
+  DECLINED: { label: 'Ditolak Vendor', color: 'red', waiting: 'Admin Corpu', next: 'Kirim permintaan ke Vendor lain bila masih dibutuhkan.' },
+  CANCELLED: { label: 'Dibatalkan', color: 'gray', waiting: 'Tidak ada', next: 'Permintaan ditutup.' },
+};
+
+function requestStage(db, r) {
+  if (r.status !== 'ACCEPTED') return r.status;
+  const sub = db.submissions.find((x) => x.id === r.submissionId);
+  if (!sub) return 'DRAFTING';
+  return { DRAFT: 'DRAFTING', IN_REVIEW: 'IN_REVIEW', REVISION: 'REVISION', PUBLISHED: 'FULFILLED', REJECTED: 'SUB_REJECTED' }[sub.status] || 'DRAFTING';
 }
 
-export async function getCourseRequests({ scope, userId = USERS.peserta.id } = {}) {
+function requestView(db, r) {
+  const stage = requestStage(db, r);
+  const sub = r.submissionId ? db.submissions.find((x) => x.id === r.submissionId) : null;
+  return { ...r, stage, stageInfo: REQUEST_STAGE[stage] || REQUEST_STAGE.CANCELLED, submissionStatus: sub?.status || null, courseId: sub?.courseId || null };
+}
+
+const canSeeRequest = (scope, r) => (scope?.kind === 'vendor' ? r.vendorId === scope.vendorId : scope?.kind === 'admin' ? inScope(scope, r.entityId) : false);
+
+export async function getCourseRequests({ scope } = {}) {
   await wait();
   const db = loadDb();
-  const admin = scope?.kind === 'admin';
   return clone(
     (db.courseRequests || [])
-      .filter((r) => !admin || inScope(scope, r.entityId))
-      .map((r) => requestView(r, userId))
-      .sort((a, b) => b.supportCount - a.supportCount || b.createdAt.localeCompare(a.createdAt)),
+      .filter((r) => canSeeRequest(scope, r))
+      .map((r) => requestView(db, r))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   );
 }
 
-export async function createCourseRequest({ title, category, reason }) {
+export async function createCourseRequest({ scope, title, category, need, objective, targetNote = '', expectedDate = null, vendorId }) {
   await wait();
+  if (scope?.kind !== 'admin') fail('Permintaan kursus hanya bisa dibuat Admin Corpu.');
   return mutate((db) => {
     const t = (title || '').trim();
-    if (t.length < REQUEST_MIN_TITLE) fail('Tulis judul kursus yang diusulkan, minimal 5 huruf.');
-    if (!category) fail('Pilih kategori kursus.');
-    if (!(reason || '').trim()) fail('Tuliskan alasan atau kebutuhan belajar Anda.');
-    const dup = (db.courseRequests || []).find((r) => r.status !== 'DECLINED' && r.title.toLowerCase() === t.toLowerCase());
-    if (dup) fail('Usulan dengan judul yang sama sudah ada. Dukung usulan tersebut saja.');
-    const u = USERS.peserta;
+    if (t.length < REQUEST_MIN_TITLE) fail('Tulis judul kursus yang diminta, minimal 5 huruf.');
+    if (!category) fail('Pilih rumpun jabatan.');
+    if (!(need || '').trim()) fail('Tuliskan kebutuhan dan alasan permintaan.');
+    if (!(objective || '').trim()) fail('Tuliskan tujuan kursus.');
+    const vendor = (db.vendors || []).find((v) => v.id === vendorId);
+    if (!vendor) fail('Pilih Vendor tujuan.');
+    if (vendor.status !== 'ACTIVE') fail(vendor.status === 'FREEZE' ? 'Vendor ini sedang dibekukan (Freeze) dan belum bisa menerima permintaan.' : 'Vendor ini nonaktif.');
     const req = {
       id: uid('rq'),
       title: t,
       category,
-      reason: reason.trim(),
-      requesterId: u.id,
-      requesterName: u.name,
-      requesterOrg: u.org,
-      requesterNipp: u.nipp,
-      requesterRole: 'peserta',
-      entityId: u.entityId,
-      createdAt: now(),
-      supporterIds: [],
-      status: 'OPEN',
-      adminNote: '',
+      need: need.trim(),
+      objective: objective.trim(),
+      targetNote: targetNote.trim(),
+      expectedDate,
+      vendorId: vendor.id,
+      vendorName: vendor.name,
+      requesterRole: scope.role,
+      requesterName: scope.role === 'entitas' ? USERS.entitas?.name || 'Admin Corpu Entitas' : USERS.crpu.name,
+      entityId: scope.entityId || USERS.crpu.entityId,
+      status: 'SENT',
+      declineReason: '',
       submissionId: null,
+      createdAt: now(),
+      history: [{ at: now(), actor: 'Admin Corpu', action: `Permintaan dikirim ke ${vendor.name}`, note: '' }],
     };
     db.courseRequests = [req, ...(db.courseRequests || [])];
     return req.id;
   });
 }
 
-export async function toggleSupportRequest({ id, userId = USERS.peserta.id }) {
-  await wait(60);
-  return mutate((db) => {
-    const r = (db.courseRequests || []).find((x) => x.id === id);
-    if (!r) fail('Usulan tidak ditemukan.');
-    if (r.requesterId === userId) fail('Anda pengusul kursus ini.');
-    if (r.status !== 'OPEN') fail('Usulan ini sudah diputuskan Admin Corpu.');
-    r.supporterIds = r.supporterIds.includes(userId) ? r.supporterIds.filter((x) => x !== userId) : [...r.supporterIds, userId];
-    return r.supporterIds.includes(userId);
-  });
-}
-
-export async function decideCourseRequest({ id, status, note = '' }) {
+export async function cancelCourseRequest({ scope, id }) {
   await wait();
   return mutate((db) => {
     const r = (db.courseRequests || []).find((x) => x.id === id);
-    if (!r) fail('Usulan tidak ditemukan.');
-    if (status === 'DECLINED' && !note.trim()) fail('Tuliskan alasan supaya pengusul memahami keputusannya.');
-    r.status = status;
-    r.adminNote = note.trim();
-    r.decidedAt = now();
+    if (!r || !canSeeRequest(scope, r) || scope.kind !== 'admin') fail('Permintaan tidak ditemukan.');
+    if (r.status !== 'SENT') fail('Hanya permintaan yang belum dijawab Vendor yang bisa dibatalkan.');
+    r.status = 'CANCELLED';
+    r.history.push({ at: now(), actor: 'Admin Corpu', action: 'Permintaan dibatalkan', note: '' });
     return true;
   });
+}
+
+// Vendor menjawab permintaan. Terima: draft pengajuan dibuat dan terisi.
+export async function respondCourseRequest({ scope, id, accept, reason = '' }) {
+  await wait();
+  const db0 = loadDb();
+  const r0 = (db0.courseRequests || []).find((x) => x.id === id);
+  if (!r0 || scope?.kind !== 'vendor' || r0.vendorId !== scope.vendorId) fail('Permintaan tidak ditemukan.');
+  if (r0.status !== 'SENT') fail('Permintaan ini sudah dijawab.');
+  if (accept) assertVendorCanStartNew(vendorOf(db0, r0.vendorId), 'menerima permintaan kursus');
+  if (!accept) {
+    if ((reason || '').trim().length < 10) fail('Tuliskan alasan penolakan, minimal 10 huruf.');
+    return mutate((db) => {
+      const r = db.courseRequests.find((x) => x.id === id);
+      r.status = 'DECLINED';
+      r.declineReason = reason.trim();
+      r.decidedAt = now();
+      r.history.push({ at: now(), actor: 'Vendor', action: 'Permintaan ditolak', note: reason.trim() });
+      return null;
+    });
+  }
+  const subId = await createSubmission({
+    type: 'COURSE',
+    actor: 'vendor',
+    vendorId: r0.vendorId,
+    prefill: { title: r0.title, category: r0.category, fundamental: r0.need, objective: r0.objective },
+    requestId: id,
+  });
+  return subId;
 }
 
 function enrichEnrollment(db, e) {
@@ -746,6 +801,10 @@ export async function getWallets(userId = USERS.peserta.id) {
   return clone({
     wallets: db.wallets[userId] || {},
     topups: db.topups.filter((t) => t.userId === userId),
+    // Riwayat Individual Wallet, bentuknya mengikuti tb_lms_transaction
+    // (action addition/reduction, kursus, kelas, tanggal).
+    transactions: (db.walletTx || []).filter((t) => t.userId === userId).sort((a, b) => a.at.localeCompare(b.at)),
+    policy: iwPolicyView(db),
   });
 }
 
@@ -765,11 +824,28 @@ export async function enroll({ classId, payWith, userId = USERS.peserta.id }) {
     // Kelas bertarget dibayar Corporate/Group Wallet: peserta tidak membayar.
     const companyPaid = assigned && ['CW', 'GW'].includes(cls.paymentMethod);
     if (companyPaid && cls.walletPayment?.status === 'REJECTED') fail('Pembayaran kelas dari wallet ditolak approver. Pendaftaran dibuka kembali setelah Admin Corpu mengganti wallet pembayar.');
+    // Peserta target terdaftar otomatis saat pembayaran wallet disetujui.
+    if (companyPaid && cls.walletPayment?.status !== 'PAID') fail('Anda akan terdaftar otomatis setelah pembayaran kelas dari wallet perusahaan disetujui.');
     if (cls.price > 0 && !companyPaid) {
       const wallet = db.wallets[userId]?.[payWith];
       if (!wallet) fail('Pilih wallet untuk membayar.');
       if (wallet.balance < cls.price) fail('Saldo wallet tidak cukup.');
       wallet.balance -= cls.price;
+      const paidCourse = db.courses.find((c) => c.id === cls.courseId);
+      if (!db.walletTx) db.walletTx = [];
+      db.walletTx.push({
+        id: uid('wt'),
+        userId,
+        wallet: payWith,
+        action: 'reduction',
+        amount: cls.price,
+        at: now(),
+        note: 'Pembelian kursus',
+        courseId: cls.courseId,
+        courseTitle: paidCourse?.title || '',
+        classId: cls.id,
+        className: cls.name,
+      });
     }
     cls.seatsTaken += 1;
     const course = db.courses.find((c) => c.id === cls.courseId);
@@ -1012,7 +1088,12 @@ export async function decideTopup({ id, approve }) {
     const t = db.topups.find((x) => x.id === id);
     if (!t || t.status !== 'PENDING') fail('Permintaan top up tidak ditemukan.');
     t.status = approve ? 'APPROVED' : 'REJECTED';
-    if (approve) db.wallets[t.userId][t.wallet].balance += t.amount;
+    t.decidedAt = now();
+    if (approve) {
+      db.wallets[t.userId][t.wallet].balance += t.amount;
+      if (!db.walletTx) db.walletTx = [];
+      db.walletTx.push({ id: uid('wt'), userId: t.userId, wallet: t.wallet, action: 'addition', amount: t.amount, at: now(), note: 'Top up disetujui Admin Corpu', topupId: t.id });
+    }
     return t.status;
   });
 }
@@ -1454,7 +1535,7 @@ const CLASS_FIELDS = [
   ...ATTR_FIELDS,
 ];
 const FIELD_NAMES = {
-  title: 'nama', category: 'kategori', level: 'tingkat', cover: 'sampul', fundamental: 'dasar pembuatan',
+  title: 'nama', category: 'rumpun jabatan', level: 'tingkat', cover: 'sampul', fundamental: 'dasar pembuatan',
   objective: 'tujuan', outcomes: 'hasil yang diharapkan', description: 'deskripsi', outline: 'outline',
   name: 'nama kelas', batch: 'batch', method: 'metode', startDate: 'tanggal mulai', endDate: 'tanggal selesai',
   location: 'lokasi', quota: 'kuota', price: 'harga', certificates: 'sertifikat', passingGrade: 'batas lulus',
@@ -1574,35 +1655,80 @@ export async function getPartners({ scope } = {}) {
   return clone({ vendors, subcons });
 }
 
-export async function savePartner({ kind, id, data }) {
+const VENDOR_FIELDS_MSG = 'Lengkapi tipe dan masa berlaku Vendor.';
+
+function pushVendorStatus(v, to, by, reason) {
+  v.statusHistory = v.statusHistory || [];
+  v.statusHistory.unshift({ at: now(), by, from: v.status, to, reason });
+  v.status = to;
+  v.statusReason = to === 'ACTIVE' ? '' : reason;
+}
+
+export async function savePartner({ kind, id, data, scope }) {
   await wait();
   return mutate((db) => {
     const list = kind === 'vendor' ? db.vendors : db.subcons;
     if (!data.name?.trim()) fail('Nama wajib diisi.');
     if (kind === 'vendor' && !data.entityId) fail('Pilih entitas tempat Vendor terdaftar.');
+    if (kind === 'vendor' && (!data.type || !data.validFrom || !data.validUntil)) fail(VENDOR_FIELDS_MSG);
+    if (kind === 'vendor' && data.validUntil < data.validFrom) fail('Tanggal berakhir harus sesudah tanggal mulai.');
     if (kind === 'subcon' && !data.vendorId) fail('Pilih Vendor induk.');
+    if (kind === 'subcon' && !id && scope?.kind === 'vendor') assertVendorCanStartNew(vendorOf(db, data.vendorId), 'menambah Subcon');
+    const by = scope?.role ? ADMIN_TITLE[scope.role] || 'Vendor' : 'Admin Corpu';
     if (id) {
       const item = list.find((x) => x.id === id);
       if (!item) fail('Data tidak ditemukan.');
       Object.assign(item, data);
+      // Masa berlaku diperpanjang: Freeze otomatis dari sistem dibuka kembali.
+      if (kind === 'vendor' && item.status === 'FREEZE' && item.frozenBySystem && vendorDaysLeft(item) >= 0) {
+        pushVendorStatus(item, 'ACTIVE', by, 'Masa berlaku diperpanjang');
+        item.frozenBySystem = false;
+      }
       return clone(item);
     }
     const item = { id: uid(kind === 'vendor' ? 'v' : 's'), status: 'ACTIVE', addedAt: now(), ...data };
+    if (kind === 'vendor') item.statusHistory = [{ at: now(), by, from: null, to: 'ACTIVE', reason: 'Vendor didaftarkan' }];
     list.push(item);
     return clone(item);
   });
 }
 
-export async function setPartnerStatus({ kind, id, active }) {
+// Vendor: status ACTIVE | FREEZE | INACTIVE dengan alasan. Subcon: aktif/nonaktif.
+export async function setPartnerStatus({ kind, id, active, status, reason = '', scope }) {
   await wait();
   return mutate((db) => {
     const item = (kind === 'vendor' ? db.vendors : db.subcons).find((x) => x.id === id);
     if (!item) fail('Data tidak ditemukan.');
-    item.status = active ? 'ACTIVE' : 'INACTIVE';
+    if (kind !== 'vendor') {
+      item.status = active ? 'ACTIVE' : 'INACTIVE';
+      return item.status;
+    }
+    const to = status || (active ? 'ACTIVE' : 'INACTIVE');
+    if (to === item.status) fail('Status Vendor tidak berubah.');
+    if (to !== 'ACTIVE' && reason.trim().length < 5) fail('Tuliskan alasan perubahan status, minimal 5 huruf.');
+    if (to === 'ACTIVE' && vendorDaysLeft(item) < 0) fail('Masa berlaku Vendor sudah habis. Perpanjang tanggal berakhir lewat Ubah data.');
+    pushVendorStatus(item, to, ADMIN_TITLE[scope?.role] || 'Admin Corpu', reason.trim() || 'Diaktifkan kembali');
+    item.frozenBySystem = false;
     return item.status;
   });
+}
+
+// Status akses Vendor milik pengguna yang sedang login (Vendor atau Subcon).
+export async function getMyVendorAccess({ scope } = {}) {
+  await wait(0);
+  const db = loadDb();
+  let v = null;
+  if (scope?.kind === 'vendor') v = vendorOf(db, scope.vendorId);
+  if (scope?.kind === 'subcon') v = vendorOf(db, (db.subcons || []).find((x) => x.id === scope.subconId)?.vendorId);
+  if (!v) return null;
+  return clone({ id: v.id, name: v.name, status: v.status, reason: v.statusReason || '', validUntil: v.validUntil, daysLeft: vendorDaysLeft(v), frozenBySystem: !!v.frozenBySystem });
 }
 
 export * from './certApi';
 export * from './assessmentApi';
 export * from './opsApi';
+export * from './accessApi';
+export * from './growthApi';
+
+export * from './reportApi';
+export * from './dashboardApi';

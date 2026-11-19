@@ -19,7 +19,7 @@ import {
   UnstyledButton,
 } from '@mantine/core';
 import { DatePicker, DateRangePicker } from '@mantine/dates';
-import { IconAlertTriangle, IconCalendarDue, IconCertificate, IconCircleCheck, IconFileSpreadsheet, IconPlus, IconRefresh, IconSearch, IconShieldCheck, IconX } from '@tabler/icons-react';
+import { IconAlertTriangle, IconCalendarDue, IconCertificate, IconCircleCheck, IconFileSpreadsheet, IconPlus, IconSearch, IconShieldCheck, IconX } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { ENTITIES, PEOPLE, USERS } from '@/data/seed';
 import { CERT_CHANNELS, TEMPLATE_CATEGORIES } from '@/data/seedExtra';
@@ -27,7 +27,7 @@ import { useCertRecords, useCertTemplates, useExpiryRecap, useIssueCertificates,
 import { formatDate, toDate, toDateString } from '@/data/format';
 import { EmptyState, PageLoader } from '@/components/ui';
 import CertificateStage, { sampleVars } from './certRender';
-import { CertDetailModal, ChannelBadge, DownloadCertButton, RecordStatusBadge, SyncModal, lastSyncText } from './CertDialogs';
+import { CertDetailModal, ChannelBadge, DownloadCertButton, RecordStatusBadge, lastSyncText } from './CertDialogs';
 
 const tableSx = {
   '& thead tr th': { background: '#F8FAFC', color: '#344054', fontWeight: 600, borderBottom: '1px solid #E4E8EE', whiteSpace: 'nowrap' },
@@ -35,7 +35,7 @@ const tableSx = {
 
 function Stat({ icon: Icon, label, value, color, active, onClick }) {
   return (
-    <UnstyledButton onClick={onClick} sx={{ flex: 1 }}>
+    <UnstyledButton onClick={onClick} sx={{ flex: 1, flexGrow: '1 !important' }}>
       <Paper p="md" sx={{ border: `1px solid ${active ? '#0B5FA5' : '#E4E8EE'}`, borderRadius: 14, background: active ? '#F5F9FE' : '#fff' }}>
         <Group spacing="sm" noWrap>
           <ThemeIcon size={40} radius="md" variant="light" color={color}>
@@ -82,7 +82,6 @@ export default function CertRecordsTab() {
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState('8');
   const [detail, setDetail] = useState(null);
-  const [syncOpen, setSyncOpen] = useState(false);
   const [issueOpen, setIssueOpen] = useState(false);
   const [recapOpen, setRecapOpen] = useState(false);
 
@@ -214,14 +213,9 @@ export default function CertRecordsTab() {
         </Group>
         <Group position="apart" mt="md">
           <Text size="xs" color="dimmed">
-            {admin ? lastSyncText(data.lastSyncAt) : `${rows.length} sertifikat dari kelas ${scope.kind === 'vendor' ? 'Vendor Anda' : 'yang materinya Anda susun'}`}
+            {admin ? `${lastSyncText(data.lastSyncAt)} dengan SAP · dijalankan Superadmin` : `${rows.length} sertifikat dari kelas ${scope.kind === 'vendor' ? 'Vendor Anda' : 'yang materinya Anda susun'}`}
           </Text>
           <Group spacing="sm">
-            {admin && (
-              <Button variant="default" leftIcon={<IconRefresh size={16} />} onClick={() => setSyncOpen(true)}>
-                Sinkronisasi
-              </Button>
-            )}
             {scope.kind !== 'subcon' && (
               <Button leftIcon={<IconPlus size={16} />} onClick={() => setIssueOpen(true)}>
                 Buat sertifikat
@@ -323,7 +317,6 @@ export default function CertRecordsTab() {
       </Paper>
 
       <CertDetailModal id={detail} onClose={() => setDetail(null)} canVerify={admin} />
-      {admin && <SyncModal opened={syncOpen} onClose={() => setSyncOpen(false)} />}
       <IssueDrawer opened={issueOpen} onClose={() => setIssueOpen(false)} />
       <Modal opened={recapOpen} onClose={() => setRecapOpen(false)} size={760} centered title={<Text weight={700}>Rekap kadaluarsa Desember {decemberYear}</Text>}>
         <Stack spacing="sm">

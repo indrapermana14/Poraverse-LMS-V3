@@ -62,7 +62,7 @@ export default function TrainerPicker({ value = [], onChange, label = 'Trainer',
                 <Avatar radius="xl" size={30} color={t.kind === 'internal' ? 'pelindo' : 'grape'}>
                   {initials(t.name)}
                 </Avatar>
-                <Box sx={{ minWidth: 0, flex: 1 }}>
+                <Box sx={{ minWidth: 0, flex: 1, flexGrow: '1 !important' }}>
                   <Text size="sm" weight={600} lineClamp={1}>
                     {t.name}
                   </Text>

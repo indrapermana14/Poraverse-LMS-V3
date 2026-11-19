@@ -2,3 +2,7 @@
 node_modules
 dist
 .omc
+.env
+docs/.obsidian/workspace*.json
+graphify-out
+.DS_Store

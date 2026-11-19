@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { useMediaQuery } from '@mantine/hooks';
 import {
   Alert,
   Badge,
   Box,
   Button,
   Container,
+  Drawer,
   Group,
   List,
   Paper,
@@ -55,6 +57,7 @@ import {
 import { formatDate, formatDateRange, formatLH, formatMinutes } from '@/data/format';
 import { CoverArt, PageLoader, SectionLabel, Surface } from '@/components/ui';
 import { TestRunner } from '../components/LearnerUI';
+import { RelatedCourses } from '../components/HomeRows';
 import { CertDetailModal, EarnedCertificate } from '@/modules/certificate/CertDialogs';
 import { VideoPlayer } from '@/modules/content/VideoUpload';
 
@@ -547,8 +550,8 @@ function CompletionView({ enr, cls, onRetake }) {
         ))}
       </SimpleGrid>
       <Group position="center">
-        <Button variant="subtle" onClick={() => navigate('/belajar/pencapaian')}>
-          Lihat semua pencapaian
+        <Button variant="subtle" onClick={() => navigate('/belajar/perkembangan?tab=sertifikat')}>
+          Lihat semua sertifikat
         </Button>
       </Group>
 
@@ -562,6 +565,9 @@ export default function Classroom() {
   const navigate = useNavigate();
   const { data: enr, isLoading } = useEnrollment(enrollmentId);
   const [selectedKey, setSelectedKeyRaw] = useState(null);
+  // Ponsel (catatan user 2026-11-18): materi layar penuh, daftar langkah di laci bawah.
+  const phone = useMediaQuery('(max-width: 768px)');
+  const [stepsOpen, setStepsOpen] = useState(false);
   const [retakeIntent, setRetakeIntent] = useState(false);
   const setSelectedKey = (key) => {
     setRetakeIntent(false);
@@ -581,15 +587,15 @@ export default function Classroom() {
             <IconHourglass size={30} />
           </ThemeIcon>
           <Text weight={700} size="xl" mt="md">
-            {pending ? 'Menunggu persetujuan Admin CRPU' : 'Pendaftaran ditolak'}
+            {pending ? 'Menunggu persetujuan Admin Corpu' : 'Pendaftaran ditolak'}
           </Text>
           <Text color="dimmed" mt={6}>
             {pending
               ? 'Ruang belajar terbuka setelah pendaftaran Anda disetujui. Anda tidak perlu melakukan apa pun.'
               : 'Biaya pendaftaran sudah dikembalikan ke wallet Anda.'}
           </Text>
-          <Button mt="lg" variant="default" onClick={() => navigate('/belajar/kursus-saya')}>
-            Kembali ke Kursus Saya
+          <Button mt="lg" variant="default" onClick={() => navigate('/belajar')}>
+            Kembali ke beranda
           </Button>
         </Surface>
       </Container>
@@ -610,8 +616,8 @@ export default function Classroom() {
             Anda sudah terdaftar di {cls.name}. Ruang belajar terbuka setelah materi selesai disusun, sebelum kelas dimulai
             pada {formatDate(cls.startDate)}.
           </Text>
-          <Button mt="lg" variant="default" onClick={() => navigate('/belajar/kursus-saya')}>
-            Kembali ke Kursus Saya
+          <Button mt="lg" variant="default" onClick={() => navigate('/belajar')}>
+            Kembali ke beranda
           </Button>
         </Surface>
       </Container>
@@ -630,11 +636,41 @@ export default function Classroom() {
 
   return (
     <Container size={1280}>
-      <Button variant="subtle" leftIcon={<IconArrowLeft size={16} />} px={0} mb="sm" onClick={() => navigate('/belajar/kursus-saya')}>
+      <Button variant="subtle" leftIcon={<IconArrowLeft size={16} />} px={0} mb="sm" onClick={() => navigate('/belajar/jelajah?saya=1')}>
         Kursus Saya
       </Button>
-      <Box sx={{ display: 'grid', gridTemplateColumns: '330px minmax(0, 1fr)', gap: 24, alignItems: 'start' }}>
-        <Box sx={{ position: 'sticky', top: 88 }}>
+      {phone && (
+        <Surface p="sm" mb="md">
+          <Group position="apart" noWrap spacing="sm">
+            <Box sx={{ minWidth: 0 }}>
+              <Text size="xs" color="dimmed" lineClamp={1}>
+                {enr.course.title}
+              </Text>
+              <Text size="sm" weight={700} lineClamp={1}>
+                {active.title}
+              </Text>
+            </Box>
+            <Button size="xs" variant="light" onClick={() => setStepsOpen(true)}>
+              Materi {pr.done}/{pr.total}
+            </Button>
+          </Group>
+          <Progress value={pr.pct} radius="xl" mt={8} size="sm" color={pr.pct === 100 ? 'teal' : 'pelindo'} />
+        </Surface>
+      )}
+      <Drawer opened={phone && stepsOpen} onClose={() => setStepsOpen(false)} position="bottom" size="80%" padding="md" title={<Text weight={700}>Daftar materi</Text>}>
+        <Box sx={{ overflowY: 'auto', height: 'calc(100% - 40px)' }}>
+          <StepList
+            steps={steps}
+            activeKey={active.key}
+            onSelect={(k) => {
+              setSelectedKey(k);
+              setStepsOpen(false);
+            }}
+          />
+        </Box>
+      </Drawer>
+      <Box sx={{ display: 'grid', gridTemplateColumns: '330px minmax(0, 1fr)', gap: 24, alignItems: 'start', '@media (max-width: 768px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
+        <Box sx={{ position: 'sticky', top: 88, '@media (max-width: 768px)': { display: 'none' } }}>
           <Surface p="md">
             <CoverArt cover={enr.course.cover} title={enr.course.title} height={96} />
             <Text size="xs" color="dimmed" mt="sm">
@@ -693,6 +729,10 @@ export default function Classroom() {
               <Alert color="gray">Selesaikan semua langkah untuk melihat sertifikat.</Alert>
             ))}
         </Box>
+      </Box>
+      {/* Catatan user: lanjutan dan kursus terkait di bawah ruang belajar. */}
+      <Box mt={48}>
+        <RelatedCourses course={enr.course} title={enr.status === 'COMPLETED' ? 'Lanjutkan ke kursus berikutnya' : 'Kursus lanjutan dan terkait'} />
       </Box>
     </Container>
   );

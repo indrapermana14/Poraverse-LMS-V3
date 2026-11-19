@@ -5,6 +5,7 @@ import { USERS } from '@/data/seed';
 import { useCourses, useCreateSubmission, useSubmissions } from '@/data/hooks';
 import { formatDateRange } from '@/data/format';
 import { CoverArt, PageHeader, PageLoader, Surface } from '@/components/ui';
+import { StartBlocked, useCanStartNew } from '@/components/VendorAccess';
 
 // Kelas baru di kursus terbit: pilih kursus, lalu isi satu layar.
 export default function NewClassStart() {
@@ -12,6 +13,7 @@ export default function NewClassStart() {
   const courses = useCourses();
   const subs = useSubmissions({ vendorId: USERS.vendor.vendorId });
   const create = useCreateSubmission();
+  const canStartNew = useCanStartNew();
 
   if (courses.isLoading || subs.isLoading) return <PageLoader />;
   const mine = courses.data.filter((c) => c.vendorId === USERS.vendor.vendorId);
@@ -28,6 +30,7 @@ export default function NewClassStart() {
         title="Ajukan kelas baru"
         subtitle="Pilih kursus yang sudah terbit. Data kursus diwarisi, Anda cukup mengisi jadwal kelas."
       />
+      {!canStartNew && <StartBlocked />}
       <SimpleGrid cols={3} spacing="lg" breakpoints={[{ maxWidth: 'lg', cols: 2 }, { maxWidth: 'sm', cols: 1 }]}>
         {mine.map((c) => {
           const pending = pendingByCourse[c.id];
@@ -69,6 +72,7 @@ export default function NewClassStart() {
                     fullWidth
                     rightIcon={<IconArrowRight size={16} />}
                     loading={create.isLoading && create.variables?.courseId === c.id}
+                    disabled={!canStartNew}
                     onClick={() =>
                       create.mutate(
                         { type: 'CLASS', courseId: c.id },

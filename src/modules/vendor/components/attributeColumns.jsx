@@ -163,7 +163,7 @@ export function attributeColumns({ classes, update, bad, onEdit, vendorId, organ
     { h: 'Tingkat kesulitan', w: 160, req: true, cell: sel('difficulty', DIFFICULTIES, 'Pilih tingkat') },
     { h: 'Persetujuan admin', w: 130, req: true, hint: 'Jika Anda memilih Ya, maka Admin dapat menerima dan menolak peserta.', cell: yesNo('needApproval', 'Persetujuan admin', (c) => ({ disabled: hasTarget(c) })) },
     { h: 'Peserta minimum', w: 120, req: true, cell: (c, i) => <NumberInput size="xs" min={1} hideControls placeholder="10" value={num(c.minParticipants)} onChange={(v) => update(i, { minParticipants: v ?? '' })} error={bad(c, 'minParticipants')} aria-label={`Peserta minimum kelas ${i + 1}`} /> },
-    { h: 'Peserta maksimum', w: 120, req: true, cell: (c, i) => <NumberInput size="xs" min={1} hideControls placeholder="40" value={num(c.quota)} onChange={(v) => update(i, { quota: v ?? '' })} error={bad(c, 'quota')} aria-label={`Peserta maksimum kelas ${i + 1}`} /> },
+    { h: 'Peserta maksimum', w: 120, req: true, cell: (c, i) => <NumberInput size="xs" min={1} hideControls placeholder="40" disabled={hasTarget(c)} value={num(c.quota)} onChange={(v) => update(i, { quota: v ?? '' })} error={bad(c, 'quota')} aria-label={`Peserta maksimum kelas ${i + 1}`} /> },
     { h: 'Catatan administrasi', w: 140, cell: opener((x) => ({ text: x.adminNote ? 'Terisi' : 'Tambah' })) },
     { h: 'Nama Subcon', w: 210, cell: (c, i) => <SubconSelect compact cls={c} vendorId={vendorId} organizerType={organizerType} onChange={(p) => update(i, p)} /> },
     { h: 'Trainer', w: 120, cell: opener((x) => ({ text: classTrainerIds(x).length ? `${classTrainerIds(x).length} trainer` : 'Pilih trainer' })) },

@@ -728,7 +728,7 @@ export default function CertificateEditor({ template, onChange, onError = () => 
         <Button size="xs" leftIcon={<IconDownload size={16} />} onClick={() => setExporting(true)} loading={exporting}>
           Unduh PNG
         </Button>
-        <Box sx={{ flex: 1 }} />
+        <Box sx={{ flex: 1, flexGrow: '1 !important' }} />
         <Text size="xs" color="dimmed" sx={{ '@media (max-width: 1400px)': { display: 'none' } }}>
           Klik 2× teks untuk edit • Shift+klik atau seret area kosong = pilih banyak • Ctrl+D = duplikat • Del = hapus
         </Text>
@@ -1075,7 +1075,7 @@ function Palette({ api }) {
                     }}
                   >
                     <Icon size={16} />
-                    <Text size="xs" weight={600} sx={{ flex: 1 }}>
+                    <Text size="xs" weight={600} sx={{ flex: 1, flexGrow: '1 !important' }}>
                       {it.label}
                     </Text>
                     {used ? <IconCheck size={14} /> : <IconPlus size={13} color="#CBD5E1" />}
@@ -1194,7 +1194,7 @@ function PropsPanel({ api }) {
       {hasImage && (
         <Section title={el.type === 'logo' ? 'File logo' : 'Gambar'}>
           <Group spacing={8} noWrap sx={{ border: '1px solid #E4E8EE', borderRadius: 10, padding: '4px 4px 4px 10px' }}>
-            <Text size="xs" color="dimmed" sx={{ flex: 1 }} lineClamp={1}>
+            <Text size="xs" color="dimmed" sx={{ flex: 1, flexGrow: '1 !important' }} lineClamp={1}>
               {el.src ? 'File terpilih' : 'Belum ada file'}
             </Text>
             <Button size="xs" leftIcon={<IconCloudUpload size={14} />} onClick={() => requestUpload({ id: el.id })}>
@@ -1214,7 +1214,7 @@ function PropsPanel({ api }) {
               ]}
               value={el.fit || 'contain'}
               onChange={(v) => p({ fit: v })}
-              sx={{ flex: 1 }}
+              sx={{ flex: 1, flexGrow: '1 !important' }}
               withinPortal
             />
             {el.src && (
@@ -1444,7 +1444,7 @@ function LayersPanel({ api }) {
             opacity: el.hidden ? 0.5 : 1,
           }}
         >
-          <Text size="xs" weight={600} lineClamp={1} sx={{ flex: 1 }}>
+          <Text size="xs" weight={600} lineClamp={1} sx={{ flex: 1, flexGrow: '1 !important' }}>
             {el.name}
           </Text>
           {mini(el.hidden ? 'Tampilkan' : 'Sembunyikan', () => patch(el.id, { hidden: !el.hidden }), el.hidden ? IconEyeOff : IconEye)}
@@ -1535,7 +1535,7 @@ function SidePanel({ api, multiPanel }) {
             key={k}
             onClick={() => setTab(k)}
             sx={{
-              flex: 1,
+              flex: 1, flexGrow: '1 !important',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1552,7 +1552,7 @@ function SidePanel({ api, multiPanel }) {
           </UnstyledButton>
         ))}
       </Group>
-      <ScrollArea sx={{ flex: 1 }}>
+      <ScrollArea sx={{ flex: 1, flexGrow: '1 !important' }}>
         <Box p="sm">
           {tab === 'props' && multiPanel}
           {tab === 'props' && !multiPanel && !selected && (

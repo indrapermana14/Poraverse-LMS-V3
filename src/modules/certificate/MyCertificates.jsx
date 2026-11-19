@@ -1,94 +1,122 @@
 import { useMemo, useState } from 'react';
-import { Badge, Box, Button, Chip, Group, Paper, SegmentedControl, SimpleGrid, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
-import { IconCloudUpload, IconRefresh, IconSearch } from '@tabler/icons-react';
+import { Badge, Box, Button, Group, Paper, Select, SimpleGrid, Stack, Text, TextInput, ThemeIcon, UnstyledButton } from '@mantine/core';
+import { IconAlertTriangle, IconCertificate, IconCircleCheck, IconClockExclamation, IconCloudUpload, IconSearch } from '@tabler/icons-react';
 import { CERT_CHANNELS } from '@/data/seedExtra';
 import { useCurrentUser, useMyCertificates } from '@/data/hooks';
 import { formatDate } from '@/data/format';
 import { EmptyState, PageLoader } from '@/components/ui';
 import CertificateStage, { certVars, channelTemplate } from './certRender';
-import { AddExternalModal, CertDetailModal, ChannelBadge, RecordStatusBadge, SyncModal } from './CertDialogs';
+import { AddExternalModal, CertDetailModal, ChannelBadge, RecordStatusBadge } from './CertDialogs';
 
 // Portofolio sertifikat milik pengguna yang sedang masuk: dari LMS, sistem
-// kepegawaian (SAP/THANOS/ISMA), dan unggahan sendiri.
+// kepegawaian (SAP), dan unggahan sendiri.
+// Catatan user 2026-11-19: filter asal dan kanal berupa dropdown; kartu
+// ringkasan bisa diklik untuk menampilkan sertifikat sesuai kartu itu.
+
+const valid = (r) => !r.verification || r.verification === 'VERIFIED';
+const STATS = [
+  { key: 'ALL', label: 'Total sertifikat', icon: IconCertificate, from: '#E8F1FB', to: '#D3E5F8', ink: '#0B5FA5', match: () => true },
+  { key: 'ACTIVE', label: 'Aktif', icon: IconCircleCheck, from: '#E6F6F1', to: '#CDEDE3', ink: '#0E7C66', match: (r) => valid(r) && r.status !== 'EXPIRED' },
+  { key: 'EXPIRING', label: 'Segera kadaluarsa', icon: IconClockExclamation, from: '#FFF4E5', to: '#FDE3BF', ink: '#B54708', match: (r) => r.status === 'EXPIRING' },
+  { key: 'EXPIRED', label: 'Kadaluarsa', icon: IconAlertTriangle, from: '#FDECEC', to: '#F9D3D3', ink: '#B42318', match: (r) => r.status === 'EXPIRED' },
+];
+const ORIGINS = [
+  { value: 'ALL', label: 'Semua asal' },
+  { value: 'INTERNAL', label: 'LMS Portaverse' },
+  { value: 'EXTERNAL', label: 'Di luar LMS' },
+];
+
+function StatCard({ s, value, active, onClick }) {
+  const Icon = s.icon;
+  return (
+    <UnstyledButton
+      onClick={onClick}
+      aria-pressed={active}
+      sx={{
+        display: 'block',
+        width: '100%',
+        borderRadius: 16,
+        padding: 16,
+        background: `linear-gradient(135deg, ${s.from} 0%, ${s.to} 100%)`,
+        border: `2px solid ${active ? s.ink : 'transparent'}`,
+        boxShadow: active ? '0 6px 16px rgba(16, 24, 40, 0.12)' : 'none',
+        transition: 'box-shadow 120ms ease, transform 120ms ease',
+        '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 6px 16px rgba(16, 24, 40, 0.10)' },
+      }}
+    >
+      <Group position="apart" noWrap align="flex-start">
+        <Box>
+          <Text size="sm" weight={600} sx={{ color: s.ink }}>
+            {s.label}
+          </Text>
+          <Text weight={800} sx={{ fontSize: 30, lineHeight: 1.2, color: '#101828' }}>
+            {value}
+          </Text>
+        </Box>
+        <ThemeIcon size={40} radius="xl" sx={{ background: s.ink }}>
+          <Icon size={22} />
+        </ThemeIcon>
+      </Group>
+      <Text size="xs" mt={6} sx={{ color: s.ink }}>
+        {active ? 'Sedang ditampilkan' : 'Klik untuk melihat'}
+      </Text>
+    </UnstyledButton>
+  );
+}
 export default function MyCertificates() {
   const user = useCurrentUser();
   const { data, isLoading } = useMyCertificates();
   const [channel, setChannel] = useState('ALL');
   const [origin, setOrigin] = useState('ALL');
+  const [stat, setStat] = useState('ALL');
   const [q, setQ] = useState('');
   const [detail, setDetail] = useState(null);
-  const [syncOpen, setSyncOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
 
   const rows = useMemo(
     () =>
       (data || []).filter(
         (r) =>
+          STATS.find((x) => x.key === stat).match(r) &&
           (channel === 'ALL' || r.source === channel) &&
           (origin === 'ALL' || (origin === 'INTERNAL' ? r.source === 'LMS' : r.source !== 'LMS')) &&
           (!q || `${r.title} ${r.number} ${r.issuer || ''}`.toLowerCase().includes(q.toLowerCase())),
       ),
-    [data, channel, origin, q],
+    [data, stat, channel, origin, q],
   );
   if (isLoading) return <PageLoader />;
 
   const all = data || [];
-  const stats = [
-    { label: 'Total sertifikat', value: all.length },
-    { label: 'Aktif', value: all.filter((r) => !r.verification || r.verification === 'VERIFIED').filter((r) => r.status !== 'EXPIRED').length },
-    { label: 'Segera kadaluarsa', value: all.filter((r) => r.status === 'EXPIRING').length },
-    { label: 'Kadaluarsa', value: all.filter((r) => r.status === 'EXPIRED').length },
-  ];
 
   return (
     <Stack spacing="md">
       <SimpleGrid cols={4} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 2 }]}>
-        {stats.map((s) => (
-          <Paper key={s.label} p="md" sx={{ border: '1px solid #E4E8EE', borderRadius: 14 }}>
-            <Text size="xs" color="dimmed">
-              {s.label}
-            </Text>
-            <Text weight={800} sx={{ fontSize: 24 }}>
-              {s.value}
-            </Text>
-          </Paper>
+        {STATS.map((s) => (
+          <StatCard key={s.key} s={s} value={all.filter(s.match).length} active={stat === s.key} onClick={() => setStat(s.key)} />
         ))}
       </SimpleGrid>
 
       <Paper p="md" sx={{ border: '1px solid #E4E8EE', borderRadius: 16 }}>
         <Group position="apart" spacing="sm">
-          <TextInput icon={<IconSearch size={16} />} placeholder="Cari sertifikat" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 200, maxWidth: 360 }} />
-          <Group spacing="sm">
-            <Button variant="default" leftIcon={<IconRefresh size={16} />} onClick={() => setSyncOpen(true)}>
-              Sinkronisasi
-            </Button>
-            <Button leftIcon={<IconCloudUpload size={16} />} onClick={() => setAddOpen(true)}>
-              Tambah sertifikat luar LMS
-            </Button>
+          <Group spacing="sm" sx={{ flex: 1, flexGrow: '1 !important' }}>
+            <TextInput icon={<IconSearch size={16} />} placeholder="Cari sertifikat" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 200, maxWidth: 320, '@media (max-width: 576px)': { maxWidth: 'none', width: '100%' } }} />
+            <Select aria-label="Asal sertifikat" data={ORIGINS} value={origin} onChange={(v) => setOrigin(v || 'ALL')} sx={{ width: 170, '@media (max-width: 576px)': { width: '100%' } }} withinPortal />
+            <Select
+              aria-label="Kanal sertifikat"
+              data={[{ value: 'ALL', label: 'Semua kanal' }, ...Object.entries(CERT_CHANNELS).map(([k, c]) => ({ value: k, label: c.label }))]}
+              value={channel}
+              onChange={(v) => setChannel(v || 'ALL')}
+              sx={{ width: 190, '@media (max-width: 576px)': { width: '100%' } }}
+              withinPortal
+            />
           </Group>
+          <Button leftIcon={<IconCloudUpload size={16} />} onClick={() => setAddOpen(true)}>
+            Tambah sertifikat luar LMS
+          </Button>
         </Group>
-        <Group spacing="md" mt="md">
-          <SegmentedControl
-            size="xs"
-            value={origin}
-            onChange={setOrigin}
-            data={[
-              { value: 'ALL', label: 'Semua asal' },
-              { value: 'INTERNAL', label: 'LMS Portaverse' },
-              { value: 'EXTERNAL', label: 'Di luar LMS' },
-            ]}
-          />
-          <Chip.Group value={channel} onChange={setChannel} spacing={6}>
-            <Chip value="ALL" size="xs" radius="md" variant="filled">
-              Semua kanal
-            </Chip>
-            {Object.entries(CERT_CHANNELS).map(([k, c]) => (
-              <Chip key={k} value={k} size="xs" radius="md" variant="filled">
-                {c.label}
-              </Chip>
-            ))}
-          </Chip.Group>
-        </Group>
+        <Text size="sm" color="dimmed" mt="sm">
+          Menampilkan {rows.length} sertifikat · {STATS.find((x) => x.key === stat).label.toLowerCase()}
+        </Text>
       </Paper>
 
       {rows.length === 0 ? (
@@ -134,7 +162,6 @@ export default function MyCertificates() {
       )}
 
       <CertDetailModal id={detail} onClose={() => setDetail(null)} />
-      <SyncModal opened={syncOpen} onClose={() => setSyncOpen(false)} userId={user?.id} />
       <AddExternalModal opened={addOpen} onClose={() => setAddOpen(false)} userId={user?.id} />
     </Stack>
   );

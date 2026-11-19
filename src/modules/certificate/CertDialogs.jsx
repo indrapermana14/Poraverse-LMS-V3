@@ -5,7 +5,6 @@ import {
   Badge,
   Box,
   Button,
-  Checkbox,
   FileButton,
   Group,
   Loader,
@@ -26,7 +25,7 @@ import { IconCircleCheck, IconDownload, IconFileUpload, IconRefresh, IconShieldC
 import { CERT_CHANNELS } from '@/data/seedExtra';
 import { CERT_RECORD_STATUS } from '@/data/rules';
 import { formatDate, formatDateTime, toDate, toDateString } from '@/data/format';
-import { useAddExternalCertificate, useCertRecord, useSyncCertificates, useVerifyExternalCertificate } from '@/data/hooks';
+import { useAddExternalCertificate, useCertRecord, useScope, useSyncCertificates, useVerifyExternalCertificate } from '@/data/hooks';
 import CertificateStage, { certVars, channelTemplate, downloadStage } from './certRender';
 
 export const VERIFICATION = {
@@ -180,12 +179,12 @@ export function CertDetailModal({ id, onClose, canVerify = false }) {
   );
 }
 
-const SYNC_CHANNELS = ['SAP', 'THANOS', 'ISMA'];
 
-// Sinkronisasi multi-kanal: pilih kanal → konfirmasi → proses → hasil.
-export function SyncModal({ opened, onClose, userId = null }) {
+// Sinkronisasi SAP (khusus Superadmin): konfirmasi → proses → hasil.
+export function SyncModal({ opened, onClose }) {
   const sync = useSyncCertificates();
-  const [channels, setChannels] = useState(SYNC_CHANNELS);
+  const scope = useScope();
+  const channels = ['SAP'];
   const [step, setStep] = useState('pick');
   const [result, setResult] = useState(null);
   const [tab, setTab] = useState('ALL');
@@ -201,7 +200,7 @@ export function SyncModal({ opened, onClose, userId = null }) {
   const run = () => {
     setStep('running');
     sync.mutate(
-      { channels, userId },
+      { scope },
       {
         onSuccess: (res) => {
           setResult(res);
@@ -214,24 +213,17 @@ export function SyncModal({ opened, onClose, userId = null }) {
   const rows = (result?.added || []).filter((r) => tab === 'ALL' || r.source === tab);
 
   return (
-    <Modal opened={opened} onClose={close} size={step === 'done' ? 760 : 520} centered zIndex={300} title={<Text weight={700}>{userId ? 'Sinkronisasi sertifikat saya' : 'Sinkronisasi multi-kanal'}</Text>}>
+    <Modal opened={opened} onClose={close} size={step === 'done' ? 760 : 520} centered zIndex={300} title={<Text weight={700}>Sinkronisasi SAP</Text>}>
       {step === 'pick' && (
         <Stack spacing="sm">
           <Text size="sm" color="dimmed">
-            {userId
-              ? 'Ambil sertifikat Anda yang tercatat di sistem lain supaya portofolio lengkap.'
-              : 'Tarik data sertifikat terbaru dari sistem kepegawaian. Data yang sudah ada tidak digandakan.'}
+            Tarik data sertifikat terbaru dari SAP (kepegawaian). Data yang sudah ada tidak digandakan. Sertifikat terbitan Portaverse ikut diantrekan untuk dikirim ke SAP.
           </Text>
-          <Checkbox.Group value={channels} onChange={setChannels} orientation="vertical" spacing="xs">
-            {SYNC_CHANNELS.map((c) => (
-              <Checkbox key={c} value={c} label={`${CERT_CHANNELS[c].label} — ${CERT_CHANNELS[c].note}`} />
-            ))}
-          </Checkbox.Group>
           <Group position="right" mt="sm">
             <Button variant="default" onClick={close}>
               Batal
             </Button>
-            <Button leftIcon={<IconRefresh size={16} />} disabled={!channels.length} onClick={() => setStep('confirm')}>
+            <Button leftIcon={<IconRefresh size={16} />} onClick={() => setStep('confirm')}>
               Lanjut
             </Button>
           </Group>
@@ -240,7 +232,7 @@ export function SyncModal({ opened, onClose, userId = null }) {
       {step === 'confirm' && (
         <Stack spacing="sm">
           <Text size="sm">
-            Sinkronkan data dari <b>{channels.map((c) => CERT_CHANNELS[c].label).join(', ')}</b>? Proses berjalan beberapa detik.
+            Jalankan sinkronisasi dengan <b>SAP</b> sekarang? Proses berjalan beberapa detik.
           </Text>
           <Group position="right">
             <Button variant="default" onClick={() => setStep('pick')}>
@@ -252,7 +244,7 @@ export function SyncModal({ opened, onClose, userId = null }) {
       )}
       {step === 'running' && (
         <Stack spacing="sm" py="md">
-          <Text size="sm">Mengambil data dari {channels.length} kanal…</Text>
+          <Text size="sm">Mengambil data dari SAP…</Text>
           <Progress value={100} animate striped />
         </Stack>
       )}

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
+import { useMediaQuery } from '@mantine/hooks';
 import { Avatar, Box, Container, Group, Menu, Text, UnstyledButton } from '@mantine/core';
-import { IconClock, IconLogout, IconTrophy } from '@tabler/icons-react';
+import { IconClock, IconHeart, IconLogout, IconShieldLock } from '@tabler/icons-react';
 import { useDispatch } from 'react-redux';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { setRole } from '@/app/sessionSlice';
@@ -8,14 +9,16 @@ import AppsPopover from '@/components/AppsPopover';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import RoleSwitcher from '@/components/RoleSwitcher';
 import { USERS } from '@/data/seed';
-import { useAchievements } from '@/data/hooks';
+import { useAchievements, usePermissions } from '@/data/hooks';
 import { formatLH, initials } from '@/data/format';
 import { LEARNER_NAV } from './navConfig';
 
 // Titik patah header: di layar sedang jarak dirapatkan dan label LH
 // disembunyikan; di layar sempit menu pindah ke baris kedua yang bisa digeser.
+// Ponsel (catatan user 2026-11-18): menu pindah ke bilah bawah berikon.
 const MEDIUM = '@media (max-width: 1320px)';
 const NARROW = '@media (max-width: 1180px)';
+const PHONE = '@media (max-width: 768px)';
 
 // Sisi peserta: menu atas dan katalog berbasis kartu, tanpa sidebar.
 export default function LearnerLayout() {
@@ -30,8 +33,11 @@ export default function LearnerLayout() {
   }, [pathname]);
 
   const inClassroom = /^\/belajar\/kelas\//.test(pathname);
+  const phone = useMediaQuery('(max-width: 768px)');
 
-  const navLinks = LEARNER_NAV.map((item) => (
+  const can = usePermissions('peserta');
+  const items = LEARNER_NAV.filter((item) => can(item.perm));
+  const navLinks = items.map((item) => (
     <Box
       key={item.to}
       component={NavLink}
@@ -106,7 +112,7 @@ export default function LearnerLayout() {
 
           <Group spacing={10} noWrap ml="auto">
             <UnstyledButton
-              onClick={() => navigate('/belajar/pencapaian')}
+              onClick={() => navigate('/belajar')}
               sx={(t) => ({
                 display: 'flex',
                 alignItems: 'center',
@@ -128,8 +134,10 @@ export default function LearnerLayout() {
                 LH tahun ini
               </Text>
             </UnstyledButton>
-            <RoleSwitcher />
-            <AppsPopover />
+            <RoleSwitcher compact={phone} />
+            <Box sx={{ [PHONE]: { display: 'none' } }}>
+              <AppsPopover />
+            </Box>
             <Menu position="bottom-end" width={240} shadow="md">
               <Menu.Target>
                 <UnstyledButton aria-label="Menu akun">
@@ -148,9 +156,14 @@ export default function LearnerLayout() {
                   </Text>
                 </Box>
                 <Menu.Divider />
-                <Menu.Item icon={<IconTrophy size={16} />} onClick={() => navigate('/belajar/pencapaian')}>
-                  Pencapaian Saya
+                <Menu.Item icon={<IconHeart size={16} />} onClick={() => navigate('/belajar?minat=1')}>
+                  Minat saya
                 </Menu.Item>
+                {can('learn.roleaccess') && (
+                  <Menu.Item icon={<IconShieldLock size={16} />} onClick={() => navigate('/belajar/akses-role')}>
+                    Akses role saya
+                  </Menu.Item>
+                )}
                 <Menu.Item
                   color="red"
                   icon={<IconLogout size={16} />}
@@ -177,16 +190,62 @@ export default function LearnerLayout() {
             scrollbarWidth: 'none',
             '&::-webkit-scrollbar': { display: 'none' },
             [NARROW]: { display: 'flex' },
+            [PHONE]: { display: 'none' },
           }}
         >
           {navLinks}
         </Box>
       </Box>
-      <Box component="main" py={inClassroom ? 24 : 32}>
+      <Box component="main" py={inClassroom ? 24 : 32} sx={{ [PHONE]: { paddingTop: inClassroom ? 12 : 20, paddingBottom: inClassroom ? 12 : 88 } }}>
         <ErrorBoundary resetKey={pathname}>
           <Outlet />
         </ErrorBoundary>
       </Box>
+      {phone && !inClassroom && (
+        <Box
+          component="nav"
+          aria-label="Menu bawah"
+          sx={{
+            position: 'fixed',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: 40,
+            background: '#fff',
+            borderTop: '1px solid #E4E8EE',
+            display: 'grid',
+            gridTemplateColumns: `repeat(${items.length}, 1fr)`,
+            paddingBottom: 'env(safe-area-inset-bottom)',
+          }}
+        >
+          {items.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Box
+                key={item.to}
+                component={NavLink}
+                to={item.to}
+                end={item.exact}
+                sx={(t) => ({
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 2,
+                  padding: '8px 0 10px',
+                  fontSize: 12,
+                  fontWeight: 500,
+                  color: t.colors.gray[6],
+                  textDecoration: 'none',
+                  '&.active': { color: t.colors.pelindo[7], fontWeight: 700 },
+                })}
+              >
+                {Icon && <Icon size={22} />}
+                {item.label}
+              </Box>
+            );
+          })}
+        </Box>
+      )}
     </Box>
   );
 }

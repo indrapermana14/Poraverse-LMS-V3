@@ -6,7 +6,7 @@ import { setRole } from '@/app/sessionSlice';
 import { ROLE_LABELS } from '@/data/seed';
 import { useResetData } from '@/data/hooks';
 
-const HOME = { vendor: '/vendor', crpu: '/crpu', entitas: '/crpu', subcon: '/subcon', peserta: '/belajar' };
+const HOME = { superadmin: '/admin', vendor: '/vendor', crpu: '/crpu', entitas: '/crpu', subcon: '/subcon', peserta: '/belajar' };
 
 // Khusus prototype: pengganti login supaya satu orang bisa mencoba semua peran.
 // compact: hanya ikon (bilah atas di layar sempit).

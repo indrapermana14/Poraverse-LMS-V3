@@ -193,7 +193,21 @@ export default function ReviewPage() {
               <InfoRow label="Jumlah kelas">{sub.classes.length}</InfoRow>
               {missing.total > 0 && (
                 <Alert color="yellow" mt="sm" radius="md">
-                  <Text size="xs">{missing.total} isian wajib belum lengkap.</Text>
+                  <Text size="xs" weight={600}>
+                    {missing.total} isian wajib belum lengkap, jadi belum bisa diterbitkan.
+                  </Text>
+                  <Text size="xs" mt={4}>
+                    {[
+                      ...missing.course.map((x) => x.label),
+                      ...missing.classes.flatMap((c) => [...c.missing, ...c.material].map((x) => `${c.name}: ${x.label || x}`)),
+                    ]
+                      .slice(0, 5)
+                      .join(' · ')}
+                    {missing.total > 5 ? ` · dan ${missing.total - 5} lainnya` : ''}
+                  </Text>
+                  <Text size="xs" mt={4} color="dimmed">
+                    Minta revisi supaya Vendor melengkapinya.
+                  </Text>
                 </Alert>
               )}
               {reviewable && (

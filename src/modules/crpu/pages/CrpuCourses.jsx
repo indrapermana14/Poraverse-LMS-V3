@@ -27,7 +27,7 @@ export default function CrpuCourses() {
           onChange={(e) => setQ(e.currentTarget.value)}
           sx={{ width: 320 }}
         />
-        <Select placeholder="Semua kategori" data={CATEGORIES} value={cat} onChange={setCat} clearable sx={{ width: 240 }} />
+        <Select placeholder="Semua rumpun jabatan" data={CATEGORIES} value={cat} onChange={setCat} clearable sx={{ width: 240 }} />
       </Group>
       <Stack spacing="lg">
         {rows.map((c) => (

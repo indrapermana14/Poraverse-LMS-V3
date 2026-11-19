@@ -324,7 +324,7 @@ export function BatchPart({ classes, onChange }) {
                     onChange={(e) => setName(c.key, e.currentTarget.value)}
                     placeholder="Nama kelas (opsional), mis. Kelas pagi atau Kelas Surabaya"
                     aria-label={`Nama ${defaultClassName(classes, i, true)}`}
-                    sx={{ flex: 1 }}
+                    sx={{ flex: 1, flexGrow: '1 !important' }}
                   />
                   <Tooltip label={classes.length > 1 ? 'Hapus kelas' : 'Minimal ada satu kelas'} withArrow>
                     <span>
@@ -669,7 +669,7 @@ function ClassCard({ cls, index, classes, onEdit, showErrors }) {
       >
         {index + 1}
       </Box>
-      <Box sx={{ flex: 1, minWidth: 0 }}>
+      <Box sx={{ flex: 1, flexGrow: '1 !important', minWidth: 0 }}>
         <Text weight={700} lineClamp={1}>
           {cls.name || defaultClassName(classes, index)}
         </Text>
@@ -759,7 +759,7 @@ export function AttributePart({ organizerType, classes, onChange, showErrors, ed
     <Stack spacing="lg">
       <Surface>
         <Group position="apart" align="flex-start">
-          <Box sx={{ flex: 1, minWidth: 260 }}>
+          <Box sx={{ flex: 1, flexGrow: '1 !important', minWidth: 260 }}>
             <Text weight={700} size="lg">
               Import atribut kelas
             </Text>
@@ -830,7 +830,7 @@ export function AttributePart({ organizerType, classes, onChange, showErrors, ed
             placeholder="Cari nama kelas"
             value={query}
             onChange={(e) => setQuery(e.currentTarget.value)}
-            sx={{ flex: 1, maxWidth: 420 }}
+            sx={{ flex: 1, flexGrow: '1 !important', maxWidth: 420 }}
           />
           <SegmentedControl
             value={view}

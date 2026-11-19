@@ -214,7 +214,7 @@ export function SignatureManagementPage() {
       />
       <Surface mb="lg" p="md">
         <Group spacing="sm">
-          <TextInput icon={<IconSearch size={16} />} placeholder="Cari nama, NIPP, atau jabatan" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ flex: 1, minWidth: 220 }} />
+          <TextInput icon={<IconSearch size={16} />} placeholder="Cari nama, NIPP, atau jabatan" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 220 }} />
           <Select placeholder="Status" data={Object.entries(SIGNATURE_STATUS).map(([value, s]) => ({ value, label: s.label }))} value={status} onChange={setStatusFilter} clearable withinPortal sx={{ width: 190 }} />
         </Group>
       </Surface>
@@ -228,7 +228,7 @@ export function SignatureManagementPage() {
                 <Avatar radius="xl" color="pelindo">
                   {initials(s.name)}
                 </Avatar>
-                <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Box sx={{ flex: 1, flexGrow: '1 !important', minWidth: 0 }}>
                   <Text weight={700} lineClamp={1}>
                     {s.name}
                   </Text>
