@@ -538,8 +538,9 @@ export function buildLmsWallets() {
 
 // ---------- Manajemen Tanda Tangan ----------
 
-const sigSvg = (name, color = '#1E3A8A') => {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="140" viewBox="0 0 420 140"><text x="210" y="88" text-anchor="middle" font-family="'Brush Script MT','Segoe Script','Snell Roundhand',cursive" font-size="56" fill="${color}">${name}</text><path d="M60 104 C 150 120, 270 92, 360 108" stroke="${color}" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`;
+// Ukuran huruf mengecil untuk nama panjang supaya tidak terpotong di kotak 420 px.
+export const sigSvg = (name, color = '#1E3A8A') => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="140" viewBox="0 0 420 140"><text x="210" y="88" text-anchor="middle" font-family="'Brush Script MT','Segoe Script','Snell Roundhand',cursive" font-size="${Math.min(56, Math.round(760 / Math.max(name.length, 1)))}" fill="${color}">${name}</text><path d="M60 104 C 150 120, 270 92, 360 108" stroke="${color}" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 };
 

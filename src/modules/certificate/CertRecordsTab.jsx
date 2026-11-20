@@ -29,7 +29,9 @@ import { EmptyState, PageLoader } from '@/components/ui';
 import CertificateStage, { sampleVars } from './certRender';
 import { CertDetailModal, ChannelBadge, DownloadCertButton, RecordStatusBadge, lastSyncText } from './CertDialogs';
 
+// Lebar minimum supaya kolom tidak terhimpit; pembungkus menggulir ke samping.
 const tableSx = {
+  minWidth: 880,
   '& thead tr th': { background: '#F8FAFC', color: '#344054', fontWeight: 600, borderBottom: '1px solid #E4E8EE', whiteSpace: 'nowrap' },
 };
 

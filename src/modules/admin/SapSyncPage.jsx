@@ -59,7 +59,7 @@ export default function SapSyncPage() {
                           {r.nipp} · {r.entityName}
                         </Text>
                       </td>
-                      <td>{r.title}</td>
+                      <td style={{ minWidth: 220 }}>{r.title}</td>
                       <td>{formatDate(r.issuedAt)}</td>
                       <td>
                         <Badge color="yellow" variant="light" sx={{ textTransform: 'none' }}>

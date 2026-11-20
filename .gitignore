@@ -6,3 +6,4 @@ dist
 docs/.obsidian/workspace*.json
 graphify-out
 .DS_Store
+docs/cr/

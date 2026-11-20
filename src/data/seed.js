@@ -9,6 +9,7 @@ import {
   RESPONDENT_DIRECTORY,
   buildCertRecords,
   buildCertTemplates,
+  sigSvg,
 } from './seedExtra';
 import { ensureVersions } from './templateVersions';
 import { applyIwRollover, ensureIwPolicy } from './iwPolicy';
@@ -2010,7 +2011,24 @@ export function upgradeDb(db) {
   if (seedVendorMaster(db)) changed = true;
   if (applyVendorExpiry(db)) changed = true;
   if (seedVendorSelfTask(db)) changed = true;
+  if (fitSampleSignatures(db)) changed = true;
   return changed;
+}
+
+// Tanda tangan contoh lama memakai huruf 56 px sehingga nama panjang terpotong.
+function fitSampleSignatures(db) {
+  db.sampleFlags = db.sampleFlags || {};
+  if (db.sampleFlags.fitSignatures) return false;
+  db.sampleFlags.fitSignatures = true;
+  (db.signatures || []).forEach((sg) => {
+    const img = sg.image || '';
+    if (!img.startsWith('data:image/svg+xml') || !img.includes(encodeURIComponent('font-size="56"'))) return;
+    const svg = decodeURIComponent(img.split(',')[1] || '');
+    const text = svg.match(/<text[^>]*>([^<]*)<\/text>/)?.[1];
+    const color = svg.match(/fill="(#[0-9A-Fa-f]{6})"/)?.[1];
+    if (text) sg.image = sigSvg(text, color);
+  });
+  return true;
 }
 
 // Contoh "Kerjakan sendiri" (catatan user no. 18): batch Januari dari kursus

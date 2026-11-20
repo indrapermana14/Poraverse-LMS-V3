@@ -344,14 +344,17 @@ function Career({ profile, courses, taken }) {
           {items.length ? (
             <Stack spacing={6}>
               {items.map(({ course, note }) => (
-                <Group key={course.id} spacing={6} noWrap sx={{ cursor: 'pointer' }} onClick={() => navigate(`/belajar/kursus/${course.id}`)}>
-                  <IconArrowRight size={14} color="#0B5FA5" />
-                  <Text size="sm" color="pelindo.7" weight={500} lineClamp={1}>
-                    {course.title}
-                  </Text>
-                  <Text size="xs" color="dimmed" sx={{ flexShrink: 0 }}>
-                    {note}
-                  </Text>
+                // Judul utuh (2 baris), alasan rekomendasi di bawahnya.
+                <Group key={course.id} spacing={8} noWrap align="flex-start" sx={{ cursor: 'pointer' }} onClick={() => navigate(`/belajar/kursus/${course.id}`)}>
+                  <IconArrowRight size={14} color="#0B5FA5" style={{ flexShrink: 0, marginTop: 4 }} />
+                  <Box sx={{ minWidth: 0, flexGrow: '1 !important' }}>
+                    <Text size="sm" color="pelindo.7" weight={500} lineClamp={2}>
+                      {course.title}
+                    </Text>
+                    <Text size="xs" color="dimmed">
+                      {note}
+                    </Text>
+                  </Box>
                 </Group>
               ))}
             </Stack>

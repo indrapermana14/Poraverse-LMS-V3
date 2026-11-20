@@ -4,7 +4,9 @@ import { formatDateRange, formatDateTime, rupiah, rupiahPlain } from '@/data/for
 import { EmptyState, PageHeader, PageLoader, Surface } from '@/components/ui';
 import { WalletPaymentsTable } from '@/modules/wallet/WalletPayments';
 
+// Lebar minimum: kolom kelas/peserta tidak terhimpit; sisanya digulir ke samping.
 const tableSx = {
+  minWidth: 880,
   '& thead tr th': { background: '#F8FAFC', color: '#344054', fontWeight: 600, borderBottom: '1px solid #E4E8EE' },
 };
 
@@ -29,7 +31,7 @@ export default function Approvals() {
           <Text size="sm" color="dimmed" mb="sm">
             Harga Vendor kelas berbayar Corporate/Group Wallet ditahan dari saldo sampai approver menyetujui. Corporate Wallet diputuskan Admin Corpu Pusat; Group Wallet cukup satu approver (GH atau DH).
           </Text>
-          <Surface p={0} sx={{ overflow: 'hidden' }}>
+          <Surface p={0} sx={{ overflowX: 'auto' }}>
             <WalletPaymentsTable />
           </Surface>
         </Box>
@@ -40,7 +42,7 @@ export default function Approvals() {
           <Text size="sm" color="dimmed" mb="sm">
             Cukup sekali per trainer. Setelah diverifikasi, trainer bisa ditugaskan ke kelas mana pun.
           </Text>
-          <Surface p={0} sx={{ overflow: 'hidden' }}>
+          <Surface p={0} sx={{ overflowX: 'auto' }}>
             {data.trainers.length === 0 ? (
               <EmptyState title="Tidak ada trainer yang menunggu verifikasi" />
             ) : (
@@ -101,7 +103,7 @@ export default function Approvals() {
           <Text weight={700} size="lg" mb="sm">
             Pendaftaran menunggu persetujuan
           </Text>
-          <Surface p={0} sx={{ overflow: 'hidden' }}>
+          <Surface p={0} sx={{ overflowX: 'auto' }}>
             {data.enrollments.length === 0 ? (
               <EmptyState title="Tidak ada pendaftaran yang menunggu" />
             ) : (
@@ -174,7 +176,7 @@ export default function Approvals() {
           <Text weight={700} size="lg" mb="sm">
             Permintaan top up wallet
           </Text>
-          <Surface p={0} sx={{ overflow: 'hidden' }}>
+          <Surface p={0} sx={{ overflowX: 'auto' }}>
             {data.topups.length === 0 ? (
               <EmptyState title="Tidak ada permintaan top up" />
             ) : (

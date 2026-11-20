@@ -44,6 +44,44 @@ project: rebuild-lms-v2
 
 -->
 
+### 2026-11-20 — Laporan: tab Kursus dan kelas, Wallet
+
+**Dikerjakan:** `reportApi.js` menambah `classes` (satu baris per kelas: kursus, penyelenggara, metode, jadwal, status, kuota, peserta, selesai %, jam belajar, materi, harga) dan `wallet` (Admin saja: transaksi Corporate/Group Wallet dan Individual Wallet, bertanda +/−, status persetujuan). `ReportsPage.jsx`: tab Kursus dan kelas (semua peran) dan Wallet (Admin), dengan kartu angka, filter (periode, rumpun/status, jenis wallet/transaksi, cari), dan unduh lewat `ReportTable`.
+
+**Dicek di browser:** Admin Corpu Pusat (9 kelas, 19 transaksi, dana masuk Rp 562,7 jt, keluar Rp 22,7 jt), Vendor (7 kelas, tanpa tab Wallet).
+
+**Detail peserta kelas (2026-11-20):** tab Kursus dan kelas punya kolom Aksi "Detail" dan nama kursus yang bisa diklik; membuka `ClassDrawer` (sama dengan Dashboard): peserta, entitas, status, progres, pre/post-test (lulus/belum), jam belajar, Eval. L1, sertifikat. Dicek: Dasar Keselamatan Kerja Pelabuhan (318 peserta). Revisi: judul dan kartu tetap, hanya tabel yang tergulir (judul kolom menempel), pagination 20 peserta per halaman, lebar laci dibatasi lebar layar (`ClassDrawer.jsx`, juga berlaku di Dashboard).
+
+**Revisi Wallet (2026-11-20):** filter di atas kartu + filter Company/entitas; kartu Total dana, Sisa dana, Dana terpakai, Peserta yang menggunakan, Jumlah transaksi (nominal ringkas, angka lengkap di keterangan); kolom Karyawan (avatar inisial, nama, NIPP), Jabatan (hanya bila ada di data pegawai), Company. Peserta pembayaran Corporate/Group dicocokkan lewat kelas (`walletPayment.txId`, `classId`, atau nama kelas); transaksi contoh CW/GW tidak terhubung ke kelas yang ada, jadi saat ini hanya pengguna Individual Wallet yang terhitung.
+
+### 2026-11-20 — Isian Periode kelas memakai plugin daterangepicker
+
+**Dikerjakan:** [[2026-11-20-plugin-daterangepicker]]. `PeriodPicker.jsx` dipakai di Dashboard, Laporan > Pegawai, Laporan lain; bawaan tahun berjalan. Perbaikan: periode pembanding Dashboard untuk rentang bulan penuh dihitung per bulan (sebelumnya meleset 1 hari di tahun kabisat).
+
+**Dicek di browser:** buka kalender, pilihan cepat Tahun lalu dan Triwulan ini memperbarui Dashboard dan pembanding, kalender muat di layar 915 px, kosongkan periode di Laporan > Pegawai. Build berhasil.
+
+### 2026-11-20 — Laporan Pegawai: detail kelas per pegawai
+
+**Dikerjakan:** kolom Aksi "Detail" dan nama pegawai yang bisa diklik di Laporan > Pegawai membuka `EmployeeDetailDrawer.jsx`: ringkasan (kelas diikuti, selesai, rata-rata progres, jam belajar, sertifikat) dan kartu per kelas (status pendaftaran, status jadwal, progres, pre/post-test, jam belajar, sertifikat, tanggal daftar/selesai) dengan filter Semua/Berjalan/Selesai/Menunggu. Daftar kelas mengikuti cakupan peran, tidak terbatas filter tabel. `ReportTable` mendukung `noExport` sehingga kolom Aksi tidak ikut diunduh.
+
+**Dicek di browser:** Admin Corpu Pusat (Dewi Anggraini: 7 kelas, filter Selesai), Vendor (6 kelas, hanya kursus Vendor).
+
+Juga hari ini: Request Form As Is/To Be di `docs/cr/` (17 modul, gambar diagram LMS lama dan tangkapan layar prototype).
+
+### 2026-11-20 — Perbaikan UI di semua tampilan
+
+**Dikerjakan:**
+- Kolom `flex: 1` di dalam `Group` Mantine bisa menyusut ke lebar 0 (nama trainer hilang di penyusun materi). Ditambah `flexGrow: '1 !important'` di 45 tempat.
+- Tabel: aturan global di `src/app/theme.js` (judul kolom tidak patah, sel min. 130 px, kolom judul min. 200 px); pembungkus `overflow: hidden` diganti gulir ke samping (Mitra, Trainer, Persetujuan, detail kursus); `minWidth` tabel di Persetujuan, Sertifikat, Mitra, detail kursus; tabel kelas Kursus Saya tidak lagi melebarkan halaman; kolom judul di tabel laporan 220 px.
+- `DonutChart`: legenda turun ke bawah bila sempit (label status kelas di Dashboard sebelumnya tidak terlihat).
+- Buat kursus (Admin): kartu langkah mengikuti lebar kartu, panel kanan turun di layar < 1280 px.
+- Tanda tangan: badge status di bawah nama, gambar mengikuti lebar kotak, huruf contoh tanda tangan mengecil untuk nama panjang (migrasi `fitSampleSignatures`).
+- Tugas Saya di ponsel tidak melebar; Perkembangan Saya > Jabatan: judul kursus utuh.
+
+**Dicek:** pemindai otomatis (teks patah per kata, teks lebar 0, halaman melebar) di 42 halaman 5 peran pada lebar 915 px dan 20 halaman pada 375 px: bersih. Build berhasil.
+
+**Belum dicek:** isi modal dan laci (drawer) satu per satu; layar > 1440 px.
+
 ### 2026-11-19 — Merapikan docs sebelum push
 
 **Dikerjakan:** nama database staging diganti "staging Portaverse" (`docs/teknis/README.md`, lampiran A, analisis data staging); host staging TMS dihapus dari [[2026-11-18-catatan-user-dan-fase-1]]; path lokal `/Users/...` diganti `~` di semua `.md` di `docs/`; `docs/.obsidian/workspace*.json` ditambahkan ke `.gitignore` dan dikeluarkan dari indeks git (berkas lokal tetap ada).

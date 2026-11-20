@@ -234,7 +234,8 @@ export function DonutChart({ rows, total, centerLabel = 'Responden' }) {
   let offset = 0;
   const sum = rows.reduce((s, x) => s + x.count, 0) || 1;
   return (
-    <Group noWrap spacing="xl" align="center" sx={{ '@media (max-width: 600px)': { flexWrap: 'wrap' } }}>
+    // Legenda turun ke bawah donat bila tempatnya kurang dari ±160 px.
+    <Group spacing="xl" align="center" sx={{ flexWrap: 'wrap' }}>
       <Box sx={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Grafik donut">
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#EEF1F5" strokeWidth={26} />
@@ -267,7 +268,7 @@ export function DonutChart({ rows, total, centerLabel = 'Responden' }) {
           </Text>
         </Box>
       </Box>
-      <Stack spacing={8} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 0 }}>
+      <Stack spacing={8} sx={{ flex: '1 1 160px', flexGrow: '1 !important', minWidth: 160 }}>
         {rows.map((x, i) => (
           <Group key={x.label} position="apart" noWrap spacing="xs">
             <Group spacing={8} noWrap sx={{ minWidth: 0 }}>

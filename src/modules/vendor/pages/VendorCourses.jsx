@@ -9,7 +9,9 @@ import { CoverArt, PageHeader, PageLoader, Surface } from '@/components/ui';
 
 export function CourseClassTable({ course }) {
   return (
-    <Table verticalSpacing={10} horizontalSpacing={14} fontSize="sm" sx={{ '& thead th': { color: '#667085', fontWeight: 600 } }}>
+    // Digulir ke samping di layar sempit, bukan membuat halaman melebar.
+    <Box sx={{ overflowX: 'auto' }}>
+    <Table verticalSpacing={10} horizontalSpacing={14} fontSize="sm" sx={{ minWidth: 820, '& thead th': { color: '#667085', fontWeight: 600 } }}>
       <thead>
         <tr>
           <th>Kelas</th>
@@ -58,6 +60,7 @@ export function CourseClassTable({ course }) {
         ))}
       </tbody>
     </Table>
+    </Box>
   );
 }
 

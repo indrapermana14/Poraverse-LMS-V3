@@ -43,8 +43,9 @@ const StatusBadge = ({ status }) => (
 
 function SignatureBox({ image, height = 90 }) {
   return (
-    <Box sx={{ height, borderRadius: 10, background: '#F8FAFC', border: '1px solid #EEF1F4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      {image ? <Image src={image} height={height - 16} fit="contain" alt="Tanda tangan" /> : <Text size="xs" color="dimmed">Belum ada tanda tangan</Text>}
+    <Box sx={{ height, padding: '0 10px', borderRadius: 10, background: '#F8FAFC', border: '1px solid #EEF1F4', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      {/* Gambar mengikuti lebar kotak supaya tanda tangan tidak terpotong di kartu sempit. */}
+      {image ? <Image src={image} height={height - 16} width="100%" fit="contain" alt="Tanda tangan" /> : <Text size="xs" color="dimmed">Belum ada tanda tangan</Text>}
     </Box>
   );
 }
@@ -228,16 +229,19 @@ export function SignatureManagementPage() {
                 <Avatar radius="xl" color="pelindo">
                   {initials(s.name)}
                 </Avatar>
+                {/* Badge status di bawah nama supaya nama tidak terpotong di kartu sempit. */}
                 <Box sx={{ flex: 1, flexGrow: '1 !important', minWidth: 0 }}>
-                  <Text weight={700} lineClamp={1}>
+                  <Text weight={700} lineClamp={2}>
                     {s.name}
                   </Text>
-                  <Text size="xs" color="dimmed" lineClamp={1}>
+                  <Text size="xs" color="dimmed" lineClamp={2}>
                     {s.title}
                     {s.nipp ? ` · ${s.nipp}` : ''}
                   </Text>
+                  <Box mt={4}>
+                    <StatusBadge status={s.status} />
+                  </Box>
                 </Box>
-                <StatusBadge status={s.status} />
               </Group>
               <SignatureBox image={s.image} />
               <Text size="xs" color="dimmed" mt="xs" lineClamp={2} sx={{ whiteSpace: 'pre-line' }}>

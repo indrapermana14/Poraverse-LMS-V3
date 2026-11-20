@@ -43,6 +43,13 @@ export function defaultPeriod(today = dayjs()) {
 }
 
 function previousPeriod({ from, to }) {
+  const f = dayjs(from);
+  const t = dayjs(to);
+  // Rentang bulan penuh (bulan, triwulan, tahun): bandingkan dengan jumlah bulan yang sama, bukan jumlah hari (tahun kabisat).
+  if (f.date() === 1 && t.isSame(t.endOf('month'), 'day')) {
+    const months = t.diff(f, 'month') + 1;
+    return { from: f.subtract(months, 'month').format('YYYY-MM-DD'), to: f.subtract(1, 'day').format('YYYY-MM-DD') };
+  }
   const days = dayjs(to).diff(dayjs(from), 'day') + 1;
   const pTo = dayjs(from).subtract(1, 'day');
   return { from: pTo.subtract(days - 1, 'day').format('YYYY-MM-DD'), to: pTo.format('YYYY-MM-DD') };

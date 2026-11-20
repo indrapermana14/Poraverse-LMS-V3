@@ -7,8 +7,10 @@ import { IconColumns, IconDownload } from '@tabler/icons-react';
 import { exportTable } from '@/data/exportTable';
 
 const PAGE = 15;
+// Kolom judul (kursus/kelas/pelatihan) diberi ruang lebih supaya tidak patah per kata.
+const wide = (c) => c.wide || /kursus|kelas|pelatihan|judul/i.test(c.label);
 
-// columns: [{ key, label, value?: (row) => any, render?: (row) => node, defaultHidden?, align? }]
+// columns: [{ key, label, value?: (row) => any, render?: (row) => node, defaultHidden?, align?, noExport? }]
 export default function ReportTable({ title, columns, rows }) {
   const [hidden, setHidden] = useState(() => columns.filter((c) => c.defaultHidden).map((c) => c.key));
   const [picked, setPicked] = useState([]);
@@ -30,7 +32,8 @@ export default function ReportTable({ title, columns, rows }) {
   const download = (format, onlyPicked) =>
     exportTable({
       title: `${title} ${new Date().toISOString().slice(0, 10)}`,
-      columns: visible.map((c) => ({ key: c.key, label: c.label, value: (r) => value(c, r) })),
+      // Kolom aksi (tombol) tidak ikut diunduh.
+      columns: visible.filter((c) => !c.noExport).map((c) => ({ key: c.key, label: c.label, value: (r) => value(c, r) })),
       rows: onlyPicked ? rows.filter((r) => picked.includes(r.id)) : rows,
       format,
     });
@@ -100,7 +103,7 @@ export default function ReportTable({ title, columns, rows }) {
                   <Checkbox size="xs" checked={picked.includes(r.id)} onChange={(e) => setPicked((p) => (e.currentTarget.checked ? [...p, r.id] : p.filter((x) => x !== r.id)))} aria-label="Pilih baris" />
                 </td>
                 {visible.map((c) => (
-                  <td key={c.key} style={{ textAlign: c.align || 'left' }}>
+                  <td key={c.key} style={{ textAlign: c.align || 'left', minWidth: wide(c) ? 220 : undefined }}>
                     {c.render ? c.render(r) : value(c, r) ?? '-'}
                   </td>
                 ))}

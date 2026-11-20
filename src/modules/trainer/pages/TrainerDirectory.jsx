@@ -86,7 +86,7 @@ export default function TrainerDirectory() {
           sx={{ width: 230 }}
         />
       </Group>
-      <Surface p={0} sx={{ overflow: 'hidden' }}>
+      <Surface p={0} sx={{ overflowX: 'auto' }}>
         <Table
           verticalSpacing={12}
           horizontalSpacing={18}

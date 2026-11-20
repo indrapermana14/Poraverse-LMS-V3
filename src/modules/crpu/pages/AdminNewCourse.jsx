@@ -1,4 +1,4 @@
-import { Box, Button, Group, List, SimpleGrid, Stack, Text, ThemeIcon } from '@mantine/core';
+import { Box, Button, Group, List, Stack, Text, ThemeIcon } from '@mantine/core';
 import { IconArrowRight, IconFilePencil, IconWorldUpload } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import { useCreateSubmission, useCurrentUser, useSubmissions } from '@/data/hooks';
@@ -29,9 +29,10 @@ export default function AdminNewCourse() {
   return (
     <>
       <PageHeader title="Buat kursus" subtitle="Empat langkah, tersimpan otomatis, langsung terbit" />
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: 20, alignItems: 'start' }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: 20, alignItems: 'start', '@media (max-width: 1280px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
         <Surface p="xl">
-          <SimpleGrid cols={4} spacing="lg" breakpoints={[{ maxWidth: 'md', cols: 2 }]}>
+          {/* Kolom langkah mengikuti lebar kartu, bukan lebar layar. */}
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 24 }}>
             {STEPS.map((s, i) => (
               <Box key={s.title}>
                 <ThemeIcon radius="xl" size={34} variant="light">
@@ -45,7 +46,7 @@ export default function AdminNewCourse() {
                 </Text>
               </Box>
             ))}
-          </SimpleGrid>
+          </Box>
           <Group mt="xl" position="apart" sx={{ borderTop: '1px solid #EEF1F5', paddingTop: 20 }}>
             <Group spacing={8}>
               <IconWorldUpload size={18} color="#0B5FA5" />

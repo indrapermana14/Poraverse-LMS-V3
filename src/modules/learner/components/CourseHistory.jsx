@@ -130,15 +130,15 @@ export default function CourseHistory({ enrollments, courses, assignments }) {
               const act = actionOf(r);
               return (
                 <tr key={r.id}>
-                  <td style={{ maxWidth: 280 }}>
-                    <Text size="sm" weight={600} lineClamp={1}>
+                  <td style={{ minWidth: 220, maxWidth: 300 }}>
+                    <Text size="sm" weight={600} lineClamp={2}>
                       {r.course.title}
                     </Text>
                     <Text size="xs" color="dimmed" lineClamp={1}>
                       {r.cls?.name} · {METHODS[r.cls?.method]?.label || '-'}
                     </Text>
                   </td>
-                  <td style={{ maxWidth: 220 }}>
+                  <td style={{ minWidth: 180, maxWidth: 240 }}>
                     <Badge size="sm" color={s.color} variant="light" sx={{ textTransform: 'none' }}>
                       {s.label}
                     </Badge>

@@ -3,13 +3,13 @@
 // dibatasi ke laporan LMS sesuai keputusan pemilik proyek.
 import { useState } from 'react';
 import { Badge, Box, Button, Group, Modal, MultiSelect, ScrollArea, SegmentedControl, Select, SimpleGrid, Stack, Table, Text, ThemeIcon } from '@mantine/core';
-import { DateRangePicker } from '@mantine/dates';
+import PeriodPicker from '@/components/PeriodPicker';
 import { IconBook2, IconCertificate, IconClock, IconDownload, IconListDetails, IconSchool, IconStar, IconUsers, IconWallet } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { useDownloadLogs, useDownloadReports, useRunDownload, useScope } from '@/data/hooks';
 import { RESPONDENT_DIRECTORY } from '@/data/seedExtra';
 import { entityTree } from '@/data/rules';
-import { formatDateTime } from '@/data/format';
+import { formatDateTime, yearRange } from '@/data/format';
 import { EmptyState, PageHeader, PageLoader, SectionLabel, Surface } from '@/components/ui';
 import { downloadCsv, downloadXls } from '@/components/download';
 
@@ -18,7 +18,7 @@ const PEOPLE = RESPONDENT_DIRECTORY.filter((p) => p.role === 'peserta');
 
 function FilterModal({ report, onClose, scope }) {
   const run = useRunDownload();
-  const [range, setRange] = useState([dayjs().subtract(6, 'month').toDate(), dayjs().add(3, 'month').toDate()]);
+  const [range, setRange] = useState(yearRange);
   const [entityId, setEntityId] = useState(null);
   const [who, setWho] = useState('all');
   const [nipps, setNipps] = useState([]);
@@ -51,7 +51,7 @@ function FilterModal({ report, onClose, scope }) {
           {report.desc}
         </Text>
         {has('period') && (
-          <DateRangePicker label="Periode" description="Kelas yang berlangsung dalam rentang tanggal ini." placeholder="Pilih range tanggal" locale="id" inputFormat="D MMMM YYYY" value={range} onChange={setRange} clearable />
+          <PeriodPicker label="Periode kelas" description="Kelas yang berlangsung dalam rentang tanggal ini." value={range} onChange={setRange} clearable />
         )}
         {has('entity') && scope.kind === 'admin' && (
           <Select label="Entitas peserta" placeholder="Semua entitas" data={entities} value={entityId} onChange={setEntityId} clearable withinPortal />

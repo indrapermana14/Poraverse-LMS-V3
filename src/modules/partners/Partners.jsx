@@ -27,7 +27,9 @@ import { formatDate, formatDateTime } from '@/data/format';
 import { EmptyState, InfoRow, PageHeader, PageLoader, SectionLabel, Surface } from '@/components/ui';
 import EntityFilter, { matchesEntity } from '@/components/EntityFilter';
 
+// Lebar minimum supaya kolom tidak terhimpit; pembungkus menggulir ke samping.
 const tableSx = {
+  minWidth: 880,
   '& thead tr th': { background: '#F8FAFC', color: '#344054', fontWeight: 600, borderBottom: '1px solid #E4E8EE' },
   '& tbody tr': { cursor: 'pointer' },
 };
@@ -367,7 +369,7 @@ export default function Partners({ kind, mode = 'admin' }) {
           sx={{ width: 320 }}
         />
       </Group>
-      <Surface p={0} sx={{ overflow: 'hidden' }}>
+      <Surface p={0} sx={{ overflowX: 'auto' }}>
         {list.length === 0 ? (
           <EmptyState title={`Belum ada ${isVendorKind ? 'Vendor' : 'Subcon'}`} />
         ) : (

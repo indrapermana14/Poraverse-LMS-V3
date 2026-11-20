@@ -34,7 +34,9 @@ import { WALLET_PAYMENT_STATUS } from '@/data/opsApi';
 import CourseForm from '@/modules/vendor/components/CourseForm';
 import ContentTable from '@/modules/content/ContentTable';
 
+// Lebar minimum supaya kolom tidak terhimpit; pembungkus menggulir ke samping.
 const tableSx = {
+  minWidth: 880,
   '& thead tr th': { background: '#F8FAFC', color: '#344054', fontWeight: 600, borderBottom: '1px solid #E4E8EE' },
 };
 
@@ -243,7 +245,7 @@ export default function AdminCourseDetail() {
       )}
 
       {tab === 'kelas' && (
-        <Surface p={0} sx={{ overflow: 'hidden' }}>
+        <Surface p={0} sx={{ overflowX: 'auto' }}>
           <Table verticalSpacing={12} horizontalSpacing={18} sx={tableSx}>
             <thead>
               <tr>
@@ -320,7 +322,7 @@ export default function AdminCourseDetail() {
               sx={{ width: 380 }}
             />
           </Group>
-          <Surface p={0} sx={{ overflow: 'hidden' }}>
+          <Surface p={0} sx={{ overflowX: 'auto' }}>
             {!peopleClass?.participants.length ? (
               <EmptyState title="Belum ada peserta di kelas ini" />
             ) : (

@@ -67,3 +67,6 @@ export function initials(name = '') {
     .map((w) => w[0].toUpperCase())
     .join('');
 }
+
+// Rentang bawaan isian Periode kelas: tahun berjalan (1 Jan–31 Des).
+export const yearRange = () => [dayjs().startOf('year').toDate(), dayjs().endOf('year').startOf('day').toDate()];

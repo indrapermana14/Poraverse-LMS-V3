@@ -232,7 +232,7 @@ function TaskRow({ item, K, onOpen }) {
             </Group>
           )}
         </Box>
-        <Group spacing="lg" noWrap position="right" sx={{ flex: '1 0 auto', justifyContent: 'flex-end' }}>
+        <Group spacing="md" position="right" sx={{ flex: '1 0 auto', justifyContent: 'flex-end', flexWrap: 'wrap', maxWidth: '100%' }}>
           <DueText due={item.due} />
           <Button
             size="sm"
@@ -323,11 +323,14 @@ export default function TaskCenter() {
       </SimpleGrid>
 
       <Group position="apart" mb="md" spacing="sm" align="flex-end">
-        <SegmentTabs
-          value={tab}
-          onChange={(v) => setParam('tab', v === 'aksi' ? null : v)}
-          items={TABS.map((t) => ({ value: t.value, label: t.label, count: byKind.filter((i) => i.group === t.value).length }))}
-        />
+        {/* Tab boleh menyusut dan digulir di layar sempit, tidak melebarkan halaman. */}
+        <Box sx={{ minWidth: 0, maxWidth: '100%' }}>
+          <SegmentTabs
+            value={tab}
+            onChange={(v) => setParam('tab', v === 'aksi' ? null : v)}
+            items={TABS.map((t) => ({ value: t.value, label: t.label, count: byKind.filter((i) => i.group === t.value).length }))}
+          />
+        </Box>
         <TextInput
           icon={<IconSearch size={16} />}
           placeholder={role === 'vendor' ? 'Cari kursus, kelas, atau Subcon' : 'Cari kursus, kelas, Vendor, atau Subcon'}

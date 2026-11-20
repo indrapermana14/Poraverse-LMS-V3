@@ -144,6 +144,7 @@ Versi teks ada di `docs/Docs-LMS-Old/File MD/`; versi gambar di subfolder
 
 - **Frontend:** React 18, Vite, Mantine v5, Redux Toolkit, React Query
 - **Kanvas sertifikat:** konva + react-konva (disetujui 2026-11-16, [[2026-11-16-sertifikat-trainer-assessment]])
+- **Isian periode:** daterangepicker 4.0.2 (disetujui 2026-11-20, [[2026-11-20-plugin-daterangepicker]])
 - **Gaya visual sisi peserta:** mengambil pola dari platform kursus dan
   streaming modern (Coursera, Udemy, Netflix): katalog berbasis kartu,
   baris rekomendasi, "lanjutkan belajar", progres yang jelas. Pola

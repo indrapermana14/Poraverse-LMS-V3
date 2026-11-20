@@ -5,7 +5,7 @@
 // Admin Corpu (cakupan entitas) dan Vendor (kursus miliknya) memakai halaman ini.
 import { useMemo, useState } from 'react';
 import { Alert, Anchor, Badge, Box, Button, CloseButton, Group, Indicator, Popover, Progress, Select, SimpleGrid, Stack, Text, ThemeIcon, Tooltip, UnstyledButton } from '@mantine/core';
-import { DateRangePicker } from '@mantine/dates';
+import PeriodPicker from '@/components/PeriodPicker';
 import {
   IconAdjustmentsHorizontal,
   IconArrowDownRight,
@@ -23,7 +23,7 @@ import {
 import dayjs from 'dayjs';
 import { useDashboard, useScope } from '@/data/hooks';
 import { entityName } from '@/data/rules';
-import { formatDate } from '@/data/format';
+import { formatDate, yearRange } from '@/data/format';
 import { PageHeader, PageLoader, SectionLabel, SegmentTabs, Surface } from '@/components/ui';
 import EntityFilter from '@/components/EntityFilter';
 import { DonutChart } from '@/modules/assessment/AssessmentBits';
@@ -34,16 +34,8 @@ const num = (v) => (v === null || v === undefined ? '-' : Number(v).toLocaleStri
 const rupiah = (v) => (v === null || v === undefined ? '-' : `Rp ${Number(v).toLocaleString('id-ID')}`);
 const shortRp = (v) => (v >= 1e9 ? `Rp ${(v / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 1 })} M` : v >= 1e6 ? `Rp ${(v / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt` : rupiah(v));
 
-const PRESETS = [
-  { value: 'month', label: 'Bulan ini', range: (t) => [t.startOf('month'), t.endOf('month')] },
-  { value: 'quarter', label: 'Triwulan ini', range: (t) => [t.month(Math.floor(t.month() / 3) * 3).startOf('month'), t.month(Math.floor(t.month() / 3) * 3 + 2).endOf('month')] },
-  { value: 'year', label: 'Tahun ini', range: (t) => [t.startOf('year'), t.endOf('year')] },
-  { value: '12m', label: '12 bulan terakhir', range: (t) => [t.subtract(11, 'month').startOf('month'), t.endOf('month')] },
-  { value: 'lastyear', label: 'Tahun lalu', range: (t) => [t.subtract(1, 'year').startOf('year'), t.subtract(1, 'year').endOf('year')] },
-  { value: 'custom', label: 'Rentang tanggal sendiri' },
-];
 
-const EMPTY = { preset: 'year', range: [null, null], entity: 'all', org: null, rumpun: null, fungsi: null, courseRumpun: null, courseFungsi: null, courseOrg: null, organizer: null, method: null };
+const EMPTY = { range: yearRange(), entity: 'all', org: null, rumpun: null, fungsi: null, courseRumpun: null, courseFungsi: null, courseOrg: null, organizer: null, method: null };
 const COURSE_KEYS = ['courseRumpun', 'courseFungsi', 'courseOrg', 'organizer', 'method'];
 const PHASE = { UPCOMING: { label: 'Akan datang', color: '#98A2B3' }, RUNNING: { label: 'Berjalan', color: '#228BE6' }, DONE: { label: 'Selesai', color: '#12B886' } };
 const SUB_LABEL = { DRAFT: 'Draft', IN_REVIEW: 'Direview', REVISION: 'Revisi', PUBLISHED: 'Terbit', REJECTED: 'Ditolak' };
@@ -70,18 +62,7 @@ function FilterBar({ f, set, reset, options, admin, period, previous }) {
   return (
     <Surface p="md" mb="lg" sx={{ position: 'sticky', top: 8, zIndex: 20, boxShadow: '0 6px 18px rgba(16,24,40,0.06)', '@media (max-width: 1200px)': { position: 'static' } }}>
       <Group spacing="sm" align="flex-end">
-        <Select
-          label="Periode"
-          size="sm"
-          data={PRESETS.map((p) => ({ value: p.value, label: p.label }))}
-          value={f.preset}
-          onChange={(v) => set({ preset: v || 'year' })}
-          sx={{ width: 190 }}
-          withinPortal
-        />
-        {f.preset === 'custom' && (
-          <DateRangePicker label="Rentang" size="sm" locale="id" inputFormat="D MMM YYYY" value={f.range} onChange={(r) => set({ range: r })} sx={{ width: 250 }} placeholder="Pilih tanggal" />
-        )}
+        <PeriodPicker label="Periode kelas" size="sm" value={f.range} onChange={(r) => set({ range: r })} sx={{ width: 250 }} />
         {admin && (
           <Box>
             <Text size="sm" weight={500} mb={1}>
@@ -114,7 +95,7 @@ function FilterBar({ f, set, reset, options, admin, period, previous }) {
             </Stack>
           </Popover.Dropdown>
         </Popover>
-        {(chips.length > 0 || f.preset !== 'year') && (
+        {(chips.length > 0 || f.range.some((d, i) => !d || !dayjs(d).isSame(EMPTY.range[i], 'day'))) && (
           <Button variant="subtle" leftIcon={<IconRefresh size={16} />} onClick={reset}>
             Reset
           </Button>
@@ -400,16 +381,10 @@ export default function DashboardPage({ top = null }) {
   const set = (patch) => setF((x) => ({ ...x, ...patch }));
 
   const filters = useMemo(() => {
-    const t = dayjs();
     let from = null;
     let to = null;
-    if (f.preset === 'custom') {
-      if (f.range[0] && f.range[1]) [from, to] = f.range.map((d) => dayjs(d).format('YYYY-MM-DD'));
-    } else {
-      const [a, b] = PRESETS.find((p) => p.value === f.preset).range(t);
-      from = a.format('YYYY-MM-DD');
-      to = b.format('YYYY-MM-DD');
-    }
+    // Rentang dikosongkan atau baru setengah dipilih: API memakai tahun berjalan.
+    if (f.range[0] && f.range[1]) [from, to] = f.range.map((d) => dayjs(d).format('YYYY-MM-DD'));
     const out = { from, to };
     ['entity', 'org', 'rumpun', 'fungsi', ...COURSE_KEYS].forEach((key) => {
       if (f[key] && f[key] !== 'all') out[key] = f[key];
@@ -560,7 +535,7 @@ export default function DashboardPage({ top = null }) {
 
         <Box sx={{ display: 'grid', gridTemplateColumns: admin ? 'minmax(0, 1.4fr) minmax(0, 1fr)' : 'minmax(0,1fr)', gap: 20, marginBottom: 20, '@media (max-width: 1200px)': { gridTemplateColumns: 'minmax(0,1fr)' } }}>
           <Section title="Penyelenggaraan" desc="Kelas dalam periode, kesiapan materi, alur pengajuan, dan permintaan kursus.">
-            <Box sx={{ display: 'grid', gridTemplateColumns: '200px minmax(0,1fr)', gap: 20, alignItems: 'center', '@media (max-width: 700px)': { gridTemplateColumns: 'minmax(0,1fr)' } }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 20, alignItems: 'center' }}>
               <DonutChart rows={o.byPhase.map((r) => ({ label: PHASE[r.key].label, count: r.value }))} total={o.classes} centerLabel="Kelas" />
               <Stack spacing="sm">
                 <Box>
