@@ -23,6 +23,17 @@ export function formatMinutes(minutes) {
   return `${h} jam ${rest} menit`;
 }
 
+// Detik → "10 jam 5 menit 20 detik"; bagian yang nol tidak ditulis.
+export function formatDetik(seconds) {
+  const t = Math.round(Number(seconds) || 0);
+  const parts = [
+    [Math.floor(t / 3600), 'jam'],
+    [Math.floor((t % 3600) / 60), 'menit'],
+    [t % 60, 'detik'],
+  ].filter(([n]) => n > 0);
+  return parts.length ? parts.map(([n, u]) => `${n} ${u}`).join(' ') : '0 menit';
+}
+
 export function formatLH(seconds) {
   return formatMinutes((Number(seconds) || 0) / 60);
 }
@@ -37,8 +48,10 @@ export function formatDateTime(value) {
   return dayjs(value).format('D MMM YYYY, HH.mm');
 }
 
-export function formatDateRange(start, end) {
+// Kelas terbit tanpa tanggal selesai berlaku selamanya; draft mengirim noEndDate-nya.
+export function formatDateRange(start, end, forever = true) {
   if (!start && !end) return 'Jadwal belum diisi';
+  if (start && !end && forever) return `${formatDate(start)} – selamanya`;
   if (!start || !end) return formatDate(start || end);
   const s = dayjs(start);
   const e = dayjs(end);

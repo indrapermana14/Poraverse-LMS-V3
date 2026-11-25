@@ -39,10 +39,13 @@ import { setRole, toggleSidebar } from '@/app/sessionSlice';
 import { ui } from '@/app/theme';
 import AppsPopover from '@/components/AppsPopover';
 import ErrorBoundary from '@/components/ErrorBoundary';
+import NotificationBell from '@/components/NotificationBell';
 import RoleSwitcher from '@/components/RoleSwitcher';
 import { USERS } from '@/data/seed';
 import { useAdminStats, usePermissions } from '@/data/hooks';
 import { initials } from '@/data/format';
+import HelpButton, { openHelp } from '@/modules/guide/HelpButton';
+import { guideLink } from '@/modules/guide/guideLink';
 import { ADMIN_FOOTER_LINK, ADMIN_NAV } from './navConfig';
 
 const SIDEBAR_W = 290;
@@ -214,6 +217,7 @@ function NavItem({ item, collapsed, badge }) {
 }
 
 function ProfileRow({ user, collapsed }) {
+  const { pathname } = useLocation();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [opened, setOpened] = useState(false);
@@ -269,6 +273,28 @@ function ProfileRow({ user, collapsed }) {
         </UnstyledButton>
         <Divider />
         <UnstyledButton
+          component="a"
+          href={guideLink(user.role, pathname)}
+          target="_blank"
+          onClick={() => setOpened(false)}
+          sx={(t) => ({ display: 'flex', gap: 10, padding: '12px 14px', width: '100%', '&:hover': { background: t.colors.gray[0] } })}
+        >
+          <IconBook size={18} />
+          <Text size="sm">Panduan</Text>
+        </UnstyledButton>
+        <Divider />
+        <UnstyledButton
+          onClick={() => {
+            setOpened(false);
+            openHelp();
+          }}
+          sx={(t) => ({ display: 'flex', gap: 10, padding: '12px 14px', width: '100%', '&:hover': { background: t.colors.gray[0] } })}
+        >
+          <IconHelpCircle size={18} />
+          <Text size="sm">Tanya jawab</Text>
+        </UnstyledButton>
+        <Divider />
+        <UnstyledButton
           onClick={() => {
             dispatch(setRole(null));
             navigate('/');
@@ -290,7 +316,7 @@ function Sidebar({ role, collapsed, inDrawer = false }) {
   const badges = {
     review: stats.data?.byStatus.IN_REVIEW || 0,
     approvals:
-      (stats.data?.pendingParticipants || 0) + (stats.data?.pendingTopups || 0) + (stats.data?.pendingTrainers || 0) + (stats.data?.pendingWalletPayments || 0),
+      (stats.data?.pendingParticipants || 0) + (stats.data?.pendingTopups || 0) + (stats.data?.pendingTrainers || 0) + (stats.data?.pendingWalletPayments || 0) + (stats.data?.pendingCertificates || 0),
     contentReview: (stats.data?.contentReview || 0) + (role === 'vendor' ? 0 : stats.data?.contentNoSubcon || 0),
     adminTasks: stats.data?.adminTasks || 0,
     vendorTasks: (stats.data?.vendorRequestAction || 0) + (stats.data?.contentReview || 0) + (stats.data?.contentNoSubcon || 0),
@@ -306,6 +332,7 @@ function Sidebar({ role, collapsed, inDrawer = false }) {
       component="nav"
       sx={{
         ...(inDrawer ? { background: '#fff' } : ui.card),
+        '@media print': { display: 'none' },
         width: inDrawer ? '100%' : collapsed ? RAIL_W : SIDEBAR_W,
         flexShrink: 0,
         position: inDrawer ? 'relative' : 'sticky',
@@ -379,10 +406,11 @@ function Sidebar({ role, collapsed, inDrawer = false }) {
 
 function TopBar({ role, collapsed, mobile, compact, onOpenMenu }) {
   const dispatch = useDispatch();
+  const { pathname } = useLocation();
   const user = USERS[role];
   return (
     // Lapisan latar menutup konten yang tergulir di atas bilah atas.
-    <Box sx={{ position: 'sticky', top: 0, zIndex: 20, marginTop: mobile ? -10 : -18, paddingTop: mobile ? 10 : 18, background: ui.pageBg }}>
+    <Box sx={{ '@media print': { display: 'none' }, position: 'sticky', top: 0, zIndex: 20, marginTop: mobile ? -10 : -18, paddingTop: mobile ? 10 : 18, background: ui.pageBg }}>
     <Box
       sx={{
         ...ui.card,
@@ -453,21 +481,14 @@ function TopBar({ role, collapsed, mobile, compact, onOpenMenu }) {
       )}
       <Group spacing={4} noWrap ml={compact ? 0 : 'auto'} sx={{ flexShrink: 0 }}>
         <RoleSwitcher compact={compact} />
+        <NotificationBell />
         <AppsPopover />
-        {!mobile && (
-        <>
-        <Tooltip label="Panduan" withArrow>
-          <ActionIcon size={40} radius="md" variant="subtle" color="gray" aria-label="Panduan">
+        <Tooltip label="Panduan halaman ini" withArrow>
+          <ActionIcon size={40} radius="md" variant="subtle" color="gray" aria-label="Panduan (tab baru)" component="a" href={guideLink(role, pathname)} target="_blank" sx={{ '@media (max-width: 600px)': { display: 'none' } }}>
             <IconBook size={20} />
           </ActionIcon>
         </Tooltip>
-        <Tooltip label="Bantuan" withArrow>
-          <ActionIcon size={40} radius="md" variant="subtle" color="gray" aria-label="Bantuan">
-            <IconHelpCircle size={20} />
-          </ActionIcon>
-        </Tooltip>
-        </>
-        )}
+        <HelpButton role={role} />
       </Group>
     </Box>
     </Box>
@@ -481,8 +502,9 @@ export default function AdminLayout({ role: areaRole }) {
   const role = areaRole === 'crpu' && ['crpu', 'entitas', 'superadmin'].includes(sessionRole) ? sessionRole : areaRole;
   const collapsed = useSelector((s) => s.session.sidebarCollapsed);
   const { pathname } = useLocation();
-  // Ponsel: sidebar jadi laci dari kiri. Layar sedang: bilah atas diringkas.
-  const mobile = useMediaQuery('(max-width: 768px)');
+  // Ponsel dan tablet: sidebar jadi laci dari kiri, supaya isi tidak terhimpit
+  // sidebar. Layar sedang: bilah atas diringkas.
+  const mobile = useMediaQuery('(max-width: 1024px)');
   const compact = useMediaQuery('(max-width: 1100px)');
   const [menuOpen, setMenuOpen] = useState(false);
 

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { showNotification } from '@mantine/notifications';
 import { useSelector } from 'react-redux';
 import * as api from './api';
+import { learner } from './learner';
 import { USERS } from './seed';
 import { scopeFor } from './rules';
 
@@ -18,6 +19,74 @@ export function useCurrentUser() {
   const role = useSelector((st) => st.session.role);
   return USERS[role] || null;
 }
+
+// ---------- Perjalanan dinas ----------
+export const useTeamTravel = () => {
+  const user = useCurrentUser();
+  return useQuery(k('travelTeam', user?.id), () => api.getTeamTravel({ userId: user?.id }), { enabled: !!user });
+};
+export const useDecideTravel = () => {
+  const user = useCurrentUser();
+  return useApiMutation((v) => api.decideTravel({ userId: user?.id, ...v }), { refetchOnError: true, success: (n, v) => `${n} perjalanan dinas ${v.approve ? 'diizinkan' : 'ditolak'}` });
+};
+export const useTeamMembers = () => {
+  const user = useCurrentUser();
+  return useQuery(
+    k('teamMembers', user?.id),
+    async () => {
+      const list = await api.getTeamMembers({ userId: user?.id });
+      // LH dan sertifikat memakai perhitungan yang sama dengan Perkembangan Saya.
+      return Promise.all(
+        list.map(async (m) => {
+          const [ach, certs] = await Promise.all([api.getAchievements(m.id), api.getMyCertificates({ userId: m.id })]);
+          return { ...m, lhSeconds: ach.totalSeconds, certificates: certs.filter((c) => !c.verification || c.verification === 'VERIFIED').length };
+        }),
+      );
+    },
+    { enabled: !!user },
+  );
+};
+export const useClassTravel = (id) => {
+  const scope = useScope();
+  return useQuery(k('travelClass', id, scope.role), () => api.getClassTravel({ scope, id }), { enabled: !!id });
+};
+export const useIssueLetters = () => useUserMutation(api.issueLetters, { success: (n) => `${n} surat perjalanan dinas terbit` });
+export const useSubmitLetters = () => useUserMutation(api.submitLetters, { success: (n) => `${n} surat diajukan ke Admin Corpu` });
+export const useReturnLetters = () => useUserMutation(api.returnLetters, { success: 'Surat dikembalikan ke Vendor' });
+export const useFixCity = () => useUserMutation(api.fixCity, { success: (c) => `Kota kantor menjadi ${c}` });
+export const useSaveTravelBA = () => useUserMutation(api.saveTravelBA, { success: (n) => `Berita acara ${n} tersimpan` });
+export const useTravelBA = (id) => {
+  const user = useCurrentUser();
+  return useQuery(k('travelBA', id, user?.id), () => api.getTravelBA({ user, id }), { enabled: !!id && !!user, retry: false });
+};
+export const useSaveTrip = () => useUserMutation(api.saveTrip, { success: (n) => `Transportasi dan hotel ${n} peserta disimpan` });
+export const useSendTravel = () => useUserMutation(api.sendTravel, { success: (n) => `${n} peserta masuk antrean Pelindo Travel` });
+export const useLetter = (id) => {
+  const user = useCurrentUser();
+  return useQuery(k('travelLetter', id, user?.id), () => api.getLetter({ user, id }), { enabled: !!id && !!user, retry: false });
+};
+
+// ---------- Evaluasi Level 3 ----------
+export const useTeamEval3 = () => {
+  const user = useCurrentUser();
+  return useQuery(k('eval3Team', user?.id), () => api.getTeamEval3({ userId: user?.id }), { enabled: !!user });
+};
+export const useEval3Form = (id) => {
+  const user = useCurrentUser();
+  return useQuery(k('eval3Form', id, user?.id), () => api.getEval3Form({ userId: user?.id, id }), { enabled: !!id && !!user, refetchOnWindowFocus: false, retry: false });
+};
+// Draft tidak memuat ulang data lain supaya isian tidak berkedip.
+export const useSaveEval3Draft = () => useMutation(api.saveEval3);
+export const useSubmitEval3 = () => useApiMutation(api.saveEval3, { success: 'Penilaian terkirim' });
+export const useCourseEval3 = (id) => {
+  const scope = useScope();
+  return useQuery(k('eval3Course', id, scope.role), () => api.getCourseEval3({ scope, id }), { enabled: !!id });
+};
+export const useClassEval3 = (id) => {
+  const scope = useScope();
+  return useQuery(k('eval3Class', id, scope.role), () => api.getClassEval3({ scope, id }), { enabled: !!id });
+};
+export const useMyEval3 = () => useQuery(k('eval3Mine'), () => api.getMyEval3({ userId: learner().id }));
 
 export const useCourses = () => useQuery(k('courses'), () => api.getCourses());
 // Katalog peserta: kelas tanpa akses publik hanya muncul untuk pegawai yang ditargetkan.
@@ -38,6 +107,14 @@ export const useEnrollment = (id) =>
   useQuery(k('enrollment', id), () => api.getEnrollment(id), { enabled: !!id });
 export const useWallets = () => useQuery(k('wallets'), () => api.getWallets());
 export const useAchievements = () => useQuery(k('achievements'), () => api.getAchievements());
+export const useCuration = () => {
+  const scope = useScope();
+  return useQuery(k('curation', scope.role), () => api.getCuration({ scope }));
+};
+export const useCurationPreview = (target, enabled) => {
+  const scope = useScope();
+  return useQuery(k('curationPreview', scope.role, JSON.stringify(target)), () => api.previewCuration({ scope, ...target }), { enabled, keepPreviousData: true });
+};
 export const useHomeCatalog = () => useQuery(k('homeCatalog'), () => api.getHomeCatalog());
 // Dashboard LMS: filter ikut kunci query supaya hasil per kombinasi filter tersimpan.
 export const useDashboard = (filters) => {
@@ -53,7 +130,8 @@ export const useApprovals = () => {
   return useQuery(k('approvals', scope.role), () => api.getApprovals({ scope }));
 };
 
-function useApiMutation(fn, { success, silent } = {}) {
+// refetchOnError: muat ulang data bila ditolak (layar mungkin sudah usang). Tidak untuk form yang isiannya diambil dari data.
+function useApiMutation(fn, { success, silent, refetchOnError } = {}) {
   const qc = useQueryClient();
   return useMutation(fn, {
     onSuccess: (data, vars) => {
@@ -62,6 +140,7 @@ function useApiMutation(fn, { success, silent } = {}) {
       if (msg) showNotification({ message: msg, color: 'teal' });
     },
     onError: (err) => {
+      if (refetchOnError) qc.invalidateQueries(['db']);
       if (silent) return;
       showNotification({
         title: 'Tidak bisa diproses',
@@ -72,7 +151,12 @@ function useApiMutation(fn, { success, silent } = {}) {
   });
 }
 
-export const useCreateSubmission = () => useApiMutation(api.createSubmission);
+// Menyertakan nama pengguna (by) supaya riwayat mencatat siapa pelakunya.
+function useUserMutation(fn, opts) {
+  const user = useCurrentUser();
+  return useApiMutation((v) => fn({ ...v, by: user?.name || null }), opts);
+}
+export const useCreateSubmission = () => useUserMutation(api.createSubmission);
 export const useSaveDraft = () => {
   // Simpan otomatis tidak membatalkan semua query supaya form tidak berkedip.
   const qc = useQueryClient();
@@ -82,8 +166,20 @@ export const useSaveDraft = () => {
 };
 export const useSubmitSubmission = () => useApiMutation(api.submitSubmission);
 export const useDeleteDraft = () => useApiMutation(api.deleteDraft, { success: 'Draft dihapus' });
-export const useReviewDecision = () => useApiMutation(api.reviewDecision);
-export const useEnroll = () => useApiMutation(api.enroll);
+export const useNotifications = () => {
+  const user = useCurrentUser();
+  return useQuery(k('notifications', user?.id), () => api.getNotifications({ user }));
+};
+export const useUpdateNotifications = () => {
+  const user = useCurrentUser();
+  return useApiMutation((v) => api.updateNotifications({ user, ...v }));
+};
+export const useExitSubmission = () =>
+  useApiMutation(api.exitSubmission, {
+    success: (_, v) => ({ withdraw: 'Pengajuan ditarik kembali menjadi draft', cancel: 'Pengajuan dibatalkan', return: 'Permintaan ditolak. Admin yang mengajukan sudah diberi tahu.' })[v.action],
+  });
+export const useReviewDecision = () => useUserMutation(api.reviewDecision);
+export const useEnroll = () => useApiMutation(api.enroll, { refetchOnError: true });
 export const useRequestTopup = () =>
   useApiMutation(api.requestTopup, { success: 'Permintaan top up terkirim ke Admin CRPU' });
 export const useSubmitPreTest = () => useApiMutation(api.submitPreTest);
@@ -91,8 +187,8 @@ export const useCompleteChapter = () => useApiMutation(api.completeChapter);
 export const useSubmitPostTest = () => useApiMutation(api.submitPostTest);
 export const useSubmitEvaluation = () => useApiMutation(api.submitEvaluation);
 export const useDecideEnrollment = () =>
-  useApiMutation(api.decideEnrollment, {
-    success: (_, v) => (v.approve ? 'Pendaftaran disetujui' : 'Pendaftaran ditolak; dana dikembalikan'),
+  useUserMutation(api.decideEnrollment, {
+    success: (_, v) => (v.approve ? 'Pendaftaran disetujui' : 'Pendaftaran ditolak. Peserta sudah diberi tahu beserta alasannya.'),
   });
 export const useDecideTopup = () =>
   useApiMutation(api.decideTopup, {
@@ -140,16 +236,16 @@ export const useDecideTrainer = () =>
   });
 
 // ---------- Kelola kursus, mitra, trainer (Admin Corpu) ----------
-export const usePublishDirect = () => useApiMutation(api.publishDirect);
+export const usePublishDirect = () => useUserMutation(api.publishDirect);
 export const useAdminCourses = () => {
   const scope = useScope();
   return useQuery(k('adminCourses', scope.role), () => api.getAdminCourses({ scope }));
 };
 export const useAdminCourse = (id) => useQuery(k('adminCourse', id), () => api.getAdminCourse(id), { enabled: !!id });
-export const useUpdateCourse = () => useApiMutation(api.updateCourse, { success: 'Perubahan kursus disimpan' });
-export const useUpdateClass = () => useApiMutation(api.updateClass, { success: 'Perubahan kelas disimpan' });
+export const useUpdateCourse = () => useUserMutation(api.updateCourse, { success: 'Perubahan kursus disimpan' });
+export const useUpdateClass = () => useUserMutation(api.updateClass, { success: 'Perubahan kelas disimpan' });
 export const useSetArchived = () =>
-  useApiMutation(api.setArchived, {
+  useUserMutation(api.setArchived, {
     success: (_, v) =>
       `${v.kind === 'course' ? 'Kursus' : 'Kelas'} ${v.archived ? 'diarsipkan dan tidak tampil di katalog' : 'dipulihkan ke katalog'}`,
   });
@@ -176,9 +272,11 @@ export const useUpdateTrainer = () => useApiMutation(api.updateTrainer, { succes
 export const useSetTrainerActive = () =>
   useApiMutation(api.setTrainerActive, { success: (_, v) => (v.active ? 'Trainer diaktifkan kembali' : 'Trainer dinonaktifkan') });
 export const useCreateCourseRequest = () => useApiMutation(api.createCourseRequest, { success: 'Permintaan kursus terkirim ke Vendor' });
+export const useSendDraftAsRequest = () => useApiMutation(api.sendDraftAsRequest);
+export const useReopenRequest = () => useUserMutation(api.reopenRequestAsDraft);
 export const useCancelCourseRequest = () => useApiMutation(api.cancelCourseRequest, { success: 'Permintaan dibatalkan' });
 export const useRespondCourseRequest = () =>
-  useApiMutation(api.respondCourseRequest, { success: (_, v) => (v.accept ? 'Permintaan diterima. Draft pengajuan sudah dibuat.' : 'Permintaan ditolak') });
+  useUserMutation(api.respondCourseRequest, { success: (_, v) => (v.accept ? 'Permintaan diterima. Draft pengajuan sudah dibuat.' : 'Permintaan ditolak. Admin yang mengajukan sudah diberi tahu.') });
 
 // ---------- Sertifikat ----------
 export const useCertTemplates = () => {
@@ -207,7 +305,7 @@ export const useSyncCertificates = () => useApiMutation(api.syncCertificates);
 export const useIssueCertificates = () => useApiMutation(api.issueCertificates, { success: (n) => `${n} sertifikat diterbitkan` });
 export const useAddExternalCertificate = () => useApiMutation(api.addExternalCertificate);
 export const useVerifyExternalCertificate = () =>
-  useApiMutation(api.verifyExternalCertificate, { success: (_, v) => (v.approve ? 'Sertifikat diverifikasi' : 'Sertifikat ditolak') });
+  useUserMutation(api.verifyExternalCertificate, { success: (_, v) => (v.approve ? 'Sertifikat disetujui dan LH ditambahkan' : 'Sertifikat ditolak. Pegawai sudah diberi tahu.') });
 export const useExpiryRecap = (opts = {}) => {
   const scope = useScope();
   return useQuery(k('expiryRecap', scope.role, opts.year, opts.month), () => api.getExpiryRecap({ scope, ...opts }));
@@ -311,7 +409,7 @@ export const useWalletPayments = () => {
 };
 export const useDecideWalletPayment = () =>
   useApiMutation(api.decideWalletPayment, {
-    success: (r) => (r === 'APPROVED' ? 'Pembayaran disetujui: saldo dipotong dan peserta target otomatis terdaftar' : r === 'NEXT' ? 'Disetujui, lanjut ke approver berikutnya' : 'Pembayaran ditolak, saldo yang ditahan dilepas'),
+    success: (r) => (r === 'APPROVED' ? 'Pembayaran disetujui dan saldo dipotong' : r === 'NEXT' ? 'Disetujui, lanjut ke approver berikutnya' : 'Pembayaran ditolak, saldo yang ditahan dilepas'),
   });
 
 // ---------- User & Role Management (Superadmin) ----------
@@ -344,3 +442,8 @@ export const useReportDashboard = () => {
   const scope = useScope();
   return useQuery(k('reports', scope.role), () => api.getReportDashboard({ scope }));
 };
+
+// ---------- Atur Rekomendasi ----------
+export const useSaveCurationItem = () => useApiMutation(api.saveCurationItem, { success: 'Daftar rekomendasi disimpan' });
+export const useRemoveCurationItem = () => useApiMutation(api.removeCurationItem, { success: 'Kursus dihapus dari daftar' });
+export const useMoveCurationItem = () => useApiMutation(api.moveCurationItem);

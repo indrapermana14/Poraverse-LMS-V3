@@ -1,6 +1,6 @@
 // Pilihan atribut kelas mengikuti LMS lama (langkah Atribut Kelas di
 // lms-v2-frontend). Jumlah pegawai per grup dan jabatan adalah data contoh.
-import { ALL_FUNCTIONS, COMPETENCIES, RUMPUN_NAMES } from './orgData';
+import { COMPETENCIES, RUMPUN_JABATAN, RUMPUN_NAMES } from './orgData';
 
 export const CLASS_CATEGORIES = [
   { value: 'seminar', label: 'Seminar' },
@@ -22,9 +22,9 @@ export const DIFFICULTIES = [
 ];
 
 export const PAYMENT_METHODS = {
-  IW: { label: 'Individual Wallet', hint: 'Dibayar peserta dari wallet pribadinya.' },
-  CW: { label: 'Corporate Wallet', hint: 'Dibayar perusahaan. Wajib ada Target Wajib Kelas.' },
-  GW: { label: 'Group Wallet', hint: 'Dibayar wallet grup/unit. Wajib ada Target Wajib Kelas.' },
+  IW: { label: 'Individual Wallet', hint: 'Dibayar peserta dari wallet pribadinya. Langsung terdaftar selama saldonya cukup, tanpa persetujuan admin.' },
+  CW: { label: 'Corporate Wallet', hint: 'Semua peserta ditanggung perusahaan induk, PT Pelabuhan Indonesia (Persero). Wajib ada Target Wajib Kelas.' },
+  GW: { label: 'Group Wallet', hint: 'Semua peserta ditanggung anak perusahaan atau Regional pemilik wallet. Wajib ada Target Wajib Kelas.' },
 };
 
 export const EVAL_LEVELS = [
@@ -51,7 +51,7 @@ export const COMPETENCY_OPTIONS = COMPETENCIES;
 
 export const JOB_FAMILIES = RUMPUN_NAMES;
 
-export const JOB_FUNCTIONS = ALL_FUNCTIONS;
+export const JOB_FUNCTIONS = RUMPUN_JABATAN.flatMap((r) => r.functions.map((f) => ({ value: f, label: f, group: r.name })));
 
 // Target Wajib Kelas: grup (unit kerja) dan jabatan, dengan jumlah pegawai.
 export const TARGET_GROUPS = [

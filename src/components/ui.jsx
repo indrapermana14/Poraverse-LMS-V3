@@ -223,7 +223,7 @@ export function StatCard({ label, value, foot, color = 'gray', icon, onClick }) 
         </Text>
         {icon && <Box sx={{ color: c.text, display: 'flex' }}>{icon}</Box>}
       </Group>
-      <Text sx={{ fontSize: 30, fontWeight: 700, color: c.text, lineHeight: 1.2 }} mt={10}>
+      <Text sx={{ fontSize: 30, fontWeight: 700, color: c.text, lineHeight: 1.2, overflowWrap: 'anywhere', '@media (max-width: 1280px)': { fontSize: 24 } }} mt={10}>
         {value}
       </Text>
       {foot && (
@@ -247,7 +247,7 @@ export function StatusBadge({ status, size = 'md' }) {
 
 // Garis tahap pengajuan: Draft → Review CRPU → Terbit (dengan cabang revisi/tolak).
 export function StageTracker({ status }) {
-  const order = { DRAFT: 0, REVISION: 0, IN_REVIEW: 1, PUBLISHED: 2, REJECTED: 1 };
+  const order = { DRAFT: 0, REVISION: 0, IN_REVIEW: 1, PUBLISHED: 2, REJECTED: 1, CANCELLED: 0 };
   const current = order[status] ?? 0;
   return (
     <Group spacing={0} noWrap sx={{ width: '100%' }}>
@@ -256,8 +256,9 @@ export function StageTracker({ status }) {
         const active = i === current && status !== 'PUBLISHED';
         let label = stage.label;
         if (i === 0 && status === 'REVISION') label = 'Revisi Vendor';
+        if (i === 0 && status === 'CANCELLED') label = 'Dibatalkan Vendor';
         if (i === 1 && status === 'REJECTED') label = 'Ditolak CRPU';
-        const color = status === 'REJECTED' && i === 1 ? 'red' : status === 'REVISION' && i === 0 ? 'orange' : 'pelindo';
+        const color = status === 'REJECTED' && i === 1 ? 'red' : status === 'CANCELLED' && i === 0 ? 'gray' : status === 'REVISION' && i === 0 ? 'orange' : 'pelindo';
         return (
           <Group key={stage.key} spacing={0} noWrap sx={{ flex: i < STAGES.length - 1 ? 1 : 'none' }}>
             <Group spacing={8} noWrap>
@@ -284,8 +285,8 @@ export function StageTracker({ status }) {
   );
 }
 
-// Sampul kursus berupa warna + judul; prototype tidak memakai unggahan gambar.
-export function CoverArt({ cover = 0, title, height = 120, radius = 12, label }) {
+// Sampul: gambar kelas (image) bila ada, selain itu warna + judul.
+export function CoverArt({ cover = 0, title, height = 120, radius = 12, label, image }) {
   const c = COVERS[cover % COVERS.length];
   return (
     <Box
@@ -293,7 +294,7 @@ export function CoverArt({ cover = 0, title, height = 120, radius = 12, label })
         height,
         borderRadius: radius,
         background: c.bg,
-        color: c.fg,
+        color: image ? '#fff' : c.fg,
         padding: 14,
         display: 'flex',
         flexDirection: 'column',
@@ -302,6 +303,13 @@ export function CoverArt({ cover = 0, title, height = 120, radius = 12, label })
         overflow: 'hidden',
       }}
     >
+      {image ? (
+        <>
+          <Box component="img" src={image} alt="" sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+          {/* Lapisan gelap supaya teks tetap terbaca di atas gambar apa pun. */}
+          {(title || label) && <Box sx={{ position: 'absolute', inset: 0, background: 'linear-gradient(rgba(16,24,40,0.5), rgba(16,24,40,0.2) 45%, rgba(16,24,40,0.75))' }} />}
+        </>
+      ) : (
       <Box
         sx={{
           position: 'absolute',
@@ -314,15 +322,16 @@ export function CoverArt({ cover = 0, title, height = 120, radius = 12, label })
           opacity: 0.12,
         }}
       />
+      )}
       {label ? (
-        <Text size="xs" weight={600} sx={{ opacity: 0.85, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+        <Text size="xs" weight={600} sx={{ position: 'relative', opacity: image ? 1 : 0.85, textTransform: 'uppercase', letterSpacing: 0.5 }}>
           {label}
         </Text>
       ) : (
         <span />
       )}
       {title && (
-        <Text weight={700} sx={{ fontSize: height > 140 ? 22 : 15, lineHeight: 1.25, maxWidth: '85%' }} lineClamp={3}>
+        <Text weight={700} sx={{ position: 'relative', fontSize: height > 140 ? 22 : 15, lineHeight: 1.25, maxWidth: '85%' }} lineClamp={3}>
           {title}
         </Text>
       )}

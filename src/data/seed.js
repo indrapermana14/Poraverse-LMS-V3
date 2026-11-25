@@ -11,6 +11,10 @@ import {
   buildCertTemplates,
   sigSvg,
 } from './seedExtra';
+import { backfillNotifications } from './notifBackfill';
+import { alignSampleTargets } from './targets';
+import { seedEval3 } from './eval3Data';
+import { seedTravel, seedVendorTravel } from './travelData';
 import { ensureVersions } from './templateVersions';
 import { applyIwRollover, ensureIwPolicy } from './iwPolicy';
 import { applyVendorExpiry } from './vendorMaster';
@@ -70,6 +74,17 @@ export const USERS = {
     org: 'CV Mitra Materi Edukasi',
     subconId: 's1',
   },
+  // Contoh atasan (Evaluasi Level 3); namanya sudah ada di data pegawai contoh.
+  atasan: {
+    id: 'u-atasan',
+    role: 'atasan',
+    name: 'Bambang Sudarsono',
+    firstName: 'Bambang',
+    nipp: '104410',
+    title: 'Senior Manajer Manajemen Risiko',
+    org: 'PT Pelabuhan Indonesia (Persero)',
+    entityId: 'e0',
+  },
   peserta: {
     id: 'u-peserta',
     role: 'peserta',
@@ -88,6 +103,7 @@ export const ROLE_LABELS = {
   entitas: 'Admin Corpu Entitas',
   vendor: 'Vendor',
   subcon: 'Subcon',
+  atasan: 'Atasan',
   peserta: 'Peserta',
 };
 
@@ -1615,6 +1631,24 @@ const CURATION_BY_TITLE = {
   ],
 };
 
+// Kurasi lama { courseId, note } menjadi milik Pusat tanpa tanggal berakhir.
+// Batas waktu yang tertulis di catatan contoh dipindah ke kolomnya. Daftar tanpa
+// sumber data (PICA, talenta, kompetensi) dipilih manual, jadi alasannya netral.
+const OLD_DUE = { '15 Des 2026': '2026-12-15', '31 Jan 2027': '2027-01-31' };
+function normalizeCuration(db) {
+  let changed = false;
+  Object.entries(db.curation || {}).forEach(([key, rows]) =>
+    rows.forEach((r, i) => {
+      if (r.id) return;
+      const [note, due] = (r.note || '').split(' · batas ');
+      const manual = ['assignment', 'pica', 'current', 'competency', 'future'].includes(key);
+      Object.assign(r, { id: `cur-${key}-${i}`, ownerEntityId: 'e0', note: manual ? 'Dipilih Admin Corpu' : note, entityIds: [], rumpun: [], functions: [], from: '2026-01-01', until: null, due: OLD_DUE[due] || null });
+      changed = true;
+    }),
+  );
+  return changed;
+}
+
 function buildCuration(courses) {
   const idOf = (title) => courses.find((c) => c.title === title)?.id;
   return Object.fromEntries(
@@ -2002,6 +2036,7 @@ export function upgradeDb(db) {
   if (alignTaxonomy(db)) changed = true;
   if (seedWalletHistory(db)) changed = true;
   if (seedLearnerHistory(db)) changed = true;
+  if (seedEval3(db)) changed = true;
   if (seedCourseRequestsV2(db)) changed = true;
   if (oneClassPerBatch(db)) changed = true;
   // Aturan Individual Wallet: saldo per tahun kalender, reset tiap 1 Januari.
@@ -2009,9 +2044,15 @@ export function upgradeDb(db) {
   if (applyIwRollover(db)) changed = true;
   // Master Vendor: tipe, masa berlaku, status, riwayat (Fase 4).
   if (seedVendorMaster(db)) changed = true;
+  if (normalizeCuration(db)) changed = true;
   if (applyVendorExpiry(db)) changed = true;
   if (seedVendorSelfTask(db)) changed = true;
   if (fitSampleSignatures(db)) changed = true;
+  if (alignSampleTargets(db)) changed = true;
+  // Setelah kelas contoh ditandai dibayar Corporate/Group Wallet.
+  if (seedTravel(db)) changed = true;
+  if (seedVendorTravel(db)) changed = true;
+  if (backfillNotifications(db)) changed = true;
   return changed;
 }
 
@@ -2303,8 +2344,13 @@ function alignTaxonomy(db) {
       c.category = '';
       changed = true;
     }
-    if (c.jobFunction === undefined) {
-      c.jobFunction = legacy?.fn || functionsOf(c.category)[0] || '';
+    if (legacy && c.jobFunction === undefined) {
+      c.jobFunction = legacy.fn;
+      changed = true;
+    }
+    // Dulu fungsi pertama rumpun diisi otomatis ke kursus buatan pengguna; buang tebakan itu.
+    if (c.jobFunctions === undefined && c.jobFunction && !/^c\d+$/.test(c.id || '') && c.jobFunction === functionsOf(c.category)[0]) {
+      c.jobFunctions = [];
       changed = true;
     }
     if (c.organizer === undefined) {
@@ -2318,8 +2364,9 @@ function alignTaxonomy(db) {
     k.jobFamilies = mapList(k.jobFamilies, LEGACY_JOB_FAMILY, RUMPUN_NAMES);
     k.jobFunctions = mapList(k.jobFunctions, LEGACY_JOB_FUNCTION);
     k.competencies = mapList(k.competencies, LEGACY_COMPETENCY, COMPETENCIES);
-    if (course?.category && !k.jobFamilies.length) k.jobFamilies = [course.category];
-    if (course?.jobFunction && !k.jobFunctions.length) k.jobFunctions = [course.jobFunction];
+    // Hanya data lama; kelas baru mewarisi kursusnya lewat courseRumpun/courseFunctions.
+    if (legacy && !k.jobFamilies.length) k.jobFamilies = [course.category];
+    if (legacy && !k.jobFunctions.length) k.jobFunctions = [course.jobFunction];
     if (legacy?.competency && !k.competencies.length) k.competencies = [legacy.competency];
     if (JSON.stringify([k.jobFamilies, k.jobFunctions, k.competencies]) !== before) changed = true;
   };

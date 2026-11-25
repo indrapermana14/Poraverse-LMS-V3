@@ -146,6 +146,7 @@ export const ADMIN_NAV = {
       children: [
         { label: 'Semua Kursus', to: '/crpu/kursus' },
         { label: 'Buat Kursus', to: '/crpu/buat' },
+        { label: 'Atur Rekomendasi', to: '/crpu/rekomendasi' },
       ],
     },
     {
@@ -195,7 +196,7 @@ export const ADMIN_NAV = {
     },
     {
       label: 'Persetujuan',
-      description: 'Peserta, top up, trainer',
+      description: 'Peserta, sertifikat, top up, trainer',
       icon: IconUserCheck,
       to: '/crpu/persetujuan',
       perm: 'approval',
@@ -258,6 +259,8 @@ export const LEARNER_NAV = [
   // Catatan user 2026-11-18 (putaran 2): Sertifikat digabung ke Perkembangan Saya.
   { label: 'Perkembangan Saya', to: '/belajar/perkembangan', perm: 'learn.certificate', icon: IconTrendingUp },
 ];
+
+export const TEAM_NAV = [{ label: 'Tim Saya', to: '/tim', icon: IconUserCheck }];
 
 export const PORTAVERSE_APPS = [
   { name: 'Portaverse Learning', description: 'Kursus, kelas, dan sertifikat', icon: IconCertificate, active: true },

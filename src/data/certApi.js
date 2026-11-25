@@ -2,8 +2,10 @@
 // sinkronisasi, penerbitan manual, dan sertifikat luar LMS milik pegawai.
 import dayjs from 'dayjs';
 import { loadDb, mutate, uid } from './db';
+import { MIN_REASON, notify } from './notify';
 import { PEOPLE, USERS } from './seed';
 import { CERT_CHANNELS, SYNC_POOL, TEMPLATE_CATEGORIES, defaultDesign } from './seedExtra';
+import { formatDetik } from './format';
 import { CERT_TYPES, certRecordStatus, entityName, expiryFrom, inScope, resolveTemplate } from './rules';
 import { snapshotIfChanged, snapshotTemplate, versionAsTemplate } from './templateVersions';
 
@@ -217,6 +219,7 @@ function lmsRecords(db) {
         courseId: course?.id,
         vendorId: course?.vendorId || null,
         subconId: cls?.subconId || null,
+        learningSeconds: e.learningSeconds || null,
         learningHours: e.learningSeconds ? Math.round(e.learningSeconds / 360) / 10 : null,
         // Data dinamis tambahan untuk template komponen.
         penyelenggara: course?.organizerType === 'vendor' ? db.vendors.find((v) => v.id === course.vendorId)?.name || 'Vendor' : 'Pelindo Corporate University',
@@ -309,6 +312,7 @@ export async function syncCertificates({ scope }) {
       db.certRecords.unshift(r);
       db.certSync.pooled.push(i);
       added.push(r);
+      if (r.ownerId) notify(db, { category: 'SERTIFIKAT', to: r.ownerId, title: 'Sertifikat masuk dari SAP', subject: r.title, link: `/belajar/perkembangan?tab=sertifikat&sertifikat=${r.id}` });
     });
     const at = now();
     db.certSync.lastAt = at;
@@ -367,18 +371,22 @@ export async function issueCertificates({ templateId, title, className, issuedAt
       };
     });
     db.certRecords.unshift(...created);
+    created.forEach((c) => notify(db, { category: 'SERTIFIKAT', to: c.ownerId, title: 'Sertifikat terbit', subject: c.title, from: c.issuedBy, link: `/belajar/perkembangan?tab=sertifikat&sertifikat=${c.id}` }));
     return created.length;
   });
 }
 
-// Sertifikat luar LMS yang diunggah pegawai; perlu verifikasi Admin Corpu.
-export async function addExternalCertificate({ userId, title, issuer, kind, issuedAt, expiresAt, number, fileName }) {
+// Sertifikat luar LMS yang diunggah pegawai. LH-nya baru ditambahkan ke pegawai
+// setelah Admin Corpu menyetujui; Admin boleh mengoreksi jumlahnya.
+const validMinutes = (m) => Number.isInteger(Number(m)) && Number(m) >= 1 && Number(m) <= 30000;
+export async function addExternalCertificate({ userId, title, issuer, kind, issuedAt, expiresAt, number, fileName, learningMinutes }) {
   await wait();
   return mutate((db) => {
     if (!(title || '').trim()) fail('Isi nama pelatihan atau sertifikasi.');
     if (!(issuer || '').trim()) fail('Isi lembaga penerbit.');
     if (!issuedAt) fail('Isi tanggal terbit.');
     if (expiresAt && expiresAt < issuedAt) fail('Tanggal berakhir tidak boleh sebelum tanggal terbit.');
+    if (!validMinutes(learningMinutes)) fail('Isi jumlah Learning Hour, 1 sampai 30.000 menit.');
     if (!fileName) fail('Unggah berkas sertifikat (PDF atau gambar).');
     const p = person(userId);
     const r = {
@@ -398,22 +406,41 @@ export async function addExternalCertificate({ userId, title, issuer, kind, issu
       number: (number || '').trim() || '-',
       verification: 'PENDING',
       fileName,
+      claimedMinutes: Number(learningMinutes),
+      learningMinutes: null,
+      learningHours: null,
       submittedAt: now(),
     };
     db.certRecords.unshift(r);
+    notify(db, { category: 'SERTIFIKAT', to: `admin:${r.entityId}`, title: 'Sertifikat menunggu persetujuan', subject: `${r.name} · ${r.title}`, link: `/crpu/persetujuan?sertifikat=${r.id}` });
     return r.id;
   });
 }
 
-export async function verifyExternalCertificate({ id, approve, note = '' }) {
+export async function verifyExternalCertificate({ scope, id, approve, note = '', minutes, by = null }) {
   await wait();
   return mutate((db) => {
     const r = db.certRecords.find((x) => x.id === id);
-    if (!r) fail('Sertifikat tidak ditemukan.');
-    if (!approve && !note.trim()) fail('Tuliskan alasan penolakan.');
+    if (!r || scope?.kind !== 'admin' || !inScope(scope, r.entityId)) fail('Sertifikat tidak ditemukan.');
+    if (r.verification !== 'PENDING') fail('Sertifikat ini sudah diputuskan.');
+    if (!approve && note.trim().length < MIN_REASON) fail('Tuliskan alasan penolakan, minimal 10 huruf.');
+    if (approve && !validMinutes(minutes)) fail('Isi Learning Hour yang disetujui, 1 sampai 30.000 menit.');
     r.verification = approve ? 'VERIFIED' : 'REJECTED';
+    r.learningMinutes = approve ? Number(minutes) : null;
+    r.learningHours = approve ? Number(minutes) / 60 : null;
     r.verificationNote = note.trim();
     r.verifiedAt = now();
+    r.verifiedBy = by;
+    notify(db, {
+      category: 'SERTIFIKAT',
+      to: r.ownerId,
+      title: approve ? `Sertifikat disetujui, LH ${formatDetik(r.learningMinutes * 60)} ditambahkan` : 'Sertifikat ditolak',
+      subject: r.title,
+      reason: r.verificationNote,
+      approved: approve,
+      from: by || 'Admin Corpu',
+      link: `/belajar/perkembangan?tab=sertifikat&sertifikat=${r.id}`,
+    });
     return true;
   });
 }
