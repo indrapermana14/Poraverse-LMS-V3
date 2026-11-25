@@ -239,7 +239,7 @@ export default function VendorPriceField({ cls, onChange, enabled, compact = fal
                   clearable
                   withinPortal
                   zIndex={Z + 10}
-                  sx={{ width: 360 }}
+                  sx={{ width: 360, maxWidth: '100%' }}
                 />
                 <Button variant="outline" leftIcon={<IconPlus size={16} />} onClick={() => setRows((rs) => [...rs, newRow()])}>
                   Tambah baris

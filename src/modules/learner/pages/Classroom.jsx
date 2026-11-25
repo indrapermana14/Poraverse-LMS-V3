@@ -57,6 +57,7 @@ import {
 import { formatDate, formatDateRange, formatLH, formatMinutes } from '@/data/format';
 import { CoverArt, PageLoader, SectionLabel, Surface } from '@/components/ui';
 import { TestRunner } from '../components/LearnerUI';
+import TravelWait, { TravelLetterBar } from '@/modules/travel/LearnerTravel';
 import { RelatedCourses } from '../components/HomeRows';
 import { CertDetailModal, EarnedCertificate } from '@/modules/certificate/CertDialogs';
 import { VideoPlayer } from '@/modules/content/VideoUpload';
@@ -578,6 +579,7 @@ export default function Classroom() {
   if (!enr) return null;
   const cls = enr.cls;
 
+  if (enr.status === 'PENDING_TRAVEL') return <TravelWait enr={enr} />;
   if (enr.status === 'PENDING_APPROVAL' || enr.status === 'REJECTED') {
     const pending = enr.status === 'PENDING_APPROVAL';
     return (
@@ -592,7 +594,9 @@ export default function Classroom() {
           <Text color="dimmed" mt={6}>
             {pending
               ? 'Ruang belajar terbuka setelah pendaftaran Anda disetujui. Anda tidak perlu melakukan apa pun.'
-              : 'Biaya pendaftaran sudah dikembalikan ke wallet Anda.'}
+              : enr.travel?.status === 'REJECTED'
+                ? `Atasan tidak mengizinkan perjalanan dinas. Alasan: ${enr.travel.reason}`
+                : 'Biaya pendaftaran sudah dikembalikan ke wallet Anda.'}
           </Text>
           <Button mt="lg" variant="default" onClick={() => navigate('/belajar')}>
             Kembali ke beranda
@@ -605,6 +609,7 @@ export default function Classroom() {
   if (cls.contentStatus !== 'READY') {
     return (
       <Container size={720}>
+        <TravelLetterBar enr={enr} />
         <Surface p="xl" sx={{ textAlign: 'center' }}>
           <ThemeIcon size={60} radius={60} color="blue" variant="light" mx="auto">
             <IconHourglass size={30} />
@@ -639,6 +644,7 @@ export default function Classroom() {
       <Button variant="subtle" leftIcon={<IconArrowLeft size={16} />} px={0} mb="sm" onClick={() => navigate('/belajar/jelajah?saya=1')}>
         Kursus Saya
       </Button>
+      <TravelLetterBar enr={enr} />
       {phone && (
         <Surface p="sm" mb="md">
           <Group position="apart" noWrap spacing="sm">
@@ -672,7 +678,7 @@ export default function Classroom() {
       <Box sx={{ display: 'grid', gridTemplateColumns: '330px minmax(0, 1fr)', gap: 24, alignItems: 'start', '@media (max-width: 768px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
         <Box sx={{ position: 'sticky', top: 88, '@media (max-width: 768px)': { display: 'none' } }}>
           <Surface p="md">
-            <CoverArt cover={enr.course.cover} title={enr.course.title} height={96} />
+            <CoverArt cover={enr.course.cover} image={cls.images?.[0]?.dataUrl} title={enr.course.title} height={96} />
             <Text size="xs" color="dimmed" mt="sm">
               {cls.name} · {formatDateRange(cls.startDate, cls.endDate)}
             </Text>

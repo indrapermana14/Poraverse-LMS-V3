@@ -4,6 +4,7 @@
 // SPMT_Admin_LMS) dengan Package Entitas dan akses Menu → Sub Menu → Permission.
 // User diberi Master Role; menu prototype mengikuti akses Master Role persona.
 import dayjs from 'dayjs';
+import { notify } from './notify';
 import { loadDb, mutate, uid } from './db';
 import { EMPLOYEES, ENTITIES, USERS } from './seed';
 import { RESPONDENT_DIRECTORY } from './seedExtra';
@@ -26,7 +27,7 @@ export const ROLES = [
   { key: 'superadmin', label: 'Super Admin', code: 'SuperAdmin', group: 'SUPER', entity: 'HO', persona: 'superadmin', kind: 'PEGAWAI', desc: 'Akses penuh: user dan role, sinkronisasi SAP, master Vendor.' },
   { key: 'crpu', label: 'Admin Corpu Pusat', code: 'Admin_LMS', group: 'ADMIN', entity: 'HO', persona: 'crpu', kind: 'PEGAWAI', desc: 'Admin LMS untuk semua entitas Pelindo Group.' },
   { key: 'entitas', label: 'Admin Corpu Entitas', code: 'Admin_LMS', group: 'ADMIN', entity: 'PICK', persona: 'entitas', kind: 'PEGAWAI', desc: 'Admin LMS untuk entitasnya dan entitas di bawahnya.' },
-  { key: 'atasan', label: 'Atasan', code: 'Atasan_LMS', group: 'USER', entity: 'PICK', persona: null, kind: 'PEGAWAI', desc: 'Menyetujui permintaan role tim; Evaluasi Level 3 (layar menyusul).' },
+  { key: 'atasan', label: 'Atasan', code: 'Atasan_LMS', group: 'USER', entity: 'PICK', persona: null, kind: 'PEGAWAI', desc: 'Menyetujui permintaan role tim; mengisi Evaluasi Level 3 di Tim Saya.' },
   { key: 'vendor', label: 'Vendor', code: 'Vendor_LMS', group: 'USER', entity: null, persona: 'vendor', kind: 'MITRA', desc: 'Mengajukan kursus dan kelas, mengelola Subcon miliknya.' },
   { key: 'subcon', label: 'Subcon', code: 'Subcon_LMS', group: 'USER', entity: null, persona: 'subcon', kind: 'MITRA', desc: 'Menyusun materi kelas yang ditugaskan.' },
   { key: 'peserta', label: 'User', code: 'USER', group: 'USER', entity: null, persona: 'peserta', kind: 'PEGAWAI', desc: 'Role dasar semua pegawai: belajar, sertifikat, wallet pribadi.' },
@@ -109,8 +110,8 @@ function buildMasterRoles() {
     mk('mr9', 'peserta', null, 'Role dasar semua pegawai untuk belajar di Portaverse.'),
   ];
 }
-const PERSONA_ROLES = { 'u-sa': ['mr1', 'mr9'], 'u-crpu': ['mr2', 'mr9'], 'u-entitas': ['mr3', 'mr9'], d4: ['mr5', 'mr9'], d1: ['mr6', 'mr9'], 'u-vendor': ['mr7'], 'u-subcon': ['mr8'] };
-const POSITION = { 'u-sa': 'Manajer Sistem Informasi SDM', 'u-crpu': 'Senior Officer Corporate University', 'u-entitas': 'Officer Pengembangan SDM', d4: 'Manajer Operasi', d1: 'Manajer Terminal' };
+const PERSONA_ROLES = { 'u-sa': ['mr1', 'mr9'], 'u-crpu': ['mr2', 'mr9'], 'u-entitas': ['mr3', 'mr9'], d4: ['mr5', 'mr9'], d1: ['mr6', 'mr9'], 'u-atasan': ['mr5', 'mr9'], 'u-vendor': ['mr7'], 'u-subcon': ['mr8'] };
+const POSITION = { 'u-sa': 'Manajer Sistem Informasi SDM', 'u-crpu': 'Senior Officer Corporate University', 'u-entitas': 'Officer Pengembangan SDM', d4: 'Manajer Operasi', d1: 'Manajer Terminal', 'u-atasan': USERS.atasan.title };
 
 function buildUsers() {
   const pegawai = [
@@ -171,10 +172,13 @@ export const STEP_LABEL = { ATASAN: 'Atasan', SUPERADMIN: 'Superadmin' };
 // Dibuat saat pertama dibutuhkan (juga setelah data contoh diatur ulang).
 function ensureAccess() {
   const db = loadDb();
-  if (db.masterRoles && db.users?.[0]?.roleIds && db.invitations && db.signups && db.roleRequests) return db;
+  // Data lama belum punya contoh atasan.
+  const supervisor = db.users?.[0]?.roleIds && !db.users.some((u) => u.id === 'u-atasan');
+  if (!supervisor && db.masterRoles && db.users?.[0]?.roleIds && db.invitations && db.signups && db.roleRequests) return db;
   return mutate((d) => {
     if (!d.masterRoles) d.masterRoles = buildMasterRoles();
     if (!d.users?.[0]?.roleIds) d.users = buildUsers();
+    else if (supervisor) d.users.push(buildUsers().find((u) => u.id === 'u-atasan'));
     if (!d.invitations) d.invitations = buildInvitations();
     if (!d.signups) d.signups = buildSignups();
     if (!d.roleRequests) d.roleRequests = buildRoleRequests();
@@ -302,6 +306,7 @@ export async function assignRoles({ scope, userId, roleIds }) {
     const before = u.roleIds.map((id) => db.masterRoles.find((m) => m.id === id)?.name).join(', ');
     u.roleIds = [...new Set(u.kind === 'INTERNAL' ? ['mr9', ...roleIds] : roleIds)];
     log(u, `Role diubah: ${before || '-'} → ${u.roleIds.map((id) => db.masterRoles.find((m) => m.id === id)?.name).join(', ')}`);
+    notify(db, { category: 'AKSES', to: u.id, title: 'Role Anda diubah', subject: u.roleIds.map((id) => db.masterRoles.find((m) => m.id === id)?.name).join(', '), from: 'Superadmin', link: '/belajar/akses-role' });
     return true;
   });
 }
@@ -390,6 +395,7 @@ export async function requestRole({ userId, roleIds, reason }) {
       id: uid('rq'), userId, roleIds, reason: reason.trim(), at: now(), status: 'WAITING',
       steps: [{ step: 'ATASAN', status: 'WAITING', by: null, at: null, note: '' }, { step: 'SUPERADMIN', status: 'WAITING', by: null, at: null, note: '' }],
     });
+    notify(db, { category: 'AKSES', to: 'u-sa', title: 'Permintaan role baru', subject: u.name, reason: reason.trim(), link: '/admin/user-role' });
     return true;
   });
 }
@@ -411,10 +417,12 @@ export async function decideRoleRequest({ scope, id, approve, note }) {
     if (!approve) {
       r.status = 'REJECTED';
       r.steps.filter((x) => x.status === 'WAITING').forEach((x) => (x.status = 'SKIPPED'));
+      notify(db, { category: 'AKSES', to: r.userId, title: 'Permintaan role ditolak', subject: r.roleIds.map((rid) => db.masterRoles.find((m) => m.id === rid)?.name).join(', '), reason: n, from: s.by, link: '/belajar/akses-role' });
       return 'REJECTED';
     }
     if (r.steps.some((x) => x.status === 'WAITING')) return 'NEXT';
     r.status = 'APPROVED';
+    notify(db, { category: 'AKSES', to: r.userId, title: 'Permintaan role disetujui', subject: r.roleIds.map((rid) => db.masterRoles.find((m) => m.id === rid)?.name).join(', '), from: 'Superadmin', link: '/belajar/akses-role' });
     if (u) {
       u.roleIds = [...new Set([...u.roleIds, ...r.roleIds])];
       log(u, `Role ditambahkan dari permintaan: ${r.roleIds.map((rid) => db.masterRoles.find((m) => m.id === rid)?.name).join(', ')}`);

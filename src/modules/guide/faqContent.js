@@ -1,0 +1,251 @@
+// Tanya jawab tombol (?) per peran. Isi: [pertanyaan, jawaban, id artikel panduan, halaman].
+// Jawaban mengikuti aturan yang sama dengan Panduan; perbarui bila aturan berubah.
+import { GUIDES } from './guideContent.js';
+
+const LOGIN = { name: 'Umum', items: [
+  ['Apa bedanya ikon buku dan ikon tanda tanya?', 'Ikon buku membuka Panduan lengkap bergambar di tab baru. Ikon tanda tanya membuka jawaban singkat tanpa meninggalkan halaman.', '', ''],
+  ['Di mana melihat semua pemberitahuan?', 'Klik lonceng di kanan atas. Pilih kategori, lalu klik satu notifikasi untuk langsung membuka halamannya. Lihat semua membuka halaman lengkap dengan grafik.', 'n-', ''],
+  ['Bagaimana menandai banyak notifikasi sebagai dibaca?', 'Di panel lonceng atau halaman Notifikasi, centang Pilih semua, lalu pilih tindakannya.', 'n-', ''],
+  ['Apakah isian saya hilang bila halaman ditutup?', 'Pengajuan kursus, kelas, dan materi tersimpan otomatis. Form kecil di jendela (misalnya top up) belum tersimpan sebelum dikirim.', '', ''],
+] };
+
+const MATERIAL = [
+  ['Jenis materi apa saja yang bisa dibuat?', 'Video (MP4, WEBM, MOV, maksimal 500 MB), Artikel, Dokumen (PDF, PPTX, DOCX), Link, dan Kuis.', 'f-materi', ''],
+  ['Apa yang harus diisi di setiap chapter?', 'Nama, tipe, Learning Hours lebih dari 0 menit, dan isi sesuai tipenya. Ringkasan dan poin penting opsional.', 'f-materi', ''],
+  ['Bagaimana soal dinilai?', 'Pilihan ganda dinilai otomatis. Essay dan unggah file hanya dihitung sudah dikerjakan; penilaiannya di luar sistem.', 'f-materi', ''],
+  ['Kenapa soal pilihan ganda dianggap belum lengkap?', 'Pertanyaan harus terisi, pilihan minimal dua, dan satu jawaban benar sudah ditandai.', 'f-materi', ''],
+];
+const TRAINER = [
+  ['Apa bedanya trainer internal dan eksternal?', 'Internal dipilih dari data pegawai dan langsung aktif. Eksternal diisi sendiri; bila ditambah Vendor atau Subcon, menunggu verifikasi Corpu.', '', ''],
+  ['Kenapa trainer harus punya tiga keahlian?', 'Sistem meminta minimal tiga kategori berbeda dengan nilai 1 sampai 10, supaya trainer mudah dicocokkan dengan kelas.', '', ''],
+];
+const CLASS_FORM = [
+  ['Isian apa saja yang wajib saat membuat kursus?', 'Nama, dasar pembuatan, tujuan, hasil yang diharapkan (minimal satu), deskripsi, outline, dan rumpun jabatan, ditambah isian kelas dan materi. Daftar lengkapnya ada di Panduan.', 'f-kursus', ''],
+  ['Apa beda Individual, Corporate, dan Group Wallet?', 'Individual dibayar peserta sendiri. Corporate ditanggung PT Pelabuhan Indonesia (Persero). Group ditanggung anak perusahaan atau Regional. Corporate dan Group wajib mengisi Target Wajib Kelas.', 'f-kelas', ''],
+  ['Kenapa harga katalog terkunci Rp 0?', 'Kelas punya Target Wajib Kelas. Biayanya ditanggung wallet perusahaan, jadi peserta tidak membayar.', 'f-kelas', ''],
+  ['Kenapa Individual Wallet tidak bisa dipilih?', 'Kelas sudah punya Target Wajib Kelas. Kosongkan target, atau pilih Corporate/Group Wallet.', 'f-kelas', ''],
+  ['Berapa peserta minimum dan maksimum?', 'Minimum tidak boleh lebih besar dari maksimum. Keduanya tidak boleh kurang dari jumlah peserta wajib. Kursi sisanya untuk peserta di luar wajib kelas.', 'f-kelas', ''],
+  ['Apa arti Akses publik?', 'Ya: semua pegawai melihat kelas. Tidak: hanya peserta wajib yang melihat.', 'f-kelas', ''],
+  ['Kapan lokasi atau tautan wajib diisi?', 'Saat metode Tatap muka atau Online tatap maya. Untuk Belajar mandiri dan Hybrid isian itu terkunci.', 'f-kelas', ''],
+  ['Apa itu Berlaku selamanya?', 'Kelas tanpa tanggal selesai. Peserta bisa belajar kapan saja sejak tanggal mulai, dan kelas tidak bisa memakai BAST.', 'f-kelas', ''],
+  ['Kenapa pre-test dan post-test terkunci?', 'Level evaluasi 1 mematikan tes, dan Level 4 mewajibkan keduanya. Pilih Level 2 atau 3 bila ingin mengatur sendiri.', 'f-kelas', ''],
+  ['Apa syarat Sertifikat Kelulusan?', 'Post-test harus menyala, batas nilai lulus diisi 1 sampai 100, dan level evaluasi bukan 1.', 'f-kelas', ''],
+  ['Berapa ukuran gambar kelas dan dokumen?', 'Gambar 1 sampai 3 buah, JPG atau PNG, maksimal 2 MB. Dokumen maksimal 3 berkas, masing-masing 10 MB.', 'f-kelas', ''],
+  ['Apakah kelas terbit bisa diubah?', 'Tidak. Hanya wallet pembayar yang bisa diganti Admin bila pembayarannya ditolak.', 'f-kelas', ''],
+];
+
+const FAQ = {
+  peserta: [
+    { name: 'Kursus dan pendaftaran', items: [
+      ['Bagaimana cara mendaftar kursus?', 'Buka Jelajah, pilih kursus, pilih batch, lalu klik tombol daftar di kanan halaman.', 'p-daftar', '/belajar/jelajah'],
+      ['Kenapa saya sudah terdaftar tanpa mendaftar?', 'Anda termasuk Target Wajib Kelas. Peserta wajib terdaftar otomatis saat kelas terbit dan tidak membayar.', 'p-daftar', ''],
+      ['Kenapa pendaftaran saya menunggu persetujuan?', 'Kelas dibayar Corporate/Group Wallet dan Anda di luar peserta wajibnya. Admin perlu menyetujui dulu.', 'p-daftar', ''],
+      ['Apakah membayar sendiri perlu persetujuan?', 'Tidak. Kelas Individual Wallet langsung terdaftar selama saldo cukup dan kuota masih ada.', 'p-daftar', ''],
+      ['Apakah saldo langsung terpotong saat klik Daftar dan bayar?', 'Tidak. Muncul konfirmasi harga dan sisa saldo dulu. Saldo dipotong setelah Anda klik Ya, bayar.', 'p-daftar', ''],
+      ['Pendaftaran saya ditolak, apa yang terjadi?', 'Alasannya masuk ke notifikasi, kursi dan uang dikembalikan, dan Anda boleh mendaftar lagi.', 'p-daftar', ''],
+      ['Kenapa tombol daftar tidak bisa diklik?', 'Kuota penuh atau saldo kurang. Pilih batch lain atau minta top up.', 'p-daftar', ''],
+      ['Kenapa kursus di beranda saya berbeda dengan teman?', 'Beranda mengikuti jabatan, minat, dan kursus yang diwajibkan untuk Anda.', 'p-beranda', '/belajar'],
+      ['Bagaimana mengubah minat saya?', 'Buka menu foto di kanan atas, pilih Minat saya, lalu pilih satu sampai lima rumpun.', 'p-beranda', '/belajar?minat=1'],
+    ] },
+    { name: 'Belajar dan tes', items: [
+      ['Di mana melanjutkan kursus saya?', 'Di beranda bagian Lanjutkan belajar, atau di Jelajah dengan saringan Kursus saya.', 'p-belajar', '/belajar/jelajah?saya=1'],
+      ['Kenapa chapter berikutnya terkunci?', 'Chapter harus diselesaikan berurutan. Klik Tandai selesai di chapter sebelumnya, dan kerjakan pre-test bila ada.', 'p-belajar', ''],
+      ['Berapa kali boleh mengerjakan post-test?', 'Maksimal tiga kali. Nilai terbaik yang dipakai.', 'p-belajar', ''],
+      ['Tidak lulus post-test, apakah tetap dapat sertifikat?', 'Anda tetap bisa mendapat Sertifikat Kehadiran bila kelas menyediakannya, tetapi tidak Sertifikat Kelulusan.', 'p-belajar', ''],
+      ['Kenapa kelas saya belum selesai padahal materi sudah habis?', 'Penilaian kelas belum diisi. Isi bintang dan semua pertanyaannya.', 'p-belajar', ''],
+      ['Apa arti Materi sedang disiapkan?', 'Anda sudah terdaftar, tetapi materinya belum siap. Anda diberi tahu saat bisa dimulai.', 'p-belajar', ''],
+    ] },
+    { name: 'Sertifikat dan Learning Hour', items: [
+      ['Kapan Learning Hour bertambah?', 'Saat chapter ditandai selesai, dan saat sertifikat luar LMS disetujui Admin.', 'p-sertifikat', '/belajar/perkembangan'],
+      ['Bagaimana menambah sertifikat dari luar LMS?', 'Buka Perkembangan Saya, bagian Sertifikat, klik Tambah sertifikat luar LMS, isi formulir, dan unggah berkas.', 'p-sertifikat', '/belajar/perkembangan?tab=sertifikat'],
+      ['Kenapa LH dari sertifikat saya belum bertambah?', 'Admin belum menyetujuinya. LH ditambahkan setelah disetujui, dan Admin boleh mengoreksi menitnya.', 'p-sertifikat', ''],
+      ['Learning Hour diisi dalam apa?', 'Menit, 1 sampai 30.000. Contoh: 2 jam ditulis 120.', 'p-sertifikat', ''],
+      ['Sertifikat tahun lalu menambah LH tahun ini?', 'Tidak. LH dihitung pada tahun terbit sertifikat.', 'p-sertifikat', ''],
+      ['Apa arti Segera kadaluarsa?', 'Masa berlakunya tinggal 60 hari atau kurang.', 'p-sertifikat', ''],
+      ['Format berkas sertifikat apa yang diterima?', 'PDF, PNG, atau JPG.', 'p-sertifikat', ''],
+    ] },
+    { name: 'Perjalanan dinas', items: [
+      ['Kenapa status saya Menunggu izin atasan?', 'Kelas diadakan di kota lain dan dibayar perusahaan. Kursi Anda ditahan sampai atasan mengizinkan.', 'p-sppd', ''],
+      ['Di mana surat perjalanan dinas saya?', 'Di halaman kelas, klik Lihat surat. Anda juga mendapat notifikasi saat surat terbit.', 'p-sppd', ''],
+      ['Atasan menolak, apakah saya bisa mendaftar lagi?', 'Bisa. Izin akan diminta ulang ke atasan.', 'p-sppd', ''],
+    ] },
+    { name: 'Penilaian atasan', items: [
+      ['Di mana melihat penilaian atasan saya?', 'Di Perkembangan Saya, bagian Penilaian atasan. Yang tampil rata-ratanya.', 'p-beranda', '/belajar/perkembangan'],
+      ['Kapan atasan menilai saya?', 'Pada tahap yang diatur kelas, setelah Anda menyelesaikannya. Hanya kelas dengan Evaluasi Level 3.', 'p-beranda', ''],
+    ] },
+    { name: 'Wallet', items: [
+      ['Apa itu Individual Wallet?', 'Saldo pribadi untuk membayar kursus. Saldo awal diisi setiap tahun oleh perusahaan.', 'p-wallet', '/belajar/perkembangan#individual-wallet'],
+      ['Bagaimana menambah saldo?', 'Klik Minta top up, isi jumlah dan keperluan. Saldo bertambah setelah Admin menyetujui.', 'p-wallet', '/belajar/perkembangan#individual-wallet'],
+      ['Apakah saldo bisa hangus?', 'Ya. Sisa saldo hangus di akhir tahun, termasuk dari top up. Anda diingatkan mulai dua bulan sebelumnya.', 'p-wallet', ''],
+    ] },
+    { name: 'Akun, role, dan tanda tangan', items: [
+      ['Bagaimana mengajukan role baru?', 'Buka Akses Role, klik Ajukan role, pilih role, dan tulis alasan minimal 10 karakter. Atasan lalu Superadmin menyetujui.', 'p-role', '/belajar/akses-role'],
+      ['Kenapa tidak bisa mengajukan role lagi?', 'Masih ada permintaan role yang menunggu persetujuan.', 'p-role', ''],
+      ['Saya diundang mengisi tanda tangan, apa yang harus dilakukan?', 'Buka Tanda Tangan Saya, unggah atau gambar tanda tangan, dan buat PIN enam angka. Jangan bagikan PIN.', 'p-ttd', '/belajar/tanda-tangan'],
+    ] },
+  ],
+  vendor: [
+    { name: 'Pengajuan kursus dan kelas', items: [
+      ['Bagaimana mengajukan kursus baru?', 'Buka Ajukan Baru, Kursus baru, lalu isi empat langkah: kursus, kelas, materi, dan periksa.', 'v-kursus', '/vendor/ajukan/kursus'],
+      ['Bagaimana menambah kelas di kursus yang sudah ada?', 'Buka Ajukan Baru, Kelas di kursus terbit. Isian kelas terakhir disalin; cukup isi jadwal dan periksa sisanya.', 'v-kelas', '/vendor/ajukan/kelas'],
+      ['Kenapa tombolnya Buka, bukan Ajukan kelas baru?', 'Masih ada pengajuan kelas yang berjalan di kursus itu. Selesaikan dulu pengajuan tersebut.', 'v-kelas', '/vendor/ajukan/kelas'],
+      ['Siapa yang memeriksa pengajuan saya?', 'Admin Corpu entitas tujuan, atau admin entitas di atasnya.', 'v-status', ''],
+      ['Di mana melihat semua pengajuan?', 'Di menu Pengajuan Saya, dikelompokkan menurut tahapnya.', 'v-status', '/vendor/pengajuan'],
+      ['Bagaimana menarik kembali pengajuan?', 'Di Pengajuan Saya, menu titik tiga, pilih Tarik kembali. Bisa selama Admin belum memutuskan.', 'v-status', '/vendor/pengajuan'],
+      ['Bagaimana membatalkan pengajuan?', 'Pengajuan buatan sendiri yang diminta revisi bisa dibatalkan dengan alasan minimal 10 huruf. Draft yang belum pernah dikirim bisa dihapus.', 'v-status', '/vendor/pengajuan'],
+      ['Admin meminta revisi, apa yang harus dilakukan?', 'Buka pengajuannya, perbaiki bagian yang diberi catatan, lalu Kirim ulang.', 'v-status', '/vendor/pengajuan'],
+      ['Kenapa saya tidak bisa mengirim pengajuan?', 'Masih ada isian wajib kosong, atau status Vendor Anda Freeze.', 'v-kursus', ''],
+    ] },
+    { name: 'Isian kursus dan kelas', items: CLASS_FORM },
+    { name: 'Permintaan dari Admin', items: [
+      ['Di mana melihat permintaan Admin?', 'Di Tugas Saya, jenis Permintaan.', 'v-permintaan', '/vendor/tugas?jenis=permintaan'],
+      ['Apakah isian dari Admin boleh diubah?', 'Boleh, kecuali entitas pemilik kursus. Hasilnya tetap direview Admin.', 'v-permintaan', ''],
+      ['Bagaimana menolak permintaan?', 'Klik Tolak dan tulis alasan minimal 10 huruf. Admin yang mengajukan diberi tahu.', 'v-permintaan', '/vendor/tugas?jenis=permintaan'],
+      ['Sudah menerima tetapi batal sanggup?', 'Selama masih draft atau revisi, pilih Tolak permintaan di menu titik tiga Pengajuan Saya.', 'v-permintaan', '/vendor/pengajuan'],
+    ] },
+    { name: 'Perjalanan dinas (SPPD)', items: [
+      ['Siapa yang perlu SPPD?', 'Peserta kelas Tatap muka atau Hybrid yang dibayar Corporate/Group Wallet dan kota kantornya berbeda dari kota kelas.', 'v-sppd', ''],
+      ['Siapa yang menerbitkan surat?', 'Setelah atasan mengizinkan, Anda mengisi dan mengajukan surat. Admin Corpu yang menerbitkan.', 'v-sppd', '/vendor/kursus'],
+      ['Siapa penandatangan surat?', 'Tanda tangan lewat PEO. Integrasinya belum tersedia, jadi surat bertanda menunggu PEO.', 'v-sppd', ''],
+      ['Apa isi berita acara?', 'Satu berita acara per kelas, berisi semua peserta dengan surat terbit. Klik Perbarui bila ada surat baru.', 'v-sppd', ''],
+      ['Atasan menolak, apa yang terjadi?', 'Kursi peserta dilepas dan alasannya dikirim ke peserta, Admin, dan Vendor. Biaya kelas tidak berubah karena dihitung per kelas.', 'v-sppd', ''],
+      ['Bagaimana mengatur transportasi dan hotel?', 'Setelah surat terbit, klik Atur pada peserta, atau centang beberapa lalu Atur transportasi dan hotel.', 'v-sppd', ''],
+      ['Apakah sudah terkirim ke Pelindo Travel?', 'Belum. Integrasinya belum tersedia, jadi datanya menunggu di antrean.', 'v-sppd', ''],
+      ['Kenapa peserta tidak punya atasan?', 'Data atasan diatur di TMS. Selama belum ada, izinnya belum bisa diputuskan.', 'v-sppd', ''],
+    ] },
+    { name: 'Evaluasi Level 3', items: [
+      ['Apa itu Evaluasi Level 3?', 'Penilaian atasan atas perubahan perilaku peserta setelah pelatihan.', 'v-eval3', ''],
+      ['Kapan atasan menilai?', 'Sesuai tahap dan periode kelas, dihitung sejak peserta selesai. Contoh 3 tahap, 2 bulan: bulan ke-2, 4, dan 6.', 'v-eval3', ''],
+      ['Di mana melihat hasilnya?', 'Di Kursus Saya, tombol Hasil Evaluasi Level 3 pada kelas, dan di Dashboard bagian Dampak pelatihan.', 'v-eval3', '/vendor/kursus'],
+      ['Apa arti status Akan datang dan Terlambat?', 'Akan datang: peserta sudah selesai kelas, tetapi tanggal buka tahap belum tiba. Terlambat: tahap sudah dibuka lebih dari 30 hari dan atasan belum mengirim; tetap bisa diisi.', 'v-eval3', ''],
+      ['Siapa yang melihat catatan atasan?', 'Hanya Admin Corpu. Vendor melihat nilai tanpa catatan, dan peserta hanya melihat rata-ratanya.', 'v-eval3', ''],
+    ] },
+    { name: 'Materi', items: [
+      ['Siapa yang menyusun materi?', 'Anda sendiri saat mengajukan, atau Subcon setelah kelas terbit.', 'v-materi', ''],
+      ['Subcon sudah mengirim materi, lalu apa?', 'Periksa di Tugas Saya. Anda boleh langsung mengubah, lalu klik Konfirmasi.', 'v-materi', '/vendor/tugas?jenis=review'],
+      ...MATERIAL,
+    ] },
+    { name: 'Subcon, trainer, dan status Vendor', items: [
+      ['Bagaimana menambah Subcon?', 'Buka Subcon Saya, klik Tambah Subcon. Yang wajib hanya nama.', 'v-mitra', '/vendor/subcon'],
+      ['Apa arti status Freeze?', 'Anda bisa masuk dan menyelesaikan kelas berjalan, tetapi tidak bisa mengajukan atau menerima pekerjaan baru.', 'v-mulai', ''],
+      ['Masa berlaku Vendor habis, apa yang terjadi?', 'Status otomatis Freeze. Hubungi Admin Corpu untuk memperpanjang.', 'v-mulai', ''],
+      ...TRAINER,
+    ] },
+  ],
+  atasan: [
+    { name: 'SPPD dan bawahan', items: [
+      ['Kenapa saya diminta mengizinkan SPPD?', 'Bawahan Anda peserta kelas offline di kota lain yang dibayar perusahaan. Mereka resmi terdaftar setelah Anda izinkan.', 't-sppd', '/tim?tab=sppd'],
+      ['Bisakah memutuskan beberapa orang sekaligus?', 'Bisa. Centang bawahannya, lalu klik Izinkan terpilih atau Tolak terpilih.', 't-sppd', '/tim?tab=sppd'],
+      ['Apakah keputusan bisa diubah?', 'Tidak. Periksa dulu sebelum memutuskan.', 't-sppd', ''],
+      ['Di mana melihat kursus yang diikuti bawahan?', 'Di Tim Saya, tab Bawahan, lalu klik Detail.', 't-bawahan', '/tim?tab=bawahan'],
+    ] },
+    { name: 'Evaluasi Level 3', items: [
+      ['Siapa yang harus saya nilai?', 'Bawahan langsung yang sudah menyelesaikan kelas Level 3. Daftarnya ada di Tim Saya.', 't-nilai', '/tim'],
+      ['Kapan penilaian dibuka?', 'Sesuai tahap dan periode kelas, dihitung sejak bawahan menyelesaikan kelas. Anda mendapat notifikasi.', 't-nilai', '/tim'],
+      ['Apa arti status Akan datang dan Terlambat?', 'Akan datang: peserta sudah selesai kelas, tetapi tanggal buka tahap belum tiba. Terlambat: tahap sudah dibuka lebih dari 30 hari dan atasan belum mengirim; tetap bisa diisi.', 't-nilai', ''],
+      ['Apakah penilaian yang terlambat masih bisa diisi?', 'Bisa. Setelah 30 hari hanya ditandai terlambat dan Admin diberi tahu.', 't-nilai', '/tim'],
+      ['Apakah isian saya tersimpan bila halaman ditutup?', 'Ya, sebagai draft. Buka lagi dengan tombol Lanjutkan.', 't-nilai', '/tim'],
+      ['Bisakah mengubah penilaian yang sudah dikirim?', 'Tidak. Periksa dulu sebelum mengirim.', 't-nilai', ''],
+      ['Apakah bawahan melihat jawaban dan catatan saya?', 'Tidak. Bawahan hanya melihat rata-rata. Catatan dibaca Admin Corpu.', 't-nilai', ''],
+      ['Kenapa bawahan saya tidak ada di daftar?', 'Belum mengikuti kelas Level 3, atau data atasannya belum tercatat di TMS.', 't-nilai', ''],
+    ] },
+  ],
+  subcon: [
+    { name: 'Tugas', items: [
+      ['Dari mana tugas saya datang?', 'Vendor memilih Anda di kelasnya. Tugas muncul setelah kelas terbit.', 's-tugas', '/subcon'],
+      ['Berapa lama waktu menyusun materi?', 'Sebaiknya sebelum kelas mulai. Anda diingatkan H-14, H-7, dan H-1.', 's-tugas', '/subcon'],
+      ['Bisakah mengubah materi setelah dikirim?', 'Tidak, sampai Vendor memutuskan. Vendor boleh langsung mengubahnya.', 's-materi', ''],
+      ['Kenapa tidak bisa mengirim materi?', 'Masih ada bagian yang belum bertanda centang. Buka bagian itu dan lengkapi.', 's-materi', '/subcon'],
+      ['Bisakah memakai materi lama?', 'Bisa. Klik Salin dari kelas lain di penyusun materi.', 's-materi', ''],
+    ] },
+    { name: 'Materi dan soal', items: MATERIAL },
+    { name: 'Trainer', items: TRAINER.map(([q, a]) => [q, a, 's-trainer', '/subcon/trainer']) },
+  ],
+  crpu: [
+    { name: 'Review dan persetujuan', items: [
+      ['Di mana semua pengajuan kursus dan kelas?', 'Di Antrean Review, dikelompokkan menurut tahapnya.', 'a-review', '/crpu/review'],
+      ['Apa yang terjadi saat saya klik Setujui dan terbitkan?', 'Kelas langsung tampil, peserta wajib terdaftar otomatis, dan saldo wallet pembayar ditahan.', 'a-review', ''],
+      ['Kenapa kursus gagal diterbitkan?', 'Saldo tersedia wallet kurang dari Harga Vendor, atau wallet pembayarnya nonaktif.', 'a-review', ''],
+      ['Apa beda Minta revisi dan Tolak?', 'Revisi mengembalikan ke Vendor untuk diperbaiki, wajib satu catatan. Tolak menutup pengajuan, wajib alasan minimal 10 huruf.', 'a-review', ''],
+      ['Siapa yang menyetujui pembayaran kelas?', 'Corporate Wallet: Admin Corpu Pusat. Group Wallet: cukup satu approver, GH atau DH.', 'a-setuju', '/crpu/persetujuan'],
+      ['Pembayaran wallet ditolak, bagaimana pesertanya?', 'Peserta wajib tetap terdaftar dan tidak membayar. Ganti wallet di detail kursus.', 'a-setuju', '/crpu/kursus'],
+      ['Pendaftaran mana yang perlu saya setujui?', 'Hanya peserta di luar wajib kelas pada kelas Corporate/Group Wallet. Individual Wallet langsung terdaftar.', 'a-setuju', '/crpu/persetujuan'],
+      ['Bolehkah mengoreksi LH sertifikat pegawai?', 'Boleh. Ubah menitnya saat menyetujui, 1 sampai 30.000 menit.', 'a-setuju', '/crpu/persetujuan'],
+    ] },
+    { name: 'Membuat dan mengelola kursus', items: [
+      ['Apakah kursus buatan Admin perlu direview?', 'Tidak, langsung terbit. Kecuali penyelenggaranya Vendor: dikirim sebagai permintaan dan direview setelah dilengkapi.', 'a-buat', '/crpu/buat'],
+      ['Bagaimana menyerahkan kursus ke Vendor?', 'Saat membuat kursus, pilih Penyelenggara Vendor. Anda cukup mengisi langkah 1 dan 2, lalu Kirim ke Vendor.', 'a-vendor', '/crpu/buat'],
+      ['Vendor menolak permintaan saya, lalu apa?', 'Alasannya masuk ke notifikasi. Di Tugas Saya klik Minta ke Vendor lain; datanya tidak perlu diisi ulang.', 'a-tugas', '/crpu/tugas'],
+      ['Bagaimana membatalkan permintaan ke Vendor?', 'Bisa selama Vendor belum menjawab, dari Tugas Saya.', 'a-tugas', '/crpu/tugas'],
+      ['Bagaimana menambah kelas baru?', 'Buka detail kursus, klik Tambah kelas. Isian kelas terakhir disalin, cukup isi jadwal dan periksa sisanya.', 'a-kelas', '/crpu/kursus'],
+      ['Bagaimana mencari kursus dengan Evaluasi Level 3?', 'Di Semua Kursus, pilih filter Level evaluasi. Kursus tampil bila salah satu kelasnya memakai level itu.', 'a-kursus', '/crpu/kursus'],
+      ['Apa yang terjadi bila kursus diarsipkan?', 'Hilang dari katalog dan tidak bisa didaftari. Peserta yang sudah terdaftar tetap bisa menyelesaikan.', 'a-kursus', '/crpu/kursus'],
+      ['Bagaimana mengatur kursus di beranda peserta?', 'Buka Atur Rekomendasi. Satu daftar maksimal delapan kursus aktif; daftar Wajib butuh batas waktu.', 'a-rekomendasi', '/crpu/rekomendasi'],
+    ] },
+    { name: 'Isian kursus dan kelas', items: CLASS_FORM },
+    { name: 'Perjalanan dinas (SPPD)', items: [
+      ['Siapa yang perlu SPPD?', 'Peserta kelas Tatap muka atau Hybrid yang dibayar Corporate/Group Wallet dan kota kantornya berbeda dari kota kelas.', 'a-sppd', ''],
+      ['Siapa yang menerbitkan surat?', 'Setelah atasan mengizinkan. Vendor bisa mengajukan isiannya, tetapi hanya Admin Corpu yang menerbitkan.', 'a-sppd', '/crpu/kursus'],
+      ['Siapa penandatangan surat?', 'Tanda tangan lewat PEO. Integrasinya belum tersedia, jadi surat bertanda menunggu PEO.', 'a-sppd', ''],
+      ['Apa isi berita acara?', 'Satu berita acara per kelas, berisi semua peserta dengan surat terbit. Klik Perbarui bila ada surat baru.', 'a-sppd', ''],
+      ['Kota kantor peserta salah, bagaimana?', 'Klik Betulkan di kolom Kota kantor. Bisa selama kelas belum mulai dan surat belum terbit; kebutuhan izin dihitung ulang.', 'a-sppd', ''],
+      ['Atasan menolak, apa yang terjadi?', 'Kursi peserta dilepas dan alasannya dikirim ke peserta, Admin, dan Vendor. Biaya kelas tidak berubah karena dihitung per kelas.', 'a-sppd', ''],
+      ['Bagaimana mengatur transportasi dan hotel?', 'Setelah surat terbit, klik Atur pada peserta, atau centang beberapa lalu Atur transportasi dan hotel.', 'a-sppd', ''],
+      ['Apakah sudah terkirim ke Pelindo Travel?', 'Belum. Integrasinya belum tersedia, jadi datanya menunggu di antrean.', 'a-sppd', ''],
+      ['Kenapa peserta tidak punya atasan?', 'Data atasan diatur di TMS. Selama belum ada, izinnya belum bisa diputuskan.', 'a-sppd', ''],
+    ] },
+    { name: 'Evaluasi Level 3', items: [
+      ['Apa itu Evaluasi Level 3?', 'Penilaian atasan atas perubahan perilaku peserta setelah pelatihan.', 'a-eval3', ''],
+      ['Kapan atasan menilai?', 'Sesuai tahap dan periode kelas, dihitung sejak peserta selesai. Contoh 3 tahap, 2 bulan: bulan ke-2, 4, dan 6.', 'a-eval3', ''],
+      ['Peserta belum punya data atasan, bagaimana?', 'Data atasan diatur di TMS, bukan di LMS. Setelah dilengkapi di TMS, atasannya bisa menilai.', 'a-eval3', ''],
+      ['Di mana melihat hasilnya?', 'Di detail kursus tab Evaluasi Level 3, dan di Dashboard bagian Dampak pelatihan.', 'a-eval3', '/crpu/kursus'],
+      ['Apa arti status Akan datang dan Terlambat?', 'Akan datang: peserta sudah selesai kelas, tetapi tanggal buka tahap belum tiba. Terlambat: tahap sudah dibuka lebih dari 30 hari dan atasan belum mengirim; tetap bisa diisi.', 'a-eval3', ''],
+      ['Siapa yang melihat catatan atasan?', 'Hanya Admin Corpu. Vendor melihat nilai tanpa catatan, dan peserta hanya melihat rata-ratanya.', 'a-eval3', ''],
+    ] },
+    { name: 'Materi', items: MATERIAL },
+    { name: 'Vendor, Subcon, dan trainer', items: [
+      ['Apa beda Freeze dan Nonaktif?', 'Freeze masih bisa masuk tetapi tanpa pekerjaan baru. Nonaktif tidak bisa masuk. Berlaku juga untuk Subcon di bawahnya.', 'a-mitra', '/crpu/vendor'],
+      ['Kenapa Vendor tidak bisa diaktifkan?', 'Masa berlakunya sudah habis. Perpanjang tanggal berakhir lewat Ubah data.', 'a-mitra', '/crpu/vendor'],
+      ...TRAINER.map(([q, a]) => [q, a, 'a-mitra', '/crpu/trainer']),
+    ] },
+    { name: 'Wallet', items: [
+      ['Siapa yang boleh membuat Corporate Wallet?', 'Hanya Admin Corpu Pusat. Pemiliknya otomatis PT Pelabuhan Indonesia (Persero).', 'a-wallet', '/crpu/wallet'],
+      ['Apa itu saldo ditahan?', 'Harga Vendor kelas terbit yang menunggu persetujuan approver. Dipotong bila disetujui, dilepas bila ditolak.', 'a-wallet', '/crpu/wallet'],
+      ['Kenapa jenis wallet tidak bisa diubah?', 'Wallet sudah pernah dipakai membayar kelas.', 'a-wallet', ''],
+      ['Siapa yang mengatur saldo awal pegawai?', 'Admin Corpu Pusat atau Superadmin. Perubahannya berlaku mulai 1 Januari.', 'a-wallet', '/crpu/wallet'],
+    ] },
+    { name: 'Sertifikat dan tanda tangan', items: [
+      ['Kapan sertifikat kelas terbit?', 'Otomatis saat peserta menyelesaikan kelas, sesuai jenis dan syarat yang dipilih di kelas.', 'a-sertifikat', '/crpu/sertifikat'],
+      ['Bagaimana menerbitkan sertifikat di luar kelas?', 'Klik Buat sertifikat, pilih template aktif, isi nama dan tanggal, lalu pilih peserta.', 'a-sertifikat', '/crpu/sertifikat'],
+      ['Kenapa template tidak bisa dihapus?', 'Template dipakai di kelas. Nonaktifkan saja supaya kelas baru tidak memakainya.', 'a-sertifikat', ''],
+      ['Untuk apa PIN tanda tangan?', 'PIN pemilik diminta saat tanda tangannya dipakai di template, supaya tidak dipakai tanpa izin.', 'a-sertifikat', '/crpu/tanda-tangan'],
+    ] },
+    { name: 'Laporan dan cakupan', items: [
+      ['Kenapa saya tidak melihat data entitas lain?', 'Admin Entitas melihat entitasnya dan entitas di bawahnya. Admin Pusat dan Superadmin melihat semua.', 'a-mulai', ''],
+      ['Bagaimana mengunduh sebagian data saja?', 'Pakai saringan, atau centang baris lalu pilih unduh baris terpilih. Kolom yang disembunyikan tidak ikut.', 'a-laporan', '/crpu/laporan'],
+    ] },
+  ],
+};
+const SUPER = { name: 'User dan hak akses', items: [
+  ['Bagaimana mengundang user baru?', 'Di User Management, User Invitation List, klik Kirim Invitation. Internal memakai NIPP dari MDM, External memakai nama. Undangan berlaku 7 hari.', 'x-role', '/admin/user-role'],
+  ['Apa syarat menyetujui pendaftaran pegawai internal?', 'Isi tanggal masa aktif SK Posisi Terakhir. Bila ditolak, alasannya wajib.', 'x-role', '/admin/user-role'],
+  ['Kenapa role tidak bisa disimpan?', 'Deskripsi kosong, belum ada menu yang dicentang, ada menu tanpa hak, atau role yang sama sudah ada.', 'x-role', '/admin/user-role'],
+  ['Bisakah mencabut role Super Admin saya sendiri?', 'Tidak. Akun Superadmin sendiri juga tidak bisa diarsipkan.', 'x-role', ''],
+  ['Apakah sinkronisasi SAP menggandakan sertifikat?', 'Tidak. Data yang sudah ada dilewati. Pengiriman ke SAP masih menunggu integrasi.', 'x-sap', '/admin/sinkronisasi'],
+] };
+FAQ.entitas = FAQ.crpu;
+// Atasan juga pegawai biasa.
+FAQ.atasan = [...FAQ.atasan, ...FAQ.peserta];
+FAQ.superadmin = [SUPER, ...FAQ.crpu];
+
+// Kategori per peran: tanya jawab di atas + pesan kesalahan dari artikel panduan.
+export function faqFor(role) {
+  const topics = GUIDES[role].topics;
+  const notif = topics.find((t) => t.id.startsWith('n-'))?.id;
+  const errors = topics.flatMap((t) => (t.errors || []).map(([m, a]) => [`Muncul "${m}", apa artinya?`, a, t.id, '']));
+  const groups = [...FAQ[role], { name: 'Pesan kesalahan', items: errors }, LOGIN];
+  return groups.filter((g) => g.items.length).map((g) => ({
+    name: g.name,
+    items: g.items.map(([q, a, topic, page]) => ({ q, a, page, topic: topic === 'n-' ? notif : topics.some((t) => t.id === topic) ? topic : '' })),
+  }));
+}

@@ -182,7 +182,7 @@ function DueText({ due }) {
   );
 }
 
-function TaskRow({ item, K, onOpen }) {
+function TaskRow({ item, K, onOpen, onDecline }) {
   const Icon = K.icon;
   const pct = item.progress ? Math.round((item.progress.done / item.progress.total) * 100) : null;
   const primary = item.group === 'aksi';
@@ -191,7 +191,7 @@ function TaskRow({ item, K, onOpen }) {
       role="button"
       tabIndex={0}
       onClick={onOpen}
-      onKeyDown={(e) => e.key === 'Enter' && onOpen()}
+      onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && onOpen()}
       sx={{
         cursor: 'pointer',
         borderRadius: 14,
@@ -234,6 +234,19 @@ function TaskRow({ item, K, onOpen }) {
         </Box>
         <Group spacing="md" position="right" sx={{ flex: '1 0 auto', justifyContent: 'flex-end', flexWrap: 'wrap', maxWidth: '100%' }}>
           <DueText due={item.due} />
+          {onDecline && (
+            <Button
+              size="sm"
+              variant="outline"
+              color="red"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDecline();
+              }}
+            >
+              Tolak
+            </Button>
+          )}
           <Button
             size="sm"
             variant={primary ? 'filled' : 'default'}
@@ -262,7 +275,9 @@ export default function TaskCenter() {
   const content = useContentClasses();
   const [q, setQ] = useState('');
   const [entity, setEntity] = useState('all');
-  const [detailId, setDetailId] = useState(null);
+  // ?permintaan=<id> dari notifikasi membuka detail permintaan.
+  const detailId = params.get('permintaan');
+  const setDetailId = (v) => setParam('permintaan', v);
   const [declining, setDeclining] = useState(null);
   const [creating, setCreating] = useState(null); // { initial } untuk admin
   const kind = KINDS[params.get('jenis')] ? params.get('jenis') : null;
@@ -357,7 +372,7 @@ export default function TaskCenter() {
       {shown.length ? (
         <Box sx={{ display: 'grid', gap: 10 }}>
           {shown.map((i) => (
-            <TaskRow key={i.key} item={i} K={KINDS[i.kind]} onOpen={() => open(i)} />
+            <TaskRow key={i.key} item={i} K={KINDS[i.kind]} onOpen={() => open(i)} onDecline={role === 'vendor' && i.request?.stage === 'SENT' ? () => setDeclining(i.request) : undefined} />
           ))}
         </Box>
       ) : (

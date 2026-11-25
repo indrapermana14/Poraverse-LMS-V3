@@ -1,3 +1,9 @@
+import LetterPage from './modules/travel/LetterPage';
+import TravelBAPage from './modules/travel/TravelBAPage';
+import { useQueryClient } from '@tanstack/react-query';
+import TeamPage from './modules/eval3/TeamPage';
+import Eval3FormPage from './modules/eval3/Eval3FormPage';
+import { Container } from '@mantine/core';
 import { useEffect, useMemo } from 'react';
 import { SpotlightProvider } from '@mantine/spotlight';
 import { IconBook2, IconFileDescription, IconSearch } from '@tabler/icons-react';
@@ -6,7 +12,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 're
 import { setRole } from '@/app/sessionSlice';
 import AdminLayout from '@/layouts/AdminLayout';
 import LearnerLayout from '@/layouts/LearnerLayout';
-import { ADMIN_NAV, LEARNER_NAV } from '@/layouts/navConfig';
+import { ADMIN_NAV, LEARNER_NAV, TEAM_NAV } from '@/layouts/navConfig';
 import { useCourses, useSubmissions } from '@/data/hooks';
 import { STATUS } from '@/data/rules';
 import Landing from '@/modules/Landing';
@@ -20,10 +26,13 @@ import ReviewQueue from '@/modules/crpu/pages/ReviewQueue';
 import ReviewPage from '@/modules/crpu/pages/ReviewPage';
 import AdminCourses from '@/modules/crpu/pages/AdminCourses';
 import AdminCourseDetail from '@/modules/crpu/pages/AdminCourseDetail';
+import Recommendations from '@/modules/crpu/pages/Recommendations';
 import AdminNewCourse from '@/modules/crpu/pages/AdminNewCourse';
 import Partners from '@/modules/partners/Partners';
 import Approvals from '@/modules/crpu/pages/Approvals';
 import LearnerHome from '@/modules/learner/pages/LearnerHome';
+import GuidePage from '@/modules/guide/GuidePage';
+import NotificationPage from '@/components/NotificationPage';
 import Explore from '@/modules/learner/pages/Explore';
 import { CertificatesPage } from '@/modules/certificate/CertificatesPage';
 import MyGrowth from '@/modules/learner/pages/MyGrowth';
@@ -95,7 +104,7 @@ function useSpotlightActions(role) {
         });
       });
     } else {
-      LEARNER_NAV.forEach((item) =>
+      [...LEARNER_NAV, ...(role === 'atasan' ? TEAM_NAV : [])].forEach((item) =>
         actions.push({ title: item.label, group: 'Menu', onTrigger: () => navigate(item.to) }),
       );
     }
@@ -105,7 +114,7 @@ function useSpotlightActions(role) {
         description: `${c.category} · ${c.level}`,
         group: 'Kursus',
         icon: <IconBook2 size={18} />,
-        onTrigger: () => navigate(role === 'peserta' ? `/belajar/kursus/${c.id}` : admin ? `/crpu/kursus/${c.id}` : `/vendor/kursus`),
+        onTrigger: () => navigate(['peserta', 'atasan'].includes(role) ? `/belajar/kursus/${c.id}` : admin ? `/crpu/kursus/${c.id}` : `/vendor/kursus`),
       }),
     );
     return actions;
@@ -115,6 +124,11 @@ function useSpotlightActions(role) {
 export default function App() {
   const role = useSelector((s) => s.session.role);
   const { pathname } = useLocation();
+  // Portal peserta dipakai dua pegawai contoh: data pegawai sebelumnya tidak boleh tersisa di cache.
+  const qc = useQueryClient();
+  useEffect(() => {
+    qc.resetQueries(['db']);
+  }, [role, qc]);
   const areaRole = pathname.startsWith('/vendor')
     ? 'vendor'
     : pathname.startsWith('/subcon')
@@ -124,7 +138,9 @@ export default function App() {
       : pathname.startsWith('/admin')
       ? 'superadmin'
       : pathname.startsWith('/belajar')
-        ? 'peserta'
+        ? role === 'atasan' ? 'atasan' : 'peserta'
+        : pathname.startsWith('/tim')
+        ? 'atasan'
         : role;
   const actions = useSpotlightActions(areaRole);
 
@@ -140,6 +156,10 @@ export default function App() {
     >
       <Routes>
         <Route path="/" element={<Landing />} />
+        {/* Dokumentasi berdiri sendiri, dibuka di tab baru. */}
+        <Route path="/panduan" element={<GuidePage />} />
+        <Route path="/surat/:id" element={<LetterPage />} />
+        <Route path="/berita-acara/:id" element={<TravelBAPage />} />
 
         <Route
           path="/vendor"
@@ -150,6 +170,7 @@ export default function App() {
           }
         >
           <Route index element={<AdminHome />} />
+          <Route path="notifikasi" element={<NotificationPage />} />
           <Route path="pengajuan" element={<SubmissionList />} />
           <Route path="pengajuan/:id" element={<SubmissionDetail />} />
           <Route path="pengajuan/:id/ubah" element={<SubmissionEditor />} />
@@ -183,6 +204,7 @@ export default function App() {
           }
         >
           <Route index element={<SubconTasks />} />
+          <Route path="notifikasi" element={<NotificationPage />} />
           <Route path="materi/:classId" element={<ContentEditor role="subcon" />} />
           <Route path="trainer" element={<Trainers role="subcon" />} />
           <Route path="trainer/:id" element={<TrainerProfile />} />
@@ -198,9 +220,11 @@ export default function App() {
           }
         >
           <Route index element={<AdminHome />} />
+          <Route path="notifikasi" element={<NotificationPage />} />
           <Route path="review" element={<ReviewQueue />} />
           <Route path="review/:id" element={<ReviewPage />} />
           <Route path="kursus" element={<AdminCourses />} />
+          <Route path="rekomendasi" element={<Recommendations />} />
           <Route path="kursus/:id" element={<AdminCourseDetail />} />
           <Route path="buat" element={<AdminNewCourse />} />
           <Route path="buat/:id" element={<SubmissionEditor />} />
@@ -243,12 +267,13 @@ export default function App() {
         <Route
           path="/belajar"
           element={
-            <RoleGate role="peserta">
+            <RoleGate roles={['peserta', 'atasan']}>
               <LearnerLayout />
             </RoleGate>
           }
         >
           <Route index element={<LearnerHome />} />
+          <Route path="notifikasi" element={<NotificationPage />} />
           <Route path="jelajah" element={<Explore />} />
           <Route path="kursus/:id" element={<CourseDetail />} />
           <Route path="kursus-saya" element={<Navigate to="/belajar/jelajah?saya=1" replace />} />
@@ -257,8 +282,21 @@ export default function App() {
           <Route path="perkembangan" element={<MyGrowth />} />
           <Route path="sertifikat" element={<Navigate to="/belajar/perkembangan?tab=sertifikat" replace />} />
           <Route path="usulan" element={<Navigate to="/belajar" replace />} />
-          <Route path="tanda-tangan" element={<MySignaturePage />} />
+          <Route path="tanda-tangan" element={<Container size={1280}><MySignaturePage /></Container>} />
           <Route path="akses-role" element={<MyRoleAccess />} />
+        </Route>
+
+        <Route
+          path="/tim"
+          element={
+            <RoleGate role="atasan">
+              <LearnerLayout />
+            </RoleGate>
+          }
+        >
+          <Route index element={<TeamPage />} />
+          <Route path="nilai/:id" element={<Eval3FormPage />} />
+          <Route path="notifikasi" element={<NotificationPage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -82,7 +82,7 @@ export function ClassImages({ value = [], onChange, error }) {
   };
   return (
     <Box id="field-images">
-      <FieldLabel required description="JPG atau PNG, maks. 2 MB per gambar, hingga 3 gambar.">
+      <FieldLabel required description="JPG atau PNG, maks. 2 MB per gambar, hingga 3 gambar. Tampil ke peserta sebagai banner; gambar pertama dipakai di kartu kursus.">
         Gambar kelas
       </FieldLabel>
       <Group spacing="sm" align="stretch">
@@ -249,7 +249,7 @@ export function TargetField({ value, onChange, error, compact = false, required 
       {!compact && (
         <FieldLabel
           required={required}
-          description={`${required ? 'Wajib diisi karena metode pembayaran Corporate/Group Wallet.' : 'Opsional, wajib bila metode pembayaran Corporate/Group Wallet.'} Bila diisi, kelas hanya untuk target ini: akses publik dan persetujuan admin otomatis Tidak, harga Subcon dan katalog menjadi 0, dan Individual Wallet tidak bisa dipakai.`}
+          description={`${required ? 'Wajib diisi karena metode pembayaran Corporate/Group Wallet.' : 'Opsional, wajib bila metode pembayaran Corporate/Group Wallet.'} Peserta wajib terdaftar otomatis saat kelas terbit tanpa membayar. Pegawai di luar daftar ini perlu persetujuan admin. Harga Subcon dan katalog menjadi 0, dan Individual Wallet tidak bisa dipakai.`}
         >
           Target Wajib Kelas
         </FieldLabel>

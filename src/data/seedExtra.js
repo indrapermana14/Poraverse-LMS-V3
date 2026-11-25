@@ -248,6 +248,7 @@ export const RESPONDENT_DIRECTORY = [
   { id: 'd2', name: 'Maya Lestari', nipp: '112093', entityId: 'e2', org: 'Regional 3 Tanjung Perak', role: 'peserta' },
   { id: 'd3', name: 'Yusuf Rahman', nipp: '109921', entityId: 'e4', org: 'Regional 4 Makassar', role: 'peserta' },
   { id: 'd4', name: 'Sinta Maharani', nipp: '111508', entityId: 'e0', org: 'Kantor Pusat', role: 'peserta' },
+  { id: 'u-atasan', name: 'Bambang Sudarsono', nipp: '104410', entityId: 'e0', org: 'Kantor Pusat', role: 'peserta' },
   { id: 'u-vendor', name: 'Rina Kartika (PT Mitra Latih Nusantara)', nipp: 'V-0142', entityId: 'e1', org: '-', role: 'vendor' },
   { id: 'u-subcon', name: 'Hendra Wijaya (CV Mitra Materi Edukasi)', nipp: 'S-0031', entityId: 'e1', org: '-', role: 'subcon' },
 ];

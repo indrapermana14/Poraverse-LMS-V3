@@ -216,7 +216,7 @@ export function SignatureManagementPage() {
       <Surface mb="lg" p="md">
         <Group spacing="sm">
           <TextInput icon={<IconSearch size={16} />} placeholder="Cari nama, NIPP, atau jabatan" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 220 }} />
-          <Select placeholder="Status" data={Object.entries(SIGNATURE_STATUS).map(([value, s]) => ({ value, label: s.label }))} value={status} onChange={setStatusFilter} clearable withinPortal sx={{ width: 190 }} />
+          <Select placeholder="Status" data={Object.entries(SIGNATURE_STATUS).map(([value, s]) => ({ value, label: s.label }))} value={status} onChange={setStatusFilter} clearable withinPortal sx={{ width: 190, maxWidth: '100%' }} />
         </Group>
       </Surface>
       {!rows.length ? (

@@ -127,7 +127,7 @@ export default function CertRecordsTab() {
         <Stat icon={IconCertificate} label="Total sertifikat" value={rows.length} color="pelindo" active={status === 'ALL'} onClick={() => setStatus('ALL')} />
         <Stat icon={IconCircleCheck} label="Diterbitkan (aktif)" value={count((r) => r.status === 'ACTIVE' || r.status === 'EXPIRING')} color="teal" active={status === 'ACTIVE'} onClick={() => setStatus('ACTIVE')} />
         <Stat icon={IconAlertTriangle} label="Kadaluarsa" value={count((r) => r.status === 'EXPIRED')} color="red" active={status === 'EXPIRED'} onClick={() => setStatus('EXPIRED')} />
-        {admin && <Stat icon={IconShieldCheck} label="Menunggu verifikasi" value={count((r) => r.verification === 'PENDING')} color="yellow" active={status === 'PENDING'} onClick={() => setStatus('PENDING')} />}
+        {admin && <Stat icon={IconShieldCheck} label="Menunggu persetujuan" value={count((r) => r.verification === 'PENDING')} color="yellow" active={status === 'PENDING'} onClick={() => setStatus('PENDING')} />}
       </SimpleGrid>
 
       {admin && (recap.data || []).length > 0 && (
@@ -166,9 +166,9 @@ export default function CertRecordsTab() {
               { value: 'ACTIVE', label: 'Diterbitkan' },
               { value: 'EXPIRING', label: 'Segera kadaluarsa' },
               { value: 'EXPIRED', label: 'Kadaluarsa' },
-              ...(admin ? [{ value: 'PENDING', label: 'Menunggu verifikasi' }] : []),
+              ...(admin ? [{ value: 'PENDING', label: 'Menunggu persetujuan' }] : []),
             ]}
-            sx={{ width: 190 }}
+            sx={{ width: 190, maxWidth: '100%' }}
           />
           {admin && (
             <>
@@ -179,7 +179,7 @@ export default function CertRecordsTab() {
                   setPage(1);
                 }}
                 data={[{ value: 'ALL', label: 'Kanal: semua' }, ...Object.entries(CERT_CHANNELS).map(([value, c]) => ({ value, label: `${c.label} (${c.note})` }))]}
-                sx={{ width: 220 }}
+                sx={{ width: 220, maxWidth: '100%' }}
               />
               <Select
                 value={entity}
@@ -188,7 +188,7 @@ export default function CertRecordsTab() {
                   setPage(1);
                 }}
                 data={[{ value: 'ALL', label: 'Entitas: semua' }, ...ENTITIES.filter((e) => scope.entityIds?.includes(e.id)).map((e) => ({ value: e.id, label: e.short }))]}
-                sx={{ width: 170 }}
+                sx={{ width: 170, maxWidth: '100%' }}
               />
             </>
           )}
@@ -204,7 +204,7 @@ export default function CertRecordsTab() {
             }}
             clearable
             allowSingleDateInRange
-            sx={{ width: 250 }}
+            sx={{ width: 250, maxWidth: '100%' }}
             aria-label="Periode terbit"
           />
           {filtersOn && (
@@ -284,7 +284,7 @@ export default function CertRecordsTab() {
                     <td>
                       <Group spacing={6} noWrap>
                         <Button size="xs" variant={r.verification === 'PENDING' && admin ? 'filled' : 'light'} onClick={() => setDetail(r.id)}>
-                          {r.verification === 'PENDING' && admin ? 'Verifikasi' : 'Detail'}
+                          {r.verification === 'PENDING' && admin ? 'Periksa' : 'Detail'}
                         </Button>
                         <DownloadCertButton id={r.id} />
                       </Group>
@@ -424,7 +424,7 @@ function IssueDrawer({ opened, onClose }) {
               {errors.templateId}
             </Text>
           )}
-          <SimpleGrid cols={2} spacing="sm">
+          <SimpleGrid cols={2} spacing="sm" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
             {active.map((t) => (
               <UnstyledButton key={t.id} onClick={() => set('templateId')(t.id)}>
                 <Paper p="xs" sx={{ border: `2px solid ${v.templateId === t.id ? '#0B5FA5' : '#E4E8EE'}`, borderRadius: 12 }}>

@@ -1,0 +1,66 @@
+block-beta
+  columns 7
+  block:LEFT:1
+    columns 1
+    space
+    PST["👤 Peserta"]
+    space
+    space
+    ADM["👤 Admin Corpu"]
+    space
+    space
+    SUPER["👤 Superadmin"]
+    space
+    space
+  end
+  space
+  block:SYS:3
+    columns 3
+    SYSTITLE["Sistem LMS: Manajemen Sertifikat"]:3
+    UC_J(["Lihat sertifikat saya"]) space UC_X(["Unduh sertifikat PNG"])
+    UC_I(["Tambah sertifikat luar LMS"]) space UC_UP(["Unggah berkas PDF / gambar"])
+    space space UC_OK(["Setujui (terverifikasi)"])
+    UC_G(["Periksa sertifikat luar LMS"]) space space
+    space space UC_NO(["Tolak dengan alasan"])
+    space space UC_P(["Tarik sertifikat dari SAP"])
+    UC_K(["Sinkronisasi SAP"]) space space
+    space space UC_Q(["Antrekan sertifikat Portaverse ke SAP"])
+    UC_LG(["Lihat riwayat sinkronisasi"]) space space
+  end
+  space
+  block:RIGHT:1
+    columns 1
+    space
+    space
+    space
+    space
+    space
+    space
+    SAP["👤 SAP"]
+    space
+    space
+    space
+  end
+  PST --- UC_J
+  PST --- UC_I
+  ADM --- UC_J
+  ADM --- UC_I
+  ADM --- UC_G
+  SUPER --- UC_K
+  SUPER --- UC_LG
+  SAP --- UC_P
+  UC_X -- "«extend»" --> UC_J
+  UC_I -- "«include»" --> UC_UP
+  UC_OK -- "«extend»" --> UC_G
+  UC_NO -- "«extend»" --> UC_G
+  UC_K -- "«include»" --> UC_P
+  UC_K -- "«include»" --> UC_Q
+  SUPER --> ADM
+  classDef actor fill:#fff,stroke:#fff,color:#1D2939
+  classDef uc fill:#F5F9FE,stroke:#0B5FA5,color:#1D2939
+  classDef side fill:#fff,stroke:#fff
+  classDef sys fill:#FCFCFD,stroke:#475467
+  class PST,ADM,SUPER,SAP actor
+  class UC_J,UC_X,UC_I,UC_UP,UC_G,UC_OK,UC_NO,UC_K,UC_P,UC_Q,UC_LG uc
+  class LEFT,RIGHT,SYSTITLE side
+  class SYS sys

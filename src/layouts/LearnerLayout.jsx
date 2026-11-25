@@ -1,17 +1,20 @@
 import { useEffect } from 'react';
 import { useMediaQuery } from '@mantine/hooks';
-import { Avatar, Box, Container, Group, Menu, Text, UnstyledButton } from '@mantine/core';
-import { IconClock, IconHeart, IconLogout, IconShieldLock } from '@tabler/icons-react';
-import { useDispatch } from 'react-redux';
+import { ActionIcon, Avatar, Box, Container, Group, Menu, Text, UnstyledButton } from '@mantine/core';
+import { IconBook, IconClock, IconHeart, IconHelpCircle, IconLogout, IconShieldLock } from '@tabler/icons-react';
+import { useDispatch, useSelector } from 'react-redux';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { setRole } from '@/app/sessionSlice';
+import HelpButton, { openHelp } from '@/modules/guide/HelpButton';
+import { guideLink } from '@/modules/guide/guideLink';
 import AppsPopover from '@/components/AppsPopover';
 import ErrorBoundary from '@/components/ErrorBoundary';
+import NotificationBell from '@/components/NotificationBell';
 import RoleSwitcher from '@/components/RoleSwitcher';
 import { USERS } from '@/data/seed';
 import { useAchievements, usePermissions } from '@/data/hooks';
 import { formatLH, initials } from '@/data/format';
-import { LEARNER_NAV } from './navConfig';
+import { LEARNER_NAV, TEAM_NAV } from './navConfig';
 
 // Titik patah header: di layar sedang jarak dirapatkan dan label LH
 // disembunyikan; di layar sempit menu pindah ke baris kedua yang bisa digeser.
@@ -21,8 +24,10 @@ const NARROW = '@media (max-width: 1180px)';
 const PHONE = '@media (max-width: 768px)';
 
 // Sisi peserta: menu atas dan katalog berbasis kartu, tanpa sidebar.
+// Atasan adalah pegawai biasa yang punya bawahan: menu peserta ditambah Tim Saya.
 export default function LearnerLayout() {
-  const user = USERS.peserta;
+  const role = useSelector((s) => s.session.role) === 'atasan' ? 'atasan' : 'peserta';
+  const user = USERS[role];
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -36,7 +41,7 @@ export default function LearnerLayout() {
   const phone = useMediaQuery('(max-width: 768px)');
 
   const can = usePermissions('peserta');
-  const items = LEARNER_NAV.filter((item) => can(item.perm));
+  const items = [...LEARNER_NAV.filter((item) => can(item.perm)), ...(role === 'atasan' ? TEAM_NAV : [])];
   const navLinks = items.map((item) => (
     <Box
       key={item.to}
@@ -135,6 +140,11 @@ export default function LearnerLayout() {
               </Text>
             </UnstyledButton>
             <RoleSwitcher compact={phone} />
+            <ActionIcon size={40} radius="md" variant="subtle" color="gray" aria-label="Panduan (tab baru)" title="Panduan halaman ini" component="a" href={guideLink(role, pathname)} target="_blank" sx={{ [PHONE]: { display: 'none' } }}>
+              <IconBook size={20} />
+            </ActionIcon>
+            <HelpButton role={role} />
+            <NotificationBell />
             <Box sx={{ [PHONE]: { display: 'none' } }}>
               <AppsPopover />
             </Box>
@@ -156,6 +166,12 @@ export default function LearnerLayout() {
                   </Text>
                 </Box>
                 <Menu.Divider />
+                <Menu.Item icon={<IconBook size={16} />} component="a" href={guideLink(role, pathname)} target="_blank">
+                  Panduan
+                </Menu.Item>
+                <Menu.Item icon={<IconHelpCircle size={16} />} onClick={openHelp}>
+                  Tanya jawab
+                </Menu.Item>
                 <Menu.Item icon={<IconHeart size={16} />} onClick={() => navigate('/belajar?minat=1')}>
                   Minat saya
                 </Menu.Item>

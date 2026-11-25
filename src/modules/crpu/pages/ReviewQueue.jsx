@@ -11,7 +11,7 @@ const TABS = [
   { value: 'menunggu', label: 'Menunggu review', match: (s) => s.status === 'IN_REVIEW' },
   { value: 'revisi', label: 'Di Vendor (revisi)', match: (s) => s.status === 'REVISION' },
   { value: 'terbit', label: 'Terbit', match: (s) => s.status === 'PUBLISHED' },
-  { value: 'ditolak', label: 'Ditolak', match: (s) => s.status === 'REJECTED' },
+  { value: 'ditolak', label: 'Ditolak dan dibatalkan', match: (s) => ['REJECTED', 'CANCELLED'].includes(s.status) },
 ];
 
 export default function ReviewQueue() {
@@ -47,7 +47,7 @@ export default function ReviewQueue() {
           placeholder="Cari kursus, nomor pengajuan, atau vendor"
           value={q}
           onChange={(e) => setQ(e.currentTarget.value)}
-          sx={{ width: 380 }}
+          sx={{ width: 380, maxWidth: '100%' }}
         />
       </Group>
       <SubmissionTable

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Badge, Box, Drawer, Group, Pagination, Progress, SimpleGrid, Table, Text } from '@mantine/core';
 import { IconUsers } from '@tabler/icons-react';
 import { useClassAnalytics } from '@/data/hooks';
-import { formatDate } from '@/data/format';
+import { formatDateRange } from '@/data/format';
 import { EmptyState, PageLoader, StatCard } from '@/components/ui';
 
 export default function ClassDrawer({ id, onClose }) {
@@ -25,7 +25,7 @@ export default function ClassDrawer({ id, onClose }) {
             {data.courseTitle}
           </Text>
           <Text size="sm" color="dimmed" mb="md">
-            {data.name} · {data.method} · {formatDate(data.startDate)} – {formatDate(data.endDate)} · kuota {data.quota}
+            {data.name} · {data.method} · {formatDateRange(data.startDate, data.endDate)} · kuota {data.quota}
           </Text>
           <SimpleGrid cols={4} spacing="sm" mb="md" sx={{ flexShrink: 0 }} breakpoints={[{ maxWidth: 'sm', cols: 2 }]}>
             <StatCard label="Peserta" value={data.participants.length} color="blue" />
@@ -73,7 +73,7 @@ export default function ClassDrawer({ id, onClose }) {
                     <td>{p.entityName}</td>
                     <td>
                       <Badge color={p.status === 'COMPLETED' ? 'teal' : 'blue'} variant="light" sx={{ textTransform: 'none' }}>
-                        {p.status === 'COMPLETED' ? 'Selesai' : p.status === 'PENDING_APPROVAL' ? 'Menunggu' : 'Berjalan'}
+                        {p.status === 'COMPLETED' ? 'Selesai' : p.status.startsWith('PENDING') ? 'Menunggu' : 'Berjalan'}
                       </Badge>
                     </td>
                     <td>

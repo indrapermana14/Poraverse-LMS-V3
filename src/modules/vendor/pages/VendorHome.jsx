@@ -67,8 +67,8 @@ export default function VendorHome() {
           onClick={() => navigate('/vendor/pengajuan?tab=terbit')}
         />
         <StatCard
-          label="Ditolak"
-          value={s.REJECTED}
+          label="Ditolak dan dibatalkan"
+          value={s.REJECTED + s.CANCELLED}
           foot="Pengajuan ditutup"
           color="gray"
           icon={<IconAlertTriangle size={20} />}

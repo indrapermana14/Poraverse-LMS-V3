@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import dayjs from 'dayjs';
 import { Box, Group, Select } from '@mantine/core';
 import { useHomeCatalog } from '@/data/hooks';
 import { EmptyState } from '@/components/ui';
@@ -22,9 +23,9 @@ export const CURATED_TABS = [
     value: 'wajib',
     label: 'Wajib',
     subs: [
-      { value: 'assignment', label: 'Penugasan', desc: 'Kelas yang ditugaskan atasan atau Admin Corpu kepada Anda. Perhatikan batas waktunya.' },
-      { value: 'pica', label: 'PICA', desc: 'Kursus wajib untuk menindaklanjuti temuan audit atau evaluasi kerja (Problem Identification and Corrective Action).' },
-      { value: 'current', label: 'Kemampuan saat ini', desc: 'Kursus wajib untuk memenuhi standar kompetensi jabatan Anda sekarang.' },
+      { value: 'assignment', label: 'Penugasan', desc: 'Kelas target wajib Anda dan kursus yang ditugaskan Admin Corpu. Perhatikan batas waktunya.' },
+      { value: 'pica', label: 'PICA', desc: 'Kursus PICA (Problem Identification and Corrective Action) yang dipilih Admin Corpu.' },
+      { value: 'current', label: 'Kemampuan saat ini', desc: 'Kursus wajib untuk jabatan Anda sekarang, dipilih Admin Corpu.' },
     ],
   },
   {
@@ -36,8 +37,8 @@ export const CURATED_TABS = [
     value: 'rekomendasi',
     label: 'Rekomendasi',
     subs: [
-      { value: 'competency', label: 'Kompetensi Anda', desc: 'Kursus yang sesuai dengan hasil pemetaan kompetensi Anda.' },
-      { value: 'future', label: 'Kemampuan masa depan', desc: 'Persiapan untuk jabatan berikutnya, berdasarkan pemetaan ECA, SUCA, dan MACA.' },
+      { value: 'competency', label: 'Kompetensi Anda', desc: 'Kursus kompetensi yang dipilih Admin Corpu untuk Anda.' },
+      { value: 'future', label: 'Kemampuan masa depan', desc: 'Kursus persiapan ke depan yang dipilih Admin Corpu.' },
     ],
   },
 ];
@@ -46,6 +47,7 @@ export const ENR_BADGE = {
   ONGOING: { label: 'Sedang Anda ikuti', color: 'blue' },
   COMPLETED: { label: 'Sudah selesai', color: 'teal' },
   PENDING_APPROVAL: { label: 'Menunggu persetujuan', color: 'yellow' },
+  PENDING_TRAVEL: { label: 'Menunggu izin atasan', color: 'yellow' },
 };
 
 export function enrollmentStatusByCourse(enrollments = []) {
@@ -58,6 +60,10 @@ export function enrollmentStatusByCourse(enrollments = []) {
     });
   return out;
 }
+
+// Badge kartu: kursus Wajib yang lewat batas dan belum selesai ditandai Terlewat.
+export const rowBadge = (r, enrStatus) =>
+  r.due && r.due < dayjs().format('YYYY-MM-DD') && enrStatus[r.course.id] !== 'COMPLETED' ? { label: 'Terlewat', color: 'red' } : ENR_BADGE[enrStatus[r.course.id]];
 
 export default function CuratedCourses({ enrollments = [] }) {
   const { data, isLoading } = useHomeCatalog();
@@ -75,7 +81,7 @@ export default function CuratedCourses({ enrollments = [] }) {
 
   const tabDef = CURATED_TABS.find((t) => t.value === tab);
   const subDef = tabDef.subs.find((s) => s.value === sub) || tabDef.subs[0];
-  const rows = (data?.[subDef.value] || []).map((r) => ({ ...r, status: ENR_BADGE[enrStatus[r.course.id]] }));
+  const rows = (data?.[subDef.value] || []).map((r) => ({ ...r, status: rowBadge(r, enrStatus) }));
   if (isLoading) return null;
 
   return (
@@ -96,9 +102,9 @@ export default function CuratedCourses({ enrollments = [] }) {
               setSub(CURATED_TABS.find((t) => t.value === v).subs[0].value);
             }}
             withinPortal
-            sx={{ width: 230 }}
+            sx={{ width: 230, maxWidth: '100%' }}
           />
-          {tabDef.subs.length > 1 && <Select size="sm" aria-label="Sub kategori" data={tabDef.subs.map((x) => ({ value: x.value, label: x.label }))} value={subDef.value} onChange={setSub} withinPortal sx={{ width: 200 }} />}
+          {tabDef.subs.length > 1 && <Select size="sm" aria-label="Sub kategori" data={tabDef.subs.map((x) => ({ value: x.value, label: x.label }))} value={subDef.value} onChange={setSub} withinPortal sx={{ width: 200, maxWidth: '100%' }} />}
         </Group>
       }
       empty={

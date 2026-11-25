@@ -4,6 +4,7 @@
 // (tb_lms_class_job_family, tb_lms_class_job_function). Tidak ada perkiraan
 // level keahlian atau kesiapan jabatan (catatan user 2026-11-19).
 import dayjs from 'dayjs';
+import { courseFunctions, courseRumpun } from '@/data/orgData';
 import { LEVELS } from '@/data/seed';
 import { courseFacts } from './components/LearnerUI';
 
@@ -12,8 +13,14 @@ export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', '
 const active = (enrollments) => enrollments.filter((e) => e.status !== 'REJECTED');
 
 // LH per bulan tahun berjalan: menit chapter dihitung pada bulan chapter selesai.
-export function lhByMonth(enrollments, year = dayjs().year()) {
+// Sertifikat luar LMS yang disetujui dihitung di bulan terbitnya.
+export const approvedExternal = (certs) => (certs || []).filter((c) => c.source === 'EKSTERNAL' && c.verification === 'VERIFIED' && c.learningHours > 0);
+
+export function lhByMonth(enrollments, certs = [], year = dayjs().year()) {
   const out = Array(12).fill(0);
+  approvedExternal(certs).forEach((c) => {
+    if (dayjs(c.issuedAt).year() === year) out[dayjs(c.issuedAt).month()] += c.learningHours * 3600;
+  });
   active(enrollments).forEach((e) => {
     let counted = 0;
     Object.entries(e.progress?.chapters || {}).forEach(([id, v]) => {
@@ -48,10 +55,6 @@ export function competenciesFromCourses(enrollments) {
     );
   return [...map.entries()].map(([name, courses]) => ({ name, courses }));
 }
-
-// Rumpun dan fungsi jabatan kursus = gabungan dari kelas-kelasnya.
-export const courseRumpun = (c) => [...new Set([c.category, ...(c.classes || []).flatMap((k) => k.jobFamilies || [])].filter(Boolean))];
-export const courseFunctions = (c) => [...new Set([c.jobFunction, ...(c.classes || []).flatMap((k) => k.jobFunctions || [])].filter(Boolean))];
 
 const byLevel = (a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || (b.rating || 0) - (a.rating || 0);
 
@@ -124,6 +127,7 @@ function timelineOf({ status, cls, done, total, today }) {
   const end = cls?.endDate;
   if (status === 'REJECTED') return { key: 'REJECTED', note: 'Pendaftaran ditolak' };
   if (status === 'PENDING_APPROVAL') return { key: 'PENDING', note: 'Menunggu persetujuan Admin Corpu' };
+  if (status === 'PENDING_TRAVEL') return { key: 'PENDING', note: 'Menunggu izin atasan' };
   if (status === 'COMPLETED') return { key: 'DONE', note: 'Kelas sudah diselesaikan' };
   if (status === 'INVITED') {
     if (end && dayDiff(end, today) > 0) return { key: 'MISSED', note: `Undangan berakhir ${dayDiff(end, today)} hari lalu tanpa terdaftar` };

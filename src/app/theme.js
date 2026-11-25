@@ -27,10 +27,22 @@ export const theme = {
     // Tabel: judul kolom tidak patah baris, sel punya lebar minimum supaya teks
     // pendek (tanggal, entitas, durasi) tidak patah per kata di layar sempit.
     // Tabel yang lebih lebar dari layar digulir ke samping oleh pembungkusnya.
+    // Pilihan bersegmen yang lebih lebar dari layar digulir, tidak melebarkan halaman.
+    '.mantine-SegmentedControl-root': { maxWidth: '100%', overflowX: 'auto' },
     '.mantine-Table-root thead th': { whiteSpace: 'nowrap' },
     '.mantine-Table-root td:not(:has(input[type="checkbox"])):not(:has(> .mantine-ActionIcon-root:only-child))': { minWidth: 130 },
     // Kolom pertama (atau sesudah kotak centang) biasanya judul/nama: beri ruang lebih.
     '.mantine-Table-root td:first-child:not(:has(input[type="checkbox"])), .mantine-Table-root td:has(input[type="checkbox"]) + td': { minWidth: '200px !important' },
+    // Panel samping yang terbuka dicetak sebagai halaman biasa.
+    '@media print': { body: { background: '#fff !important' }, '.mantine-Notification-root': { display: 'none' },
+      'body:has(.mantine-Drawer-drawer) #root, .mantine-Drawer-overlay, .mantine-Drawer-closeButton': { display: 'none' },
+      'body:has(.mantine-Drawer-drawer)': { overflow: 'visible !important' },
+      '.mantine-Drawer-root, .mantine-Drawer-drawer': { position: 'static !important', width: '100% !important', height: 'auto !important', maxWidth: 'none !important', overflow: 'visible !important', transform: 'none !important', transition: 'none !important', opacity: '1 !important', boxShadow: 'none !important' },
+      '.mantine-Table-root': { minWidth: '0 !important' },
+      'html body .mantine-Table-root tr td:not(#x)': { minWidth: '0 !important' },
+      '.mantine-Table-root thead th': { whiteSpace: 'normal' },
+      '.mantine-Table-root tr': { breakInside: 'avoid' },
+    },
   }),
 };
 

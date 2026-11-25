@@ -12,7 +12,7 @@ import { certRecordsFor } from './certApi';
 
 const wait = (ms = 160) => new Promise((r) => setTimeout(r, ms));
 const clone = (v) => JSON.parse(JSON.stringify(v));
-const STATUS_LABEL = { COMPLETED: 'Selesai', ONGOING: 'Berjalan', PENDING_APPROVAL: 'Menunggu persetujuan', REJECTED: 'Ditolak' };
+const STATUS_LABEL = { COMPLETED: 'Selesai', ONGOING: 'Berjalan', PENDING_APPROVAL: 'Menunggu persetujuan', PENDING_TRAVEL: 'Menunggu izin atasan', REJECTED: 'Ditolak' };
 
 export async function getReportDashboard({ scope } = {}) {
   await wait();
@@ -39,6 +39,7 @@ export async function getReportDashboard({ scope } = {}) {
       method: METHODS[k.method]?.label || '-',
       startDate: k.startDate,
       endDate: k.endDate,
+      noEndDate: !!k.noEndDate,
       status: p.status,
       statusLabel: STATUS_LABEL[p.status] || p.status,
       progress: p.progress,
@@ -68,6 +69,8 @@ export async function getReportDashboard({ scope } = {}) {
     number: r.number || '-',
     issuedAt: r.issuedAt,
     expiresAt: r.expiresAt,
+    learningHours: r.verification === 'PENDING' || r.verification === 'REJECTED' ? null : r.learningHours ? Math.round(r.learningHours * 10) / 10 : null,
+    external: r.source === 'EKSTERNAL',
     status: r.verification === 'PENDING' ? 'PENDING' : r.verification === 'REJECTED' ? 'REJECTED' : r.status,
   }));
   const sampleCerts = participants.flatMap((p) =>
@@ -97,6 +100,14 @@ export async function getReportDashboard({ scope } = {}) {
     e.hours += p.learningHours || 0;
     e.certificates += p.certCount;
     byEntity.set(p.entityId, e);
+  });
+  // LH sertifikat luar LMS yang disetujui ikut menambah jam belajar entitas.
+  records.filter((r) => r.external && r.learningHours).forEach((r) => {
+    const e = byEntity.get(r.entityId) || { entityId: r.entityId, entityName: r.entityName, people: new Set(), enrollments: 0, completed: 0, hours: 0, certificates: 0 };
+    e.people.add(r.nipp);
+    e.hours += r.learningHours;
+    e.certificates += 1;
+    byEntity.set(r.entityId, e);
   });
   const entities = [...byEntity.values()]
     .map((e) => ({
@@ -129,6 +140,7 @@ export async function getReportDashboard({ scope } = {}) {
       method: METHODS[k.method]?.label || '-',
       startDate: k.startDate,
       endDate: k.endDate,
+      noEndDate: !!k.noEndDate,
       phase: k.endDate && k.endDate < today2 ? 'Selesai' : k.startDate && k.startDate > today2 ? 'Akan datang' : 'Berjalan',
       quota: Number(k.quota) || 0,
       participants: ps.length,

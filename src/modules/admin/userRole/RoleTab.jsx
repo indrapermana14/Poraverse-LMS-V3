@@ -72,7 +72,7 @@ function RoleForm({ role, mode, roles, onClose }) {
             <Text size="sm" weight={600} mb={6}>
               List Akses Menu <span style={{ color: '#fa5252' }}>*</span>
             </Text>
-            <Box sx={{ display: 'grid', gridTemplateColumns: '220px minmax(0, 1fr)', gap: 12, border: '1px solid #E4E8EE', borderRadius: 12, padding: 12 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: '220px minmax(0, 1fr)', '@media (max-width: 768px)': { gridTemplateColumns: 'minmax(0, 1fr)' }, gap: 12, border: '1px solid #E4E8EE', borderRadius: 12, padding: 12 }}>
               <Stack spacing={4}>
                 <Text size="xs" color="dimmed" weight={700}>
                   MENU
@@ -235,7 +235,7 @@ export default function RoleTab({ data }) {
           <Surface p={0}>
             <Group p="md" spacing="sm">
               <TextInput icon={<IconSearch size={16} />} placeholder="Cari disini" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 220 }} />
-              <Select placeholder="Tipe Role: Semua" data={ROLES.map((r) => ({ value: r.key, label: r.label }))} value={type} onChange={setType} clearable withinPortal sx={{ width: 220 }} />
+              <Select placeholder="Tipe Role: Semua" data={ROLES.map((r) => ({ value: r.key, label: r.label }))} value={type} onChange={setType} clearable withinPortal sx={{ width: 220, maxWidth: '100%' }} />
             </Group>
             <ScrollArea>
               <Table verticalSpacing={10} horizontalSpacing={16} fontSize="sm" sx={{ minWidth: 860, '& thead tr th': { background: '#F8FAFC' } }}>

@@ -36,7 +36,23 @@ export const STATUS = {
     waiting: 'Tidak ada',
     next: 'Pengajuan ditutup. Anda bisa membuat pengajuan baru.',
   },
+  CANCELLED: {
+    label: 'Dibatalkan',
+    color: 'gray',
+    waiting: 'Tidak ada',
+    next: 'Pengajuan ditutup oleh Vendor.',
+  },
 };
+
+// Cara Vendor menghentikan pengajuan di tahap sekarang (null = tidak bisa).
+// Draft yang pernah dikirim dibatalkan, bukan dihapus, supaya riwayat review tetap ada.
+export function submissionExit(sub) {
+  if (sub.createdBy !== 'vendor') return null;
+  if (sub.status === 'IN_REVIEW') return 'withdraw';
+  if (!['DRAFT', 'REVISION'].includes(sub.status)) return null;
+  if (sub.requestId) return 'return';
+  return sub.status === 'DRAFT' && !sub.submittedAt ? 'delete' : 'cancel';
+}
 
 // Urutan tahap untuk garis progres pengajuan.
 export const STAGES = [
@@ -72,6 +88,7 @@ export const CERT_TYPES = {
 
 export const ENROLLMENT_STATUS = {
   PENDING_APPROVAL: { label: 'Menunggu persetujuan CRPU', color: 'yellow' },
+  PENDING_TRAVEL: { label: 'Menunggu izin atasan', color: 'yellow' },
   ONGOING: { label: 'Sedang berjalan', color: 'blue' },
   COMPLETED: { label: 'Selesai', color: 'teal' },
   REJECTED: { label: 'Pendaftaran ditolak', color: 'red' },
@@ -81,6 +98,7 @@ export function emptyCourse() {
   return {
     title: '',
     category: '',
+    jobFunctions: [],
     level: '',
     cover: 0,
     fundamental: '',
@@ -101,7 +119,9 @@ export function emptyClass(batch = 1) {
     method: '',
     startDate: null,
     endDate: null,
+    noEndDate: false,
     location: '',
+    city: '',
     quota: '',
     price: '',
     certificates: ['attendance'],
@@ -138,6 +158,7 @@ export function emptyClass(batch = 1) {
     evaluationLevel: '',
     evalStages: '',
     evalPeriod: '',
+    evalQuestions: null,
     documents: [],
     contactKind: 'internal',
     contactEmail: '',
@@ -180,7 +201,7 @@ export function missingClassFields(cls) {
   const missing = [];
   if (isBlank(cls.method)) missing.push({ field: 'method', label: 'Metode belajar' });
   if (isBlank(cls.startDate)) missing.push({ field: 'startDate', label: 'Tanggal mulai' });
-  if (isBlank(cls.endDate)) missing.push({ field: 'endDate', label: 'Tanggal selesai' });
+  if (!cls.noEndDate && isBlank(cls.endDate)) missing.push({ field: 'endDate', label: 'Tanggal selesai' });
   if (!isBlank(cls.startDate) && !isBlank(cls.endDate) && cls.endDate < cls.startDate) {
     missing.push({ field: 'endDate', label: 'Tanggal selesai lebih awal dari tanggal mulai' });
   }
@@ -230,17 +251,17 @@ export const evalLevelPatch = (level) => ({ evaluationLevel: level || '', ...(le
 
 export function applyClassRules(cls) {
   const next = { ...cls };
+  // Berlaku selamanya: tanpa tanggal/waktu selesai, jadi tidak bisa BAST.
+  if (next.noEndDate) Object.assign(next, { endDate: null, endTime: '', needBast: false });
   if (next.method === 'osl' || next.method === 'hyb') next.location = '';
+  if (!['off', 'hyb'].includes(next.method)) next.city = '';
   if (hasTarget(next)) {
-    // Kelas bertarget: tertutup untuk umum, tanpa persetujuan admin, dan tidak
-    // dijual (harga Subcon dan katalog 0). Harga Vendor diisi langsung.
-    next.isPublic = false;
-    next.needApproval = false;
+    // Kelas bertarget tidak dijual (harga Subcon dan katalog 0); Harga Vendor
+    // diisi langsung. Peserta di luar wajib kelas selalu perlu persetujuan admin.
+    next.needApproval = true;
     next.priceSubcon = 0;
     next.subconLumpsum = false;
     next.price = 0;
-    // Catatan user 2026-11-18: peserta maksimum = jumlah peserta target.
-    next.quota = targetCount(next.target);
   }
   // Harga Vendor: diisi sendiri (import RAB / tabel item) bila Corporate atau
   // Group Wallet; selain itu otomatis dari harga Subcon + margin.
@@ -261,8 +282,11 @@ export function applyClassRules(cls) {
   if (next.evaluationLevel !== '3') {
     next.evalStages = '';
     next.evalPeriod = '';
+    next.evalQuestions = null;
   }
   if (next.materialMode === 'self') next.subconId = '';
+  // Individual Wallet: cukup saldo, tanpa persetujuan admin.
+  if (next.paymentMethod === 'IW') next.needApproval = false;
   if (!['CW', 'GW'].includes(next.paymentMethod)) next.walletId = '';
   return next;
 }
@@ -270,19 +294,20 @@ export function applyClassRules(cls) {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Atribut kelas yang wajib di pengajuan (Vendor dan Admin Corpu). Tidak dipakai
-// saat Admin mengubah kelas terbit lama, supaya kelas lama tetap bisa diubah.
+// untuk kelas terbit lama (kelas terbit tidak bisa diubah).
 export function missingClassAttributes(cls, siblings = [cls], today = new Date().toISOString().slice(0, 10)) {
   const m = [];
   const add = (field, label) => m.push({ field, label });
   const target = hasTarget(cls);
   const people = targetCount(cls.target);
   if (!(cls.images || []).length) add('images', 'Gambar kelas');
+  if (['off', 'hyb'].includes(cls.method) && isBlank(cls.city)) add('city', 'Kota pelaksanaan');
   if (isBlank(cls.category)) add('category', 'Kategori kelas');
   if (isBlank(cls.classType)) add('classType', 'Tipe kelas');
   if (isBlank(cls.difficulty)) add('difficulty', 'Tingkat kesulitan');
   if (!isBlank(cls.startDate) && cls.startDate < today) add('startDate', 'Tanggal mulai tidak boleh sebelum hari ini');
   if (isBlank(cls.startTime)) add('startTime', 'Waktu mulai kelas');
-  if (isBlank(cls.endTime)) add('endTime', 'Waktu selesai kelas');
+  if (!cls.noEndDate && isBlank(cls.endTime)) add('endTime', 'Waktu selesai kelas');
   if (!isBlank(cls.startTime) && !isBlank(cls.endTime) && cls.startDate && cls.startDate === cls.endDate && cls.endTime <= cls.startTime) {
     add('endTime', 'Waktu selesai harus setelah waktu mulai');
   }
@@ -301,6 +326,8 @@ export function missingClassAttributes(cls, siblings = [cls], today = new Date()
   if (cls.evaluationLevel === '3') {
     if (isBlank(cls.evalStages)) add('evalStages', 'Tahapan Evaluasi Level 3');
     if (isBlank(cls.evalPeriod)) add('evalPeriod', 'Periode Evaluasi Level 3');
+    // null = memakai pernyataan bawaan.
+    if (cls.evalQuestions && (!cls.evalQuestions.length || cls.evalQuestions.some((q) => isBlank(q.text)))) add('evalQuestions', 'Pernyataan Evaluasi Level 3');
   }
   if (cls.evaluationLevel === '1' && (cls.certificates || []).includes('completion')) {
     add('evaluationLevel', 'Level evaluasi 1 tanpa post-test, tidak bisa memakai Sertifikat Kelulusan');
@@ -311,7 +338,7 @@ export function missingClassAttributes(cls, siblings = [cls], today = new Date()
   }
   // Setiap kelas terakhir di batch wajib memiliki BAST bila batch memakai BAST.
   const batch = Number(cls.batch) || 1;
-  const sameBatch = siblings.filter((c) => (Number(c.batch) || 1) === batch);
+  const sameBatch = siblings.filter((c) => !c.noEndDate && (Number(c.batch) || 1) === batch);
   const last = sameBatch[sameBatch.length - 1];
   if (last && last.key === cls.key && !cls.needBast && sameBatch.some((c) => c.needBast)) {
     add('needBast', 'Kelas terakhir di batch wajib memiliki BAST');
@@ -319,18 +346,37 @@ export function missingClassAttributes(cls, siblings = [cls], today = new Date()
   return m;
 }
 
+// Kursus buatan Admin yang diserahkan ke Vendor = permintaan kursus: Admin hanya
+// mengisi langkah 1–2, sisanya diisi Vendor.
+export const isVendorRequest = (sub) => sub?.type === 'COURSE' && sub.createdBy !== 'vendor' && sub.organizerType === 'vendor';
+const REQUEST_CLASS_KEYS = [
+  'key', 'batch', 'name', 'images', 'category', 'classType', 'difficulty', 'description', 'specificInfo', 'specificGoal',
+  'method', 'startDate', 'endDate', 'noEndDate', 'startTime', 'endTime', 'location', 'city',
+  'target', 'isPublic', 'needApproval', 'minParticipants', 'quota', 'paymentMethod', 'walletId',
+];
+// Isian Vendor dikosongkan, supaya sisa isian dari sebelum penyelenggara diganti tidak ikut terkirim.
+export const requestClass = (cls) =>
+  applyClassRules({ ...emptyClass(cls.batch), ...Object.fromEntries(REQUEST_CLASS_KEYS.filter((k) => cls[k] !== undefined).map((k) => [k, cls[k]])) });
+export function missingRequestClass(cls, siblings) {
+  return [...missingClassFields(cls), ...missingClassDetail(cls), ...missingClassAttributes(cls, siblings)].filter((m) => REQUEST_CLASS_KEYS.includes(m.field));
+}
+
 // Ringkasan kelengkapan satu pengajuan.
 export function missingForSubmission(sub) {
   const course = sub.type === 'COURSE' ? missingCourseFields(sub.course) : [];
+  const request = isVendorRequest(sub);
   const classes = (sub.classes || []).map((cls, index) => ({
     index,
     key: cls.key,
     name: classDisplayName(sub.classes, index),
-    missing: [...missingClassDetail(cls), ...missingClassFields(cls), ...missingClassAttributes(cls, sub.classes)],
-    material: missingClassMaterial(cls),
+    missing: request
+      ? missingRequestClass(cls, sub.classes)
+      : [...missingClassDetail(cls), ...missingClassFields(cls), ...missingClassAttributes(cls, sub.classes)],
+    material: request ? [] : missingClassMaterial(cls),
   }));
   const noClass = (sub.classes || []).length === 0;
   const target = sub.type === 'COURSE' && !sub.targetEntityId ? [{ field: 'targetEntityId', label: 'Entitas tujuan' }] : [];
+  if (request && !sub.vendorId) target.push({ field: 'vendorId', label: 'Vendor penyelenggara' });
   const total =
     course.length +
     target.length +

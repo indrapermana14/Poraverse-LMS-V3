@@ -53,7 +53,7 @@ export function certVars(record, template) {
       tempat: record.tempat ?? '',
       pendukung: record.pendukung || record.entityName || '-',
       nomor_sertifikat: record.number,
-      durasi: record.learningHours ? `${record.learningHours} Jam Pelajaran` : '-',
+      durasi: record.learningHours ? `${Math.round(record.learningHours * 10) / 10} Jam Pelajaran` : '-',
       nilai: record.nilai === '' || record.nilai === undefined || record.nilai === null ? '-' : String(record.nilai),
       ...signerData(template),
       qr_seed: record.number,

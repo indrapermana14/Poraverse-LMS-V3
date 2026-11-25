@@ -6,18 +6,20 @@ import { useState } from 'react';
 import { Badge, Box, Button, Container, Group, Paper, SimpleGrid, Stack, Text, TextInput, ThemeIcon, UnstyledButton } from '@mantine/core';
 import { IconBriefcase, IconChevronRight, IconClock, IconPencil, IconSearch } from '@tabler/icons-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { CATEGORIES, USERS } from '@/data/seed';
+import { CATEGORIES } from '@/data/seed';
+import { learner } from '@/data/learner';
 import { useAchievements, useGrowthProfile, useHomeCatalog, useLearnerCourses, useMyEnrollments } from '@/data/hooks';
 import { PageLoader } from '@/components/ui';
-import CuratedCourses, { ENR_BADGE, enrollmentStatusByCourse } from '../components/CuratedCourses';
+import CuratedCourses, { enrollmentStatusByCourse, rowBadge } from '../components/CuratedCourses';
 import { CourseRow, MyCourseCard, RowHeader, Scroller, relatedCourses } from '../components/HomeRows';
 import { SignatureInviteBanner } from '@/modules/signature/SignaturePages';
 import CertificateSummaryCard from '../components/CertificateSummary';
 import InterestPicker from '../components/InterestPicker';
 import IwExpiryAlert from '../components/IwExpiryAlert';
-import { courseRumpun, coursesFor, coursesForPosition, isShort, takenIds } from '../growth';
+import { courseRumpun } from '@/data/orgData';
+import { coursesFor, coursesForPosition, isShort, takenIds } from '../growth';
 
-const ORDER = { ONGOING: 0, PENDING_APPROVAL: 1, COMPLETED: 2 };
+const ORDER = { ONGOING: 0, PENDING_APPROVAL: 1, PENDING_TRAVEL: 1, COMPLETED: 2 };
 
 function StatCard({ icon: Icon, label, value, children, onClick }) {
   return (
@@ -47,7 +49,7 @@ export default function LearnerHome() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState('');
-  const user = USERS.peserta;
+  const user = learner();
   const courses = useLearnerCourses();
   const enr = useMyEnrollments();
   const ach = useAchievements();
@@ -62,7 +64,7 @@ export default function LearnerHome() {
   const mine = enr.data.filter((e) => e.status !== 'REJECTED').sort((a, b) => ORDER[a.status] - ORDER[b.status]);
   const ongoing = mine.filter((e) => e.status === 'ONGOING');
   const enrStatus = enrollmentStatusByCourse(enr.data);
-  const withStatus = (list) => list.map((r) => ({ ...r, status: ENR_BADGE[enrStatus[r.course.id]] }));
+  const withStatus = (list) => list.map((r) => ({ ...r, status: rowBadge(r, enrStatus) }));
   const taken = takenIds(enr.data);
   const all = courses.data;
 
@@ -148,7 +150,7 @@ export default function LearnerHome() {
       <SimpleGrid cols={3} spacing="sm" mb="md" breakpoints={[{ maxWidth: 'xs', cols: 1 }]}>
         <StatCard icon={IconClock} label="Jam belajar (LH) tahun ini" value={`${lhHours.toFixed(1).replace('.', ',')} jam`} onClick={() => navigate('/belajar/perkembangan')}>
           <Text size="xs" color="dimmed" lineClamp={1}>
-            Dari {enr.data.filter((e) => e.learningSeconds > 0).length} kursus · lihat per bulan
+            Dari {enr.data.filter((e) => e.learningSeconds > 0).length} kursus{ach.data.externalCount ? ` + ${ach.data.externalCount} sertifikat` : ''} · lihat per bulan
           </Text>
         </StatCard>
         <CertificateSummaryCard />
@@ -173,7 +175,7 @@ export default function LearnerHome() {
             </Scroller>
           </Box>
         )}
-        <CourseRow title="Wajib untuk Anda" subtitle="Ditugaskan atasan atau Admin Corpu. Perhatikan tanggal mulainya." to="/belajar/jelajah?pilihan=assignment" items={assigned} />
+        <CourseRow title="Wajib untuk Anda" subtitle="Target wajib Anda dan penugasan Admin Corpu. Perhatikan tanggalnya." to="/belajar/jelajah?pilihan=assignment" items={assigned} />
         <CourseRow title="Untuk jabatan Anda" subtitle={`Fungsi ${pos.fungsi} dan rumpun ${pos.rumpun}`} to="/belajar/jelajah?pilihan=current" items={withStatus(forPosition)} />
         {interestRows.map((r) => (
           <CourseRow key={r.topic} title={`Karena Anda tertarik pada ${r.topic}`} subtitle="Rumpun jabatan yang Anda pilih sebagai minat" to={`/belajar/jelajah?kategori=${encodeURIComponent(r.topic)}`} items={r.items} />

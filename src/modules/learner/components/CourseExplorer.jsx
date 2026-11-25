@@ -6,7 +6,7 @@ import { METHODS } from '@/data/rules';
 import { EmptyState } from '@/components/ui';
 import { ALL_FUNCTIONS, ORGANIZERS, functionsOf } from '@/data/orgData';
 import { CourseCard, courseFacts } from './LearnerUI';
-import { courseFunctions, courseRumpun } from '../growth';
+import { courseFunctions, courseRumpun } from '@/data/orgData';
 
 const SORTS = [
   { value: 'newest', label: 'Terbaru' },

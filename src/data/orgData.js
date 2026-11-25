@@ -25,6 +25,12 @@ export const ALL_FUNCTIONS = RUMPUN_JABATAN.flatMap((r) => r.functions);
 export const functionsOf = (rumpun) => RUMPUN_JABATAN.find((r) => r.name === rumpun)?.functions || [];
 export const rumpunOfFunction = (fn) => RUMPUN_JABATAN.find((r) => r.functions.includes(fn))?.name || null;
 
+// Rumpun dan fungsi jabatan kursus = isian kursus ditambah isian khusus kelasnya.
+// jobFunction (tunggal) hanya ada di data lama.
+const uniq = (list) => [...new Set(list.filter(Boolean))];
+export const courseRumpun = (c) => uniq([c.category, ...(c.classes || []).flatMap((k) => k.jobFamilies || [])]);
+export const courseFunctions = (c) => uniq([...(c.jobFunctions ?? [c.jobFunction]), ...(c.classes || []).flatMap((k) => k.jobFunctions || [])]);
+
 // Unit penyelenggara kursus terbanyak di staging (tb_group_master).
 export const ORGANIZERS = [
   'Group Pengelolaan SDM',

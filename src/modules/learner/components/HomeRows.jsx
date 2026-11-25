@@ -86,7 +86,7 @@ export function MyCourseCard({ enr }) {
   const next = enr.status === 'ONGOING' && enr.cls ? buildSteps(enr, enr.cls).find((s) => s.status === 'current') : null;
   return (
     <Paper sx={{ border: '1px solid #E4E8EE', borderRadius: 16, overflow: 'hidden', display: 'flex', flexDirection: 'column', height: '100%' }}>
-      <CoverArt cover={enr.course.cover} title={enr.course.title} height={110} radius={0} label={enr.course.category} />
+      <CoverArt cover={enr.course.cover} image={enr.cls?.images?.[0]?.dataUrl} title={enr.cls?.images?.length ? undefined : enr.course.title} height={110} radius={0} label={enr.course.category} />
       <Stack spacing={6} p="md" sx={{ flex: 1, flexGrow: '1 !important' }}>
         <Group spacing={6}>
           <Badge size="sm" color={st.color} variant="light" sx={{ textTransform: 'none' }}>

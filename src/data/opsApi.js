@@ -2,12 +2,13 @@
 // Analytics, dan Download Management. Acuan perilaku: modul Wallet,
 // SignatureManagement, Analytics, dan DownloadManager di lms-v2-frontend
 // (ditulis ulang untuk prototype).
+import { learner } from './learner';
 import dayjs from 'dayjs';
+import { notify } from './notify';
 import { loadDb, mutate, uid } from './db';
 import { PEOPLE, USERS, WALLET_ROLE_TEXT } from './seed';
 import { RESPONDENT_DIRECTORY, SAMPLE_SIGNATURE_PIN, WALLET_ADMIN_ROLES, WALLET_TX_TYPES, WALLET_TYPES } from './seedExtra';
 import { CERT_TYPES, METHODS, entityName, inScope, isPusatRole } from './rules';
-import { isTargeted } from './classOptions';
 import { iwPolicyView, rolloverIw } from './iwPolicy';
 
 const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms));
@@ -201,6 +202,7 @@ export async function topUpLmsWallet({ scope, id, amount, note }) {
     if (w.status !== 'ACTIVE') fail('Wallet nonaktif tidak bisa ditambah saldonya.');
     w.balance += Number(amount);
     w.transactions.push({ id: uid('wt'), at: now(), type: 'TOPUP', amount: Number(amount), note: note || '', courseTitle: '', className: '', requester: walletActor(scope), approver: (() => { const a = w.admins.find((x) => x.role !== 'ADMIN'); return a ? walletAdminLabel(a) : ''; })() });
+    notify(db, { category: 'WALLET', to: `admin:${w.entityId}`, title: 'Saldo wallet ditambahkan', subject: `${w.name} · Rp ${Number(amount).toLocaleString('id-ID')}`, from: walletActor(scope), link: '/crpu/wallet' });
     return w.balance;
   });
 }
@@ -212,6 +214,7 @@ export async function setLmsWalletStatus({ scope, id, active }) {
     const w = (db.lmsWallets || []).find((x) => x.id === id);
     if (!w) fail('Wallet tidak ditemukan.');
     w.status = active ? 'ACTIVE' : 'INACTIVE';
+    notify(db, { category: 'WALLET', to: `admin:${w.entityId}`, title: active ? 'Wallet diaktifkan' : 'Wallet dinonaktifkan', subject: w.name, from: walletActor(scope), link: '/crpu/wallet' });
     return w.status;
   });
 }
@@ -244,6 +247,7 @@ export async function setIndividualBalances({ scope, userIds, balance }) {
       db.wallets[id].personal = { label: 'Wallet pribadi', ...(db.wallets[id].personal || {}), balance: Number(balance) };
       // Penyesuaian dicatat supaya riwayat dan saldo berjalan tetap cocok.
       if (diff) db.walletTx.push({ id: uid('wt'), userId: id, wallet: 'personal', action: diff > 0 ? 'addition' : 'reduction', amount: Math.abs(diff), at: now(), note: 'Penyesuaian saldo oleh Admin Corpu' });
+      if (diff) notify(db, { category: 'WALLET', to: id, title: 'Saldo Individual Wallet disesuaikan', subject: `Saldo sekarang Rp ${Number(balance).toLocaleString('id-ID')}`, from: 'Admin Corpu', link: '/belajar/perkembangan#individual-wallet' });
     });
     return userIds.length;
   });
@@ -282,27 +286,6 @@ export async function simulateIwRollover({ scope }) {
 // Dipakai saat kelas terbit (atau wallet pembayar diganti): buat permintaan
 // pembayaran sebesar Harga Vendor yang MENAHAN saldo sampai approver menyetujui.
 // Melempar error bila wallet tidak aktif atau saldo tersedia kurang.
-// Catatan user 2026-11-18: peserta Target Wajib Kelas otomatis memiliki kelas
-// (tanpa membeli) setelah pembayaran wallet disetujui.
-export function autoEnrollTargets(db, cls) {
-  const at = now();
-  const people = RESPONDENT_DIRECTORY.filter((p) => p.role === 'peserta' && isTargeted(cls, p));
-  let added = 0;
-  people.forEach((p) => {
-    if (db.enrollments.some((e) => e.userId === p.id && e.classId === cls.id && e.status !== 'REJECTED')) return;
-    db.enrollments.push({
-      id: uid('e'), userId: p.id, courseId: cls.courseId, classId: cls.id, status: 'ONGOING', paidWith: cls.paymentMethod, pricePaid: 0,
-      assigned: true, autoEnrolled: true, enrolledAt: at, completedAt: null, learningSeconds: 0,
-      progress: { preTest: null, chapters: {}, postTest: null, evaluation: null }, certificates: [],
-    });
-    added += 1;
-  });
-  cls.seatsTaken = (cls.seatsTaken || 0) + added;
-  const course = (db.courses || []).find((c) => c.id === cls.courseId);
-  if (course) course.enrolledCount = (course.enrolledCount || 0) + added;
-  return added;
-}
-
 export function chargeClassWallet(db, cls, courseTitle, actor) {
   if (!['CW', 'GW'].includes(cls.paymentMethod)) return null;
   const w = (db.lmsWallets || []).find((x) => x.id === cls.walletId);
@@ -313,7 +296,6 @@ export function chargeClassWallet(db, cls, courseTitle, actor) {
   if (amount > walletAvailable(w)) fail(`Saldo tersedia "${w.name}" tidak cukup untuk Harga Vendor kelas ${cls.name} (kurang Rp ${(amount - walletAvailable(w)).toLocaleString('id-ID')}).`);
   if (!amount) {
     cls.walletPayment = { walletId: w.id, txId: null, status: 'PAID', amount: 0 };
-    autoEnrollTargets(db, cls);
     return w.id;
   }
   const t = {
@@ -402,6 +384,7 @@ export async function decideWalletPayment({ scope, walletId, txId, approve, appr
       t.approver = who.name;
       t.rejectNote = note;
       if (cls?.walletPayment?.txId === t.id) cls.walletPayment = { ...cls.walletPayment, status: 'REJECTED', note };
+      notify(db, { category: 'WALLET', to: `admin:${(db.courses || []).find((c) => c.id === cls?.courseId)?.entityId || w.entityId}`, title: 'Pembayaran kelas ditolak, ganti wallet', subject: `${t.courseTitle} · ${t.className}`, reason: note, from: who.name, link: cls ? `/crpu/kursus/${cls.courseId}?tab=kelas` : '/crpu/wallet' });
       return 'REJECTED';
     }
     if (t.approvals.length < (t.steps || approvalSteps(w)).length) return 'NEXT';
@@ -409,9 +392,9 @@ export async function decideWalletPayment({ scope, walletId, txId, approve, appr
     t.decidedAt = at;
     t.approver = t.approvals.map((a) => a.name).join(', ');
     w.balance -= t.amount;
+    notify(db, { category: 'WALLET', to: `admin:${(db.courses || []).find((c) => c.id === cls?.courseId)?.entityId || w.entityId}`, title: 'Pembayaran kelas disetujui', subject: `${t.courseTitle} · ${t.className}`, from: who.name, link: cls ? `/crpu/kursus/${cls.courseId}?tab=kelas` : '/crpu/wallet' });
     if (cls?.walletPayment?.txId === t.id) {
       cls.walletPayment = { ...cls.walletPayment, status: 'PAID' };
-      cls.walletPayment.autoEnrolled = autoEnrollTargets(db, cls);
     }
     return 'APPROVED';
   });
@@ -481,6 +464,7 @@ export async function saveSignature({ scope, signature, method }) {
       s.status = 'INVITED';
       s.invitedAt = at;
       s.history.unshift({ at, actor, action: 'Pemilik diundang untuk mengisi tanda tangan dan PIN' });
+      if (s.ownerId) notify(db, { category: 'TANDA_TANGAN', to: s.ownerId, title: 'Anda diundang mengisi tanda tangan', subject: s.title, from: actor, link: '/belajar/tanda-tangan' });
     } else {
       const changedImage = s.image !== signature.image;
       s.image = signature.image;
@@ -499,6 +483,7 @@ export async function reinviteSignature({ scope, id }) {
     if (!s) fail('Tanda tangan tidak ditemukan.');
     s.invitedAt = now();
     s.history.unshift({ at: s.invitedAt, actor: actorName(scope), action: 'Undangan dikirim ulang' });
+    if (s.ownerId) notify(db, { category: 'TANDA_TANGAN', to: s.ownerId, title: 'Undangan tanda tangan dikirim ulang', subject: s.title, from: actorName(scope), link: '/belajar/tanda-tangan' });
     return s.invitedAt;
   });
 }
@@ -515,13 +500,13 @@ export async function setSignatureStatus({ scope, id, active }) {
   });
 }
 
-export async function getMySignature({ userId = USERS.peserta.id } = {}) {
+export async function getMySignature({ userId = learner().id } = {}) {
   await wait();
   const s = (loadDb().signatures || []).find((x) => x.ownerId === userId);
   return s ? clone(sigView(s)) : null;
 }
 
-export async function completeMySignature({ userId = USERS.peserta.id, image, pin }) {
+export async function completeMySignature({ userId = learner().id, image, pin }) {
   await wait();
   if (!image) fail('Unggah atau gambar tanda tangan Anda.');
   if (!/^\d{6}$/.test(String(pin || ''))) fail('PIN harus 6 angka.');
@@ -533,6 +518,7 @@ export async function completeMySignature({ userId = USERS.peserta.id, image, pi
     s.status = 'ACTIVE';
     s.updatedAt = now();
     s.history.unshift({ at: s.updatedAt, actor: s.name, action: 'Pemilik mengisi tanda tangan dan membuat PIN' });
+    notify(db, { category: 'TANDA_TANGAN', to: `admin:${s.entityId}`, title: 'Tanda tangan sudah diisi pemilik', subject: s.name, link: '/crpu/tanda-tangan' });
     return s.id;
   });
 }
@@ -568,7 +554,7 @@ function hash(str) {
   }
   return h >>> 0;
 }
-const rnd = (seed) => (hash(seed) % 10000) / 10000;
+export const rnd = (seed) => (hash(seed) % 10000) / 10000;
 
 const classMinutes = (k) => (k.chapters || []).reduce((s, c) => s + (c.minutes || 0), 0) || 180;
 export const classPhase = (k, today) => (k.endDate && k.endDate < today ? 'DONE' : k.startDate && k.startDate > today ? 'UPCOMING' : 'RUNNING');
@@ -661,7 +647,7 @@ export async function getLearningAnalytics({ scope, from, to } = {}) {
   const courses = scopedCourses(db, scope);
   const courseIds = new Set(courses.map((c) => c.id));
   const classes = (db.classes || []).filter((k) => courseIds.has(k.courseId) && !k.archived);
-  const inPeriod = (k) => (!from || (k.endDate || k.startDate || '') >= from) && (!to || (k.startDate || '') <= to);
+  const inPeriod = (k) => (!from || k.noEndDate || (k.endDate || k.startDate || '') >= from) && (!to || (k.startDate || '') <= to);
   const periodClasses = classes.filter(inPeriod);
 
   const classRows = periodClasses.map((k) => {
@@ -816,7 +802,7 @@ export function buildReport(db, scope, reportId, { from, to, entityId, nipps } =
   const courses = scopedCourses(db, scope);
   const courseIds = new Set(courses.map((c) => c.id));
   const inRange = (d) => !!d && (!from || d >= from) && (!to || d <= to);
-  const classes = (db.classes || []).filter((k) => courseIds.has(k.courseId) && !k.archived && (!from && !to ? true : inRange(k.startDate) || inRange(k.endDate)));
+  const classes = (db.classes || []).filter((k) => courseIds.has(k.courseId) && !k.archived && (!from && !to ? true : inRange(k.startDate) || inRange(k.endDate) || (k.noEndDate && (!to || k.startDate <= to))));
   const courseOf = (k) => courses.find((c) => c.id === k.courseId);
   const ps = (k) => classParticipants(db, k, today).filter((p) => !entityId || p.entityId === entityId);
   const vendorName = (c) => (c?.organizerType === 'vendor' ? db.vendors.find((v) => v.id === c.vendorId)?.name || 'Vendor' : 'Corpu');
@@ -837,7 +823,7 @@ export function buildReport(db, scope, reportId, { from, to, entityId, nipps } =
         head: ['Kursus', 'Kelas', 'Batch', 'Metode', 'Tanggal mulai', 'Tanggal selesai', 'Kuota', 'Peserta', 'Lulus/selesai', 'Learning Hours', 'Metode pembayaran'],
         rows: classes.map((k) => {
           const p = ps(k);
-          return [courseOf(k)?.title, k.name, k.batch || 1, METHODS[k.method]?.label || '-', fmtDate(k.startDate), fmtDate(k.endDate), k.quota, p.length, p.filter((x) => x.status === 'COMPLETED').length, Math.round(p.reduce((s, x) => s + x.learningHours, 0) * 10) / 10, { IW: 'Individual Wallet', CW: 'Corporate Wallet', GW: 'Group Wallet' }[k.paymentMethod] || 'Individual Wallet'];
+          return [courseOf(k)?.title, k.name, k.batch || 1, METHODS[k.method]?.label || '-', fmtDate(k.startDate), k.noEndDate ? 'Selamanya' : fmtDate(k.endDate), k.quota, p.length, p.filter((x) => x.status === 'COMPLETED').length, Math.round(p.reduce((s, x) => s + x.learningHours, 0) * 10) / 10, { IW: 'Individual Wallet', CW: 'Corporate Wallet', GW: 'Group Wallet' }[k.paymentMethod] || 'Individual Wallet'];
         }),
       };
     case 'participants':

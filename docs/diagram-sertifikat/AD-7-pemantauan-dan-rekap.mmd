@@ -1,0 +1,53 @@
+%%{init: {"block": {"padding": 4}}}%%
+block-beta
+  columns 18
+  space H0["Admin Corpu / Vendor / Subcon"]:10 space H1["Sistem"]:5 space
+  F0_0([" "]) space:1 space:3 space:1 space:1 space:3 space:1 F1_0([" "]) space:1 space:3 space:1 F2_0([" "])
+  space space:1 n_s(["●"]):3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 n_a("Buka menu Sertifikat"):3 space:1 space:1 space:3 space:1 space space:1 n_o("Tampilkan sertifikat<br/>sesuai cakupan dan status"):3 space:1 space
+  space space:1 W_2_3([" "]):3 space:1 space:1 space:3 space:1 space space:1 W_12_3([" "]):3 space:1 space
+  space space:1 n_f("Cari atau filter<br/>sertifikat"):3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 n_d{{"Detail atau<br/>rekap?"}}:3 space:1 space:1 n_r("Admin Corpu: buka rekap<br/>kadaluarsa Desember"):3 space:1 space space:1 space:3 space:1 space
+  space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 n_dt("Buka detail sertifikat"):3 space:1 space:1 n_x("Unduh CSV"):3 space:1 space space:1 space:3 space:1 space
+  space space:1 space:3 space:1 space:1 W_7_9([" "]):3 space:1 space space:1 W_12_9([" "]):3 space:1 space
+  space space:1 n_u("Unduh PNG"):3 space:1 space:1 space:3 space:1 space space:1 n_g("Buat dan unduh berkas"):3 space:1 space
+  space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 n_e(["◉"]):3 space:1 space
+  F0_14([" "]) space:1 space:3 space:1 space:1 space:3 space:1 F1_14([" "]) space:1 space:3 space:1 F2_14([" "])
+  F0_0 --- F0_14
+  F1_0 --- F1_14
+  F2_0 --- F2_14
+  F0_0 --- F1_0
+  F1_0 --- F2_0
+  F0_14 --- F1_14
+  F1_14 --- F2_14
+  n_s --> n_a
+  n_a --> n_o
+  n_o --- W_12_3
+  W_12_3 --- W_2_3
+  W_2_3 --> n_f
+  n_f --> n_d
+  n_d -- "Rekap" --> n_r
+  n_d -- "Detail" --> n_dt
+  n_r --> n_x
+  n_dt --> n_u
+  n_x --- W_7_9
+  W_7_9 --- W_12_9
+  W_12_9 --> n_g
+  n_u --> n_g
+  n_g --> n_e
+  classDef act fill:#F5F9FE,stroke:#0B5FA5,color:#1D2939
+  classDef dec fill:#FFF8E6,stroke:#B54708,color:#1D2939
+  classDef dot fill:#fff,stroke:#fff,color:#1D2939,font-size:28px
+  classDef way fill:#475467,stroke:#475467
+  classDef head fill:#E8F1FA,stroke:#98A2B3,color:#1D2939
+  classDef frame fill:#98A2B3,stroke:#98A2B3
+  class n_a,n_o,n_f,n_r,n_x,n_dt,n_u,n_g act
+  class n_s,n_e dot
+  class H0,H1 head
+  class F0_0,F0_14,F1_0,F1_14,F2_0,F2_14 frame
+  class n_d dec
+  class W_12_3,W_2_3,W_7_9,W_12_9 way

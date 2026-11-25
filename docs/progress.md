@@ -44,6 +44,212 @@ project: rebuild-lms-v2
 
 -->
 
+### 2026-11-25 — SPPD: berita acara, Admin menerbitkan, koreksi kota
+
+- [[2026-11-25-keputusan-sppd-lanjutan]]. Cacat teman sekamar setelah terkirim diperbaiki. Panduan, FAQ, dan gambar SPPD diperbarui.
+- Dicek lewat layar: terbit massal, perbarui berita acara, koreksi kota, PDF berita acara 3 dan 43 peserta. Diperbaiki: kolom PDF terpotong, latar abu-abu saat cetak (`theme.js`), alasan tombol terbit nonaktif.
+- Dicek: kembalikan massal, cetak berita acara, surat, tab Perjalanan dinas (Chrome dan Firefox), Panduan (Chrome). Diperbaiki: ajukan ulang massal menampilkan alasan dan isian lama, cetak tab (`ClassTravel.jsx`), menu samping dan notifikasi tidak ikut tercetak (`AdminLayout.jsx`, `theme.js`).
+- Dicek cetak sebagai Vendor, Admin Pusat, Superadmin (Chrome) dan mesin Safari (WebKit). Diperbaiki: panel samping dicetak sebagai halaman biasa, surat dengan transportasi/hotel tetap satu halaman, lebar minimum tabel dilepas saat cetak (`theme.js`, `LetterPage.jsx`). Tabel lebar lain (Semua Kursus, Sertifikat, dll.) masih terpotong; memakai Unduh Excel. Belum commit.
+
+### 2026-11-25 — SPPD: transportasi, hotel, Pelindo Travel, contoh Vendor
+
+- `TripModals.jsx`, `saveTrip`, `sendTravel`, `seedVendorTravel`: [[2026-11-25-sppd-dan-tim-saya]]. Dicek: PDF, isi Excel, Vendor 390 px. Belum commit.
+
+### 2026-11-25 — SPPD dan tab Tim Saya
+
+- Izin atasan, surat perjalanan dinas, tab SPPD dan Bawahan, isian Kota pelaksanaan: [[2026-11-25-sppd-dan-tim-saya]].
+- Dicek: klik sebagai Atasan, Admin, Peserta; alur terbit, tolak, daftar ulang, massal, di luar target, lewat jadwal lewat API; Vendor; 390 px. Belum commit.
+
+### 2026-11-25 — Evaluasi Level 3: ganti/tetapkan atasan dihapus
+
+- Atasan diatur di TMS: [[2026-11-25-evaluasi-level-3]]. Panduan, tanya jawab, dan gambarnya disesuaikan. Belum commit.
+
+### 2026-11-25 — Semua Kursus: filter dan kolom Level evaluasi
+
+- `AdminCourses.jsx`, `getAdminCourses` (`evalLevels` per kelas aktif). Kursus cocok bila salah satu kelasnya memakai level itu. Tab Diarsipkan diuji; kursus arsip menghitung semua kelasnya, termasuk yang diarsipkan (sebelumnya levelnya hilang). Belum commit.
+
+### 2026-11-25 — Uji kuota habis saat konfirmasi terbuka
+
+- Kuota habis, saldo berkurang, kursus diarsipkan saat jendela terbuka: pembayaran ditolak, saldo dan pendaftaran tidak berubah, jendela tertutup. Perbaikan: panel kursus dimuat ulang setelah ditolak (`refetchOnError` di `hooks.js`, hanya pendaftaran). Belum commit.
+
+### 2026-11-25 — Konfirmasi sebelum membayar kursus
+
+- `CourseDetail.jsx`: kursus berbayar menampilkan konfirmasi (harga, saldo, sisa) sebelum saldo dipotong; gratis dan ajukan ikut tidak. Keputusan user: "Ya, tambahkan". Alasan: mencegah bayar tidak sengaja. Panduan dan tanya jawab diperbarui. Belum commit.
+
+### 2026-11-25 — Uji Atasan: beli kursus berbayar dan belajar sampai selesai
+
+- Lewat klik (data sementara): saldo kurang ditolak, beli Rp 450.000 (saldo 2.000.000 → 1.550.000, kursi bertambah), pre-test, 4 chapter, post-test gagal lalu lulus, penilaian kelas, 2 sertifikat atas nama sendiri, LH 2 jam 30 menit; muncul benar di Admin (peserta, laporan, sertifikat). Tidak ada perubahan kode.
+- Catatan: pembelian langsung diproses tanpa dialog konfirmasi (perilaku semua peserta); menunggu keputusan user.
+
+### 2026-11-25 — Atasan sebagai pegawai biasa, header tabel Tim Saya
+
+- Menu Beranda dan Perkembangan Saya untuk Atasan, header Tim Saya bisa diurutkan (`components/SortHead.jsx`, dipakai juga `Eval3Results`): [[2026-11-25-evaluasi-level-3]]. Cache dikosongkan saat peran diganti. Belum commit.
+
+### 2026-11-25 — Panduan: arti status Evaluasi Level 3
+
+- Tabel arti lima status dan contoh perhitungan di `t-nilai`, `a-eval3`, `v-eval3` (`guideExtra.js`) dan tanya jawab (?). Batas 30 hari masih tafsiran. Belum commit.
+
+### 2026-11-25 — Evaluasi Level 3: filter dan urutan tabel peserta
+
+- `Eval3Results.jsx`: kolom dan filter Company, filter Tahap, header bisa diurutkan (naik, turun, awal); Excel mengikuti saringan dan urutan. Dicek lewat klik di Admin dan Vendor, 390 px. Belum commit.
+
+### 2026-11-25 — Evaluasi Level 3: ringkasan per kelas
+
+- Tab Evaluasi Level 3 di detail kursus: ringkasan semua kelas, lalu pilih kelas: [[2026-11-25-evaluasi-level-3]]. Dicek dengan 1 dan 3 kelas (data sementara), 1440 dan 390 px. Belum commit.
+
+### 2026-11-25 — Evaluasi Level 3: peserta contoh, tetapkan atasan, Excel, ponsel
+
+- Tiga sisa pekerjaan ditutup: [[2026-11-25-evaluasi-level-3]]. 28 layar/kondisi Vendor dan peserta dicek di 390 px tanpa melebar.
+- Isi berkas Excel diperiksa (baris, kolom, tipe angka); belum dibuka di aplikasi Excel. Belum commit.
+
+### 2026-11-25 — Evaluasi Level 3
+
+- Form atasan (Tim Saya), hasil per kelas, dashboard Admin/Vendor, sisi peserta, notifikasi, Panduan dan tanya jawab: [[2026-11-25-evaluasi-level-3]].
+- Dicek lewat klik: validasi, draft, kirim, hasil di Admin/Vendor/peserta; 1440 dan 390 px. Belum commit.
+
+### 2026-11-25 — Tanya jawab di ikon (?)
+
+- Panel tanya jawab per peran dengan pencarian, kategori, "Halaman ini", tautan halaman dan Panduan: [[2026-11-25-tanya-jawab-ikon-bantuan]]. Ikon (?) juga ditambahkan di sisi peserta.
+- Dicek: build, lima peran, lebar 1440/1024/768/390. Belum commit.
+
+### 2026-11-25 — Panduan: semua form bergambar
+
+- Semua form di artikel Panduan punya gambar (kamus `f-*` memakai gambar bernomor di atasnya). `panduan-gambar.mjs` mendukung `setup` (keadaan khusus, hanya di profil Chrome sementara), `clip`, dan langkah `js:`.
+- Menutup catatan "Belum bergambar" di entri di bawah. Belum commit.
+
+### 2026-11-25 — Panduan rinci untuk semua fitur
+
+- `src/modules/guide/guideExtra.js`: isian, kondisi, dan validasi untuk peserta, Vendor, Subcon, Admin, Superadmin; artikel baru `p-role`; 25 gambar form (total 94 gambar, 8,4 MB): [[2026-11-25-panduan-per-peran]].
+- Dicek: build; 44 artikel di 1440 dan 390 px; teks pesan validasi dicocokkan dengan kode (sisanya pesan berparameter atau tombol mati).
+- Belum bergambar: form yang butuh kondisi khusus (persetujuan sertifikat dan pembayaran, ganti wallet, status Vendor, penilaian kelas, review pendaftaran). Belum commit.
+
+### 2026-11-25 — Kelas baru menyalin semua isian kelas terakhir
+
+- `createSubmission` (type CLASS) di `api.js` menyalin semua atribut kelas terakhir kecuali nama, batch, dan jadwal (keputusan user: "Ya, salin semua"). Alasan: prinsip jangan minta data yang sudah ada. Target dan wallet ikut disalin, jadi teks layar meminta pengguna memeriksanya.
+- Teks `SubmissionEditor.jsx` dan Panduan (`v-kelas`, `a-kelas`) disesuaikan; menggantikan temuan di entri di bawah.
+- Draft kelas yang sudah dibuat sebelumnya tidak berubah. Belum commit.
+
+### 2026-11-25 — Panduan: form wajib, kondisi, validasi saat membuat kursus dan kelas
+
+- Lima artikel (Vendor: kursus baru, kelas baru; Admin: buat kursus, serahkan ke Vendor, tambah kelas) memuat isian wajib, kondisi, dan validasi per langkah: [[2026-11-25-panduan-per-peran]].
+- Koreksi isi: kelas baru tidak menyalin semua isian; Harga Vendor tidak diperiksa saat kirim; aturan BAST per batch dihapus dari panduan karena satu batch = satu kelas.
+- Temuan: teks di `SubmissionEditor.jsx` ("Isian dan materi di bawah sudah disalin dari kelas terakhir") tidak sesuai; 14 isian wajib masih kosong pada contoh. Menunggu keputusan user: ubah teks atau salin semua isian.
+- Dicek: build, kelima artikel di 1440 dan 390 px, daftar isian kurang di aplikasi cocok dengan panduan. Belum commit.
+
+### 2026-11-25 — Panduan rinci sampai isian form
+
+- `guideForms.js`: 3 artikel kamus isian (data kursus, kelas dan jadwal, materi dan soal) + rincian proses, isian, aturan, kesalahan, tanya jawab di artikel lain; `GuidePage.jsx` menampilkan dan mencarinya. Alasan: [[2026-11-25-panduan-per-peran]].
+- `panduan-gambar.mjs` menerima `#id` dan menutup Chrome bila gagal; 10 gambar form baru.
+- Dicek: build, semua artikel tiap peran di 1440 dan 390 px (judul, jumlah bagian, gambar, tanpa geser samping). Belum dibaca satu per satu oleh pengguna.
+
+### 2026-11-25 — Panduan layout dokumentasi
+
+- **Dikerjakan:** tab baru, sidebar kategori, cari, artikel terkait ([[2026-11-25-panduan-per-peran]]).
+- **Dicek:** enam peran, cari, ponsel, build.
+
+### 2026-11-25 — Panduan per peran
+
+- **Dikerjakan:** [[2026-11-25-panduan-per-peran]].
+- **Dicek:** semua gambar dan nomor, ikon buku tiap peran, ponsel, build.
+
+### 2026-11-25 — Counter dan grafik notifikasi
+
+- **Dikerjakan:** `NotificationStats.jsx` di halaman Notifikasi: total, belum, sudah dibaca; grafik per kategori, porsi, dan 6 bulan ([[2026-11-25-notifikasi-per-kategori]]).
+- **Dicek:** Peserta desktop dan ponsel, build.
+
+### 2026-11-25 — Responsif dan notifikasi semua aksi
+
+- **Dikerjakan:** [[2026-11-25-notifikasi-semua-aksi-dan-pengingat]].
+- **Dicek:** pemeriksaan otomatis lebar 375/800/1100 px di halaman semua peran; 21 aksi lewat API; klik pengingat Peserta; build.
+
+### 2026-11-25 — Notifikasi per kategori
+
+- **Dikerjakan:** [[2026-11-25-notifikasi-per-kategori]].
+- **Dicek:** klik semua notifikasi sebagai Admin Pusat, Vendor, Peserta; ponsel; build.
+
+### 2026-11-25 — LH sertifikat luar LMS
+
+- **Dikerjakan:** [[2026-11-25-lh-sertifikat-luar]].
+- **Dicek:** ajukan, setujui, tolak lewat klik; LH peserta; laporan (API); ponsel; build.
+
+### 2026-11-25 — Uji klik IW/CW dan ponsel
+
+- **Dicek lewat klik:** form IW dan CW + target, pendaftaran IW saldo cukup/kurang, tolak pendaftaran; ponsel 375 px.
+- **Diperbaiki:** tombol harga bertumpuk di layar sempit, bilah bawah form terlalu tinggi, posisi isian Akses publik/Persetujuan admin, pilihan wallet grup dihapus dari kelas IW ([[2026-11-25-iw-tanpa-persetujuan]]).
+
+### 2026-11-25 — IW tanpa persetujuan
+
+- **Dikerjakan:** [[2026-11-25-iw-tanpa-persetujuan]].
+- **Dicek:** pendaftaran IW saldo cukup dan kurang, aturan form (API), build.
+
+### 2026-11-25 — Penolakan pendaftaran peserta
+
+- **Dikerjakan:** alasan wajib dan notifikasi ke peserta (lonceng di sisi peserta); kolom Pembayaran menampilkan CW/GW/IW; contoh k87 memakai CW. Memperluas [[2026-11-25-penolakan-dan-notifikasi]].
+- **Dicek:** tolak dan notifikasi, ponsel, build.
+
+### 2026-11-25 — Aturan CW dan GW
+
+- **Dikerjakan:** penanggung CW/GW, peserta di luar wajib kelas lewat persetujuan admin, kursi luar = maksimum − peserta wajib ([[2026-11-25-aturan-cw-gw]]).
+
+### 2026-11-25 — Peserta wajib terdaftar saat kelas terbit
+
+- **Dikerjakan:** pendaftaran otomatis saat terbit tanpa menunggu approver; data contoh bertarget memakai Corporate Wallet ([[2026-11-25-peserta-wajib-otomatis]]).
+
+### 2026-11-25 — Kelas terbit terkunci dan daftar peserta wajib
+
+- **Dikerjakan:** gambar dan daftar peserta wajib di Detail kelas; kelas terbit tidak bisa diubah ([[2026-11-25-kelas-terbit-terkunci]]).
+- **Dicek:** Admin Pusat, API, build. **Belum dicek:** mobile.
+
+### 2026-11-25 — Gambar kelas jadi banner peserta
+
+- **Dikerjakan:** [[2026-11-25-gambar-kelas-jadi-banner]].
+- **Dicek:** detail kursus, kartu, beranda, ruang belajar (Peserta), ponsel untuk detail kursus, build.
+
+### 2026-11-25 — Data lengkap di Semua Kursus
+
+- **Dikerjakan:** kolom baru di Semua Kursus, tab Informasi, dan laci Detail kelas; pencatatan nama pelaku ([[2026-11-25-data-kursus-terbit]]).
+- **Dicek:** tampilan Admin Pusat, pencatatan pelaku, build. **Belum dicek:** mobile.
+
+### 2026-11-25 — Tolak dan notifikasi penolakan
+
+- **Dikerjakan:** aksi Tolak Vendor di Pengajuan Saya dan Tugas Saya, alasan wajib minimal 10 huruf, lonceng notifikasi ([[2026-11-25-penolakan-dan-notifikasi]]).
+- **Dicek:** Vendor menolak (sebelum/sesudah terima), penerima Admin Entitas dan Superadmin, Corpu menolak ke Vendor, build.
+
+### 2026-11-25 — Vendor menghentikan pengajuan
+
+- **Dikerjakan:** hapus draft, kembalikan ke Admin, batalkan, tarik kembali; status `CANCELLED`; label Permintaan Admin ([[2026-11-25-vendor-hentikan-pengajuan]]).
+- **Dicek:** keempat aksi sebagai Vendor, tampilan Admin Pusat, build. **Belum dicek:** mobile.
+
+### 2026-11-25 — Kursus Admin dengan penyelenggara Vendor
+
+- **Dikerjakan:** Admin mengisi dua langkah lalu mengirim permintaan lengkap ke Vendor; Vendor menerima dan bisa mengubah isian ([[2026-11-25-kursus-vendor-sebagai-permintaan]]).
+- **Dicek:** kirim dan validasi (Admin Pusat), terima dan ubah (Vendor), tolak lalu kirim ulang, build.
+- **Belum dicek:** klik sebagai Admin Entitas/Superadmin, review sampai terbit dari permintaan lengkap, mobile.
+
+### 2026-11-25 — Kelas berlaku selamanya
+
+**Dikerjakan:** [[2026-11-25-kelas-berlaku-selamanya]] (`ClassEditor.jsx`, `rules.js`, `format.js`, API Dashboard/Laporan).
+
+**Dicek:** validasi, form Vendor, kartu batch, simpan draft, Laporan, Dashboard periode Juni 2027, riwayat peserta. Data uji dikembalikan.
+
+**Belum:** ubah kelas terbit oleh Admin lewat klik, unduhan. `ClassSteps`/`attributeColumns`/`classImport` tidak diubah karena tidak lagi dipakai.
+
+### 2026-11-25 — Atur Rekomendasi
+
+**Dikerjakan:** [[2026-11-25-atur-rekomendasi]]. Beranda, Jelajah, dan Perkembangan Saya membaca kurasi yang sama.
+
+**Dicek:** 8 penolakan (hak, cakupan, duplikat, batas 8, batas waktu kosong, fungsi), sasaran, urutan, jadwal, Terlewat; Admin Pusat, Entitas, Superadmin, Peserta. Data uji dikembalikan.
+
+**Belum:** simpan/hapus lewat klik di form (diuji lewat API), ponsel.
+
+### 2026-11-25 — Tampil untuk siapa dan pratinjau beranda
+
+**Dikerjakan:** [[2026-11-25-tampil-untuk-siapa]] (`CourseForm.jsx`, `ShownIn.jsx`, `orgData.js`, `seed.js`, `SubmissionSummary.jsx`, `ClassEditor.jsx`).
+
+**Dicek:** kursus baru tanpa fungsi tetap kosong; 9 kursus contoh tetap sama; fungsi mengikuti rumpun dan tersimpan; kursus tampil di baris jabatan dan minat; pratinjau di form Vendor dan review Admin. Data uji dikembalikan.
+
+**Belum:** fungsi tebakan yang telanjur tersalin ke kelas buatan pengguna tidak dibersihkan. `organizer` kursus baru masih diisi otomatis `ORGANIZERS[0]` (dipakai filter organisasi). Atur Rekomendasi menunggu konteks user.
+
 ### 2026-11-20 — Laporan: tab Kursus dan kelas, Wallet
 
 **Dikerjakan:** `reportApi.js` menambah `classes` (satu baris per kelas: kursus, penyelenggara, metode, jadwal, status, kuota, peserta, selesai %, jam belajar, materi, harga) dan `wallet` (Admin saja: transaksi Corporate/Group Wallet dan Individual Wallet, bertanda +/−, status persetujuan). `ReportsPage.jsx`: tab Kursus dan kelas (semua peran) dan Wallet (Admin), dengan kartu angka, filter (periode, rumpun/status, jenis wallet/transaksi, cari), dan unduh lewat `ReportTable`.

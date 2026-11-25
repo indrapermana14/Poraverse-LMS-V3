@@ -10,10 +10,11 @@
 // tb_lms_transaction. Di prototype, organisasi/rumpun/fungsi peserta diisi
 // contoh dari daftar nyata staging (ditandai "contoh").
 import dayjs from 'dayjs';
+import { average, eval3Rows, eval3Summary, evalQuestionsOf, sampleEval3Rows } from './eval3Data';
 import { loadDb } from './db';
 import { METHODS, descendantIds, entityName, inScope } from './rules';
-import { ORGANIZERS, RUMPUN_JABATAN } from './orgData';
-import { PEOPLE_ALL, classParticipants, classPhase, scopedCourses, txStatus } from './opsApi';
+import { ORGANIZERS, RUMPUN_JABATAN, courseFunctions } from './orgData';
+import { rnd, PEOPLE_ALL, classParticipants, classPhase, scopedCourses, txStatus } from './opsApi';
 
 const wait = (ms = 160) => new Promise((r) => setTimeout(r, ms));
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -35,7 +36,6 @@ export function employeeDims(nipp) {
   return { org: ORGANIZERS[(h >> 3) % ORGANIZERS.length], rumpun: fn.rumpun, fungsi: fn.fungsi };
 }
 
-const courseFunctions = (c, classes) => [...new Set([c.jobFunction, ...classes.flatMap((k) => k.jobFunctions || [])].filter(Boolean))];
 
 // Periode bawaan: tahun berjalan (1 Januari–31 Desember).
 export function defaultPeriod(today = dayjs()) {
@@ -62,7 +62,7 @@ function buildRows(db, scope, f) {
   const courses = scopedCourses(db, scope).filter((c) => {
     const classes = db.classes.filter((k) => k.courseId === c.id && !k.archived);
     if (f.courseRumpun && (c.category || 'Lainnya') !== f.courseRumpun) return false;
-    if (f.courseFungsi && !courseFunctions(c, classes).includes(f.courseFungsi)) return false;
+    if (f.courseFungsi && !courseFunctions({ ...c, classes }).includes(f.courseFungsi)) return false;
     if (f.courseOrg && c.organizer !== f.courseOrg) return false;
     if (f.organizer === 'corpu' && c.organizerType === 'vendor') return false;
     if (f.organizer && f.organizer !== 'corpu' && c.vendorId !== f.organizer) return false;
@@ -85,7 +85,7 @@ function buildRows(db, scope, f) {
   return { courses, byId, classes, participants, keepPerson, today };
 }
 
-const overlaps = (k, { from, to }) => (k.endDate || k.startDate || '') >= from && (k.startDate || '') <= to;
+const overlaps = (k, { from, to }) => (k.noEndDate || (k.endDate || k.startDate || '') >= from) && (k.startDate || '') <= to;
 
 function kpis(rows, period, directory) {
   const classes = rows.classes.filter((k) => overlaps(k, period));
@@ -140,6 +140,31 @@ function monthsOf({ from, to }) {
     m = m.add(1, 'month');
   }
   return out.slice(-12);
+}
+
+// Dampak pelatihan (Evaluasi Level 3): tahap yang dibuka dalam periode. Peserta
+// pelengkap memakai penilaian contoh yang ditandai.
+function impactSummary(db, rows, period) {
+  const ids = new Set(rows.classes.map((k) => k.id));
+  const all = [...eval3Rows(db), ...rows.classes.flatMap((k) => sampleEval3Rows(k, rows.byId[k.courseId], rows.participants.filter((p) => p.classId === k.id), rnd))];
+  const inScopeRows = all.filter((r) => ids.has(r.classId) && rows.keepPerson({ ...r.person, ...employeeDims(r.person.nipp) }));
+  const list = inScopeRows.filter((r) => r.openAt && r.openAt >= period.from && r.openAt <= period.to);
+  const done = list.filter((r) => r.status === 'DONE');
+  const questions = {};
+  done.forEach((r) => evalQuestionsOf(db.classes.find((k) => k.id === r.classId)).forEach((q) => {
+    if (!r.answers[q.id]) return;
+    (questions[q.text] = questions[q.text] || []).push(r.answers[q.id]);
+  }));
+  const courses = [...new Set(list.map((r) => r.courseId))].map((id) => {
+    const c = list.filter((r) => r.courseId === id);
+    return { id, title: c[0].courseTitle, ...eval3Summary(c) };
+  });
+  return {
+    ...eval3Summary(list),
+    classes: new Set(list.map((r) => r.classId)).size,
+    questions: Object.entries(questions).map(([text, v]) => ({ text, average: average(v), count: v.length })).sort((a, b) => a.average - b.average),
+    courses: courses.sort((a, b) => (b.average ?? -1) - (a.average ?? -1)),
+  };
 }
 
 export async function getDashboard({ scope, filters = {} } = {}) {
@@ -309,6 +334,7 @@ export async function getDashboard({ scope, filters = {} } = {}) {
       top: topCourses,
       bottom: [...courseQuality].filter((c) => !topCourses.some((t) => t.id === c.id)).sort((a, b) => a.rating - b.rating).slice(0, 5),
     },
+    eval3: impactSummary(db, rows, period),
     operations: {
       classes: classes.length,
       byPhase: ['UPCOMING', 'RUNNING', 'DONE'].map((ph) => ({ key: ph, value: classes.filter((k) => classPhase(k, rows.today) === ph).length })),
@@ -320,7 +346,7 @@ export async function getDashboard({ scope, filters = {} } = {}) {
       byMethod: Object.entries(METHODS)
         .map(([key, m]) => ({ label: m.label, value: classes.filter((k) => k.method === key).length }))
         .filter((x) => x.value),
-      submissions: ['DRAFT', 'IN_REVIEW', 'REVISION', 'PUBLISHED', 'REJECTED'].map((st) => ({ key: st, value: subs.filter((s) => s.status === st).length })),
+      submissions: ['DRAFT', 'IN_REVIEW', 'REVISION', 'PUBLISHED', 'REJECTED', 'CANCELLED'].map((st) => ({ key: st, value: subs.filter((s) => s.status === st).length })),
       requests: [
         { key: 'SENT', label: 'Menunggu Vendor', value: reqs.filter((r) => r.status === 'SENT').length },
         { key: 'ACCEPTED', label: 'Diterima', value: reqs.filter((r) => r.status === 'ACCEPTED').length },

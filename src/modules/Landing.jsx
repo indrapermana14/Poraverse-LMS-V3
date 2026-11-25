@@ -1,5 +1,5 @@
 import { Badge, Box, Container, Group, SimpleGrid, Stack, Text, ThemeIcon, Title, UnstyledButton } from '@mantine/core';
-import { IconArrowRight, IconBooks, IconBuildingStore, IconSchool, IconShieldCheck, IconSitemap, IconUserShield } from '@tabler/icons-react';
+import { IconArrowRight, IconBooks, IconBuildingStore, IconSchool, IconShieldCheck, IconSitemap, IconUserCheck, IconUserShield } from '@tabler/icons-react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { setRole } from '@/app/sessionSlice';
@@ -36,6 +36,12 @@ const OPTIONS = [
     icon: IconBooks,
     title: 'Subcon',
     body: 'Susun chapter, pre-test, dan post-test kelas yang ditugaskan, lalu kirim ke Vendor. Kelola trainer.',
+  },
+  {
+    role: 'atasan',
+    icon: IconUserCheck,
+    title: 'Atasan',
+    body: 'Menilai penerapan hasil pelatihan bawahan (Evaluasi Level 3) sesuai tahap yang dibuka.',
   },
   {
     role: 'peserta',

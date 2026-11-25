@@ -51,7 +51,7 @@ export default function CourseHistory({ enrollments, courses, assignments }) {
     { key: 'source', label: 'Asal', value: (r) => SOURCE[r.source.key].label },
     { key: 'sourceDetail', label: 'Keterangan asal', value: (r) => r.source.detail },
     { key: 'start', label: 'Mulai', value: (r) => (r.cls?.startDate ? dayjs(r.cls.startDate).format('DD/MM/YYYY') : '') },
-    { key: 'end', label: 'Selesai', value: (r) => (r.cls?.endDate ? dayjs(r.cls.endDate).format('DD/MM/YYYY') : '') },
+    { key: 'end', label: 'Selesai', value: (r) => (r.cls?.noEndDate ? 'Selamanya' : r.cls?.endDate ? dayjs(r.cls.endDate).format('DD/MM/YYYY') : '') },
     { key: 'status', label: 'Status', value: (r) => TIMELINE[r.timeline.key].label },
     { key: 'statusNote', label: 'Keterangan status', value: (r) => r.timeline.note },
     { key: 'progress', label: 'Materi selesai', value: (r) => `${r.done}/${r.total}` },

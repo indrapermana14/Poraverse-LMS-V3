@@ -13,6 +13,7 @@
 // Tidak ada sumber: jalur karier/jabatan berikutnya, level keahlian pegawai,
 // hubungan KPI ↔ kursus. Lihat docs/analisis-data-staging-perkembangan.md.
 import { loadDb, mutate } from './db';
+import { learner } from './learner';
 import { USERS } from './seed';
 import { RUMPUN_JABATAN } from './orgData';
 
@@ -35,7 +36,7 @@ export const PENDING_SOURCES = {
   kpiCourses: 'Hubungan KPI dengan kursus belum tersedia, sehingga LMS belum bisa menyarankan kursus per KPI.',
 };
 
-const POSITION = {
+export const POSITION = {
   title: USERS.peserta.title,
   classLevel: 12,
   rumpun: 'Operasi Terminal',
@@ -43,6 +44,11 @@ const POSITION = {
   unit: 'Regional 2 Tanjung Priok',
   since: '2023-03-01',
 };
+
+// Contoh atasan: hanya jabatan dan unit yang sudah ada di data pegawai; rumpun dari
+// fungsi Manajemen Risiko (orgData). Riwayat, pendidikan, dan aspirasi tidak dikarang.
+const POSITION_ATASAN = { title: USERS.atasan.title, classLevel: null, rumpun: 'Kepatuhan', fungsi: 'Manajemen Risiko', unit: 'Kantor Pusat', since: null };
+export const positionOf = (userId) => (userId === USERS.atasan.id ? POSITION_ATASAN : POSITION);
 
 const POSITION_HISTORY = [
   { title: USERS.peserta.title, unit: 'Regional 2 Tanjung Priok', classLevel: 12, from: '2023-03-01', to: null, type: 'Promosi' },
@@ -75,9 +81,12 @@ function profileOf(db, userId) {
   return db.learnerProfiles[userId] || { interests: [], onboarded: false };
 }
 
-export async function getGrowthProfile(userId = USERS.peserta.id) {
+export async function getGrowthProfile(userId = learner().id) {
   await wait();
   const db = loadDb();
+  if (userId === USERS.atasan.id) {
+    return clone({ ...profileOf(db, userId), joinedAt: null, position: POSITION_ATASAN, positionHistory: [], education: [], competencyAssessments: [], aspiration: { jobfams: [], positions: [] }, kpis: { period: KPIS.period, items: [] } });
+  }
   return clone({
     ...profileOf(db, userId),
     joinedAt: '2019-08-01',
@@ -90,7 +99,7 @@ export async function getGrowthProfile(userId = USERS.peserta.id) {
   });
 }
 
-export async function saveInterests({ interests = [], skipped = false, userId = USERS.peserta.id }) {
+export async function saveInterests({ interests = [], skipped = false, userId = learner().id }) {
   await wait();
   const valid = interests.filter((v) => INTEREST_TOPICS.some((t) => t.value === v));
   if (!skipped && !valid.length) fail('Pilih minimal satu rumpun, atau klik Lewati.');

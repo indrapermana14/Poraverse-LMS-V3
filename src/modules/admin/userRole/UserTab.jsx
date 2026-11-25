@@ -41,7 +41,7 @@ function InviteModal({ onClose }) {
           <Radio value="EXTERNAL" label="External User" />
         </Radio.Group>
         {kind === 'INTERNAL' ? (
-          <SimpleGrid cols={2}>
+          <SimpleGrid cols={2} breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
             <Group spacing={6} align="flex-end" noWrap>
               <TextInput label="NIPP" withAsterisk placeholder="Masukan NIPP" value={nipp} onChange={(e) => { setNipp(e.currentTarget.value); setChecked(false); setMdm(null); }} sx={{ flex: 1, flexGrow: '1 !important' }} error={checked && !mdm ? 'Tidak ditemukan di MDM' : null} />
               <Button variant="default" onClick={check} disabled={!nipp.trim()} mb={checked && !mdm ? 22 : 0}>
@@ -251,8 +251,8 @@ export default function UserTab({ data }) {
   const filters = (statusOptions, extra) => (
     <Group p="md" spacing="sm">
       <TextInput icon={<IconSearch size={16} />} placeholder="Cari disini" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 220 }} />
-      <Select placeholder="Tipe User: Semua" data={KIND_OPTIONS} value={kind} onChange={setKind} clearable withinPortal sx={{ width: 190 }} />
-      {statusOptions && <Select placeholder="Status: Semua" data={statusOptions} value={status} onChange={setStatus} clearable withinPortal sx={{ width: 190 }} />}
+      <Select placeholder="Tipe User: Semua" data={KIND_OPTIONS} value={kind} onChange={setKind} clearable withinPortal sx={{ width: 190, maxWidth: '100%' }} />
+      {statusOptions && <Select placeholder="Status: Semua" data={statusOptions} value={status} onChange={setStatus} clearable withinPortal sx={{ width: 190, maxWidth: '100%' }} />}
       {extra}
     </Group>
   );
@@ -397,7 +397,7 @@ export default function UserTab({ data }) {
         <>
           <SectionTitle title={sub === 'list' ? 'User List' : 'Archive'} desc={sub === 'list' ? 'User aktif, role yang dimiliki, dan aksinya' : 'User yang diarsipkan tidak bisa masuk ke Portaverse sampai dipulihkan'} />
           <Surface p={0}>
-            {filters(null, sub === 'list' ? <Select placeholder="Role: Semua" data={data.masterRoles.map((m) => ({ value: m.id, label: m.name }))} value={roleId} onChange={setRoleId} clearable searchable withinPortal sx={{ width: 220 }} /> : null)}
+            {filters(null, sub === 'list' ? <Select placeholder="Role: Semua" data={data.masterRoles.map((m) => ({ value: m.id, label: m.name }))} value={roleId} onChange={setRoleId} clearable searchable withinPortal sx={{ width: 220, maxWidth: '100%' }} /> : null)}
             {(sub === 'list' ? users : archived).length ? (
               <ScrollArea>
                 <Table verticalSpacing={10} horizontalSpacing={16} fontSize="sm" sx={tableSx(960)}>

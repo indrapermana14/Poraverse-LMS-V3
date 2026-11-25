@@ -1,7 +1,10 @@
+import { evalQuestionsOf } from '@/data/eval3Data';
 import { Accordion, Badge, Box, Divider, Group, Image, List, SimpleGrid, Stack, Text } from '@mantine/core';
 import { useAllSubcons, useCertTemplates, useLmsWallets, useTrainers } from '@/data/hooks';
 import { CLASS_CATEGORIES, CLASS_TYPES, DIFFICULTIES, PAYMENT_METHODS, hasTarget, labelOf, targetCount } from '@/data/classOptions';
 import { CERT_TYPES, CHAPTER_TYPES, METHODS, QUESTION_TYPES, classDisplayName, classTrainerIds, draftContent, resolveTemplate } from '@/data/rules';
+import { courseFunctions } from '@/data/orgData';
+import ShownIn from './ShownIn';
 import { formatDateRange, formatMinutes, rupiah } from '@/data/format';
 import { CoverArt, SectionLabel, Surface } from './ui';
 import { formatDuration } from '@/data/videoStore';
@@ -22,26 +25,27 @@ function Field({ label, children, span }) {
   );
 }
 
-export function CourseSummary({ course, extra, compact }) {
+export function CourseSummary({ course, classes = course.classes, extra, compact }) {
   const outcomes = Object.entries(course.outcomes || {})
     .filter(([, v]) => v)
     .map(([k]) => OUTCOME_LABELS[k])
     .join(', ');
   return (
     <Stack spacing="md">
-      <Group align="flex-start" noWrap spacing="lg">
+      <Group align="flex-start" spacing="lg">
         <Box sx={{ width: 220, flexShrink: 0 }}>
           <CoverArt cover={course.cover} title={course.title || 'Kursus tanpa nama'} height={110} label={course.category} />
         </Box>
-        <SimpleGrid cols={2} spacing="md" sx={{ flex: 1, flexGrow: '1 !important' }}>
+        <SimpleGrid cols={2} spacing="md" sx={{ flex: '1 1 260px', flexGrow: '1 !important', minWidth: 0 }} breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
           <Field label="Nama kursus">{course.title}</Field>
           <Field label="Rumpun jabatan">{course.category}</Field>
+          <Field label="Fungsi jabatan">{courseFunctions({ ...course, classes: [] }).join(', ') || '-'}</Field>
           <Field label="Hasil yang diharapkan">{outcomes}</Field>
           <Field label="Tingkat">{course.level}</Field>
         </SimpleGrid>
       </Group>
       {!compact && (
-        <SimpleGrid cols={2} spacing="md">
+        <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
           <Field label="Dasar pembuatan kursus">{course.fundamental}</Field>
           <Field label="Tujuan kursus">{course.objective}</Field>
           <Field label="Deskripsi pembelajaran" span>
@@ -57,6 +61,7 @@ export function CourseSummary({ course, extra, compact }) {
           )}
         </SimpleGrid>
       )}
+      {!compact && <ShownIn course={course} classes={classes} />}
       {extra}
     </Stack>
   );
@@ -87,8 +92,9 @@ export function ClassSummary({ cls, vendorId = null }) {
       <Field label="Tingkat kesulitan">{labelOf(DIFFICULTIES, cls.difficulty)}</Field>
       <Field label="Metode">{method ? method.label : ''}</Field>
       <Field label="Jadwal">
-        {cls.startDate || cls.endDate ? `${formatDateRange(cls.startDate, cls.endDate)}${cls.startTime ? ` · ${cls.startTime}–${cls.endTime || '?'}` : ''}` : ''}
+        {cls.startDate || cls.endDate ? `${formatDateRange(cls.startDate, cls.endDate, !!cls.noEndDate)}${cls.startTime ? ` · ${cls.noEndDate ? `mulai ${cls.startTime}` : `${cls.startTime}–${cls.endTime || '?'}`}` : ''}` : ''}
       </Field>
+      {['off', 'hyb'].includes(cls.method) && <Field label="Kota pelaksanaan">{cls.city}</Field>}
       <Field label="Lokasi atau tautan">{cls.method === 'osl' || cls.method === 'hyb' ? 'Tidak perlu' : cls.location}</Field>
       <Field label="Peserta">{cls.quota !== '' && cls.quota !== null ? `${cls.minParticipants || '?'}–${cls.quota} orang` : ''}</Field>
       <Field label="Target Wajib Kelas">{hasTarget(cls) ? `${targetCount(cls.target)} orang` : 'Tidak ada'}</Field>
@@ -103,7 +109,7 @@ export function ClassSummary({ cls, vendorId = null }) {
           .join(' / ') || '-'}
       </Field>
       <Field label="Level evaluasi">
-        {cls.evaluationLevel ? `Level ${cls.evaluationLevel}${cls.evaluationLevel === '3' ? ` · ${cls.evalStages || '?'} tahap, ${cls.evalPeriod || '?'} bulan` : ''}` : 'Tidak ada'}
+        {cls.evaluationLevel ? `Level ${cls.evaluationLevel}${cls.evaluationLevel === '3' ? ` · ${cls.evalStages || '?'} tahap, ${cls.evalPeriod || '?'} bulan · ${evalQuestionsOf(cls).length} pernyataan${cls.evalQuestions ? '' : ' bawaan'}` : ''}` : 'Tidak ada'}
       </Field>
       <Field label="Contact person">{cls.contactPerson || '-'}</Field>
       <Field label="Dokumen pendukung">{(cls.documents || []).length ? cls.documents.map((d) => d.name).join(', ') : '-'}</Field>
@@ -255,7 +261,7 @@ export function MaterialSummary({ cls, index, classes, renderItemAside }) {
 export default function SubmissionSummary({ sub, renderAside, renderItemAside, highlightSection }) {
   const sections = [];
   if (sub.type === 'COURSE') {
-    sections.push({ key: 'course', label: 'Tentang kursus', body: <CourseSummary course={sub.course} /> });
+    sections.push({ key: 'course', label: 'Tentang kursus', body: <CourseSummary course={sub.course} classes={sub.classes} /> });
   }
   sub.classes.forEach((cls, i) => {
     const label = classDisplayName(sub.classes, i);

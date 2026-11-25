@@ -83,7 +83,7 @@ export default function AddTrainerModal({ opened, onClose, role, existingNipps =
   return (
     <Modal opened={opened} onClose={close} size={680} centered zIndex={300} title={<Text weight={700}>Tambah trainer</Text>}>
       {!kind && (
-        <SimpleGrid cols={2} spacing="md">
+        <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
           {[
             {
               key: 'internal',
@@ -169,7 +169,7 @@ export default function AddTrainerModal({ opened, onClose, role, existingNipps =
 
       {kind === 'external' && (
         <Stack spacing="md">
-          <SimpleGrid cols={2} spacing="md">
+          <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
             <TextInput label="Nama lengkap" withAsterisk value={ext.name} onChange={setE('name')} />
             <TextInput label="Instansi atau lembaga" placeholder="Contoh: PT Konsultan K3" value={ext.company} onChange={setE('company')} />
             <TextInput label="Email" withAsterisk placeholder="nama@contoh.id" value={ext.email} onChange={setE('email')} />
@@ -193,7 +193,7 @@ export default function AddTrainerModal({ opened, onClose, role, existingNipps =
             onChange={setE('about')}
           />
           <Divider label="Data pembayaran (opsional, bisa dilengkapi nanti)" labelPosition="left" />
-          <SimpleGrid cols={3} spacing="md">
+          <SimpleGrid cols={3} spacing="md" breakpoints={[{ maxWidth: 'md', cols: 2 }, { maxWidth: 'xs', cols: 1 }]}>
             <TextInput label="NPWP" value={ext.npwp} onChange={setE('npwp')} />
             <TextInput label="Bank" value={ext.bank} onChange={setE('bank')} />
             <TextInput label="Nomor rekening" value={ext.account} onChange={setE('account')} />

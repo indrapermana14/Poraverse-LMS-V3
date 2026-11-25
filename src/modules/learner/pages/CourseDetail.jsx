@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import dayjs from 'dayjs';
 import {
   Alert,
@@ -38,11 +38,12 @@ import {
 } from '@tabler/icons-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { RelatedCourses } from '../components/HomeRows';
-import { courseFunctions, courseRumpun } from '../growth';
+import { courseFunctions, courseRumpun } from '@/data/orgData';
 import { useCourse, useEnroll, useMyEnrollments, useRequestTopup, useWallets } from '@/data/hooks';
 import { CERT_TYPES, ENROLLMENT_STATUS, METHODS, classTotalMinutes } from '@/data/rules';
 import { formatDate, formatDateRange, formatMinutes, rupiah, rupiahPlain } from '@/data/format';
-import { CoverArt, PageLoader, SectionLabel, Surface } from '@/components/ui';
+import ClassBanner from '../components/ClassBanner';
+import { PageLoader, SectionLabel, Surface } from '@/components/ui';
 
 const CHAPTER_ICON = { video: IconPlayerPlay, artikel: IconArticle, dokumen: IconFileText };
 
@@ -100,23 +101,35 @@ function EnrollPanel({ course, cls, existing }) {
   const enroll = useEnroll();
   const [payWith, setPayWith] = useState('personal');
   const [topupOpen, setTopupOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  // Klik ganda dalam satu saat belum terlihat di enroll.isLoading.
+  const sending = useRef(false);
 
   if (!cls) return null;
   const minutes = cls.contentStatus === 'READY' ? classTotalMinutes(cls) : 0;
-  const full = cls.seatsTaken >= cls.quota;
-  // Kelas Target Wajib Kelas dengan Corporate/Group Wallet: dibayar perusahaan.
-  const companyPaid = cls.assignedToMe && ['CW', 'GW'].includes(cls.paymentMethod);
+  // Di luar wajib kelas: perlu persetujuan admin dan memakai sisa kursi di luar target.
+  const outside = cls.outsideSeats !== null && cls.outsideSeats !== undefined && !cls.assignedToMe;
+  const full = outside ? cls.outsideSeats <= 0 : cls.seatsTaken >= cls.quota;
+  const closed = course.archived || cls.archived;
+  const companyPaid = ['CW', 'GW'].includes(cls.paymentMethod);
   const paid = cls.price > 0 && !companyPaid;
   const w = wallets.data?.wallets || {};
   const balance = w[payWith]?.balance ?? 0;
   const enough = !paid || balance >= cls.price;
   const pendingTopup = (wallets.data?.topups || []).find((t) => t.status === 'PENDING' && t.wallet === payWith);
 
-  const doEnroll = () =>
+  const doEnroll = () => {
+    if (sending.current) return;
+    sending.current = true;
     enroll.mutate(
       { classId: cls.id, payWith },
       {
+        onError: () => setConfirmOpen(false),
+        onSettled: () => {
+          sending.current = false;
+        },
         onSuccess: (e) => {
+          setConfirmOpen(false);
           if (e.status === 'ONGOING') {
             showNotification({
               color: 'teal',
@@ -134,6 +147,7 @@ function EnrollPanel({ course, cls, existing }) {
         },
       },
     );
+  };
 
   return (
     <Surface p="lg">
@@ -146,10 +160,15 @@ function EnrollPanel({ course, cls, existing }) {
       <Text weight={800} sx={{ fontSize: 28 }} color={paid ? undefined : 'teal'}>
         {companyPaid ? 'Ditanggung perusahaan' : rupiah(cls.price)}
       </Text>
-      {companyPaid && cls.walletPayment?.status === 'REJECTED' && (
-        <Text size="xs" color="red" mt={4}>
-          Pembayaran kelas dari wallet perusahaan belum disetujui. Pendaftaran dibuka kembali setelah Admin Corpu memperbaikinya.
+      {companyPaid && (
+        <Text size="sm" color="dimmed">
+          {cls.payer}
         </Text>
+      )}
+      {outside && (
+        <Badge mt={4} color="yellow" variant="light" sx={{ textTransform: 'none' }}>
+          Perlu persetujuan admin
+        </Badge>
       )}
       {cls.assignedToMe && (
         <Badge mt={4} color="orange" variant="light" sx={{ textTransform: 'none' }}>
@@ -162,22 +181,16 @@ function EnrollPanel({ course, cls, existing }) {
           Anda terdaftar otomatis sebagai peserta target. Tidak perlu membeli kelas ini.
         </Text>
       )}
-      {companyPaid && !existing && cls.walletPayment?.status === 'PENDING' ? (
-        <Alert color="blue" mt="md" radius="md" p="sm" icon={<IconHourglass size={18} />}>
-          <Text size="sm" weight={600}>
-            Menunggu persetujuan pembayaran perusahaan
-          </Text>
-          <Text size="xs" color="dimmed" mt={2}>
-            Anda termasuk peserta target. Kelas ini otomatis masuk ke daftar kursus Anda setelah pembayaran dari{' '}
-            {cls.paymentMethod === 'CW' ? 'Corporate Wallet' : 'Group Wallet'} disetujui. Tidak perlu mendaftar.
-          </Text>
-        </Alert>
-      ) : existing && existing.status !== 'REJECTED' ? (
+      {existing && existing.status !== 'REJECTED' ? (
         <Stack spacing="sm" mt="md">
           <Badge size="lg" color={ENROLLMENT_STATUS[existing.status].color} variant="light" sx={{ textTransform: 'none' }}>
             {ENROLLMENT_STATUS[existing.status].label}
           </Badge>
-          {existing.status === 'PENDING_APPROVAL' ? (
+          {existing.status === 'PENDING_TRAVEL' ? (
+            <Text size="sm" color="dimmed">
+              Kelas ini di {cls.city}, berbeda dengan kota kantor Anda. Ruang belajar terbuka setelah atasan mengizinkan perjalanan dinas.
+            </Text>
+          ) : existing.status === 'PENDING_APPROVAL' ? (
             <Text size="sm" color="dimmed">
               Pendaftaran Anda sedang menunggu persetujuan Admin CRPU. Ruang belajar terbuka setelah disetujui.
             </Text>
@@ -193,7 +206,8 @@ function EnrollPanel({ course, cls, existing }) {
             <Box mt="md">
               <SectionLabel>Bayar dengan</SectionLabel>
               <Stack spacing={8}>
-                {Object.entries(w).map(([key, wal]) => {
+                {/* Kelas IW hanya dibayar dari wallet pribadi; CW/GW ditanggung perusahaan. */}
+                {Object.entries(w).filter(([key]) => key === 'personal').map(([key, wal]) => {
                   const active = payWith === key;
                   return (
                     <UnstyledButton
@@ -261,10 +275,10 @@ function EnrollPanel({ course, cls, existing }) {
             </Stack>
           </Box>
 
-          {cls.needApproval && (
+          {outside && (
             <Alert color="blue" mt="md" radius="md" p="sm" icon={<IconInfoCircle size={18} />}>
               <Text size="xs">
-                Kelas ini perlu persetujuan Admin CRPU. Biaya dikembalikan bila pendaftaran ditolak.
+                Anda tidak termasuk peserta wajib kelas ini. Ajukan ikut, lalu tunggu persetujuan Admin Corpu. Bila disetujui, biaya ditanggung {cls.payer || 'perusahaan'}.
               </Text>
             </Alert>
           )}
@@ -273,19 +287,55 @@ function EnrollPanel({ course, cls, existing }) {
             size="md"
             fullWidth
             mt="lg"
-            disabled={full || !enough}
+            disabled={closed || full || !enough}
             loading={enroll.isLoading}
-            onClick={doEnroll}
+            onClick={paid ? () => setConfirmOpen(true) : doEnroll}
           >
-            {full ? 'Kuota penuh' : paid ? 'Daftar dan bayar' : 'Daftar gratis'}
+            {closed ? 'Pendaftaran ditutup' : full ? 'Kuota penuh' : outside ? 'Ajukan ikut' : paid ? 'Daftar dan bayar' : 'Daftar gratis'}
           </Button>
           {existing?.status === 'REJECTED' && (
             <Text size="xs" color="red" mt={6}>
-              Pendaftaran sebelumnya ditolak. Anda bisa mendaftar lagi.
+              Pendaftaran sebelumnya ditolak{existing.rejectReason ? `: ${existing.rejectReason}` : ''}. Anda bisa mendaftar lagi.
             </Text>
           )}
         </>
       )}
+
+      {/* Hanya kursus berbayar: saldo langsung dipotong setelah ini. */}
+      <Modal opened={confirmOpen && paid} onClose={() => !enroll.isLoading && setConfirmOpen(false)} centered title={<Text weight={700}>Bayar dan daftar kursus ini?</Text>}>
+        <Text weight={600}>{course.title}</Text>
+        <Text size="sm" color="dimmed">
+          {cls.name} · {formatDateRange(cls.startDate, cls.endDate, cls.noEndDate)}
+        </Text>
+        <Stack spacing={6} my="md" p="sm" sx={{ background: '#F8FAFC', borderRadius: 10 }}>
+          {[
+            ['Dibayar dari', w[payWith]?.label],
+            ['Saldo sekarang', rupiahPlain(balance)],
+            ['Harga kursus', rupiahPlain(cls.price)],
+            ['Sisa saldo', rupiahPlain(balance - cls.price)],
+          ].map(([label, value]) => (
+            <Group key={label} position="apart" noWrap>
+              <Text size="sm" color="dimmed">
+                {label}
+              </Text>
+              <Text size="sm" weight={700} align="right">
+                {value}
+              </Text>
+            </Group>
+          ))}
+        </Stack>
+        <Text size="sm" color="dimmed">
+          Saldo langsung dipotong dan Anda langsung terdaftar.
+        </Text>
+        <Group position="right" mt="lg">
+          <Button variant="default" disabled={enroll.isLoading} onClick={() => setConfirmOpen(false)}>
+            Batal
+          </Button>
+          <Button loading={enroll.isLoading} disabled={closed || full || !enough} onClick={doEnroll}>
+            Ya, bayar {rupiahPlain(cls.price)}
+          </Button>
+        </Group>
+      </Modal>
 
       {wallets.data && (
         <TopupModal
@@ -301,7 +351,7 @@ function EnrollPanel({ course, cls, existing }) {
 }
 
 function BatchOption({ k, active, mine, onClick, featured }) {
-  const left = k.quota - k.seatsTaken;
+  const left = k.assignedToMe || k.outsideSeats === null || k.outsideSeats === undefined ? k.quota - k.seatsTaken : k.outsideSeats;
   return (
     <UnstyledButton
       onClick={onClick}
@@ -345,7 +395,7 @@ function BatchOption({ k, active, mine, onClick, featured }) {
           </Group>
         </Box>
         <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
-          <Text weight={700}>{k.assignedToMe ? 'Kelas wajib Anda' : rupiah(k.price)}</Text>
+          <Text weight={700}>{k.assignedToMe ? 'Kelas wajib Anda' : k.payer ? 'Ditanggung perusahaan' : rupiah(k.price)}</Text>
           <Text size="xs" color={left <= 5 ? 'red' : 'dimmed'}>
             {left > 0 ? `Sisa ${left} kursi` : 'Penuh'}
           </Text>
@@ -387,7 +437,7 @@ export default function CourseDetail() {
       <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 380px', gap: 28, alignItems: 'start', '@media (max-width: 900px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
         <Stack spacing="xl">
           <Box>
-            <CoverArt cover={course.cover} title={course.title} height={220} radius={20} label={course.category} />
+            <ClassBanner key={cls?.id} course={course} cls={cls} />
             <Group spacing="lg" mt="lg">
               {course.ratingCount > 0 && (
                 <Group spacing={4}>

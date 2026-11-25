@@ -39,8 +39,8 @@ export default function TemplatesTab() {
       <Paper p="md" sx={{ border: '1px solid #E4E8EE', borderRadius: 16 }}>
         <Group spacing="sm">
           <TextInput icon={<IconSearch size={16} />} placeholder="Cari template" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 200 }} />
-          <Select value={cat} onChange={setCat} data={[{ value: 'ALL', label: 'Kategori: semua' }, ...Object.entries(TEMPLATE_CATEGORIES).map(([value, c]) => ({ value, label: c.label }))]} sx={{ width: 210 }} />
-          <Select value={status} onChange={setStatusFilter} data={[{ value: 'ALL', label: 'Status: semua' }, { value: 'ACTIVE', label: 'Aktif' }, { value: 'INACTIVE', label: 'Nonaktif' }]} sx={{ width: 150 }} />
+          <Select value={cat} onChange={setCat} data={[{ value: 'ALL', label: 'Kategori: semua' }, ...Object.entries(TEMPLATE_CATEGORIES).map(([value, c]) => ({ value, label: c.label }))]} sx={{ width: 210, maxWidth: '100%' }} />
+          <Select value={status} onChange={setStatusFilter} data={[{ value: 'ALL', label: 'Status: semua' }, { value: 'ACTIVE', label: 'Aktif' }, { value: 'INACTIVE', label: 'Nonaktif' }]} sx={{ width: 150, maxWidth: '100%' }} />
           <Select
             value={owner}
             onChange={setOwner}
@@ -50,7 +50,7 @@ export default function TemplatesTab() {
               { value: 'vendor', label: 'Vendor' },
               { value: 'mine', label: 'Bisa saya ubah' },
             ]}
-            sx={{ width: 170 }}
+            sx={{ width: 170, maxWidth: '100%' }}
           />
           <Button leftIcon={<IconPlus size={16} />} onClick={() => navigate(`${base}/template/baru`)}>
             Buat template

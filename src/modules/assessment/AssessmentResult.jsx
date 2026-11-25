@@ -185,7 +185,7 @@ export default function AssessmentResult() {
       {tab === 'responden' && (
         <Surface p={0} sx={{ overflow: 'hidden' }}>
           <Group p="md">
-            <TextInput icon={<IconSearch size={16} />} placeholder="Cari responden atau entitas" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ width: 320 }} />
+            <TextInput icon={<IconSearch size={16} />} placeholder="Cari responden atau entitas" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ width: 320, maxWidth: '100%' }} />
           </Group>
           {rows.length === 0 ? (
             <EmptyState title="Tidak ada responden" />

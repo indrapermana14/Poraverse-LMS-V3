@@ -7,13 +7,14 @@ import { useSearchParams } from 'react-router-dom';
 import { useHomeCatalog, useLearnerCourses, useMyEnrollments } from '@/data/hooks';
 import { EmptyState, PageLoader } from '@/components/ui';
 import CourseExplorer from '../components/CourseExplorer';
-import { CURATED_TABS, ENR_BADGE, curatedLabel, enrollmentStatusByCourse } from '../components/CuratedCourses';
+import { CURATED_TABS, curatedLabel, enrollmentStatusByCourse, rowBadge } from '../components/CuratedCourses';
 import { MyCourseCard } from '../components/HomeRows';
 import { CourseCard } from '../components/LearnerUI';
 
 const MY_STATUS = [
   { value: 'ONGOING', label: 'Sedang berjalan' },
   { value: 'PENDING_APPROVAL', label: 'Menunggu persetujuan' },
+  { value: 'PENDING_TRAVEL', label: 'Menunggu izin atasan' },
   { value: 'COMPLETED', label: 'Selesai' },
 ];
 
@@ -51,8 +52,8 @@ export default function Explore() {
           <Text color="dimmed">{view === 'mine' ? 'Ringkasan kursus yang sedang dan pernah Anda ikuti' : `${data.length} kursus tersedia untuk pekerja Pelindo Group`}</Text>
         </Box>
         <Group spacing="sm">
-          {view === 'mine' && <Select placeholder="Semua status" aria-label="Status" data={MY_STATUS} value={myStatus} onChange={setMyStatus} clearable withinPortal sx={{ width: 200 }} />}
-          <Select label="Tampilkan" data={viewOptions} value={view} onChange={setView} withinPortal sx={{ width: 260 }} />
+          {view === 'mine' && <Select placeholder="Semua status" aria-label="Status" data={MY_STATUS} value={myStatus} onChange={setMyStatus} clearable withinPortal sx={{ width: 200, maxWidth: '100%' }} />}
+          <Select label="Tampilkan" data={viewOptions} value={view} onChange={setView} withinPortal sx={{ width: 260, maxWidth: '100%' }} />
         </Group>
       </Group>
 
@@ -72,7 +73,7 @@ export default function Explore() {
         picked.length ? (
           <SimpleGrid cols={4} spacing="lg" breakpoints={[{ maxWidth: 'lg', cols: 3 }, { maxWidth: 'md', cols: 2 }, { maxWidth: 'xs', cols: 1 }]}>
             {picked.map((r) => (
-              <CourseCard key={r.course.id} course={r.course} note={r.note} status={ENR_BADGE[enrStatus[r.course.id]]} />
+              <CourseCard key={r.course.id} course={r.course} note={r.note} status={rowBadge(r, enrStatus)} />
             ))}
           </SimpleGrid>
         ) : (

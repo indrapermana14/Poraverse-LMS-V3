@@ -49,7 +49,7 @@ export default function DashboardTab({ data }) {
         desc="Jumlah total Super Admin, Admin, dan User di Portaverse"
         right={
           <Group spacing="sm">
-            <Select placeholder="Entitas: Semua" data={ENTITY_OPTIONS} value={entity} onChange={setEntity} clearable withinPortal sx={{ width: 260 }} />
+            <Select placeholder="Entitas: Semua" data={ENTITY_OPTIONS} value={entity} onChange={setEntity} clearable withinPortal sx={{ width: 260, maxWidth: '100%' }} />
             <Button variant="default" leftIcon={<IconDownload size={16} />} onClick={report}>
               Download Report
             </Button>
@@ -71,7 +71,7 @@ export default function DashboardTab({ data }) {
       <Surface p={0}>
         <Group p="md" spacing="sm">
           <TextInput icon={<IconSearch size={16} />} placeholder="Cari disini" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 220 }} />
-          <Select placeholder="Tipe Role: Semua" data={ROLE_GROUPS.map((g) => ({ value: g.key, label: g.label }))} value={group} onChange={setGroup} clearable withinPortal sx={{ width: 200 }} />
+          <Select placeholder="Tipe Role: Semua" data={ROLE_GROUPS.map((g) => ({ value: g.key, label: g.label }))} value={group} onChange={setGroup} clearable withinPortal sx={{ width: 200, maxWidth: '100%' }} />
         </Group>
         {rows.length ? (
           <ScrollArea>

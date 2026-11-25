@@ -45,8 +45,11 @@ import {
   PAYMENT_METHODS,
   hasTarget,
   vendorPriceEditable,
+  targetCount,
 } from '@/data/classOptions';
 import { toDate, toDateString } from '@/data/format';
+import { CITIES, isOffline } from '@/data/travelData';
+import Eval3QuestionsEditor from '@/modules/eval3/Eval3QuestionsEditor';
 import CertTemplatePicker from '@/modules/certificate/CertTemplatePicker';
 import TrainerPicker from '@/modules/trainer/components/TrainerPicker';
 import RevisionNotes from '@/components/RevisionNotes';
@@ -95,6 +98,7 @@ export default function ClassEditor({
   organizerType = null,
   showDetail = true,
   requireDetail = true,
+  request = false, // permintaan Admin ke Vendor: bagian Vendor disembunyikan
 }) {
   const change = (next) => onChange(applyClassRules(next));
   const patch = (p) => change({ ...value, ...p });
@@ -245,6 +249,28 @@ export default function ClassEditor({
             onChange={setInput('location')}
             error={err('location')}
           />
+          {isOffline(value.method) && (
+            <Select
+              id="field-city"
+              label={
+                <>
+                  Kota pelaksanaan
+                  <Hint>Peserta Corporate/Group Wallet yang kota kantornya berbeda perlu izin perjalanan dinas (SPPD) dari atasannya sebelum resmi terdaftar.</Hint>
+                </>
+              }
+              withAsterisk
+              placeholder="Pilih kota"
+              data={CITIES}
+              value={value.city || null}
+              onChange={(v) => patch({ city: v || '' })}
+              error={err('city')}
+              searchable
+              clearable
+              withinPortal
+              zIndex={400}
+              sx={{ maxWidth: 360 }}
+            />
+          )}
           <SimpleGrid cols={4} spacing="md" breakpoints={[{ maxWidth: 'md', cols: 2 }, { maxWidth: 'xs', cols: 1 }]}>
             <DatePicker id="field-startDate" label="Tanggal mulai kelas" withAsterisk placeholder="Pilih tanggal" locale="id" inputFormat="D MMMM YYYY" minDate={today()} value={toDate(value.startDate)} onChange={(d) => patch({ startDate: toDateString(d) })} error={err('startDate')} withinPortal zIndex={400} />
             <TextInput id="field-startTime" type="time" label="Waktu mulai" withAsterisk value={value.startTime || ''} onChange={setInput('startTime')} error={err('startTime')} />
@@ -256,11 +282,11 @@ export default function ClassEditor({
                   <Hint>Tanggal administrasi dan BAST dihitung dari tanggal selesai kelas.</Hint>
                 </>
               }
-              withAsterisk
-              placeholder={value.startDate ? 'Pilih tanggal' : 'Isi tanggal mulai dulu'}
+              withAsterisk={!value.noEndDate}
+              placeholder={value.noEndDate ? 'Berlaku selamanya' : value.startDate ? 'Pilih tanggal' : 'Isi tanggal mulai dulu'}
               locale="id"
               inputFormat="D MMMM YYYY"
-              disabled={!value.startDate}
+              disabled={!value.startDate || value.noEndDate}
               minDate={toDate(value.startDate) || undefined}
               value={toDate(value.endDate)}
               onChange={(d) => patch({ endDate: toDateString(d) })}
@@ -268,14 +294,20 @@ export default function ClassEditor({
               withinPortal
               zIndex={400}
             />
-            <TextInput id="field-endTime" type="time" label="Waktu selesai" withAsterisk value={value.endTime || ''} onChange={setInput('endTime')} error={err('endTime')} />
+            <TextInput id="field-endTime" type="time" label="Waktu selesai" withAsterisk={!value.noEndDate} disabled={!!value.noEndDate} value={value.endTime || ''} onChange={setInput('endTime')} error={err('endTime')} />
           </SimpleGrid>
+          <Checkbox
+            label="Berlaku selamanya (tanpa tanggal selesai)"
+            description="Peserta bisa belajar kapan saja sejak tanggal mulai. Kelas ini tidak bisa memakai BAST."
+            checked={!!value.noEndDate}
+            onChange={(e) => patch({ noEndDate: e.currentTarget.checked })}
+          />
         </Stack>
 
         {/* ---- Peserta, akses, pembayaran ---- */}
         <SectionLabel mt="xl" id="sec-peserta">Peserta, akses, dan pembayaran</SectionLabel>
         <Stack spacing="md">
-          <TargetField value={value.target} onChange={(t) => patch({ target: t })} error={err('target')} required={vendorPriceEditable(value)} />
+          <TargetField value={value.target} onChange={(t) => patch({ target: t, ...(targetCount(t) > Number(value.quota || 0) ? { quota: targetCount(t) } : {}) })} error={err('target')} required={vendorPriceEditable(value)} />
           <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
             <Select
               id="field-isPublic"
@@ -290,9 +322,9 @@ export default function ClassEditor({
               data={YES_NO}
               value={yn(value.isPublic)}
               onChange={(v) => patch({ isPublic: v === 'yes' ? true : v === 'no' ? false : null })}
-              disabled={target}
-              description={target ? 'Otomatis Tidak karena ada Target Wajib Kelas.' : null}
+              description={target ? 'Ya: semua pegawai bisa mengajukan ikut. Tidak: hanya peserta wajib yang melihat kelas ini.' : null}
               error={err('isPublic')}
+              inputWrapperOrder={['label', 'input', 'description', 'error']}
               withinPortal
               zIndex={400}
             />
@@ -307,13 +339,14 @@ export default function ClassEditor({
               data={YES_NO}
               value={yn(!!value.needApproval)}
               onChange={(v) => patch({ needApproval: v === 'yes' })}
-              disabled={target}
-              description={target ? 'Otomatis Tidak karena ada Target Wajib Kelas.' : null}
+              disabled={target || value.paymentMethod === 'IW'}
+              description={target ? 'Otomatis Ya untuk peserta di luar wajib kelas.' : value.paymentMethod === 'IW' ? 'Otomatis Tidak: Individual Wallet tidak perlu persetujuan selama saldo cukup.' : null}
+              inputWrapperOrder={['label', 'input', 'description', 'error']}
               withinPortal
               zIndex={400}
             />
             <NumberInput id="field-minParticipants" label="Peserta minimum" withAsterisk placeholder="Contoh: 10" min={1} hideControls value={value.minParticipants === '' || value.minParticipants == null ? undefined : Number(value.minParticipants)} onChange={(v) => patch({ minParticipants: v ?? '' })} error={err('minParticipants')} />
-            <NumberInput id="field-quota" label="Peserta maksimum" withAsterisk description={hasTarget(value) ? 'Mengikuti jumlah peserta Target Wajib Kelas.' : 'Jumlah kursi yang dibuka untuk peserta.'} placeholder="Contoh: 40" min={1} hideControls disabled={hasTarget(value)} value={value.quota === '' || value.quota == null ? undefined : Number(value.quota)} onChange={(v) => patch({ quota: v ?? '' })} error={err('quota')} inputWrapperOrder={['label', 'input', 'description', 'error']} />
+            <NumberInput id="field-quota" label="Peserta maksimum" withAsterisk description={hasTarget(value) ? `Minimal ${targetCount(value.target)} (peserta wajib). Selebihnya kursi untuk peserta di luar wajib kelas.` : 'Jumlah kursi yang dibuka untuk peserta.'} placeholder="Contoh: 40" min={1} hideControls value={value.quota === '' || value.quota == null ? undefined : Number(value.quota)} onChange={(v) => patch({ quota: v ?? '' })} error={err('quota')} inputWrapperOrder={['label', 'input', 'description', 'error']} />
           </SimpleGrid>
           <Select
             id="field-paymentMethod"
@@ -336,9 +369,11 @@ export default function ClassEditor({
           )}
         </Stack>
 
+        {!request && (
+        <>
         {/* ---- Harga ---- */}
         <SectionLabel mt="xl" id="sec-harga">Harga</SectionLabel>
-        <SimpleGrid cols={3} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
+        <SimpleGrid cols={3} spacing="md" breakpoints={[{ maxWidth: 'lg', cols: 1 }]}>
           <SubconPriceField cls={value} onChange={(p) => patch(p)} disabled={target} error={err('priceSubcon')} />
           <VendorPriceField cls={value} enabled={vendorPriceEditable(value)} onChange={(p) => patch(p)} />
           <NumberInput
@@ -394,10 +429,11 @@ export default function ClassEditor({
             {value.evaluationLevel === '3' && (
               <>
                 <Select id="field-evalStages" label="Tahapan" withAsterisk placeholder="Pilih tahapan" data={EVAL_STAGES} value={value.evalStages || null} onChange={(v) => patch({ evalStages: v || '' })} error={err('evalStages')} withinPortal zIndex={400} />
-                <Select id="field-evalPeriod" label="Periode" withAsterisk placeholder="Pilih periode" description="Setelah kelas selesai." data={EVAL_PERIODS} value={value.evalPeriod || null} onChange={(v) => patch({ evalPeriod: v || '' })} error={err('evalPeriod')} withinPortal zIndex={400} />
+                <Select id="field-evalPeriod" label="Periode" withAsterisk placeholder="Pilih periode" description="Jarak antar tahap sejak peserta selesai." data={EVAL_PERIODS} value={value.evalPeriod || null} onChange={(v) => patch({ evalPeriod: v || '' })} error={err('evalPeriod')} withinPortal zIndex={400} />
               </>
             )}
           </SimpleGrid>
+          {value.evaluationLevel === '3' && <Eval3QuestionsEditor cls={value} onChange={patch} error={err('evalQuestions')} />}
           <Box id="field-certificates">
             <Text size="sm" weight={500} mb={6}>
               Sertifikat <span style={{ color: '#fa5252' }}>*</span>
@@ -458,10 +494,13 @@ export default function ClassEditor({
 
         {/* ---- Kompetensi dan jabatan ---- */}
         <SectionLabel mt="xl" id="sec-jabatan">Kompetensi dan jabatan (opsional)</SectionLabel>
+        <Text size="xs" color="dimmed" mb="sm">
+          Kelas mengikuti rumpun dan fungsi jabatan kursusnya. Isi di sini hanya bila kelas ini juga untuk jabatan lain.
+        </Text>
         <SimpleGrid cols={3} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
           <MultiSelect label="Kompetensi" placeholder="Pilih kompetensi" data={COMPETENCY_OPTIONS} value={value.competencies || []} onChange={(v) => patch({ competencies: v })} searchable withinPortal zIndex={400} />
-          <MultiSelect label="Rumpun jabatan" placeholder="Pilih rumpun jabatan" data={JOB_FAMILIES} value={value.jobFamilies || []} onChange={(v) => patch({ jobFamilies: v })} searchable withinPortal zIndex={400} />
-          <MultiSelect label="Fungsi jabatan" placeholder="Pilih fungsi jabatan" data={JOB_FUNCTIONS} value={value.jobFunctions || []} onChange={(v) => patch({ jobFunctions: v })} searchable withinPortal zIndex={400} />
+          <MultiSelect label="Rumpun jabatan tambahan" placeholder="Pilih rumpun jabatan" data={JOB_FAMILIES} value={value.jobFamilies || []} onChange={(v) => patch({ jobFamilies: v })} searchable withinPortal zIndex={400} />
+          <MultiSelect label="Fungsi jabatan tambahan" placeholder="Pilih fungsi jabatan" data={JOB_FUNCTIONS} value={value.jobFunctions || []} onChange={(v) => patch({ jobFunctions: v })} searchable withinPortal zIndex={400} />
         </SimpleGrid>
 
         {/* ---- Administrasi ---- */}
@@ -476,16 +515,20 @@ export default function ClassEditor({
               </>
             }
             data={YES_NO}
+            description={value.noEndDate ? 'Kelas berlaku selamanya tidak bisa memakai BAST.' : undefined}
+            disabled={!!value.noEndDate}
             value={yn(!!value.needBast)}
             onChange={(v) => patch({ needBast: v === 'yes' })}
             error={err('needBast')}
-            sx={{ maxWidth: 200 }}
+            sx={{ maxWidth: 320 }}
             withinPortal
             zIndex={400}
           />
           <Textarea label="Catatan administrasi" description="Opsional." autosize minRows={2} value={value.adminNote || ''} onChange={setInput('adminNote')} />
           <SupportDocuments value={value.documents || []} onChange={(documents) => patch({ documents })} />
         </Stack>
+        </>
+        )}
       </Surface>
     </Stack>
   );

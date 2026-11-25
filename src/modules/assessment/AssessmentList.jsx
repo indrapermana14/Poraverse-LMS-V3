@@ -71,8 +71,8 @@ export default function AssessmentList() {
         <SegmentTabs value={tab} onChange={setTab} items={TABS.map((t) => ({ value: t.value, label: t.label, count: data.filter(t.match).length }))} />
       </Box>
       <Group mb="md">
-        <TextInput icon={<IconSearch size={16} />} placeholder="Cari judul" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ width: 320 }} />
-        <Select placeholder="Semua kategori" data={ASSESSMENT_CATEGORIES} value={cat} onChange={setCat} clearable sx={{ width: 240 }} />
+        <TextInput icon={<IconSearch size={16} />} placeholder="Cari judul" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ width: 320, maxWidth: '100%' }} />
+        <Select placeholder="Semua kategori" data={ASSESSMENT_CATEGORIES} value={cat} onChange={setCat} clearable sx={{ width: 240, maxWidth: '100%' }} />
       </Group>
 
       {rows.length === 0 ? (

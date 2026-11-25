@@ -1,6 +1,11 @@
-import { Box, Button, Group, Stack, Table, Text } from '@mantine/core';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import useHashScroll from '@/components/useHashScroll';
+import { Box, Button, Group, Modal, Stack, Table, Text, Textarea } from '@mantine/core';
 import { useApprovals, useDecideEnrollment, useDecideTopup, useDecideTrainer } from '@/data/hooks';
-import { formatDateRange, formatDateTime, rupiah, rupiahPlain } from '@/data/format';
+import { formatDate, formatDetik, formatDateRange, formatDateTime, rupiah, rupiahPlain } from '@/data/format';
+import { PAYMENT_METHODS } from '@/data/classOptions';
+import { CertDetailModal, claimedMinutes } from '@/modules/certificate/CertDialogs';
 import { EmptyState, PageHeader, PageLoader, Surface } from '@/components/ui';
 import { WalletPaymentsTable } from '@/modules/wallet/WalletPayments';
 
@@ -10,22 +15,120 @@ const tableSx = {
   '& thead tr th': { background: '#F8FAFC', color: '#344054', fontWeight: 600, borderBottom: '1px solid #E4E8EE' },
 };
 
+function RejectModal({ enr, onClose }) {
+  const decide = useDecideEnrollment();
+  const [reason, setReason] = useState('');
+  const close = () => {
+    setReason('');
+    onClose();
+  };
+  return (
+    <Modal opened={!!enr} onClose={close} centered radius="md" title={<Text weight={700}>Tolak pendaftaran?</Text>}>
+      <Text size="sm" mb="sm">
+        {enr?.user?.name} · {enr?.course.title}
+      </Text>
+      <Textarea
+        label="Alasan penolakan"
+        description="Minimal 10 huruf. Dikirim sebagai notifikasi ke peserta."
+        withAsterisk
+        autosize
+        minRows={3}
+        placeholder="Mis. kelas ini diprioritaskan untuk petugas yang bertugas di area terkait"
+        value={reason}
+        onChange={(e) => setReason(e.currentTarget.value)}
+      />
+      <Group position="right" mt="lg">
+        <Button variant="default" onClick={close}>
+          Batal
+        </Button>
+        <Button color="red" loading={decide.isLoading} disabled={reason.trim().length < 10} onClick={() => decide.mutate({ id: enr.id, approve: false, reason }, { onSuccess: close })}>
+          Tolak pendaftaran
+        </Button>
+      </Group>
+    </Modal>
+  );
+}
+
 export default function Approvals() {
+  const [params, setParams] = useSearchParams();
+  // ?sertifikat=<id> dari notifikasi langsung membuka pemeriksaannya.
+  const certId = params.get('sertifikat');
+  const setCertId = (v) => setParams(v ? { sertifikat: v } : {}, { replace: true });
+  const [rejecting, setRejecting] = useState(null);
   const { data, isLoading } = useApprovals();
   const decideEnr = useDecideEnrollment();
   const decideTop = useDecideTopup();
   const decideTrainer = useDecideTrainer();
+  useHashScroll(!isLoading);
   if (isLoading) return <PageLoader />;
 
   return (
     <>
       <PageHeader
         title="Persetujuan Peserta"
-        subtitle="Pembayaran kelas dari wallet, verifikasi trainer eksternal, pendaftaran ke kelas yang memerlukan persetujuan, dan top up wallet"
+        subtitle="Pembayaran kelas dari wallet, verifikasi trainer eksternal, sertifikat luar LMS, pendaftaran peserta di luar wajib kelas (CW/GW), dan top up wallet"
       />
+      <RejectModal enr={rejecting} onClose={() => setRejecting(null)} />
+      <CertDetailModal id={certId} onClose={() => setCertId(null)} canVerify />
       <Stack spacing={32}>
         <Box>
-          <Text weight={700} size="lg" mb={2}>
+          <Text id="sertifikat" weight={700} size="lg" mb={2}>
+            Sertifikat luar LMS
+          </Text>
+          <Text size="sm" color="dimmed" mb="sm">
+            Diajukan pegawai dari Sertifikat Saya. Learning Hour pegawai bertambah setelah disetujui.
+          </Text>
+          <Surface p={0} sx={{ overflowX: 'auto' }}>
+            {data.certificates.length === 0 ? (
+              <EmptyState title="Tidak ada sertifikat yang menunggu" />
+            ) : (
+              <Table verticalSpacing={14} horizontalSpacing={20} sx={tableSx}>
+                <thead>
+                  <tr>
+                    <th>Pegawai</th>
+                    <th>Sertifikat</th>
+                    <th>LH diajukan</th>
+                    <th>Diajukan</th>
+                    <th style={{ width: 120 }} />
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.certificates.map((r) => (
+                    <tr key={r.id}>
+                      <td>
+                        <Text size="sm" weight={600}>
+                          {r.name}
+                        </Text>
+                        <Text size="xs" color="dimmed">
+                          {r.nipp} · {r.entityName}
+                        </Text>
+                      </td>
+                      <td>
+                        <Text size="sm">{r.title}</Text>
+                        <Text size="xs" color="dimmed">
+                          {r.kind} · {r.issuer} · terbit {formatDate(r.issuedAt)}
+                        </Text>
+                      </td>
+                      <td>{claimedMinutes(r) ? formatDetik(claimedMinutes(r) * 60) : '-'}</td>
+                      <td>
+                        <Text size="sm" color="dimmed">
+                          {r.submittedAt ? formatDateTime(r.submittedAt) : '-'}
+                        </Text>
+                      </td>
+                      <td>
+                        <Button size="xs" onClick={() => setCertId(r.id)}>
+                          Periksa
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+          </Surface>
+        </Box>
+        <Box>
+          <Text id="pembayaran" weight={700} size="lg" mb={2}>
             Pembayaran kelas dari wallet
           </Text>
           <Text size="sm" color="dimmed" mb="sm">
@@ -36,7 +139,7 @@ export default function Approvals() {
           </Surface>
         </Box>
         <Box>
-          <Text weight={700} size="lg" mb={2}>
+          <Text id="trainer" weight={700} size="lg" mb={2}>
             Verifikasi trainer eksternal
           </Text>
           <Text size="sm" color="dimmed" mb="sm">
@@ -100,7 +203,7 @@ export default function Approvals() {
         </Box>
 
         <Box>
-          <Text weight={700} size="lg" mb="sm">
+          <Text id="pendaftaran" weight={700} size="lg" mb="sm">
             Pendaftaran menunggu persetujuan
           </Text>
           <Surface p={0} sx={{ overflowX: 'auto' }}>
@@ -137,8 +240,23 @@ export default function Approvals() {
                         </Text>
                       </td>
                       <td>
-                        <Text size="sm">{rupiah(e.pricePaid)}</Text>
-                        {e.paidWith && (
+                        <Text size="sm">{PAYMENT_METHODS[e.cls.paymentMethod]?.label || rupiah(e.pricePaid)}</Text>
+                        {e.payer && (
+                          <Text size="xs" color="dimmed">
+                            Ditanggung {e.payer}
+                          </Text>
+                        )}
+                        {e.cls.paymentMethod === 'IW' && (
+                          <Text size="xs" color="dimmed">
+                            {rupiah(e.pricePaid)}
+                          </Text>
+                        )}
+                        {e.outsideTarget && (
+                          <Text size="xs" color="orange">
+                            Di luar wajib kelas
+                          </Text>
+                        )}
+                        {e.paidWith && e.pricePaid > 0 && (
                           <Text size="xs" color="dimmed">
                             Dikembalikan bila ditolak
                           </Text>
@@ -155,7 +273,7 @@ export default function Approvals() {
                             size="xs"
                             variant="default"
                             color="red"
-                            onClick={() => decideEnr.mutate({ id: e.id, approve: false })}
+                            onClick={() => setRejecting(e)}
                           >
                             Tolak
                           </Button>
@@ -173,7 +291,7 @@ export default function Approvals() {
         </Box>
 
         <Box>
-          <Text weight={700} size="lg" mb="sm">
+          <Text id="topup" weight={700} size="lg" mb="sm">
             Permintaan top up wallet
           </Text>
           <Surface p={0} sx={{ overflowX: 'auto' }}>
