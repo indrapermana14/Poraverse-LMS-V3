@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Badge, Box, Button, Group, Paper, Select, SimpleGrid, Stack, Text, TextInput, ThemeIcon, UnstyledButton } from '@mantine/core';
 import { IconAlertTriangle, IconCertificate, IconCircleCheck, IconClockExclamation, IconCloudUpload, IconSearch } from '@tabler/icons-react';
 import { CERT_CHANNELS } from '@/data/seedExtra';
@@ -6,7 +7,7 @@ import { useCurrentUser, useMyCertificates } from '@/data/hooks';
 import { formatDate } from '@/data/format';
 import { EmptyState, PageLoader } from '@/components/ui';
 import CertificateStage, { certVars, channelTemplate } from './certRender';
-import { AddExternalModal, CertDetailModal, ChannelBadge, RecordStatusBadge } from './CertDialogs';
+import { AddExternalModal, CertDetailModal, ChannelBadge, RecordStatusBadge, hoursLabel } from './CertDialogs';
 
 // Portofolio sertifikat milik pengguna yang sedang masuk: dari LMS, sistem
 // kepegawaian (SAP), dan unggahan sendiri.
@@ -70,7 +71,12 @@ export default function MyCertificates() {
   const [origin, setOrigin] = useState('ALL');
   const [stat, setStat] = useState('ALL');
   const [q, setQ] = useState('');
-  const [detail, setDetail] = useState(null);
+  const [params] = useSearchParams();
+  const fromNotif = params.get('sertifikat'); // dari notifikasi
+  const [detail, setDetail] = useState(fromNotif);
+  useEffect(() => {
+    if (fromNotif) setDetail(fromNotif);
+  }, [fromNotif]);
   const [addOpen, setAddOpen] = useState(false);
 
   const rows = useMemo(
@@ -148,6 +154,11 @@ export default function MyCertificates() {
                     <Text size="xs" color="dimmed">
                       Terbit {formatDate(r.issuedAt)} · {r.expiresAt ? `berlaku s.d. ${formatDate(r.expiresAt)}` : 'seumur hidup'}
                     </Text>
+                    {(r.source === 'EKSTERNAL' || r.learningHours) && (
+                      <Text size="xs" color="dimmed">
+                        LH: {hoursLabel(r)}
+                      </Text>
+                    )}
                     {r.verification === 'REJECTED' && r.verificationNote && (
                       <Badge color="red" variant="light" sx={{ textTransform: 'none', whiteSpace: 'normal', height: 'auto' }}>
                         {r.verificationNote}

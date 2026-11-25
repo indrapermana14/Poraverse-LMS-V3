@@ -23,8 +23,8 @@ export default function CertTemplatePicker({ certType, cls, vendorId, onChange, 
   }
 
   return (
-    <Paper ml={32} p="sm" sx={{ border: '1px solid #E4E8EE', borderRadius: 12, background: '#FAFBFC' }}>
-      <Group spacing="sm" align="flex-end" noWrap>
+    <Paper p="sm" sx={{ marginLeft: 32, '@media (max-width: 600px)': { marginLeft: 0 }, border: '1px solid #E4E8EE', borderRadius: 12, background: '#FAFBFC' }}>
+      <Group spacing="sm" align="flex-end">
         <Box sx={{ width: 120, flexShrink: 0, cursor: 'pointer' }} onClick={() => setPreview(true)}>
           {current && <CertificateStage template={current} data={sampleVars(current, { nama_kelas: cls.name || 'Kelas baru' })} width={120} />}
         </Box>
@@ -35,7 +35,7 @@ export default function CertTemplatePicker({ certType, cls, vendorId, onChange, 
           onChange={(v) => onChange({ ...(cls.certTemplates || {}), [certType]: v })}
           disabled={disabled}
           withinPortal
-          sx={{ flex: 1, flexGrow: '1 !important' }}
+          sx={{ flex: '1 1 200px', flexGrow: '1 !important', minWidth: 0 }}
           description={current ? `Masa aktif ${validityLabel(current.validity).toLowerCase()} · ditandatangani ${current.signer?.name || '-'}` : null}
         />
         <Button variant="subtle" size="xs" leftIcon={<IconEye size={14} />} onClick={() => setPreview(true)}>

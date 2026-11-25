@@ -154,7 +154,7 @@ export default function TemplateEditorPage() {
                 onChange={(e) => set({ desc: e.currentTarget.value })}
                 error={errors.desc}
               />
-              <SimpleGrid cols={2} spacing="sm">
+              <SimpleGrid cols={2} spacing="sm" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
                 <Select
                   label="Kategori"
                   data={Object.entries(TEMPLATE_CATEGORIES).map(([value, c]) => ({ value, label: c.label }))}
@@ -201,7 +201,7 @@ export default function TemplateEditorPage() {
                       ]}
                       value={t.validity.unit}
                       onChange={(v) => set({ validity: { ...t.validity, unit: v } })}
-                      sx={{ width: 110 }}
+                      sx={{ width: 110, maxWidth: '100%' }}
                     />
                     <Text size="xs" color="dimmed" mt={6}>
                       sejak tanggal terbit. Tanggal berakhir dihitung otomatis.
