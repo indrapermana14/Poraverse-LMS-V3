@@ -1,15 +1,32 @@
-// Tombol (?): tanya jawab singkat di panel samping, tanpa meninggalkan halaman.
+// Tombol (?): menu Bantuan. Tanya jawab terbuka di panel samping, tanpa meninggalkan halaman.
 // Dari menu akun (ponsel) dibuka lewat event window 'bantuan'.
 import { useEffect, useState } from 'react';
-import { Accordion, ActionIcon, Anchor, Badge, Box, Button, Chip, Drawer, Group, ScrollArea, Text, TextInput, Tooltip } from '@mantine/core';
-import { IconArrowRight, IconBook, IconHelpCircle, IconSearch } from '@tabler/icons-react';
+import { Accordion, ActionIcon, Anchor, Badge, Box, Button, Chip, Drawer, Group, Menu, ScrollArea, Text, TextInput } from '@mantine/core';
+import { IconArrowRight, IconBook, IconHelpCircle, IconInbox, IconMessageQuestion, IconPhone, IconSearch, IconTicket } from '@tabler/icons-react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { faqFor } from './faqContent';
+import { useCurrentUser, useTickets } from '@/data/hooks';
+import { isAdminRole, isPusatRole, entityName } from '@/data/rules';
+import { faqGroups } from './resolve';
 import { guideLink, guideTopic } from './guideLink';
 
 export const openHelp = () => window.dispatchEvent(new Event('bantuan'));
 
+export const helpBase = (role) => ({ vendor: '/vendor', subcon: '/subcon', crpu: '/crpu', entitas: '/crpu', superadmin: '/crpu' })[role] || '/belajar';
+// Nomor helpdesk resmi, sama dengan menu bantuan Portaverse.
+const WHATSAPP = 'https://api.whatsapp.com/send/?phone=%2B628113117698';
+
 const HERE = 'Halaman ini';
+
+const Entry = ({ icon: Icon, title, desc, badge, ...rest }) => (
+  <Menu.Item icon={<Icon size={20} />} rightSection={badge ? <Badge color="red" variant="light">{badge}</Badge> : null} py="sm" {...rest}>
+    <Text weight={700} size="sm">
+      {title}
+    </Text>
+    <Text size="xs" color="dimmed">
+      {desc}
+    </Text>
+  </Menu.Item>
+);
 
 export default function HelpButton({ role }) {
   const [opened, setOpened] = useState(false);
@@ -23,7 +40,11 @@ export default function HelpButton({ role }) {
     window.addEventListener('bantuan', show);
     return () => window.removeEventListener('bantuan', show);
   }, []);
-  const groups = opened ? faqFor(role) : [];
+  const user = useCurrentUser();
+  const admin = isAdminRole(role);
+  const tickets = useTickets(admin);
+  const waiting = (tickets.data?.list || []).filter((t) => t.status === 'SUBMITTED').length;
+  const groups = opened ? faqGroups(role) : [];
   const all = groups.flatMap((g) => g.items.map((x) => ({ ...x, group: g.name })));
   const topic = opened ? guideTopic(role, pathname) : null;
   const here = topic ? all.filter((x) => x.topic === topic) : [];
@@ -39,11 +60,20 @@ export default function HelpButton({ role }) {
   };
   return (
     <>
-      <Tooltip label="Tanya jawab" withArrow>
-        <ActionIcon size={40} radius="md" variant="subtle" color="gray" aria-label="Tanya jawab" onClick={() => setOpened(true)} sx={{ '@media (max-width: 600px)': { display: 'none' } }}>
-          <IconHelpCircle size={20} />
-        </ActionIcon>
-      </Tooltip>
+      <Menu position="bottom-end" width={320} shadow="md">
+        <Menu.Target>
+          <ActionIcon size={40} radius="md" variant="subtle" color="gray" aria-label="Bantuan" title="Bantuan" sx={{ '@media (max-width: 600px)': { display: 'none' } }}>
+            <IconHelpCircle size={20} />
+          </ActionIcon>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Entry icon={IconMessageQuestion} title="Tanya Jawab" desc="Jawaban singkat untuk halaman ini" onClick={() => setOpened(true)} />
+          <Entry icon={IconTicket} title="Submit Ticket" desc="Pertanyaan, kendala, dan koreksi data, bisa dilacak" onClick={() => navigate(`${helpBase(role)}/tiket`)} />
+          {admin && <Entry icon={IconInbox} title="Kelola Tiket" desc={isPusatRole(role) ? 'Semua company' : `${entityName(user?.entityId)} dan turunannya`} badge={waiting} onClick={() => navigate('/crpu/tanya-jawab?tab=tiket')} />}
+          <Menu.Divider />
+          <Entry icon={IconPhone} title="WhatsApp Helpdesk" desc="Kendala login/akses atau IT umum" component="a" href={WHATSAPP} target="_blank" rel="noreferrer" />
+        </Menu.Dropdown>
+      </Menu>
       <Drawer opened={opened} onClose={close} position="right" size={520} padding="lg" title={<Text weight={700} size="lg">Ada yang bisa dibantu?</Text>} closeButtonLabel="Tutup tanya jawab" styles={{ drawer: { display: 'flex', flexDirection: 'column', maxWidth: '100vw' }, body: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } }}>
         <TextInput data-autofocus icon={<IconSearch size={18} />} size="md" placeholder="Cari pertanyaan, mis. wallet, sertifikat" aria-label="Cari pertanyaan" value={q} onChange={(e) => { setQ(e.currentTarget.value); setOpen(null); }} />
         {!words.length && (
@@ -61,7 +91,7 @@ export default function HelpButton({ role }) {
         <ScrollArea sx={{ flex: 1, minHeight: 0 }} offsetScrollbars>
           <Accordion variant="separated" value={open} onChange={setOpen}>
             {list.map((x) => (
-              <Accordion.Item key={x.group + x.q} value={x.group + x.q}>
+              <Accordion.Item key={x.group + x.id} value={x.group + x.id}>
                 <Accordion.Control>
                   <Text size="sm" weight={600}>
                     {x.q}
@@ -73,7 +103,7 @@ export default function HelpButton({ role }) {
                   )}
                 </Accordion.Control>
                 <Accordion.Panel>
-                  <Text size="sm">{x.a}</Text>
+                  <Text size="sm" sx={{ whiteSpace: 'pre-wrap' }}>{x.a}</Text>
                   <Group spacing="sm" mt="sm">
                     {x.page && (
                       <Button size="xs" variant="light" rightIcon={<IconArrowRight size={14} />} onClick={() => { close(); navigate(x.page); }}>
@@ -92,13 +122,16 @@ export default function HelpButton({ role }) {
           </Accordion>
           {!list.length && (
             <Text size="sm" color="dimmed" align="center" mt="xl">
-              Tidak ada jawaban yang cocok. Coba kata lain atau buka Panduan.
+              Tidak ada jawaban yang cocok. Coba kata lain, buka Panduan, atau kirim tiket.
             </Text>
           )}
         </ScrollArea>
         <Box pt="md" sx={{ borderTop: '1px solid #E4E8EE' }}>
           <Button fullWidth component="a" href={guideLink(role, pathname)} target="_blank" variant="default" leftIcon={<IconBook size={16} />}>
             Buka Panduan lengkap
+          </Button>
+          <Button fullWidth mt="xs" leftIcon={<IconTicket size={16} />} onClick={() => { const title = q; close(); navigate(`${helpBase(role)}/tiket`, { state: { title, from: pathname } }); }}>
+            Belum terjawab? Submit Ticket
           </Button>
         </Box>
       </Drawer>

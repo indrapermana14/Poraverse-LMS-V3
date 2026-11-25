@@ -20,6 +20,34 @@ export function useCurrentUser() {
   return USERS[role] || null;
 }
 
+// ---------- Bantuan: tiket, tutorial, tanya jawab ----------
+export const useMyTickets = () => {
+  const user = useCurrentUser();
+  return useQuery(k('myTickets', user?.id), () => api.getMyTickets({ user }), { enabled: !!user });
+};
+export const useTickets = (enabled = true) => {
+  const user = useCurrentUser();
+  return useQuery(k('tickets', user?.id), () => api.getTickets({ user }), { enabled: enabled && scopeFor(user).kind === 'admin' });
+};
+const useAsUser = (fn, opts) => {
+  const user = useCurrentUser();
+  return useApiMutation((v) => fn({ user, ...v }), { refetchOnError: true, ...opts });
+};
+export const useCreateTicket = () => useAsUser(api.createTicket, { success: (no) => `Tiket ${no} terkirim` });
+export const useReplyMyTicket = () => useAsUser(api.replyMyTicket, { success: 'Balasan terkirim' });
+export const useVerifyTicket = () => useAsUser(api.verifyTicket, { success: 'Terima kasih, tiket terverifikasi' });
+export const useReopenTicket = () => useAsUser(api.reopenTicket, { success: 'Tiket dibuka kembali' });
+export const useAnswerTicket = () => useAsUser(api.answerTicket, { success: (_, v) => (v.internal ? 'Catatan internal tersimpan' : 'Balasan terkirim ke pelapor') });
+export const useMoveTicket = () => useAsUser(api.moveTicket, { success: 'Status tiket diperbarui' });
+export const usePatchTicket = () => useAsUser(api.patchTicket, { success: 'Data tiket tersimpan' });
+export const useSaveTicketSla = () => useAsUser(api.saveTicketSla, { success: 'SLA tersimpan' });
+export const useHelpAdmin = () => useQuery(k('helpAdmin'), api.getHelpAdmin);
+export const useSaveTutorial = () => useAsUser(api.saveTutorial, { success: (r, v) => (v.publish ? 'Tutorial terbit' : v.silent ? null : 'Draf tersimpan') });
+export const useTutorialState = () => useAsUser(api.setTutorialState, { success: (m) => m });
+export const useSaveFaq = () => useAsUser(api.saveFaq, { success: (_, v) => (v.publish ? 'Tanya jawab terbit' : 'Draf tersimpan') });
+export const useFaqState = () => useAsUser(api.setFaqState, { success: (m) => m });
+export const useMoveHelp = () => useAsUser(api.moveHelp);
+
 // ---------- Perjalanan dinas ----------
 export const useTeamTravel = () => {
   const user = useCurrentUser();

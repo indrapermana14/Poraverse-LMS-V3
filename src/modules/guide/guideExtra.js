@@ -124,7 +124,31 @@ const TRAVEL_PROCESS = [
 ];
 const LETTER_CHECKS = [{ title: 'Validasi surat', rows: [['Tanggal berangkat', 'Kosong atau setelah kelas dimulai', 'Isi tanggal berangkat / Paling lambat tanggal mulai kelas'], ['Tanggal kembali', 'Kosong, sebelum berangkat, atau sebelum kelas selesai', 'Isi tanggal kembali / Paling cepat tanggal selesai kelas'], ['Keperluan', 'Kosong', 'Isi keperluan perjalanan'], ['Pemilik anggaran', 'Unit kerja lain, tetapi kosong', 'Isi pemilik anggaran'], ['Peserta', 'Belum diizinkan atasan', 'Surat hanya bisa dibuat setelah atasan mengizinkan.'], ['Alasan dikembalikan', 'Kurang dari 10 huruf', 'Tombol Kembalikan ke Vendor tidak bisa diklik'], ['Berita acara', 'Belum ada surat terbit', 'Tombol Buat berita acara tidak bisa diklik']] }];
 
+const TICKET_FORM = { title: 'Form: Submit Ticket', fields: [
+  ['Kategori', 'W', 'Pertanyaan, Kendala Aplikasi, atau Koreksi Data.', '', 'Koreksi Data'],
+  ['Modul', 'W', 'Bagian LMS yang dimaksud.', '', 'Sertifikat'],
+  ['Kursus terkait', 'O', 'Pilih bila tiket tentang kursus tertentu.', '', ''],
+  ['Judul', 'W', 'Ringkas masalahnya.', '10 sampai 150 karakter.', 'Nama di sertifikat salah eja'],
+  ['Deskripsi', 'W', 'Apa yang terjadi, kapan, dan seharusnya bagaimana.', '40 sampai 2.000 karakter.', ''],
+  ['Lampiran', 'O', 'Gambar, dokumen, atau video.', 'Maksimal 10 file, total 50 MB.', ''],
+  ['Identitas pelapor', 'A', 'Dari akun Portaverse.', '', ''],
+] };
+const TICKET_TABLE = ['Arti status tiket', [
+  ['Diajukan', 'Tiket terkirim, belum ditangani.'], ['Diproses', 'Admin sedang menangani.'], ['Butuh Info', 'Menunggu balasan pelapor.'], ['Selesai', 'Admin sudah menjawab, menunggu verifikasi pelapor.'], ['Terverifikasi', 'Pelapor menyatakan selesai, atau otomatis setelah 3 hari kerja.'], ['Dibatalkan', 'Dibatalkan admin dengan alasan.'],
+]];
+const TICKET_RULES = [
+  ['Tiket diterima, diproses, dibalas, selesai, dibatalkan, atau terverifikasi', 'Pelapor mendapat notifikasi di lonceng dan email.'],
+  ['Tiket baru, balasan pelapor, verifikasi, atau dibuka kembali', 'Admin mendapat notifikasi di lonceng dan email; setelah ada PIC, hanya PIC.'],
+  ['Catatan Internal', 'Tidak dikirim ke siapa pun.'],
+  ['Server email', 'Belum terhubung; email berstatus Menunggu integrasi.'],
+];
+const TICKET_CHECKS = [{ title: 'Validasi tiket', rows: [['Judul', 'Kurang dari 10 atau lebih dari 150 karakter', 'Judul 10 sampai 150 karakter.'], ['Deskripsi', 'Kurang dari 40 karakter', 'Deskripsi 40 sampai 2000 karakter.'], ['Lampiran', 'Lebih dari 10 file atau 50 MB', 'Maksimal 10 file. / Total ukuran file maksimal 50 MB.'], ['Verifikasi', 'Belum memberi nilai', 'Tombol Verifikasi selesai tidak bisa diklik']] }];
+const TICKET_X = { forms: [TICKET_FORM], table: TICKET_TABLE, rules: TICKET_RULES, checks: TICKET_CHECKS };
+
 export const EXTRA = {
+  'b-peserta': TICKET_X, 'b-vendor': TICKET_X, 'b-subcon': TICKET_X, 'b-atasan': TICKET_X, 'b-crpu': TICKET_X,
+  'a-tiket': { table: TICKET_TABLE, rules: [...TICKET_RULES, ['Prioritas belum diisi', 'Target selesai memakai Sedang (3 hari kerja).'], ['Status Butuh Info', 'Waktunya tidak dihitung ke target selesai.']] },
+  'a-bantuan': { rules: [['Artikel atau tanya jawab bawaan', 'Bisa diubah, disembunyikan, diurutkan, dan dikembalikan ke aslinya; tidak bisa dihapus.'], ['Isian form, aturan, dan validasi artikel bawaan', 'Terkunci karena mengikuti sistem.'], ['Draf', 'Tidak tampil ke pengguna sampai diterbitkan.']] },
   't-sppd': { process: TRAVEL_PROCESS, rules: TRAVEL_RULES, table: TRAVEL_TABLE, forms: [{ title: 'Form: Tolak perjalanan dinas', shot: { path: '/tim?tab=sppd', prep: ['Tolak Dewi'], role: 'atasan' }, fields: [['Alasan', 'W', 'Kenapa ditolak.', 'Minimal 10 huruf; dikirim ke bawahan, Admin, dan Vendor.', 'Bertugas pada tanggal kelas']] }], checks: [{ title: 'Validasi izin', rows: [['Alasan', 'Kurang dari 10 huruf', 'Tombol Tolak tidak bisa diklik'], ['Keputusan', 'Sudah diputuskan', 'Pengajuan ini sudah diputuskan.'], ['Keputusan', 'Kelas sudah dimulai', 'Kelas sudah dimulai, izin tidak bisa diputuskan lagi.']] }] },
   't-bawahan': { rules: [['Data bawahan dan kota kantor', 'Berasal dari TMS. Di prototype memakai data contoh.'], ['LH, sertifikat, dan kursus', 'Angkanya sama dengan Perkembangan Saya milik bawahan.']] },
   'a-sppd': { process: TRAVEL_PROCESS, rules: TRAVEL_RULES, table: TRAVEL_TABLE, forms: [LETTER({ path: '/crpu/kursus/c88?tab=perjalanan', prep: ['Terbitkan surat Rizky'] }), ...TRIP_FORMS({ path: '/crpu/kursus/c88?tab=perjalanan', prep: ['Atur perjalanan Rizky'], setup: "d.enrollments.find((e) => e.id === 'e-k89-p3').travel.letter = { number: 'SPPD/2026/0001', depart: '2027-01-18', back: '2027-01-21', purpose: 'Mengikuti Komunikasi Radio Operasional', cost: 'uks', costOwner: '', issuedAt: '2026-11-24T09:00:00', issuedBy: 'Bagus Prasetyo' }" })], checks: [...LETTER_CHECKS, TRIP_CHECKS] },

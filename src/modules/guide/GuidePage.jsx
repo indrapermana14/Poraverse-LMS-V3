@@ -7,9 +7,10 @@ import { useWindowScroll } from '@mantine/hooks';
 import { IconArrowLeft, IconArrowRight, IconAlertTriangle, IconArrowUp, IconBook2, IconBulb, IconCertificate, IconChecklist, IconChevronRight, IconExternalLink, IconFilePlus, IconForms, IconKey, IconMenu2, IconReportAnalytics, IconSchool, IconSearch, IconSettings, IconUsers, IconWallet, IconZoomIn, IconRocket } from '@tabler/icons-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useCurrentUser } from '@/data/hooks';
-import { GROUPS, GUIDES } from './guideContent';
+import BlobImage from '@/components/BlobImage';
+import { guideFor } from './resolve';
 
-const ICONS = { mulai: IconRocket, kursus: IconSchool, pengajuan: IconFilePlus, kelola: IconSettings, review: IconChecklist, eval3: IconReportAnalytics, sppd: IconUsers, materi: IconBook2, mitra: IconUsers, sertifikat: IconCertificate, wallet: IconWallet, laporan: IconReportAnalytics, akses: IconKey, isian: IconForms };
+const ICONS = { mulai: IconRocket, kursus: IconSchool, pengajuan: IconFilePlus, kelola: IconSettings, review: IconChecklist, eval3: IconReportAnalytics, sppd: IconUsers, materi: IconBook2, mitra: IconUsers, sertifikat: IconCertificate, wallet: IconWallet, laporan: IconReportAnalytics, akses: IconKey, isian: IconForms, bantuan: IconBulb };
 const HEADER = 68;
 const NARROW = '@media (max-width: 1024px)';
 const SECTION = { scrollMarginTop: HEADER + 20, paddingTop: 28 };
@@ -23,7 +24,7 @@ const H2 = ({ children }) => (
 const ACTOR = { Anda: '#0B5FA5', Peserta: '#0B5FA5', Pegawai: '#0B5FA5', Atasan: '#5F3DC4', Vendor: '#7048E8', Subcon: '#1098AD', Admin: '#E8590C', 'Admin Corpu': '#E8590C', Superadmin: '#C2255C', Sistem: '#2B8A3E' };
 const actorColor = (a) => ACTOR[a] || ACTOR[a.split(' / ')[0]] || '#495057';
 
-function Flow({ steps }) {
+export function Flow({ steps }) {
   return (
     <Box component="ol" sx={{ display: 'flex', flexWrap: 'wrap', gap: 10, listStyle: 'none', margin: 0, padding: 0 }}>
       {steps.map(([who, label], i) => (
@@ -197,8 +198,41 @@ const Pairs = ({ rows, left, right, icon }) => (
   </Box>
 );
 
+// Bagian dari Kelola Tutorial: video (tautan) dan langkah bergambar.
+export function Extra({ topic, onZoom }) {
+  return (
+    <>
+      {topic.video && (
+        <Box component="section" id="video" sx={SECTION}>
+          <H2>Video</H2>
+          <Button component="a" href={topic.video} target="_blank" rel="noreferrer" variant="default" rightIcon={<IconExternalLink size={16} />}>
+            Tonton video
+          </Button>
+        </Box>
+      )}
+      {topic.steps?.length > 0 && (
+        <Box component="section" id="langkah" sx={SECTION}>
+          <H2>Langkah-langkah</H2>
+          <Box sx={LINE}>
+            {topic.steps.map((s, i) => (
+              <Group key={i} noWrap align="flex-start" spacing="md" p="md">
+                <Num n={i + 1} />
+                <Box sx={{ flexGrow: '1 !important', minWidth: 0 }}>
+                  <Text weight={700}>{s.title}</Text>
+                  <Text size="sm" sx={{ whiteSpace: 'pre-wrap' }}>{s.text}</Text>
+                  {s.image && <BlobImage id={s.image.id} alt={`Gambar langkah: ${s.title}`} onClick={(src) => onZoom?.({ src, title: s.title })} />}
+                </Box>
+              </Group>
+            ))}
+          </Box>
+        </Box>
+      )}
+    </>
+  );
+}
+
 const slug = (i) => `bagian-${i + 1}`;
-const searchText = (t) => JSON.stringify([t.title, t.intro, t.shots.map((s) => [s.title, s.marks]), t.table, t.tips, t.process, t.forms, t.rules, t.checks, t.errors, t.faq]).toLowerCase();
+const searchText = (t) => JSON.stringify([t.title, t.intro, t.shots.map((s) => [s.title, s.marks]), t.table, t.tips, t.process, t.forms, t.rules, t.checks, t.errors, t.faq, t.steps]).toLowerCase();
 
 function SearchBox({ guide, href, big }) {
   const navigate = useNavigate();
@@ -301,7 +335,7 @@ function Home({ guide, groups, href }) {
       </Box>
       <Box sx={{ maxWidth: 1120, margin: '0 auto', padding: '40px 24px 64px', '@media (max-width: 600px)': { padding: '28px 16px 48px' } }}>
         <H2>Alur utama</H2>
-        <Flow steps={guide.topics[0].flow} />
+        <Flow steps={(guide.topics.find((t) => t.flow?.length) || { flow: [] }).flow} />
         <Box mt={40}>
           <H2>Pilih kategori</H2>
           <SimpleGrid cols={3} spacing="lg" breakpoints={[{ maxWidth: 'md', cols: 2 }, { maxWidth: 'xs', cols: 1 }]}>
@@ -337,7 +371,7 @@ function Article({ topic, topics, group, related, prev, next, href }) {
   const [zoom, setZoom] = useState(null);
   const [show, setShow] = useState('all');
   const [current, setCurrent] = useState('alur');
-  const toc = [['alur', 'Alur singkat'], ...(topic.process ? [['proses', 'Proses bisnis']] : []), ...topic.shots.map((s, i) => [slug(i), s.title]), ...(topic.checks && topic.forms ? [['wajib', 'Daftar isian wajib']] : []), ...(topic.forms || []).map((x, i) => [`isian-${i + 1}`, x.title]), ...(topic.rules ? [['aturan', 'Aturan dan kondisi']] : []), ...(topic.checks || []).map((x, i) => [`validasi-${i + 1}`, x.title]), ...(topic.table ? [['arti', topic.table[0]]] : []), ...(topic.errors ? [['kesalahan', 'Pesan kesalahan dan solusinya']] : []), ...(topic.faq ? [['tanya', 'Tanya jawab']] : []), ...(topic.tips ? [['tips', 'Tips']] : [])];
+  const toc = [['alur', 'Alur singkat'], ...(topic.video ? [['video', 'Video']] : []), ...(topic.steps?.length ? [['langkah', 'Langkah-langkah']] : []), ...(topic.process ? [['proses', 'Proses bisnis']] : []), ...topic.shots.map((s, i) => [slug(i), s.title]), ...(topic.checks && topic.forms ? [['wajib', 'Daftar isian wajib']] : []), ...(topic.forms || []).map((x, i) => [`isian-${i + 1}`, x.title]), ...(topic.rules ? [['aturan', 'Aturan dan kondisi']] : []), ...(topic.checks || []).map((x, i) => [`validasi-${i + 1}`, x.title]), ...(topic.table ? [['arti', topic.table[0]]] : []), ...(topic.errors ? [['kesalahan', 'Pesan kesalahan dan solusinya']] : []), ...(topic.faq ? [['tanya', 'Tanya jawab']] : []), ...(topic.tips ? [['tips', 'Tips']] : [])];
   // Tandai bagian yang sedang dibaca di "Di halaman ini".
   useEffect(() => {
     const ids = toc.map(([id]) => id);
@@ -371,6 +405,7 @@ function Article({ topic, topics, group, related, prev, next, href }) {
           <H2>Alur singkat</H2>
           <Flow steps={topic.flow} />
         </Box>
+        <Extra topic={topic} onZoom={setZoom} />
         {topic.process && (
           <Box component="section" id="proses" sx={SECTION}>
             <H2>Proses bisnis</H2>
@@ -534,9 +569,9 @@ export default function GuidePage() {
   // Hanya panduan peran sendiri, atau panduan peserta (portal peserta bisa dibuka semua peran).
   const asked = params.get('peran');
   const role = asked === 'peserta' || !user ? 'peserta' : user.role;
-  const guide = GUIDES[role];
+  const guide = guideFor(role);
   const href = (id) => `/panduan?peran=${role}${id ? `&topik=${id}` : ''}`;
-  const groups = GROUPS.map((g) => ({ ...g, topics: g.ids.map((id) => guide.topics.find((t) => t.id === id)).filter(Boolean) })).filter((g) => g.topics.length);
+  const { groups } = guide;
   const ordered = groups.flatMap((g) => g.topics);
   const index = ordered.findIndex((t) => t.id === params.get('topik'));
   const topic = ordered[index];
@@ -545,7 +580,7 @@ export default function GuidePage() {
   useEffect(() => {
     document.title = topic ? `${topic.title} · Panduan LMS` : `Panduan ${guide.name} · LMS`;
     window.scrollTo(0, 0);
-  }, [topic, guide]);
+  }, [topic?.id, role]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Box sx={{ minHeight: '100vh', background: topic ? '#fff' : '#F8FAFC' }}>

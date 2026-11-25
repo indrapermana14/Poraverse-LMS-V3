@@ -416,6 +416,16 @@ const notif = (base, role) => ({
   ],
 });
 
+const help = (base, role) => ({
+  id: `b-${role}`, title: 'Bertanya dan mengirim tiket', path: `${base}/tiket`,
+  intro: 'Cari jawaban di ikon tanda tanya. Bila belum terjawab, kirim tiket dan pantau jawabannya lewat lonceng dan email.',
+  flow: [['Anda', 'Cari di Tanya Jawab'], ['Anda', 'Kirim tiket'], ['Admin', 'Menjawab'], ['Anda', 'Verifikasi dan beri nilai']],
+  shots: [
+    { title: 'Menu bantuan', path: base, prep: ['Lewati', 'Bantuan'], marks: [['Tanya Jawab', 'Tanya Jawab', 'Jawaban singkat untuk halaman ini.'], ['Submit Ticket', 'Submit Ticket', 'Kirim pertanyaan, kendala, atau koreksi data.'], ['WhatsApp Helpdesk', 'WhatsApp', 'Kendala login, akses, atau IT umum.']] },
+    { title: 'Form tiket', path: `${base}/tiket`, marks: [['Pertanyaan', 'Kategori', 'Pilih satu.'], ['Pilih modul', 'Modul', 'Bagian LMS yang dimaksud.'], ['Tiket Saya', 'Tiket Saya', 'Pantau jawaban, balas, dan verifikasi.']] },
+  ],
+});
+
 const P_ROLE = {
     id: 'p-role', title: 'Akses role', path: '/belajar/akses-role', intro: 'Lihat role yang Anda miliki dan ajukan role baru.',
     flow: [['Pegawai', 'Ajukan role'], ['Atasan', 'Menyetujui'], ['Superadmin', 'Menyetujui'], ['Sistem', 'Role aktif']],
@@ -441,9 +451,27 @@ const admin = [...ADMIN, {
       { title: 'Daftar peserta', path: '/crpu/kursus/c43?tab=evaluasi', scroll: 'Unduh Excel', marks: [['Semua status', 'Saring', 'Pilih status penilaian.'], ['Unduh Excel', 'Unduh', 'Data sesuai saringan.'], ['Lihat jawaban', 'Jawaban', 'Jawaban dan catatan atasan.']] },
       { title: 'Dampak di Dashboard', path: '/crpu', scroll: 'Penilaian terisi', marks: [['Penilaian terisi', 'Ringkasan', 'Semua kursus dalam cakupan dan periode.'], ['Pernyataan dengan nilai terendah', 'Terendah', 'Hal yang paling perlu didukung.'], ['Dampak per kursus', 'Per kursus', 'Klik untuk membuka hasilnya.']] },
     ],
-  }, ...formTopics('/crpu/buat', '/crpu/tugas'), notif('/crpu', 'crpu')];
+  }, ...formTopics('/crpu/buat', '/crpu/tugas'), notif('/crpu', 'crpu'), help('/crpu', 'crpu'), {
+  id: 'a-tiket', title: 'Menjawab tiket', path: '/crpu/tanya-jawab?tab=tiket', match: '/crpu/dashboard-tiket',
+  intro: 'Tangani pertanyaan, kendala, dan koreksi data. Admin Entitas menangani tiket entitasnya dan turunannya.',
+  flow: [['Pegawai', 'Mengirim tiket'], ['Admin', 'Diproses'], ['Admin', 'Menjawab'], ['Admin', 'Selesai'], ['Pegawai', 'Verifikasi']],
+  shots: [
+    { title: 'Pertanyaan masuk', path: '/crpu/tanya-jawab?tab=tiket', marks: [['Backlog', 'Status', 'Jumlah tiket per status.'], ['Nomor, NIPP', 'Cari', 'Nomor, NIPP, nama, atau judul.'], ['Diproses', 'Tindakan', 'Ubah status tiket.'], ['Export CSV', 'Unduh', 'Sesuai saringan.']] },
+    { title: 'Dashboard Tiket', path: '/crpu/dashboard-tiket', marks: [['Tiket masuk', 'Ringkasan', 'Angka penting tiket.'], ['Variasi tiket', 'Variasi', 'Per modul, kategori, atau status.'], ['7 hari', 'Rentang', '7, 30, atau 90 hari.']] },
+  ],
+}];
+// Isi bantuan hanya dikelola Superadmin dan Admin Corpu Pusat.
+const pusat = [...admin, {
+  id: 'a-bantuan', title: 'Mengelola tutorial dan tanya jawab', path: '/crpu/tutorial', match: '/crpu/tanya-jawab',
+  intro: 'Ubah isi Panduan (ikon buku) dan Tanya Jawab (ikon tanda tanya) tanpa bantuan developer.',
+  flow: [['Admin', 'Ubah atau tambah'], ['Sistem', 'Menyimpan draf'], ['Admin', 'Pratinjau'], ['Admin', 'Terbitkan']],
+  shots: [
+    { title: 'Kelola Tutorial', path: '/crpu/tutorial', marks: [['Tambah tutorial', 'Tambah', 'Artikel baru.'], ['Cari judul', 'Cari', 'Judul atau ringkasan.'], ['Ubah Mengenal Beranda', 'Ubah', 'Buka editor.'], ['Turunkan Mengenal Beranda', 'Urutan', 'Sama dengan urutan di Panduan.']] },
+    { title: 'Kelola Tanya Jawab', path: '/crpu/tanya-jawab', marks: [['Tambah tanya jawab', 'Tambah', 'Pertanyaan baru.'], ['Pertanyaan masuk', 'Tiket', 'Pertanyaan dari pengguna.'], ['Unduh Excel', 'Unduh', 'Sesuai saringan.']] },
+  ],
+}];
 export const GUIDES = {
-  peserta: { name: 'Peserta', hello: 'Belajar, mendapat sertifikat, dan memantau perkembangan Anda.', topics: [...PESERTA, P_ROLE, P_SPPD, notif('/belajar', 'peserta')] },
+  peserta: { name: 'Peserta', hello: 'Belajar, mendapat sertifikat, dan memantau perkembangan Anda.', topics: [...PESERTA, P_ROLE, P_SPPD, notif('/belajar', 'peserta'), help('/belajar', 'peserta')] },
   vendor: { name: 'Vendor', hello: 'Mengajukan kursus, menyiapkan materi, dan mengelola Subcon.', topics: [...VENDOR, {
     id: 'v-sppd', title: 'Perjalanan dinas dan surat (SPPD)', path: '/vendor/kursus', match: '/vendor/sppd', intro: 'Untuk kelas offline, buka tombol Perjalanan dinas di Kursus Saya untuk memantau izin dan mengajukan surat.',
     flow: [['Vendor', 'Terbitkan kelas offline'], ['Atasan', 'Mengizinkan'], ['Vendor', 'Ajukan surat'], ['Admin', 'Terbitkan surat'], ['Vendor', 'Atur transportasi dan hotel'], ['Peserta', 'Menerima surat']],
@@ -459,7 +487,7 @@ export const GUIDES = {
       { title: 'Kursus Saya', path: '/vendor/kursus', scroll: 'Hasil Evaluasi Level 3', marks: [['Hasil Evaluasi Level 3', 'Buka hasil', 'Muncul pada kelas Level 3.']] },
       { title: 'Hasil kelas', path: '/vendor/kursus', prep: ['Hasil Evaluasi Level 3'], marks: [['Sudah dinilai', 'Ringkasan', 'Terisi, terlambat, dan rata-rata.'], ['Progres per tahap', 'Per tahap', 'Yang sudah dinilai.']] },
     ],
-  }, ...formTopics('/vendor/ajukan/kursus'), notif('/vendor', 'vendor')] },
+  }, ...formTopics('/vendor/ajukan/kursus'), notif('/vendor', 'vendor'), help('/vendor', 'vendor')] },
   atasan: { name: 'Atasan', hello: 'Belajar seperti pegawai lain, dan menilai hasil pelatihan bawahan Anda.', topics: [{
     id: 't-nilai', title: 'Menilai bawahan (Evaluasi Level 3)', path: '/tim', match: '/tim/nilai',
     intro: 'Setelah bawahan menyelesaikan kelas Level 3, Anda menilai perubahan perilakunya sesuai tahap yang dibuka.',
@@ -476,11 +504,11 @@ export const GUIDES = {
     id: 't-bawahan', title: 'Melihat perkembangan bawahan', path: '/tim?tab=bawahan', match: '/tim/bawahan', intro: 'Ringkasan kursus, LH, sertifikat, penilaian, dan SPPD tiap bawahan.',
     flow: [['Atasan', 'Buka tab Bawahan'], ['Atasan', 'Urutkan atau cari'], ['Atasan', 'Klik Detail']],
     shots: [{ title: 'Tab Bawahan', path: '/tim?tab=bawahan', marks: [['Cari nama', 'Cari', 'Nama, NIPP, atau unit.'], ['Kursus berjalan', 'Ringkasan', 'Jumlah semua bawahan.'], ['Lihat kursus Dewi', 'Detail', 'Kursus dan progres satu bawahan.']] }],
-  }, ...PESERTA, P_ROLE, P_SPPD, notif('/belajar', 'atasan')] },
-  subcon: { name: 'Subcon', hello: 'Menyusun materi dan soal untuk kelas yang ditugaskan.', topics: [...SUBCON, ...materialTopic('/subcon'), notif('/subcon', 'subcon')] },
-  crpu: { name: 'Admin Corpu Pusat', hello: 'Memeriksa pengajuan dan mengelola seluruh pembelajaran.', topics: admin },
+  }, ...PESERTA, P_ROLE, P_SPPD, notif('/belajar', 'atasan'), help('/belajar', 'atasan')] },
+  subcon: { name: 'Subcon', hello: 'Menyusun materi dan soal untuk kelas yang ditugaskan.', topics: [...SUBCON, ...materialTopic('/subcon'), notif('/subcon', 'subcon'), help('/subcon', 'subcon')] },
+  crpu: { name: 'Admin Corpu Pusat', hello: 'Memeriksa pengajuan dan mengelola seluruh pembelajaran.', topics: pusat },
   entitas: { name: 'Admin Corpu Entitas', hello: 'Mengelola pembelajaran di entitas Anda dan entitas di bawahnya.', topics: admin },
-  superadmin: { name: 'Superadmin', hello: 'Mengelola seluruh LMS, user, dan hak akses.', topics: [...SUPER, ...admin] },
+  superadmin: { name: 'Superadmin', hello: 'Mengelola seluruh LMS, user, dan hak akses.', topics: [...SUPER, ...pusat] },
 };
 
 // Rincian (proses, isian, aturan, kesalahan) digabung ke artikelnya.
@@ -509,5 +537,6 @@ export const GROUPS = [
   { key: 'sertifikat', name: 'Sertifikat', desc: 'Sertifikat, LH, dan tanda tangan', ids: ['p-sertifikat', 'p-ttd', 'a-sertifikat'] },
   { key: 'wallet', name: 'Wallet dan pembayaran', desc: 'Saldo, top up, dan pembayaran kelas', ids: ['p-wallet', 'a-wallet'] },
   { key: 'laporan', name: 'Laporan', desc: 'Lihat dan unduh data', ids: ['v-laporan', 'a-laporan'] },
+  { key: 'bantuan', name: 'Bantuan', desc: 'Tiket, tutorial, dan tanya jawab', ids: ['b-peserta', 'b-vendor', 'b-subcon', 'b-atasan', 'b-crpu', 'a-tiket', 'a-bantuan'] },
   { key: 'akses', name: 'Akses dan integrasi', desc: 'User, role, dan sinkronisasi SAP', ids: ['p-role', 'x-role', 'x-sap'] },
 ];

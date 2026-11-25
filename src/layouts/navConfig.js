@@ -3,6 +3,7 @@ import {
   IconCertificate,
   IconChecklist,
   IconFilePlus,
+  IconHelpCircle,
   IconHome,
   IconInbox,
   IconListDetails,
@@ -202,6 +203,16 @@ export const ADMIN_NAV = {
       perm: 'approval',
       badgeKey: 'approvals',
     },
+    {
+      label: 'Bantuan',
+      description: 'Tutorial, tanya jawab, dan tiket',
+      icon: IconHelpCircle,
+      children: [
+        { label: 'Kelola Tutorial', to: '/crpu/tutorial', perm: 'help.content' },
+        { label: 'Kelola Tanya Jawab', to: '/crpu/tanya-jawab', perm: 'help.ticket' },
+        { label: 'Dashboard Tiket', to: '/crpu/dashboard-tiket', perm: 'help.ticket' },
+      ],
+    },
   ],
 };
 
@@ -243,7 +254,8 @@ ADMIN_NAV.superadmin = [
 ];
 
 // Admin Corpu Entitas memakai menu yang sama; cakupan datanya yang berbeda.
-ADMIN_NAV.entitas = ADMIN_NAV.crpu;
+// Isi bantuan sama untuk semua entitas, jadi Admin Entitas hanya menangani tiket.
+ADMIN_NAV.entitas = ADMIN_NAV.crpu.map((item) => (item.label !== 'Bantuan' ? item : { ...item, description: 'Tiket entitas Anda', children: [{ label: 'Kelola Tiket', to: '/crpu/tanya-jawab', perm: 'help.ticket' }, item.children[2]] }));
 
 export const ADMIN_FOOTER_LINK = {
   label: 'Portal Peserta',
