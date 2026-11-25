@@ -1,17 +1,17 @@
 import { useState } from 'react';
-import { Alert, Badge, Box, Button, Group, Modal, SimpleGrid, Stack, Text, Timeline } from '@mantine/core';
+import { Alert, Badge, Box, Button, Group, SimpleGrid, Stack, Text, Timeline } from '@mantine/core';
 import {
   IconAlertTriangle,
   IconArrowLeft,
   IconExternalLink,
   IconPencil,
   IconSquarePlus,
-  IconTrash,
 } from '@tabler/icons-react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { useCreateSubmission, useDeleteDraft, useSubmission } from '@/data/hooks';
-import { STATUS, SUBMISSION_TYPES } from '@/data/rules';
+import { useCreateSubmission, useSubmission } from '@/data/hooks';
+import { STATUS, SUBMISSION_TYPES, submissionExit } from '@/data/rules';
 import { formatDateTime } from '@/data/format';
+import ExitModal, { EXIT } from '@/components/SubmissionExit';
 import SubmissionSummary from '@/components/SubmissionSummary';
 import RevisionNotes from '@/components/RevisionNotes';
 import { PageLoader, SectionLabel, StageTracker, StatusBadge, Surface } from '@/components/ui';
@@ -68,14 +68,17 @@ export default function SubmissionDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { data: sub, isLoading } = useSubmission(id);
-  const del = useDeleteDraft();
   const create = useCreateSubmission();
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmExit, setConfirmExit] = useState(false);
 
   if (isLoading) return <PageLoader />;
   if (!sub) return <Navigate to="/vendor/pengajuan" replace />;
 
-  const rejectNote = sub.status === 'REJECTED' ? sub.history.filter((h) => h.action === 'Ditolak').pop()?.note : null;
+  // Catatan terakhir = alasan penolakan Corpu atau pembatalan Vendor.
+  const closed = ['REJECTED', 'CANCELLED'].includes(sub.status);
+  const closeNote = closed ? sub.history[sub.history.length - 1]?.note : null;
+  const exit = submissionExit(sub);
+  const ExitIcon = exit && EXIT[exit].icon;
   const startClass = () =>
     create.mutate(
       { type: 'CLASS', courseId: sub.courseId },
@@ -100,15 +103,15 @@ export default function SubmissionDetail() {
           <Text sx={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.3 }}>{sub.title}</Text>
         </Box>
         <Group spacing="sm">
+          {exit && (
+            <Button variant="default" leftIcon={<ExitIcon size={16} />} onClick={() => setConfirmExit(true)}>
+              {EXIT[exit].label}
+            </Button>
+          )}
           {sub.status === 'DRAFT' && (
-            <>
-              <Button variant="default" color="red" leftIcon={<IconTrash size={16} />} onClick={() => setConfirmDelete(true)}>
-                Hapus draft
-              </Button>
-              <Button leftIcon={<IconPencil size={16} />} onClick={() => navigate(`/vendor/pengajuan/${id}/ubah`)}>
-                Lanjutkan mengisi
-              </Button>
-            </>
+            <Button leftIcon={<IconPencil size={16} />} onClick={() => navigate(`/vendor/pengajuan/${id}/ubah`)}>
+              Lanjutkan mengisi
+            </Button>
           )}
           {sub.status === 'REVISION' && (
             <Button leftIcon={<IconPencil size={16} />} onClick={() => navigate(`/vendor/pengajuan/${id}/ubah`)}>
@@ -134,12 +137,12 @@ export default function SubmissionDetail() {
 
       <Stack spacing="lg">
         <StatusPanel sub={sub} />
-        {rejectNote && (
-          <Alert color="red" radius="md" icon={<IconAlertTriangle size={20} />} title="Alasan penolakan">
-            {rejectNote}
+        {closeNote && (
+          <Alert color="red" radius="md" icon={<IconAlertTriangle size={20} />} title={sub.status === 'REJECTED' ? 'Alasan penolakan' : 'Alasan pembatalan'}>
+            {closeNote}
           </Alert>
         )}
-        <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: 20, alignItems: 'start' }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: 20, alignItems: 'start', '@media (max-width: 1280px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
           <SubmissionSummary
             sub={sub}
             renderAside={
@@ -161,27 +164,13 @@ export default function SubmissionDetail() {
               sub.status === 'REVISION' && sub.notes.some((n) => (n.section === key || n.section.startsWith(`${key}:`)) && !n.resolved)
             }
           />
-          <Box sx={{ position: 'sticky', top: 112 }}>
+          <Box sx={{ position: 'sticky', top: 112, '@media (max-width: 1280px)': { position: 'static' } }}>
             <HistoryCard history={sub.history} />
           </Box>
         </Box>
       </Stack>
 
-      <Modal opened={confirmDelete} onClose={() => setConfirmDelete(false)} title={<Text weight={700}>Hapus draft ini?</Text>} centered>
-        <Text size="sm">Draft “{sub.title}” akan dihapus dan tidak bisa dikembalikan.</Text>
-        <Group position="right" mt="lg">
-          <Button variant="default" onClick={() => setConfirmDelete(false)}>
-            Batal
-          </Button>
-          <Button
-            color="red"
-            loading={del.isLoading}
-            onClick={() => del.mutate(id, { onSuccess: () => navigate('/vendor/pengajuan') })}
-          >
-            Hapus
-          </Button>
-        </Group>
-      </Modal>
+      {confirmExit && <ExitModal sub={sub} onClose={() => setConfirmExit(false)} onDone={(x) => x === 'delete' && navigate('/vendor/pengajuan')} />}
     </>
   );
 }

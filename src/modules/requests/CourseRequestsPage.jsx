@@ -9,8 +9,11 @@ import { IconCheck, IconPlus, IconX } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { CATEGORIES } from '@/data/seed';
-import { useCancelCourseRequest, useCreateCourseRequest, usePartners, useRespondCourseRequest } from '@/data/hooks';
-import { formatDate, formatDateTime } from '@/data/format';
+import { useCancelCourseRequest, useCreateCourseRequest, usePartners, useReopenRequest, useRespondCourseRequest } from '@/data/hooks';
+import { CLASS_CATEGORIES, CLASS_TYPES, DIFFICULTIES, PAYMENT_METHODS, hasTarget, labelOf, targetCount } from '@/data/classOptions';
+import { courseFunctions } from '@/data/orgData';
+import { METHODS, classDisplayName } from '@/data/rules';
+import { formatDate, formatDateRange, formatDateTime } from '@/data/format';
 import { FREEZE_HINT, useCanStartNew } from '@/components/VendorAccess';
 
 export function CreateModal({ opened, onClose, scope, initial = null }) {
@@ -68,6 +71,7 @@ export function CreateModal({ opened, onClose, scope, initial = null }) {
 export function DeclineModal({ request, onClose, scope }) {
   const respond = useRespondCourseRequest();
   const [reason, setReason] = useState('');
+  useEffect(() => setReason(''), [request?.id]);
   return (
     <Modal opened={!!request} onClose={onClose} centered radius="md" title={<Text weight={700}>Tolak permintaan</Text>}>
       <Text size="sm" mb="sm">
@@ -75,13 +79,13 @@ export function DeclineModal({ request, onClose, scope }) {
       </Text>
       <Textarea label="Alasan" withAsterisk autosize minRows={3} placeholder="Mis. belum ada trainer bersertifikat untuk topik ini" value={reason} onChange={(e) => setReason(e.currentTarget.value)} />
       <Text size="xs" color="dimmed" mt={4}>
-        Alasan dibaca Admin Corpu supaya bisa meminta ke Vendor lain.
+        Minimal 10 huruf. Dikirim sebagai notifikasi ke admin yang mengajukan, supaya bisa meminta ke Vendor lain.
       </Text>
       <Group position="right" mt="lg">
         <Button variant="default" onClick={onClose}>
           Batal
         </Button>
-        <Button color="red" loading={respond.isLoading} onClick={() => respond.mutate({ scope, id: request.id, accept: false, reason }, { onSuccess: onClose })}>
+        <Button color="red" loading={respond.isLoading} disabled={reason.trim().length < 10} onClick={() => respond.mutate({ scope, id: request.id, accept: false, reason }, { onSuccess: onClose })}>
           Tolak permintaan
         </Button>
       </Group>
@@ -93,6 +97,7 @@ export function DetailDrawer({ request: r, onClose, vendor, scope, onDecline, on
   const navigate = useNavigate();
   const respond = useRespondCourseRequest();
   const cancel = useCancelCourseRequest();
+  const reopen = useReopenRequest();
   const canStartNew = useCanStartNew();
   if (!r) return null;
   const Field = ({ label, children }) => (
@@ -100,11 +105,13 @@ export function DetailDrawer({ request: r, onClose, vendor, scope, onDecline, on
       <Text size="xs" color="dimmed">
         {label}
       </Text>
-      <Text size="sm">{children || '-'}</Text>
+      <Text size="sm" sx={{ whiteSpace: 'pre-line' }}>
+        {children || '-'}
+      </Text>
     </Box>
   );
   return (
-    <Drawer opened onClose={onClose} position="right" size={520} padding="lg" title={<Text weight={700}>Detail permintaan</Text>}>
+    <Drawer opened onClose={onClose} position="right" size={520} padding="lg" title={<Text weight={700}>Detail permintaan</Text>} styles={{ drawer: { overflowY: 'auto' } }}>
       <Stack spacing="md">
         <Box>
           <Badge color={r.stageInfo.color} variant="light" sx={{ textTransform: 'none' }}>
@@ -117,7 +124,7 @@ export function DetailDrawer({ request: r, onClose, vendor, scope, onDecline, on
             Menunggu: {r.stageInfo.waiting} · {r.stageInfo.next}
           </Text>
         </Box>
-        <SimpleGrid cols={2}>
+        <SimpleGrid cols={2} breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
           <Field label="Rumpun jabatan">{r.category}</Field>
           <Field label="Vendor tujuan">{r.vendorName}</Field>
           <Field label="Diminta oleh">{`${r.requesterName} · ${formatDate(r.createdAt)}`}</Field>
@@ -126,6 +133,42 @@ export function DetailDrawer({ request: r, onClose, vendor, scope, onDecline, on
         <Field label="Kebutuhan dan alasan">{r.need}</Field>
         <Field label="Tujuan kursus">{r.objective}</Field>
         <Field label="Perkiraan peserta">{r.targetNote}</Field>
+        {r.course && (
+          <>
+            <Field label="Fungsi jabatan">{courseFunctions({ ...r.course, classes: [] }).join(', ')}</Field>
+            <Field label="Deskripsi pembelajaran">{r.course.description}</Field>
+            <Field label="Outline kursus">{r.course.outline}</Field>
+            {r.classes.map((c, i) => (
+              <Box key={c.key} p="md" sx={{ border: '1px solid #E4E8EE', borderRadius: 12 }}>
+                <Text weight={700} size="sm" mb="xs">
+                  {classDisplayName(r.classes, i)}
+                </Text>
+                <SimpleGrid cols={2} spacing="sm" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
+                  <Field label="Jadwal">{`${formatDateRange(c.startDate, c.endDate, !!c.noEndDate)} · ${c.noEndDate ? `mulai ${c.startTime}` : `${c.startTime}–${c.endTime}`}`}</Field>
+                  <Field label="Metode">{METHODS[c.method]?.label}</Field>
+                  <Field label="Kategori dan tipe">{[labelOf(CLASS_CATEGORIES, c.category), labelOf(CLASS_TYPES, c.classType)].filter(Boolean).join(' · ')}</Field>
+                  <Field label="Tingkat kesulitan">{labelOf(DIFFICULTIES, c.difficulty)}</Field>
+                  <Field label="Peserta">{`${c.minParticipants}–${c.quota} orang`}</Field>
+                  <Field label="Target Wajib Kelas">{hasTarget(c) ? `${targetCount(c.target)} orang` : 'Tidak ada'}</Field>
+                  <Field label="Akses publik">{c.isPublic ? 'Ya' : 'Tidak'}</Field>
+                  <Field label="Metode pembayaran">{PAYMENT_METHODS[c.paymentMethod]?.label}</Field>
+                  {c.location && <Field label="Lokasi atau tautan">{c.location}</Field>}
+                </SimpleGrid>
+                <Box mt="sm">
+                  <Field label="Keterangan spesifik">{c.specificInfo}</Field>
+                </Box>
+                <Box mt="sm">
+                  <Field label="Tujuan spesifik">{c.specificGoal}</Field>
+                </Box>
+              </Box>
+            ))}
+            {vendor && r.stage === 'SENT' && (
+              <Text size="sm" color="dimmed">
+                Setelah diterima, semua isian di atas bisa Anda ubah. Harga, trainer, contact person, sertifikat, evaluasi, kompetensi, administrasi, dokumen, dan materi Anda lengkapi sendiri.
+              </Text>
+            )}
+          </>
+        )}
         {r.declineReason && <Field label="Alasan penolakan Vendor">{r.declineReason}</Field>}
         <Box>
           <Text size="sm" weight={700} mb="xs">
@@ -159,7 +202,16 @@ export function DetailDrawer({ request: r, onClose, vendor, scope, onDecline, on
               Tolak
             </Button>
           )}
-          {!vendor && r.stage === 'DECLINED' && onRequestAgain && (
+          {!vendor && r.course && ['DECLINED', 'CANCELLED'].includes(r.stage) && (
+            <Button
+              leftIcon={<IconPlus size={16} />}
+              loading={reopen.isLoading}
+              onClick={() => reopen.mutate({ scope, id: r.id }, { onSuccess: (subId) => navigate(`/crpu/buat/${subId}?langkah=1`) })}
+            >
+              Minta ke Vendor lain
+            </Button>
+          )}
+          {!vendor && !r.course && r.stage === 'DECLINED' && onRequestAgain && (
             <Button leftIcon={<IconPlus size={16} />} onClick={() => onRequestAgain(r)}>
               Minta ke Vendor lain
             </Button>

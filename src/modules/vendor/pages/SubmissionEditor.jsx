@@ -28,7 +28,7 @@ import {
   IconWorldUpload,
 } from '@tabler/icons-react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { usePartners, usePublishDirect, useSaveDraft, useScope, useSubmission, useSubmitSubmission } from '@/data/hooks';
+import { usePartners, usePublishDirect, useSaveDraft, useScope, useSendDraftAsRequest, useSubmission, useSubmitSubmission } from '@/data/hooks';
 import {
   ancestorIds,
   emptyClass,
@@ -74,7 +74,7 @@ function SaveIndicator({ state, savedAt }) {
 
 // Isian tambahan langkah 1: entitas tujuan (Vendor) atau entitas pemilik dan
 // penyelenggara (Admin Corpu).
-function MetaCard({ isAdmin, meta, onChange, scope, partners, showErrors }) {
+function MetaCard({ isAdmin, locked, meta, onChange, scope, partners, showErrors }) {
   if (isAdmin) {
     const tree = entityTree(scope.entityId).map((e) => ({
       value: e.id,
@@ -114,12 +114,29 @@ function MetaCard({ isAdmin, meta, onChange, scope, partners, showErrors }) {
                 data={vendors}
                 value={meta.vendorId || null}
                 onChange={(v) => onChange({ ...meta, vendorId: v })}
+                error={showErrors && !meta.vendorId ? 'Pilih Vendor' : null}
                 searchable
                 nothingFound="Tidak ada Vendor aktif dalam cakupan Anda"
               />
             )}
           </Box>
         </SimpleGrid>
+        {meta.organizerType === 'vendor' && (
+          <Alert color="blue" radius="md" mt="md" icon={<IconSend size={18} />}>
+            Kursus ini dikirim sebagai permintaan ke Vendor. Anda cukup mengisi sampai langkah 2; harga, trainer, contact person, sertifikat, evaluasi, kompetensi, administrasi, dokumen, dan materi
+            dilengkapi Vendor. Vendor boleh menyesuaikan isian Anda, lalu pengajuannya tetap Anda review sebelum terbit.
+          </Alert>
+        )}
+      </Surface>
+    );
+  }
+  if (locked) {
+    return (
+      <Surface mb="lg">
+        <SectionLabel>Tujuan pengajuan</SectionLabel>
+        <Text size="sm">
+          Diajukan ke <b>{entityById(meta.targetEntityId)?.name}</b>, entitas pemilik kursus dari Admin Corpu.
+        </Text>
       </Surface>
     );
   }
@@ -190,6 +207,7 @@ export default function SubmissionEditor() {
   const submit = useSubmitSubmission();
   const canStartNew = useCanStartNew();
   const publish = usePublishDirect();
+  const sendRequest = useSendDraftAsRequest();
 
   const [draft, setDraft] = useState(null);
   const [selected, setSelected] = useState(0);
@@ -201,7 +219,8 @@ export default function SubmissionEditor() {
   const lastSaved = useRef(null);
   const [debounced] = useDebouncedValue(draft, 700);
 
-  const step = Number(params.get('langkah')) || 1;
+  const isRequest = isAdmin && draft?.type === 'COURSE' && draft.meta.organizerType === 'vendor';
+  const step = Math.min(Number(params.get('langkah')) || 1, isRequest ? 2 : 4);
   // Fase 3: langkah 2 satu halaman (daftar batch + form batch), tanpa sub-langkah.
   const setStep = (n) => {
     setParams({ langkah: String(n) }, { replace: true });
@@ -250,16 +269,16 @@ export default function SubmissionEditor() {
   }, [debounced]);
 
   const check = useMemo(
-    () => (draft ? { type: draft.type, course: draft.course, classes: draft.classes, targetEntityId: draft.meta.targetEntityId } : null),
-    [draft],
+    () => (draft ? { type: draft.type, course: draft.course, classes: draft.classes, ...draft.meta, createdBy: sub?.createdBy } : null),
+    [draft, sub?.createdBy],
   );
   const done = useMemo(() => {
     if (!draft) return {};
-    const courseOk = draft.type !== 'COURSE' || (missingCourseFields(draft.course).length === 0 && !!draft.meta.targetEntityId);
-    const classesOk = draft.classes.length > 0 && draft.classes.every((c) => batchMissing(c, draft.classes).length === 0);
+    const courseOk = draft.type !== 'COURSE' || (missingCourseFields(draft.course).length === 0 && !!draft.meta.targetEntityId && (!isRequest || !!draft.meta.vendorId));
+    const classesOk = draft.classes.length > 0 && draft.classes.every((c) => batchMissing(c, draft.classes, isRequest).length === 0);
     const materialOk = draft.classes.length > 0 && draft.classes.every((c) => missingClassMaterial(c).length === 0);
     return { 1: courseOk, 2: classesOk, 3: materialOk, 4: false };
-  }, [draft]);
+  }, [draft, isRequest]);
 
   if (isLoading || (!draft && sub)) return <PageLoader />;
   if (!sub) return <Navigate to={isAdmin ? '/crpu/buat' : '/vendor/pengajuan'} replace />;
@@ -278,7 +297,7 @@ export default function SubmissionEditor() {
     { n: 2, label: 'Kelas dan jadwal' },
     { n: 3, label: 'Materi' },
     { n: 4, label: isAdmin ? 'Periksa dan terbitkan' : 'Periksa dan kirim' },
-  ];
+  ].slice(0, isRequest ? 2 : 4);
   const lastStep = steps.length;
   // Temuan UX 2026-11-18: hitung isian kosong per langkah supaya angka di bawah
   // tidak terasa berat sejak langkah 1 (sisanya ditampilkan sebagai keterangan).
@@ -329,8 +348,15 @@ export default function SubmissionEditor() {
   const doSubmit = async () => {
     try {
       await saveDraft.mutateAsync({ id, course: draft.course, classes: draft.classes, meta: draft.meta });
+      if (isRequest) {
+        await sendRequest.mutateAsync({ scope, id });
+        setConfirmOpen(false);
+        showNotification({ color: 'teal', title: 'Permintaan dikirim', message: `${organizerName} akan menerima atau menolak permintaan ini. Pantau di Tugas Saya.` });
+        navigate('/crpu/tugas?tab=berjalan');
+        return;
+      }
       if (isAdmin) {
-        const courseId = await publish.mutateAsync(id);
+        const courseId = await publish.mutateAsync({ id });
         setConfirmOpen(false);
         showNotification({ color: 'teal', title: 'Diterbitkan', message: 'Kursus langsung tampil di katalog peserta.' });
         navigate(`/crpu/kursus/${courseId}`);
@@ -352,7 +378,14 @@ export default function SubmissionEditor() {
   const tryOpenConfirm = () => {
     if (missing.total > 0) {
       setShowErrors(true);
-      if (!isClass) setStep(lastStep);
+      if (isRequest) {
+        if (missing.course.length) setStep(1);
+        else {
+          // Buka batch pertama yang belum lengkap.
+          setSelected(Math.max(0, missing.classes.findIndex((c) => c.missing.length)));
+          setStep(2);
+        }
+      } else if (!isClass) setStep(lastStep);
       return;
     }
     setConfirmOpen(true);
@@ -370,8 +403,8 @@ export default function SubmissionEditor() {
         ? 'Perbaiki pengajuan kursus'
         : 'Ajukan kursus baru';
   const blocked = !isAdmin && !canStartNew;
-  const primaryLabel = isAdmin ? 'Terbitkan' : isRevision ? 'Kirim ulang' : 'Kirim ke Admin Corpu';
-  const PrimaryIcon = isAdmin ? IconWorldUpload : IconSend;
+  const primaryLabel = isRequest ? 'Kirim ke Vendor' : isAdmin ? 'Terbitkan' : isRevision ? 'Kirim ulang' : 'Kirim ke Admin Corpu';
+  const PrimaryIcon = isAdmin && !isRequest ? IconWorldUpload : IconSend;
 
   const header = (
     <PageHeader
@@ -379,8 +412,10 @@ export default function SubmissionEditor() {
       subtitle={`${sub.id} · ${
         isRevision
           ? 'Perbaiki bagian yang diberi catatan, lalu kirim ulang'
-          : isAdmin
-            ? 'Langsung terbit tanpa review karena dibuat Admin Corpu'
+          : isRequest
+            ? 'Permintaan kursus ke Vendor, cukup dua langkah'
+            : isAdmin
+              ? 'Langsung terbit tanpa review karena dibuat Admin Corpu'
             : 'Draft tersimpan otomatis, Anda bisa melanjutkan kapan saja'
       }`}
       actions={
@@ -408,7 +443,7 @@ export default function SubmissionEditor() {
     <Modal
       opened={confirmOpen}
       onClose={() => setConfirmOpen(false)}
-      title={<Text weight={700}>{isAdmin ? 'Terbitkan sekarang?' : isRevision ? 'Kirim ulang ke Admin Corpu?' : 'Kirim ke Admin Corpu?'}</Text>}
+      title={<Text weight={700}>{isRequest ? 'Kirim permintaan ke Vendor?' : isAdmin ? 'Terbitkan sekarang?' : isRevision ? 'Kirim ulang ke Admin Corpu?' : 'Kirim ke Admin Corpu?'}</Text>}
       centered
       radius="md"
     >
@@ -425,7 +460,9 @@ export default function SubmissionEditor() {
         ))}
       </Stack>
       <Text size="sm">
-        {isAdmin
+        {isRequest
+          ? 'Vendor bisa menerima atau menolak. Bila diterima, Vendor melengkapi dan boleh menyesuaikan isian ini, lalu mengirimnya untuk Anda review sebelum terbit.'
+          : isAdmin
           ? 'Kursus dan kelasnya langsung tampil di katalog peserta. Kelas yang materinya diserahkan ke Subcon masuk Tugas Saya Subcon.'
           : 'Setelah dikirim, pengajuan tidak bisa diubah sampai Admin Corpu memberi keputusan: terbitkan, minta revisi, atau tolak. Anda akan melihat statusnya di halaman pengajuan.'}
       </Text>
@@ -433,15 +470,15 @@ export default function SubmissionEditor() {
         <Button variant="default" onClick={() => setConfirmOpen(false)}>
           Batal
         </Button>
-        <Button leftIcon={<PrimaryIcon size={16} />} loading={submit.isLoading || saveDraft.isLoading || publish.isLoading} onClick={doSubmit}>
-          {isAdmin ? 'Terbitkan' : 'Kirim'}
+        <Button leftIcon={<PrimaryIcon size={16} />} loading={submit.isLoading || saveDraft.isLoading || publish.isLoading || sendRequest.isLoading} onClick={doSubmit}>
+          {isAdmin && !isRequest ? 'Terbitkan' : 'Kirim'}
         </Button>
       </Group>
     </Modal>
   );
 
   const bottomBar = (content) => (
-    <Surface mt="lg" sx={{ position: 'sticky', bottom: 16, zIndex: 10 }}>
+    <Surface mt="lg" sx={{ position: 'sticky', bottom: 16, zIndex: 10, '@media (max-width: 768px)': { padding: 10, bottom: 8 }, '& button': { flexShrink: 0 } }}>
       {content}
     </Surface>
   );
@@ -474,7 +511,7 @@ export default function SubmissionEditor() {
             )}
           </Surface>
           <Text size="sm" color="dimmed">
-            Isian dan materi di bawah sudah disalin dari kelas terakhir kursus ini. Ubah nama dan jadwalnya, lalu{' '}
+            Isian dan materi di bawah disalin dari kelas terakhir kursus ini, termasuk peserta wajib dan wallet pembayarnya. Isi jadwal, periksa isian lainnya, lalu{' '}
             {isAdmin ? 'terbitkan' : 'kirim'}.
           </Text>
           {draft.classes[0] && (
@@ -534,25 +571,32 @@ export default function SubmissionEditor() {
     <>
       {header}
       {revisionBanner}
+      {sub.entityLocked && !isRevision && (
+        <Alert color="blue" radius="md" mb="lg" title="Dari permintaan Admin Corpu">
+          Data kursus dan kelas sudah terisi dari permintaan. Ubah sesuai kebutuhan dan kondisi Anda, lalu lengkapi harga, trainer, sertifikat, dan materinya.
+        </Alert>
+      )}
       <StepBar steps={steps} step={step} onStep={setStep} done={done} />
 
       {step === 1 && (
         <>
           <MetaCard
             isAdmin={isAdmin}
+            locked={!!sub.entityLocked}
             meta={draft.meta}
             onChange={(meta) => setDraft((d) => ({ ...d, meta }))}
             scope={scope}
             partners={partners.data}
             showErrors={showErrors}
           />
-          <CourseForm value={draft.course} onChange={(course) => setDraft((d) => ({ ...d, course }))} notes={sub.notes} showErrors={showErrors} />
+          <CourseForm classes={draft.classes} value={draft.course} onChange={(course) => setDraft((d) => ({ ...d, course }))} notes={sub.notes} showErrors={showErrors} />
         </>
       )}
 
       {step === 2 && (
         <>
           <BatchStep
+            request={isRequest}
             classes={draft.classes}
             onChange={(classes) => setDraft((d) => ({ ...d, classes }))}
             selected={selected}
@@ -612,11 +656,11 @@ export default function SubmissionEditor() {
       )}
 
       {bottomBar(
-        <Group position="apart">
+        <Group position="apart" noWrap spacing="sm" sx={{ '@media (max-width: 600px)': { flexWrap: 'wrap' } }}>
           <Button variant="default" leftIcon={<IconArrowLeft size={16} />} onClick={goBack} disabled={step === 1}>
             Kembali
           </Button>
-          <Text size="sm" color="dimmed">
+          <Text size="sm" color="dimmed" align="center" sx={{ minWidth: 0, '@media (max-width: 768px)': { fontSize: 12 }, '@media (max-width: 600px)': { order: -1, width: '100%', maxWidth: '100% !important' } }}>
             Langkah {step} dari {lastStep}
             {stepMissing === undefined
               ? missing.total > 0

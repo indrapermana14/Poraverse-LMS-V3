@@ -1,13 +1,18 @@
-import { Badge, Box, Button, Group, Stack, Table, Text } from '@mantine/core';
+import { useState } from 'react';
+import { Badge, Box, Button, Drawer, Group, Stack, Table, Text } from '@mantine/core';
 import { IconExternalLink, IconSquarePlus, IconStarFilled } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import { USERS } from '@/data/seed';
 import { useCourses, useCreateSubmission } from '@/data/hooks';
+import { isOffline } from '@/data/travelData';
+import ClassTravel from '@/modules/travel/ClassTravel';
+import { isEval3Class } from '@/data/eval3Data';
+import Eval3Results from '@/modules/eval3/Eval3Results';
 import { CONTENT_STATUS, METHODS } from '@/data/rules';
 import { formatDateRange, formatMinutes, rupiah } from '@/data/format';
 import { CoverArt, PageHeader, PageLoader, Surface } from '@/components/ui';
 
-export function CourseClassTable({ course }) {
+export function CourseClassTable({ course, onEval, onTravel }) {
   return (
     // Digulir ke samping di layar sempit, bukan membuat halaman melebar.
     <Box sx={{ overflowX: 'auto' }}>
@@ -28,6 +33,16 @@ export function CourseClassTable({ course }) {
           <tr key={k.id}>
             <td>
               <Text weight={600}>{k.name}</Text>
+              {onEval && isEval3Class(k) && (
+                <Button size="xs" compact variant="light" mt={4} onClick={() => onEval(k)}>
+                  Hasil Evaluasi Level 3
+                </Button>
+              )}
+              {onTravel && isOffline(k.method) && k.city && (
+                <Button size="xs" compact variant="light" mt={4} onClick={() => onTravel(k)}>
+                  Perjalanan dinas
+                </Button>
+              )}
               <Group spacing={4} mt={2}>
                 <Text size="xs" color="dimmed">
                   Batch {k.batch}
@@ -68,6 +83,8 @@ export default function VendorCourses() {
   const navigate = useNavigate();
   const { data, isLoading } = useCourses();
   const create = useCreateSubmission();
+  const [evalClass, setEvalClass] = useState(null);
+  const [tripClass, setTripClass] = useState(null);
   if (isLoading) return <PageLoader />;
   const mine = data.filter((c) => c.vendorId === USERS.vendor.vendorId);
 
@@ -77,11 +94,11 @@ export default function VendorCourses() {
       <Stack spacing="lg">
         {mine.map((c) => (
           <Surface key={c.id}>
-            <Group align="flex-start" noWrap spacing="lg">
+            <Group align="flex-start" spacing="lg">
               <Box sx={{ width: 200, flexShrink: 0 }}>
                 <CoverArt cover={c.cover} title={c.title} height={110} label={c.category} />
               </Box>
-              <Box sx={{ flex: 1, flexGrow: '1 !important', minWidth: 0 }}>
+              <Box sx={{ flex: '1 1 280px', flexGrow: '1 !important', minWidth: 0 }}>
                 <Group position="apart" align="flex-start">
                   <Box>
                     <Text weight={700} size="lg">
@@ -126,13 +143,19 @@ export default function VendorCourses() {
                   </Group>
                 </Group>
                 <Box mt="md">
-                  <CourseClassTable course={c} />
+                  <CourseClassTable course={c} onEval={setEvalClass} onTravel={setTripClass} />
                 </Box>
               </Box>
             </Group>
           </Surface>
         ))}
       </Stack>
+      <Drawer opened={!!evalClass} onClose={() => setEvalClass(null)} position="right" size="min(980px, 100vw)" padding="lg" title={<Text weight={700}>Evaluasi Level 3 · {evalClass?.name}</Text>} styles={{ drawer: { overflowY: 'auto' } }}>
+        {evalClass && <Eval3Results classId={evalClass.id} />}
+      </Drawer>
+      <Drawer opened={!!tripClass} onClose={() => setTripClass(null)} position="right" size="min(1040px, 100vw)" padding="lg" title={<Text weight={700}>Perjalanan dinas · {tripClass?.name}</Text>} styles={{ drawer: { overflowY: 'auto' } }}>
+        {tripClass && <ClassTravel classId={tripClass.id} />}
+      </Drawer>
     </>
   );
 }

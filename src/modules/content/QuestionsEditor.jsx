@@ -40,7 +40,7 @@ export default function QuestionsEditor({ questions, onChange, types = ['mc', 'e
                     onChange={(t) =>
                       update(i, t === 'mc' ? { ...q, type: t, options: q.options || ['', '', ''], answer: q.answer ?? null } : { id: q.id, type: t, text: q.text })
                     }
-                    sx={{ width: 150 }}
+                    sx={{ width: 150, maxWidth: '100%' }}
                   />
                 ) : (
                   <Badge variant="light" sx={{ textTransform: 'none' }}>

@@ -4,6 +4,7 @@ import {
   Checkbox,
   Collapse,
   Group,
+  MultiSelect,
   Select,
   SimpleGrid,
   Stack,
@@ -14,7 +15,9 @@ import {
 } from '@mantine/core';
 import { IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 import { CATEGORIES, COVERS, LEVELS } from '@/data/seed';
+import { courseFunctions, functionsOf } from '@/data/orgData';
 import { missingCourseFields } from '@/data/rules';
+import ShownIn from '@/components/ShownIn';
 import RevisionNotes from '@/components/RevisionNotes';
 import { CoverArt, SectionLabel, Surface } from '@/components/ui';
 
@@ -26,7 +29,8 @@ const OUTCOMES = [
 
 // Langkah 1 "Tentang kursus": gabungan langkah lama Informasi Pengajuan dan
 // Informasi Kursus. Isian opsional dilipat.
-export default function CourseForm({ value, onChange, notes, showErrors }) {
+export default function CourseForm({ value, onChange, notes, showErrors, classes = value.classes }) {
+  const functions = courseFunctions({ ...value, classes: [] });
   const [moreOpen, setMoreOpen] = useState(false);
   const missing = showErrors ? missingCourseFields(value) : [];
   const err = (field) => (missing.some((m) => m.field === field) ? 'Wajib diisi' : null);
@@ -49,17 +53,6 @@ export default function CourseForm({ value, onChange, notes, showErrors }) {
             onChange={setInput('title')}
             error={err('title')}
             size="md"
-          />
-          <Select
-            id="field-category"
-            label="Rumpun jabatan"
-            placeholder="Pilih rumpun jabatan"
-            data={CATEGORIES}
-            value={value.category || null}
-            onChange={set('category')}
-            error={err('category')}
-            size="md"
-            sx={{ maxWidth: 420 }}
           />
           <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
             <Textarea
@@ -149,6 +142,37 @@ export default function CourseForm({ value, onChange, notes, showErrors }) {
             onChange={setInput('outline')}
             error={err('outline')}
           />
+        </Stack>
+      </Surface>
+
+      <Surface>
+        <SectionLabel>Tampil untuk siapa</SectionLabel>
+        <Stack spacing="md">
+          <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
+            <Select
+              id="field-category"
+              label="Rumpun jabatan"
+              withAsterisk
+              placeholder="Pilih rumpun jabatan"
+              data={CATEGORIES}
+              value={value.category || null}
+              // Fungsi dari rumpun lama tidak berlaku di rumpun baru.
+              onChange={(category) => onChange({ ...value, category, jobFunctions: category === value.category ? functions : [] })}
+              error={err('category')}
+            />
+            <MultiSelect
+              label="Fungsi jabatan (opsional)"
+              placeholder={value.category ? 'Pilih fungsi jabatan' : 'Pilih rumpun dulu'}
+              data={[...new Set([...functionsOf(value.category), ...functions])]}
+              value={functions}
+              onChange={set('jobFunctions')}
+              disabled={!value.category}
+              searchable
+              withinPortal
+              zIndex={400}
+            />
+          </SimpleGrid>
+          <ShownIn course={value} classes={classes} />
         </Stack>
       </Surface>
 

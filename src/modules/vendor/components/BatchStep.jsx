@@ -5,28 +5,32 @@
 import { ActionIcon, Badge, Box, Button, Group, Menu, Paper, SimpleGrid, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core';
 import { IconCopy, IconDots, IconPlus, IconTrash } from '@tabler/icons-react';
 import { formatDateRange } from '@/data/format';
-import { METHODS, emptyClass, missingClassAttributes, missingClassDetail, missingClassFields, renumberBatches } from '@/data/rules';
+import { METHODS, emptyClass, missingClassAttributes, missingClassDetail, missingClassFields, missingRequestClass, renumberBatches } from '@/data/rules';
 import { Surface } from '@/components/ui';
 import ClassEditor from './ClassEditor';
 
 // Bagian form ClassEditor dan isian yang termasuk di dalamnya.
 const SECTIONS = [
   { key: 'identitas', label: 'Identitas kelas', fields: ['name', 'images', 'category', 'classType', 'difficulty', 'specificInfo', 'specificGoal'] },
-  { key: 'jadwal', label: 'Metode dan jadwal', fields: ['method', 'startDate', 'endDate', 'startTime', 'endTime', 'location'] },
+  { key: 'jadwal', label: 'Metode dan jadwal', fields: ['method', 'startDate', 'endDate', 'startTime', 'endTime', 'location', 'city'] },
   { key: 'peserta', label: 'Peserta, akses, dan pembayaran', fields: ['quota', 'minParticipants', 'isPublic', 'target', 'paymentMethod', 'walletId'] },
   { key: 'harga', label: 'Harga', fields: ['price', 'priceSubcon', 'priceVendor'] },
   { key: 'kontak', label: 'Subcon, trainer, dan contact person', fields: ['contactPerson', 'contactEmail', 'contactPhone'] },
-  { key: 'evaluasi', label: 'Evaluasi, sertifikat, dan tes', fields: ['certificates', 'hasPostTest', 'passingGrade', 'evaluationLevel', 'evalStages', 'evalPeriod'] },
+  { key: 'evaluasi', label: 'Evaluasi, sertifikat, dan tes', fields: ['certificates', 'hasPostTest', 'passingGrade', 'evaluationLevel', 'evalStages', 'evalPeriod', 'evalQuestions'] },
   { key: 'jabatan', label: 'Kompetensi dan jabatan', fields: [] },
   { key: 'administrasi', label: 'Administrasi', fields: ['needBast'] },
 ];
 
-export const batchMissing = (c, classes) => [...missingClassFields(c), ...missingClassDetail(c), ...missingClassAttributes(c, classes)];
+// Bagian yang tetap diisi Admin saat kursus diserahkan ke Vendor.
+const REQUEST_SECTIONS = SECTIONS.slice(0, 3);
+
+export const batchMissing = (c, classes, request = false) =>
+  request ? missingRequestClass(c, classes) : [...missingClassFields(c), ...missingClassDetail(c), ...missingClassAttributes(c, classes)];
 const rupiah = (n) => (Number(n) > 0 ? `Rp ${Number(n).toLocaleString('id-ID')}` : 'Gratis');
 // Salin batch: semua isian kecuali identitas dan tanggal.
-const copyOf = (c, batch) => ({ ...c, key: emptyClass(batch).key, batch, name: '', startDate: null, endDate: null });
+const copyOf = (c, batch) => ({ ...c, key: emptyClass(batch).key, batch, name: '', startDate: null, endDate: null, noEndDate: false });
 
-function BatchCard({ cls, index, selected, missing, onSelect, onCopy, onRemove, canRemove }) {
+function BatchCard({ request, cls, index, selected, missing, onSelect, onCopy, onRemove, canRemove }) {
   return (
     <Box
       role="button"
@@ -73,10 +77,11 @@ function BatchCard({ cls, index, selected, missing, onSelect, onCopy, onRemove, 
           </Box>
         </Group>
         <Text size="xs" color="dimmed" mt={4} lineClamp={1}>
-          {cls.startDate ? formatDateRange(cls.startDate, cls.endDate) : 'Jadwal belum diisi'} · {METHODS[cls.method]?.label || 'Metode belum dipilih'}
+          {cls.startDate ? formatDateRange(cls.startDate, cls.endDate, !!cls.noEndDate) : 'Jadwal belum diisi'} · {METHODS[cls.method]?.label || 'Metode belum dipilih'}
         </Text>
         <Text size="xs" color="dimmed" lineClamp={1}>
-          {cls.quota ? `${cls.quota} kursi` : 'Kuota belum diisi'} · {rupiah(cls.price)}
+          {cls.quota ? `${cls.quota} kursi` : 'Kuota belum diisi'}
+          {request ? '' : ` · ${rupiah(cls.price)}`}
         </Text>
         <Badge mt={8} size="sm" color={missing ? 'orange' : 'teal'} variant="light" sx={{ textTransform: 'none' }}>
           {missing ? `${missing} isian wajib kurang` : 'Lengkap'}
@@ -86,9 +91,9 @@ function BatchCard({ cls, index, selected, missing, onSelect, onCopy, onRemove, 
   );
 }
 
-function SectionNav({ missing }) {
+function SectionNav({ missing, sections }) {
   const count = (s) => missing.filter((m) => s.fields.includes(m.field)).length;
-  const other = missing.filter((m) => !SECTIONS.some((s) => s.fields.includes(m.field))).length;
+  const other = missing.filter((m) => !sections.some((s) => s.fields.includes(m.field))).length;
   const go = (s) => {
     const first = missing.find((m) => s.fields.includes(m.field));
     const el = (first && document.getElementById(`field-${first.field}`)) || document.getElementById(`sec-${s.key}`);
@@ -100,7 +105,7 @@ function SectionNav({ missing }) {
         Bagian form
       </Text>
       <Stack spacing={2}>
-        {SECTIONS.map((s) => {
+        {sections.map((s) => {
           const n = count(s);
           return (
             <UnstyledButton key={s.key} onClick={() => go(s)} sx={{ borderRadius: 8, padding: '6px 8px', '&:hover': { background: '#F2F4F7' } }}>
@@ -131,7 +136,7 @@ function SectionNav({ missing }) {
   );
 }
 
-export default function BatchStep({ classes, onChange, selected, onSelect, showErrors, notes, vendorId, organizerType }) {
+export default function BatchStep({ classes, onChange, selected, onSelect, showErrors, notes, vendorId, organizerType, request = false }) {
   const idx = Math.min(selected, Math.max(classes.length - 1, 0));
   const cls = classes[idx];
   const set = (list, nextSelected) => {
@@ -144,7 +149,7 @@ export default function BatchStep({ classes, onChange, selected, onSelect, showE
   };
   const copy = (i) => set([...classes.slice(0, i + 1), copyOf(classes[i], i + 2), ...classes.slice(i + 1)], i + 1);
   const remove = (i) => set(classes.filter((_, j) => j !== i), Math.max(0, i - 1));
-  const missingOf = (c) => batchMissing(c, classes);
+  const missingOf = (c) => batchMissing(c, classes, request);
 
   return (
     <Stack spacing="lg">
@@ -164,6 +169,7 @@ export default function BatchStep({ classes, onChange, selected, onSelect, showE
           <SimpleGrid cols={4} spacing="sm" breakpoints={[{ maxWidth: 'lg', cols: 3 }, { maxWidth: 'md', cols: 2 }, { maxWidth: 'xs', cols: 1 }]}>
             {classes.map((c, i) => (
               <BatchCard
+                request={request}
                 key={c.key || i}
                 cls={c}
                 index={i}
@@ -197,9 +203,10 @@ export default function BatchStep({ classes, onChange, selected, onSelect, showE
             showErrors={showErrors}
             vendorId={vendorId}
             organizerType={organizerType}
+            request={request}
           />
           <Box sx={{ '@media (max-width: 992px)': { display: 'none' } }}>
-            <SectionNav missing={missingOf(cls)} />
+            <SectionNav missing={missingOf(cls)} sections={request ? REQUEST_SECTIONS : SECTIONS} />
             <Tooltip label="Batch berikutnya" withArrow disabled={idx >= classes.length - 1}>
               <Button fullWidth mt="sm" variant="default" disabled={idx >= classes.length - 1} onClick={() => onSelect(idx + 1)}>
                 Batch berikutnya

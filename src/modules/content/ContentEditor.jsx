@@ -249,7 +249,7 @@ export function TestForm({ kind, test, cls, onChange, showErrors, serverItem, no
           value={test.durationMinutes === '' ? undefined : Number(test.durationMinutes)}
           onChange={(v) => onChange({ ...test, durationMinutes: v ?? '' })}
           error={missing.includes('Durasi') ? 'Wajib diisi' : null}
-          sx={{ width: 160 }}
+          sx={{ width: 160, maxWidth: '100%' }}
         />
         <Box sx={{ background: '#F8FAFC', borderRadius: 10, padding: '8px 12px', flex: 1, flexGrow: '1 !important' }}>
           <Group spacing={6} noWrap>
