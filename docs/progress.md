@@ -44,6 +44,12 @@ project: rebuild-lms-v2
 
 -->
 
+### 2026-11-26 — Tiket, Kelola Tutorial, Kelola Tanya Jawab
+
+- [[2026-11-26-tiket-tutorial-tanya-jawab]]. Alur tiket diuji (kirim, proses, butuh info, selesai, buka kembali).
+- Notifikasi lonceng dan email tiket, izin Master Role, Panduan, FAQ, dan gambarnya ditambahkan. Aturan diuji lewat API, layar utama lewat klik.
+- Dicek: unduh lampiran, gambar langkah, isi CSV dan Excel, klik notifikasi. Diperbaiki: tautan tiket di luar cakupan membuka tiket lain; teks diawali `=` di CSV/Excel tidak lagi dibaca sebagai rumus (`data/sheetSafe.js`, dipakai semua unduhan CSV/Excel; template kelas dikembalikan ke teks asli saat diunggah). Belum commit.
+
 ### 2026-11-25 — SPPD: berita acara, Admin menerbitkan, koreksi kota
 
 - [[2026-11-25-keputusan-sppd-lanjutan]]. Cacat teman sekamar setelah terkirim diperbaiki. Panduan, FAQ, dan gambar SPPD diperbarui.

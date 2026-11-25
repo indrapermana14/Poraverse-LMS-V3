@@ -182,6 +182,7 @@ lihat [[2026-11-12-flow-dan-layout-putaran-1]] dan
 | Penilaian essay/unggah oleh trainer, profil Subcon, struktur entitas dan akun admin (Superadmin) | Belum |
 | Evaluasi Level 3: form atasan, hasil per kelas, dashboard Admin/Vendor | Selesai (2026-11-25, [[2026-11-25-evaluasi-level-3]]) |
 | SPPD: izin atasan, surat perjalanan dinas, tab SPPD dan Bawahan di Tim Saya | Selesai (2026-11-25, [[2026-11-25-sppd-dan-tim-saya]]) |
+| Tiket bantuan, Dashboard Tiket, Kelola Tutorial, Kelola Tanya Jawab | Selesai (2026-11-26, [[2026-11-26-tiket-tutorial-tanya-jawab]]) |
 | BAST, pengadaan, Qubisa | Belum |
 | Catatan user Fase 1: Superadmin, User & Role Management (Master Role, request role, undangan, signup, arsip), sinkronisasi hanya SAP, Assessment dan leaderboard dihapus, wallet pakai entitas | Selesai (2026-11-18, [[2026-11-18-catatan-user-dan-fase-1]]) |
 | Catatan user Fase 2: beranda peserta baru (Kursus Pilihan, baris kursus, lanjutan), Jelajah dengan dropdown + Kursus saya, pilihan batch, kepemilikan otomatis peserta target, versi mobile peserta | Selesai (2026-11-18) |
@@ -198,6 +199,7 @@ lihat [[2026-11-12-flow-dan-layout-putaran-1]] dan
 Tanyakan dulu sebelum mengasumsikan salah satu dari ini:
 
 - ~~SPPD: kota kantor, penerbit, penandatangan, arti "BA"~~ → TMS + koreksi Admin; Vendor mengajukan, Admin Corpu menerbitkan; tanda tangan lewat PEO; BA = berita acara per kelas; biaya tetap bila ditolak ([[2026-11-25-keputusan-sppd-lanjutan]])
+- Server email untuk notifikasi tiket (prototype: Menunggu integrasi)
 - SPPD: mekanisme integrasi PEO (termasuk nomor surat) dan Pelindo Travel
 - Mekanisme kirim sertifikat Portaverse ke SAP (belum ada, masih diajukan ke pihak terkait; prototype: "Menunggu integrasi")
 - ~~Tipe dan masa berlaku Vendor~~ → Internal/Eksternal, tanggal kontrak diisi manual; habis → otomatis Freeze;
