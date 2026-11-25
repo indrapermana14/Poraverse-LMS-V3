@@ -1,0 +1,405 @@
+// Kamus isian form untuk Panduan, disusun dari validasi di kode (rules.js, api.js,
+// ClassEditor, CourseForm). Tanpa impor: dipakai juga scripts/panduan-gambar.mjs.
+// Isian: [nama, jenis, cara mengisi, aturan/kondisi (boleh kosong), contoh].
+// Jenis: W wajib · O opsional · K wajib pada kondisi tertentu · A otomatis.
+const V = '/vendor/pengajuan/PGJ-2026-0044/ubah';
+
+const COURSE_FORM = {
+  title: 'Isian: Tentang kursus',
+  fields: [
+    ['Entitas pemilik / Ajukan ke entitas', 'W', 'Pilih entitas yang memiliki kursus.', 'Vendor: hanya entitas tempat terdaftar dan entitas di atasnya. Admin: entitasnya dan entitas di bawahnya. Pada kursus dari permintaan Admin, entitas tidak bisa diganti Vendor.', 'PT Pelindo Multi Terminal'],
+    ['Penyelenggara (Admin saja)', 'W', 'Pilih Corpu (internal) atau Vendor.', 'Bila Vendor: wajib memilih Vendor aktif, dan Admin cukup mengisi dua langkah.', 'Corpu (internal)'],
+    ['Nama kursus', 'W', 'Tulis nama yang menggambarkan tema.', '', 'Pengelolaan Limbah B3 di Area Pelabuhan'],
+    ['Dasar pembuatan kursus', 'W', 'Alasan kursus ini dibutuhkan.', '', 'Hasil audit merekomendasikan peningkatan kompetensi petugas.'],
+    ['Tujuan kursus', 'W', 'Yang bisa dilakukan peserta setelah selesai.', '', 'Peserta mampu menyimpan limbah B3 sesuai prosedur.'],
+    ['Hasil yang diharapkan', 'W', 'Centang satu atau lebih: Keterampilan, Pengetahuan, Perilaku.', 'Minimal satu harus dicentang.', 'Pengetahuan dan Keterampilan'],
+    ['Deskripsi pembelajaran', 'W', 'Isi kursus, untuk siapa, dan cara belajarnya.', 'Tampil di halaman kursus peserta.', ''],
+    ['Outline kursus', 'W', 'Satu topik per baris.', 'Setiap baris tampil sebagai satu poin "Yang akan Anda pelajari".', 'Jenis limbah B3'],
+    ['Rumpun jabatan', 'W', 'Pilih rumpun jabatan yang cocok.', 'Menentukan kursus muncul di beranda siapa. Bila rumpun diganti, fungsi yang sudah dipilih dikosongkan.', 'Kepatuhan'],
+    ['Fungsi jabatan', 'O', 'Pilih satu atau lebih fungsi.', 'Baru bisa diisi setelah rumpun dipilih.', 'Pengelolaan K3L'],
+    ['Tingkat', 'O', 'Dasar, Menengah, atau Lanjutan.', '', 'Dasar'],
+    ['Warna sampul', 'O', 'Pilih warna sampul kursus.', 'Dipakai bila kelas belum punya gambar.', ''],
+    ['Catatan pengadaan', 'O', 'Hal yang perlu diketahui tim pengadaan.', '', ''],
+    ['Kursus eksternal', 'O', 'Centang bila kursus berada di luar Portaverse.', '', ''],
+  ],
+};
+
+const CLASS_FORMS = [
+  { title: 'Isian: Identitas kelas', fields: [
+    ['Nama kelas', 'O', 'Boleh dikosongkan.', 'Bila kosong, namanya otomatis "Batch 1", "Batch 2", dan seterusnya.', 'Kelas Surabaya'],
+    ['Batch', 'A', 'Nomor urut batch.', 'Mengikuti urutan; satu batch = satu kelas.', 'Batch 1'],
+    ['Gambar kelas', 'W', 'Unggah 1 sampai 3 gambar.', 'JPG atau PNG, maksimal 2 MB per gambar. Tampil ke peserta sebagai banner; gambar pertama dipakai di kartu kursus.', ''],
+    ['Kategori kelas', 'W', 'Seminar, Pelatihan, Workshop, Penjenjangan, atau Sertifikasi.', '', 'Pelatihan'],
+    ['Tipe kelas', 'W', 'Internal atau Eksternal.', '', 'Eksternal'],
+    ['Tingkat kesulitan', 'W', 'Basic, Intermediate, atau Advanced.', '', 'Basic'],
+    ['Deskripsi kelas', 'O', 'Hal khusus tentang kelas ini.', '', 'Jadwal setiap Selasa'],
+    ['Keterangan spesifik', 'W', 'Hal khusus kelas, misalnya untuk siapa.', '', 'Untuk operator shift malam'],
+    ['Tujuan spesifik', 'W', 'Hasil yang ingin dicapai peserta kelas ini.', '', 'Operator mampu inspeksi harian'],
+  ] },
+  { title: 'Isian: Metode dan jadwal', fields: [
+    ['Metode belajar', 'W', 'Belajar mandiri, Online tatap maya, Tatap muka, atau Hybrid.', 'Menentukan apakah lokasi wajib diisi.', 'Tatap muka'],
+    ['Lokasi atau link pembelajaran', 'K', 'Alamat atau tautan rapat.', 'Wajib untuk Tatap muka dan Online tatap maya. Terkunci dan dikosongkan untuk Belajar mandiri dan Hybrid.', 'Pelindo Learning Center, Surabaya'],
+    ['Kota pelaksanaan', 'K', 'Pilih kota kelas.', 'Wajib untuk Tatap muka dan Hybrid. Peserta Corporate/Group Wallet yang kota kantornya berbeda perlu izin atasan (SPPD).', 'Makassar'],
+    ['Tanggal mulai', 'W', 'Pilih tanggal.', 'Tidak boleh sebelum hari ini.', '12 Januari 2027'],
+    ['Waktu mulai', 'W', 'Jam mulai kelas.', '', '08.00'],
+    ['Tanggal selesai', 'K', 'Pilih tanggal.', 'Wajib, kecuali Berlaku selamanya dicentang. Tidak boleh sebelum tanggal mulai. Baru bisa diisi setelah tanggal mulai.', '14 Januari 2027'],
+    ['Waktu selesai', 'K', 'Jam selesai kelas.', 'Wajib, kecuali Berlaku selamanya. Bila mulai dan selesai di hari yang sama, harus setelah waktu mulai.', '16.00'],
+    ['Berlaku selamanya', 'O', 'Centang bila kelas tidak punya tanggal selesai.', 'Mengosongkan tanggal dan waktu selesai, dan kelas tidak bisa memakai BAST.', ''],
+  ] },
+  { title: 'Isian: Peserta, akses, dan pembayaran', fields: [
+    ['Target Wajib Kelas', 'K', 'Klik Atur target, lalu pilih individu, grup (unit kerja), atau jabatan.', 'Wajib untuk Corporate dan Group Wallet. Tidak bisa bersama Individual Wallet. Peserta di sini terdaftar otomatis saat kelas terbit dan tidak membayar.', '1 grup (31 orang)'],
+    ['Akses publik', 'W', 'Ya atau Tidak.', 'Ya: semua pegawai melihat kelas. Tidak: hanya peserta wajib yang melihat.', 'Ya'],
+    ['Persetujuan admin', 'A', 'Ya atau Tidak.', 'Ada target: otomatis Ya, untuk peserta di luar wajib kelas. Individual Wallet: otomatis Tidak.', 'Ya'],
+    ['Peserta minimum', 'W', 'Jumlah paling sedikit supaya kelas berjalan.', 'Lebih dari 0, tidak boleh melebihi peserta maksimum, dan tidak boleh kurang dari jumlah peserta wajib.', '10'],
+    ['Peserta maksimum', 'W', 'Jumlah kursi.', 'Tidak boleh kurang dari jumlah peserta wajib; naik otomatis bila target bertambah. Selebihnya menjadi kursi peserta di luar wajib kelas.', '40'],
+    ['Metode pembayaran', 'W', 'Individual, Corporate, atau Group Wallet.', 'Lihat tabel kondisi di bawah.', 'Corporate Wallet'],
+    ['Wallet pembayar', 'K', 'Pilih wallet yang menanggung kelas.', 'Wajib untuk Corporate dan Group Wallet. Saldo tersedia harus cukup untuk Harga Vendor, bila kurang kelas tidak bisa diterbitkan.', 'Corporate Wallet Pelindo Corpu 2026'],
+  ] },
+  { title: 'Isian: Harga', fields: [
+    ['Harga Subcon', 'K', 'Isi harga, margin (%), dan centang lumpsum bila perlu.', 'Wajib bila materi diserahkan ke Subcon dan kelas tanpa target. Ada target: otomatis Rp 0 dan terkunci.', 'Rp 5.000.000, margin 10%'],
+    ['Harga Vendor', 'A', 'Individual Wallet: otomatis. Corporate/Group Wallet: klik Atur harga Vendor, pilih Import RAB atau Manual.', 'Otomatis = harga Subcon + margin. Manual: pilih item, jumlah, pajak, dan Management Fee. Import: unggah RAB lalu isi total pembulatan. Tidak diperiksa saat kirim, tetapi nilai inilah yang ditahan dari wallet saat kelas terbit.', 'Rp 5.500.000'],
+    ['Harga katalog', 'W', 'Harga yang dibayar peserta. Isi 0 bila gratis.', 'Ada target: otomatis Rp 0 dan terkunci.', 'Rp 750.000'],
+  ] },
+  { title: 'Isian: Subcon, trainer, dan contact person', fields: [
+    ['Nama Subcon', 'K', 'Pilih Subcon, atau Kerjakan sendiri.', 'Wajib bila materi diserahkan ke Subcon. Vendor hanya melihat Subcon miliknya yang aktif.', 'CV Mitra Materi Edukasi'],
+    ['Trainer', 'O', 'Pilih dari Direktori Trainer, boleh lebih dari satu.', 'Trainer eksternal muncul setelah diverifikasi Corpu.', 'Rudi Santoso'],
+    ['Contact person', 'O', 'Pilih pegawai, atau isi nama, email, dan telepon pihak luar.', 'Pihak luar: email harus benar dan telepon 8 sampai 15 angka. Mengganti jenis mengosongkan isiannya.', ''],
+  ] },
+  { title: 'Isian: Evaluasi, sertifikat, dan tes', fields: [
+    ['Level evaluasi', 'O', 'Tidak ada, atau Level 1 sampai 4.', 'Level 1: tanpa tes (terkunci). Level 2 dan 3: tes menyala dan boleh diubah. Level 4: pre-test dan post-test wajib (terkunci).', 'Level 2'],
+    ['Tahapan dan Periode', 'K', 'Jumlah tahap dan jarak bulan antar tahap.', 'Wajib hanya untuk Level 3. Contoh 3 tahap, 2 bulan: dinilai bulan ke-2, 4, dan 6 setelah peserta selesai.', '3 tahap, 2 bulan'],
+    ['Pernyataan Evaluasi Level 3', 'K', 'Lima pernyataan bawaan terpasang; boleh diubah, ditambah, atau dihapus.', 'Hanya Level 3. Minimal satu dan tidak boleh kosong. Sama untuk semua tahap.', ''],
+    ['Sertifikat', 'W', 'Kehadiran, Kelulusan, atau keduanya.', 'Minimal satu. Memilih Kelulusan otomatis menyalakan post-test, dan tidak bisa bersama Level 1.', 'Kehadiran'],
+    ['Template sertifikat', 'O', 'Pilih desain sertifikat.', 'Bila tidak dipilih, dipakai template aktif bawaan Corpu.', ''],
+    ['Pre-test dan post-test', 'O', 'Nyalakan bila kelas memakai tes.', 'Terkunci pada Level 1 dan Level 4. Soalnya disusun di langkah Materi.', ''],
+    ['Batas nilai lulus', 'K', 'Angka 1 sampai 100.', 'Wajib bila memakai Sertifikat Kelulusan.', '70'],
+  ] },
+  { title: 'Isian: Kompetensi, administrasi, dan dokumen', fields: [
+    ['Kompetensi', 'O', 'Pilih kompetensi yang didapat peserta.', 'Muncul di Perkembangan Saya setelah peserta selesai.', ''],
+    ['Rumpun dan fungsi tambahan', 'O', 'Isi bila kelas ini juga untuk jabatan lain.', 'Bawaannya mengikuti kursus.', ''],
+    ['BAST', 'O', 'Ya atau Tidak.', 'Tidak bisa untuk kelas Berlaku selamanya.', 'Tidak'],
+    ['Catatan administrasi', 'O', 'Catatan bebas.', '', ''],
+    ['Dokumen pendukung', 'O', 'Unggah sampai 3 berkas.', 'JPG, PNG, PDF, DOC, atau DOCX, maksimal 10 MB per berkas.', ''],
+  ] },
+];
+
+const CLASS_RULES = [
+  ['Memilih Individual Wallet', 'Target wajib tidak boleh diisi, Persetujuan admin terkunci Tidak, peserta langsung terdaftar bila saldo cukup.'],
+  ['Memilih Corporate Wallet', 'Wajib target dan wallet pembayar. Semua biaya ditanggung PT Pelabuhan Indonesia (Persero).'],
+  ['Memilih Group Wallet', 'Wajib target dan wallet pembayar. Biaya ditanggung anak perusahaan atau Regional pemilik wallet.'],
+  ['Mengisi Target Wajib Kelas', 'Harga Subcon dan katalog menjadi Rp 0, Persetujuan admin menjadi Ya, peserta maksimum minimal sebanyak target.'],
+  ['Orang di luar target ingin ikut', 'Hanya bila Akses publik Ya dan masih ada kursi di luar target; harus disetujui Admin.'],
+  ['Kota kelas berbeda dari kota kantor peserta wajib', 'Peserta berstatus Menunggu izin atasan; kursinya ditahan sampai diputuskan.'],
+  ['Mencentang Berlaku selamanya', 'Tanggal dan waktu selesai hilang, BAST tidak bisa dipakai.'],
+  ['Memilih Level evaluasi 1', 'Tes mati dan Sertifikat Kelulusan tidak bisa dipilih.'],
+  ['Memilih Sertifikat Kelulusan', 'Post-test dan batas nilai lulus wajib.'],
+  ['Menyerahkan materi ke Subcon', 'Wajib memilih Subcon; tanpa target juga wajib harga Subcon.'],
+  ['Menambah batch', 'Isian batch sebelumnya disalin, kecuali nama dan tanggal.'],
+];
+
+const CLASS_ERRORS = [
+  ['Peserta minimum tidak boleh kurang dari Target Wajib Kelas', 'Naikkan peserta minimum sampai sama dengan jumlah target.'],
+  ['Peserta maksimum tidak boleh kurang dari Target Wajib Kelas', 'Naikkan peserta maksimum, atau kurangi target.'],
+  ['Corporate/Group Wallet wajib mengisi Target Wajib Kelas', 'Klik Atur target, atau ganti ke Individual Wallet.'],
+  ['Kelas dengan Target Wajib Kelas tidak dapat memakai Individual Wallet', 'Pilih Corporate/Group Wallet, atau kosongkan target.'],
+  ['Level evaluasi 1 tanpa post-test, tidak bisa memakai Sertifikat Kelulusan', 'Ganti level evaluasi, atau pilih Sertifikat Kehadiran saja.'],
+  ['Saldo tersedia "…" tidak cukup untuk Harga Vendor', 'Pilih wallet lain atau minta Admin menambah saldo.'],
+  ['Tanggal mulai tidak boleh sebelum hari ini', 'Sering terjadi pada draft lama. Pilih tanggal baru.'],
+];
+
+export const MATERIAL_FORMS = [
+  { title: 'Isian: Chapter', fields: [
+    ['Nama chapter', 'W', 'Judul materi.', '', 'Penanganan luka ringan'],
+    ['Tipe chapter', 'W', 'Video, Artikel, Dokumen, Link, atau Kuis.', 'Menentukan isian berikutnya.', 'Video'],
+    ['Berkas video', 'K', 'Unggah video.', 'Tipe Video. MP4, WEBM, atau MOV, maksimal 500 MB. Durasi terbaca otomatis.', ''],
+    ['Isi artikel', 'K', 'Tulis materi.', 'Tipe Artikel.', ''],
+    ['Berkas dokumen', 'K', 'Unggah PDF, PPTX, atau DOCX.', 'Tipe Dokumen.', ''],
+    ['Tautan materi', 'K', 'Alamat halaman di luar Portaverse.', 'Tipe Link.', 'https://…'],
+    ['Soal kuis', 'K', 'Susun soal.', 'Tipe Kuis. Minimal satu soal lengkap.', ''],
+    ['Learning Hours (menit)', 'W', 'Lama belajar chapter.', 'Lebih dari 0. Dicatat ke peserta saat chapter ditandai selesai.', '30'],
+    ['Ringkasan dan poin penting', 'O', 'Ringkasan singkat; satu poin per baris.', 'Tampil di bawah materi.', ''],
+  ] },
+  { title: 'Isian: Pre-test, post-test, dan soal', fields: [
+    ['Durasi (menit)', 'W', 'Waktu pengerjaan.', '1 sampai 240 menit.', '20'],
+    ['Pertanyaan', 'W', 'Tulis pertanyaan.', 'Setiap tes minimal satu soal.', ''],
+    ['Jenis soal', 'W', 'Pilihan ganda, Essay, atau Unggah file.', 'Hanya pilihan ganda dinilai otomatis. Essay dan unggah file dihitung sudah dikerjakan; penilaiannya di luar sistem.', 'Pilihan ganda'],
+    ['Pilihan jawaban', 'K', 'Isi pilihan.', 'Pilihan ganda: minimal dua pilihan.', ''],
+    ['Jawaban benar', 'K', 'Klik lingkaran di pilihan yang benar.', 'Pilihan ganda: wajib ditandai.', ''],
+    ['Batas lulus dan kesempatan', 'A', 'Diambil dari pengaturan kelas.', 'Post-test bisa dikerjakan sampai 3 kali; nilai terbaik yang dipakai.', '70, 3 kali'],
+  ] },
+];
+
+export const TRAINER_FORM = { title: 'Isian: Tambah trainer', fields: [
+  ['Jenis trainer', 'W', 'Internal (pegawai) atau Eksternal.', 'Internal langsung aktif. Eksternal dari Vendor/Subcon menunggu verifikasi Corpu; dari Admin langsung terverifikasi.', ''],
+  ['Pekerja', 'K', 'Cari nama atau NIPP.', 'Trainer internal. Satu pekerja hanya bisa didaftarkan sekali.', ''],
+  ['Nama, email, telepon', 'K', 'Data trainer luar.', 'Trainer eksternal. Format email harus benar.', ''],
+  ['Keahlian', 'W', 'Pilih kategori dan nilai 1 sampai 10.', 'Minimal tiga kategori dan tidak boleh sama.', 'Keselamatan Kerja: 9'],
+  ['Instansi, tentang trainer', 'O', 'Latar belakang trainer.', '', ''],
+  ['NPWP, bank, rekening', 'O', 'Data pembayaran.', 'Bisa dilengkapi nanti.', ''],
+] };
+
+const MODE_FORM = { title: 'Isian: Cara penyusunan materi', fields: [
+  ['Cara penyusunan', 'W', 'Pilih Kerjakan sendiri atau Serahkan ke Subcon.', 'Kerjakan sendiri: chapter dan tes wajib lengkap sekarang. Subcon: materi disusun setelah kelas terbit.', 'Kerjakan sendiri'],
+  ['Subcon', 'K', 'Pilih Subcon.', 'Wajib bila diserahkan ke Subcon. Dikosongkan otomatis bila kembali ke Kerjakan sendiri.', 'CV Mitra Materi Edukasi'],
+] };
+
+// Validasi saat dikirim/diterbitkan: [isian, ditolak bila, pesan yang tampil].
+// Cerminan missingCourseFields, missingClass*, missingChapter/Test di rules.js.
+const COURSE_CHECKS = { title: 'Validasi data kursus', rows: [
+  ['Entitas', 'Belum dipilih', 'Entitas tujuan'],
+  ['Nama kursus', 'Kosong', 'Nama kursus'],
+  ['Rumpun jabatan', 'Belum dipilih', 'Rumpun jabatan'],
+  ['Dasar pembuatan', 'Kosong', 'Dasar pembuatan kursus'],
+  ['Tujuan kursus', 'Kosong', 'Tujuan kursus'],
+  ['Hasil yang diharapkan', 'Tidak ada yang dicentang', 'Hasil yang diharapkan'],
+  ['Deskripsi pembelajaran', 'Kosong', 'Deskripsi pembelajaran'],
+  ['Outline', 'Kosong', 'Outline kursus'],
+  ['Kelas', 'Belum ada satu pun kelas', 'Belum ada kelas'],
+] };
+const CLASS_BASIC = [
+  ['Gambar kelas', 'Belum ada gambar', 'Gambar kelas'],
+  ['Kategori, tipe, tingkat kesulitan', 'Salah satunya belum dipilih', 'Kategori kelas / Tipe kelas / Tingkat kesulitan'],
+  ['Keterangan dan tujuan spesifik', 'Salah satunya kosong', 'Keterangan spesifik / Tujuan spesifik'],
+  ['Metode belajar', 'Belum dipilih', 'Metode belajar'],
+  ['Lokasi atau tautan', 'Kosong padahal Tatap muka atau Online tatap maya', 'Lokasi atau tautan pembelajaran'],
+  ['Kota pelaksanaan', 'Kosong padahal Tatap muka atau Hybrid', 'Kota pelaksanaan'],
+  ['Tanggal mulai', 'Kosong', 'Tanggal mulai'],
+  ['Tanggal mulai', 'Sebelum hari ini', 'Tanggal mulai tidak boleh sebelum hari ini'],
+  ['Tanggal selesai', 'Kosong dan tidak Berlaku selamanya', 'Tanggal selesai'],
+  ['Tanggal selesai', 'Sebelum tanggal mulai', 'Tanggal selesai lebih awal dari tanggal mulai'],
+  ['Waktu mulai', 'Kosong', 'Waktu mulai kelas'],
+  ['Waktu selesai', 'Kosong dan tidak Berlaku selamanya', 'Waktu selesai kelas'],
+  ['Waktu selesai', 'Hari sama, tetapi tidak setelah waktu mulai', 'Waktu selesai harus setelah waktu mulai'],
+  ['Akses publik', 'Belum dipilih', 'Akses publik'],
+  ['Peserta minimum', 'Kosong atau 0', 'Peserta minimum'],
+  ['Peserta minimum', 'Lebih besar dari maksimum', 'Peserta minimum melebihi peserta maksimum'],
+  ['Peserta minimum', 'Kurang dari jumlah target', 'Peserta minimum tidak boleh kurang dari Target Wajib Kelas'],
+  ['Peserta maksimum', 'Kosong atau 0', 'Peserta maksimum'],
+  ['Peserta maksimum', 'Kurang dari jumlah target', 'Peserta maksimum tidak boleh kurang dari Target Wajib Kelas'],
+  ['Metode pembayaran', 'Belum dipilih', 'Metode pembayaran'],
+  ['Metode pembayaran', 'Individual Wallet, tetapi ada target', 'Kelas dengan Target Wajib Kelas tidak dapat memakai Individual Wallet'],
+  ['Target Wajib Kelas', 'Corporate/Group Wallet, tetapi target kosong', 'Corporate/Group Wallet wajib mengisi Target Wajib Kelas'],
+  ['Wallet pembayar', 'Corporate/Group Wallet, tetapi wallet kosong', 'Wallet pembayar'],
+];
+const CLASS_MORE = [
+  ['Harga Subcon', 'Kosong padahal memakai Subcon dan tanpa target', 'Harga Subcon'],
+  ['Harga katalog', 'Kosong atau minus', 'Harga katalog (isi 0 bila gratis)'],
+  ['Sertifikat', 'Tidak ada yang dipilih', 'Jenis sertifikat'],
+  ['Post-test', 'Mati padahal memakai Sertifikat Kelulusan', 'Post-test (wajib untuk Sertifikat Kelulusan)'],
+  ['Batas nilai lulus', 'Sertifikat Kelulusan, tetapi kosong atau di luar 1–100', 'Batas nilai lulus (1–100)'],
+  ['Level evaluasi', 'Level 1 bersama Sertifikat Kelulusan', 'Level evaluasi 1 tanpa post-test, tidak bisa memakai Sertifikat Kelulusan'],
+  ['Evaluasi Level 3', 'Tahapan atau periode kosong', 'Tahapan Evaluasi Level 3 / Periode Evaluasi Level 3'],
+  ['Pernyataan Evaluasi Level 3', 'Tidak ada, atau ada yang kosong', 'Pernyataan Evaluasi Level 3'],
+  ['Email contact person', 'Pihak luar, format email salah', 'Email contact person tidak valid'],
+  ['Telepon contact person', 'Pihak luar, bukan 8–15 angka', 'Nomor telepon contact person tidak valid'],
+];
+const CLASS_CHECKS = { title: 'Validasi kelas dan jadwal', rows: [...CLASS_BASIC, ...CLASS_MORE] };
+export const MATERIAL_CHECKS = { title: 'Validasi materi', rows: [
+  ['Cara penyusunan', 'Belum dipilih', 'Pilih cara penyusunan materi'],
+  ['Subcon', 'Diserahkan ke Subcon, tetapi Subcon kosong', 'Pilih Subcon penyusun materi'],
+  ['Chapter', 'Kerjakan sendiri, tetapi belum ada chapter', 'Minimal satu chapter'],
+  ['Isi chapter', 'Nama, tipe, Learning Hours, atau isi sesuai tipe kosong', 'Nama chapter / Tipe chapter / Learning Hours / Berkas video / Isi artikel / Berkas dokumen / Tautan materi'],
+  ['Kuis', 'Belum ada soal, atau soalnya belum lengkap', 'Minimal satu soal kuis / Soal kuis belum lengkap'],
+  ['Pre-test dan post-test', 'Dinyalakan, tetapi tanpa soal, soal belum lengkap, atau tanpa durasi', 'Minimal satu soal / Ada soal yang belum lengkap / Durasi'],
+  ['Soal pilihan ganda', 'Pertanyaan kosong, kurang dari dua pilihan, atau jawaban benar belum ditandai', 'Ada soal yang belum lengkap'],
+] };
+const WALLET_CHECK = ['Saldo wallet', 'Saldo tersedia kurang dari total Harga Vendor semua kelas di wallet itu', 'Saldo tersedia "…" tidak cukup untuk Harga Vendor'];
+const publishChecks = (title) => ({ title, rows: [
+  WALLET_CHECK,
+  ['Wallet pembayar', 'Wallet dinonaktifkan', 'Wallet "…" nonaktif. Pilih wallet lain.'],
+] });
+const VENDOR_SEND = ['Kirim', 'Vendor berstatus Freeze, Nonaktif, atau masa berlakunya habis', 'Tombol kirim tidak bisa dipakai'];
+const VENDOR_CHECK = { title: 'Pemeriksaan saat dikirim', rows: [VENDOR_SEND] };
+
+// Form per langkah beserta gambarnya (gambar milik artikel kamus isian).
+const at = (step, form, shot, n) => ({ ...form, title: `${step}: ${form.title.replace('Isian: ', '')}`, shot: shot && { topic: shot, n } });
+const courseForms = () => [at('Langkah 1', { ...COURSE_FORM, title: 'data kursus' }, 'f-kursus', 1)];
+const SHOT_OF = [1, 2, 3, 4, 7, 5, 6];
+const classForms = (step) => CLASS_FORMS.map((x, i) => at(step, x, 'f-kelas', SHOT_OF[i]));
+const materialForms = (step) => [at(step, MODE_FORM, 'v-kursus', 3), at(step, MATERIAL_FORMS[0], 'f-materi', 2), at(step, MATERIAL_FORMS[1], 'f-materi', 1)];
+const MATERIAL_RULES = [
+  ['Memilih Kerjakan sendiri', 'Semua chapter dan tes wajib lengkap sebelum dikirim.'],
+  ['Memilih Serahkan ke Subcon', 'Cukup memilih Subcon; materi disusun setelah kelas terbit.'],
+  ['Pre-test atau post-test dinyalakan', 'Soalnya wajib disusun di bagian materi.'],
+];
+const COURSE_RULES = [
+  ['Rumpun jabatan diganti', 'Fungsi jabatan yang sudah dipilih dikosongkan.'],
+  ['Ada isian wajib kosong', 'Tetap boleh pindah langkah; tombol akhir menolak dan menampilkan daftar Lengkapi.'],
+];
+// createSubmission (type CLASS): semua isian disalin kecuali nama, batch, dan jadwal.
+const NOT_COPIED = ['Nama kelas', 'Batch', 'Tanggal mulai', 'Waktu mulai', 'Tanggal selesai', 'Waktu selesai', 'Berlaku selamanya'];
+const COPIED = [...CLASS_FORMS.flatMap((x) => x.fields.map((y) => y[0])).filter((n) => !NOT_COPIED.includes(n)), 'Cara penyusunan', 'Subcon'];
+const newClass = (done, sendRows) => ({
+  copied: COPIED,
+  forms: [...classForms('Kelas'), ...materialForms('Materi')],
+  rules: [
+    ['Materi kelas terakhir sudah siap', 'Chapter, pre-test, dan post-test ikut disalin, dan cara penyusunan menjadi Kerjakan sendiri.'],
+    ['Materi kelas terakhir belum siap', 'Materi tidak disalin. Bila kelas itu memakai Subcon, Subconnya disalin.'],
+    ['Data kursus', 'Diwarisi dan tidak bisa diubah di sini.'],
+    ['Nomor batch', 'Otomatis melanjutkan batch terakhir.'],
+    ...CLASS_RULES.filter(([a]) => a !== 'Menambah batch'), ...MATERIAL_RULES,
+  ],
+  checks: [CLASS_CHECKS, MATERIAL_CHECKS, ...sendRows],
+  table: ['Yang disalin dan yang harus diisi', [
+    ['Disalin, boleh diubah', 'Semua isian kelas terakhir, termasuk gambar, target, wallet pembayar, harga, sertifikat, dan dokumen. Materi ikut bila sudah siap.'],
+    ['Wajib diisi', 'Tanggal mulai, waktu mulai, tanggal selesai, dan waktu selesai (atau centang Berlaku selamanya).'],
+    ['Opsional', 'Nama kelas. Bila kosong, otomatis "Batch" dan nomornya.'],
+    ['Perlu diperiksa', 'Target Wajib Kelas dan wallet pembayar: peserta di target didaftarkan lagi saat terbit, dan saldo wallet harus cukup.'],
+    ['Kelas lama yang datanya belum lengkap', 'Isian yang kosong di kelas terakhir tetap kosong dan harus diisi.'],
+  ]],
+  faq: [['Kenapa tombol kirim menolak padahal isian sudah disalin?', 'Jadwal selalu harus diisi, dan isian yang kosong di kelas terakhir ikut kosong. Lihat nama isian di bilah bawah, lalu lengkapi.'], ['Bisa dua pengajuan kelas di satu kursus?', done]],
+});
+
+// ---- Artikel kamus isian (gambar diambil dari draft contoh Vendor) ----
+export const formTopics = (coursePath, materialPath = `${V}?langkah=3`) => [
+  {
+    id: 'f-kursus', title: 'Kamus isian: data kursus', path: coursePath,
+    intro: 'Arti setiap isian di langkah 1 (Tentang kursus), mana yang wajib, dan apa akibatnya.',
+    flow: [['Anda', 'Isi data wajib'], ['Anda', 'Pilih rumpun jabatan'], ['Sistem', 'Menampilkan pratinjau beranda'], ['Anda', 'Lanjut ke langkah 2']],
+    shots: [
+      { title: 'Bagian Wajib diisi', path: `${V}?langkah=1`, marks: [['#field-title', 'Nama kursus', 'Judul yang dilihat peserta.'], ['#field-fundamental', 'Dasar pembuatan', 'Alasan kursus dibutuhkan.'], ['#field-objective', 'Tujuan', 'Kemampuan setelah selesai.'], ['Keterampilan', 'Hasil yang diharapkan', 'Pilih minimal satu.']] },
+      { title: 'Bagian Tampil untuk siapa', path: `${V}?langkah=1`, scroll: '#field-category', marks: [['#field-category', 'Rumpun jabatan', 'Menentukan muncul di beranda siapa.'], ['Fungsi jabatan', 'Fungsi jabatan', 'Mempersempit sasaran.'], ['Kursus ini akan muncul', 'Pratinjau', 'Penjelasan otomatis kursus muncul di baris mana.']] },
+    ],
+    forms: [COURSE_FORM],
+    rules: [['Rumpun jabatan diganti', 'Fungsi jabatan yang sudah dipilih dikosongkan.'], ['Penyelenggara = Vendor (Admin)', 'Hanya langkah 1 dan 2; tombol akhir menjadi Kirim ke Vendor.'], ['Pindah halaman sebelum selesai', 'Aman, draft tersimpan otomatis.']],
+    errors: [['Isian berwarna merah', 'Isian wajib masih kosong. Tombol Lengkapi di langkah terakhir membawa Anda ke isian itu.'], ['Vendor tidak muncul di pilihan', 'Vendor sedang Freeze atau Nonaktif, atau di luar cakupan entitas Anda.']],
+  },
+  {
+    id: 'f-kelas', title: 'Kamus isian: kelas dan jadwal', path: coursePath,
+    intro: 'Arti semua isian kelas di langkah 2, lengkap dengan kondisi yang mengunci atau mewajibkan isian lain.',
+    flow: [['Anda', 'Tambah batch'], ['Anda', 'Isi identitas dan jadwal'], ['Anda', 'Pilih pembayaran dan target'], ['Sistem', 'Mengunci isian yang otomatis'], ['Anda', 'Isi evaluasi dan sertifikat']],
+    shots: [
+      { title: 'Identitas kelas', path: `${V}?langkah=2`, scroll: '#field-images', marks: [['#field-images', 'Gambar kelas', 'Wajib, 1 sampai 3 gambar.'], ['#field-category', 'Kategori', 'Jenis kelas.'], ['#field-classType', 'Tipe', 'Internal atau eksternal.'], ['#field-difficulty', 'Tingkat kesulitan', 'Basic sampai Advanced.']] },
+      { title: 'Metode dan jadwal', path: `${V}?langkah=2`, scroll: '#field-startDate', marks: [['#field-method', 'Metode belajar', 'Menentukan lokasi wajib atau tidak.'], ['#field-startDate', 'Tanggal mulai', 'Mulai hari ini atau setelahnya.'], ['#field-endDate', 'Tanggal selesai', 'Aktif setelah tanggal mulai diisi.'], ['Berlaku selamanya', 'Berlaku selamanya', 'Untuk kelas tanpa tanggal selesai.']] },
+      { title: 'Peserta, akses, dan pembayaran', path: `${V}?langkah=2`, scroll: '#field-quota', marks: [['Atur target', 'Target Wajib Kelas', 'Siapa yang wajib ikut.'], ['#field-isPublic', 'Akses publik', 'Siapa yang bisa melihat kelas.'], ['#field-minParticipants', 'Peserta minimum', 'Tidak boleh di bawah target.'], ['#field-quota', 'Peserta maksimum', 'Jumlah kursi.'], ['#field-paymentMethod', 'Metode pembayaran', 'Penentu banyak aturan lain.']] },
+      { title: 'Harga dan penyelenggara', path: `${V}?langkah=2`, scroll: '#field-subconId', marks: [['Masukkan harga', 'Harga Subcon', 'Wajib bila memakai Subcon.'], ['#field-price', 'Harga katalog', 'Harga untuk peserta.'], ['#field-subconId', 'Nama Subcon', 'Atau kerjakan sendiri.']] },
+      { title: 'Evaluasi, sertifikat, dan tes', path: `${V}?langkah=2`, scroll: '#field-certificates', marks: [['#field-evaluationLevel', 'Level evaluasi', 'Bisa mengunci tes.'], ['#field-certificates', 'Sertifikat', 'Pilih minimal satu dan templatenya.'], ['Ada pre-test', 'Tes', 'Nyalakan bila perlu.']] },
+      { title: 'Administrasi', path: `${V}?langkah=2`, scroll: '#field-documents', marks: [['#field-needBast', 'BAST', 'Tidak bisa untuk kelas selamanya.'], ['#field-documents', 'Dokumen pendukung', 'Maksimal tiga berkas.']] },
+      { title: 'Subcon, trainer, dan contact person', path: `${V}?langkah=2`, scroll: 'Contact person', marks: [['#field-subconId', 'Nama Subcon', 'Atau kerjakan sendiri.'], ['Contact person', 'Contact person', 'Pegawai atau pihak luar.']] },
+    ],
+    forms: CLASS_FORMS,
+    rules: CLASS_RULES,
+    errors: CLASS_ERRORS,
+    faq: [
+      ['Kenapa harga katalog tidak bisa diisi?', 'Karena kelas punya Target Wajib Kelas. Biayanya ditanggung wallet perusahaan, jadi katalog Rp 0.'],
+      ['Kenapa tes tidak bisa dinyalakan?', 'Level evaluasi 1 mengunci tes mati. Pilih Level 2 atau 3.'],
+      ['Apakah bisa diubah setelah terbit?', 'Tidak. Kelas terbit terkunci. Periksa semuanya sebelum mengirim.'],
+    ],
+  },
+  ...materialTopic(materialPath),
+];
+
+export const materialTopic = (path, shotPath = '/vendor/tugas/materi/k87') => [
+  {
+    id: 'f-materi', title: 'Kamus isian: materi dan soal', path,
+    intro: 'Cara mengisi chapter, video, dokumen, dan soal tes, beserta syarat lengkapnya.',
+    flow: [['Anda', 'Pilih bagian'], ['Anda', 'Isi sampai bertanda centang'], ['Anda', 'Ulangi untuk semua bagian'], ['Anda', 'Kirim atau konfirmasi']],
+    shots: [
+      { title: 'Soal tes', path: shotPath, scroll: 'Pilihan 1', marks: [['Durasi (menit)', 'Durasi', 'Lama pengerjaan tes.'], ['Pilihan 1', 'Pilihan jawaban', 'Minimal dua pilihan.'], ['Tambah pilihan', 'Tambah pilihan', 'Menambah pilihan jawaban.']] },
+      { title: 'Chapter', path: shotPath, prep: ['1. Peran Bea Cukai'], marks: [['Nama chapter', 'Nama chapter', 'Judul materi.'], ['Learning Hours (menit)', 'Learning Hours', 'Dicatat ke peserta.'], ['Tambah chapter', 'Tambah chapter', 'Menambah materi baru.']] },
+    ],
+    forms: MATERIAL_FORMS,
+    rules: [
+      ['Tipe chapter diganti', 'Isian wajibnya ikut berganti, misalnya dari video menjadi dokumen.'],
+      ['Kelas memakai pre-test/post-test', 'Tes itu wajib punya minimal satu soal lengkap dan durasi.'],
+      ['Masih ada bagian belum lengkap', 'Tombol kirim/konfirmasi ditolak dan jumlah kekurangannya disebut.'],
+      ['Sudah dikirim ke Vendor', 'Subcon tidak bisa mengubah sampai Vendor memutuskan. Vendor boleh langsung mengubah.'],
+    ],
+    errors: [['Ukuran video maksimal 500 MB', 'Kompres video atau bagi menjadi beberapa chapter.'], ['Ada soal yang belum lengkap', 'Periksa pertanyaan, minimal dua pilihan, dan jawaban benar.'], ['Masih ada … isian materi yang belum lengkap', 'Buka bagian yang belum bertanda centang di daftar isi.']],
+  },
+];
+
+// ---- Rincian tambahan untuk artikel yang sudah ada ----
+export const DETAILS = {
+  'p-beranda': {
+    process: [['Anda', 'Masuk dan pilih minat', 'Beranda menyesuaikan kursus', 'Bisa dilewati dan diubah kapan saja'], ['Anda', 'Lihat Lanjutkan belajar', 'Langsung ke langkah terakhir', 'Kosong bila belum ikut kursus'], ['Anda', 'Buka Perkembangan Saya', 'Melihat LH, kompetensi, sertifikat, dan CV', '']],
+    forms: [{ title: 'Isian: Minat', fields: [['Rumpun jabatan', 'O', 'Pilih sampai 5 rumpun.', 'Dipilihkan lebih dulu dari aspirasi karier Anda, boleh diubah.', 'Kepatuhan'], ] }],
+    faq: [['Kenapa kursus saya berbeda dengan teman?', 'Beranda mengikuti jabatan, minat, dan kursus yang diwajibkan untuk Anda.']],
+  },
+  'p-daftar': {
+    process: [
+      ['Anda', 'Pilih kursus dan batch', 'Harga dan kursi terlihat', 'Kelas tidak terlihat bila Akses publik Tidak dan Anda bukan peserta wajib'],
+      ['Sistem', 'Memeriksa jenis pembayaran', 'Individual Wallet: cek saldo. CW/GW: cek target wajib', ''],
+      ['Anda', 'Klik Daftar dan bayar (IW)', 'Muncul konfirmasi harga dan sisa saldo', 'Saldo kurang: tombol mati, minta top up'],
+      ['Anda', 'Klik Ya, bayar', 'Saldo dipotong, langsung terdaftar', 'Batal: saldo tidak berubah'],
+      ['Anda', 'Ajukan ikut (CW/GW)', 'Status Menunggu persetujuan', 'Ditolak: alasan masuk notifikasi, boleh mendaftar lagi'],
+      ['Sistem', 'Mendaftarkan peserta wajib', 'Otomatis saat kelas terbit, Rp 0', ''],
+    ],
+    forms: [{ title: 'Isian: Minta top up', fields: [['Jumlah', 'W', 'Nominal yang diminta.', 'Lebih dari 0.', 'Rp 500.000'], ['Keperluan', 'O', 'Untuk apa.', 'Membantu Admin memutuskan.', 'Kursus Manajemen Risiko']] }],
+    rules: [['Kelas Individual Wallet', 'Hanya bisa dibayar dari wallet pribadi.'], ['Kuota habis', 'Tombol Kuota penuh. Pilih batch lain.'], ['Kelas CW/GW, Anda di luar target', 'Memakai kursi sisa di luar target, menunggu persetujuan.'], ['Kursus diarsipkan', 'Tidak bisa didaftari lagi; yang sudah terdaftar tetap bisa belajar.']],
+    errors: [['Saldo wallet tidak cukup', 'Minta top up, lalu daftar lagi setelah disetujui.'], ['Kuota kelas sudah penuh', 'Pilih batch lain.'], ['Kursi untuk peserta di luar wajib kelas sudah penuh', 'Semua kursi sisa terpakai, pilih batch lain.'], ['Anda sudah terdaftar di kelas ini', 'Buka lewat Lanjutkan belajar.']],
+  },
+  'p-belajar': {
+    process: [
+      ['Anda', 'Kerjakan pre-test', 'Nilai awal tercatat', 'Dilewati bila kelas tanpa pre-test'],
+      ['Anda', 'Pelajari chapter satu per satu', 'Klik Tandai selesai, LH bertambah', 'Chapter berikutnya terkunci sampai selesai'],
+      ['Anda', 'Kerjakan post-test', 'Nilai terbaik dipakai', 'Belum lulus: ulangi, maksimal 3 kali'],
+      ['Anda', 'Isi penilaian kelas', 'Rating dan semua pertanyaan evaluasi', 'Tanpa ini kelas tidak selesai'],
+      ['Sistem', 'Menerbitkan sertifikat', 'Kehadiran, dan Kelulusan bila nilai cukup', 'Nilai kurang: hanya Kehadiran'],
+    ],
+    forms: [{ title: 'Isian: Penilaian kelas', fields: [['Rating bintang', 'W', 'Beri 1 sampai 5 bintang.', '', ''], ['Pertanyaan evaluasi', 'W', 'Jawab semua pertanyaan.', 'Tidak bisa dikirim bila ada yang kosong.', ''], ['Ulasan', 'O', 'Tulis kesan Anda.', '', '']] }],
+    errors: [['Selesaikan semua chapter terlebih dulu', 'Post-test terbuka setelah semua chapter ditandai selesai.'], ['Kesempatan mengerjakan post-test sudah habis', 'Sertifikat Kelulusan tidak bisa didapat di kelas ini.'], ['Materi sedang disiapkan', 'Anda sudah terdaftar; tunggu notifikasi materi siap.']],
+  },
+  'p-sertifikat': {
+    process: [['Anda', 'Isi formulir dan unggah berkas', 'Status Menunggu persetujuan Admin', ''], ['Admin', 'Memeriksa dan boleh mengoreksi menit LH', 'Disetujui: LH bertambah', 'Ditolak: alasan dikirim, LH tidak bertambah'], ['Sistem', 'Mengingatkan 60 hari sebelum kadaluarsa', 'Status Segera kadaluarsa', '']],
+    forms: [{ title: 'Isian: Tambah sertifikat luar LMS', fields: [['Nama pelatihan', 'W', 'Sesuai sertifikat.', '', 'Sertifikasi K3 Umum'], ['Lembaga penerbit', 'W', 'Nama lembaga.', '', 'BNSP'], ['Jenis', 'W', 'Pilih jenis.', 'Bawaannya Pelatihan.', ''], ['Tanggal terbit', 'W', 'Tanggal di sertifikat.', 'Tidak boleh setelah hari ini. LH masuk ke bulan dan tahun ini.', ''], ['Berlaku hingga', 'O', 'Kosongkan bila seumur hidup.', 'Tidak boleh sebelum tanggal terbit.', ''], ['Jumlah Learning Hour (menit)', 'W', 'Lama pelatihan dalam menit.', '1 sampai 30.000 menit.', '2 jam = 120'], ['Nomor sertifikat', 'O', 'Nomor di sertifikat.', '', ''], ['Berkas', 'W', 'PDF, PNG, atau JPG.', 'Maksimal 5 MB.', '']] }],
+    rules: [['Sertifikat terbit tahun lalu', 'Tetap tercatat, tetapi tidak menambah LH tahun ini.'], ['Kadaluarsa kurang dari 60 hari', 'Status Segera kadaluarsa dan muncul pengingat.']],
+  },
+  'p-wallet': {
+    process: [['Admin', 'Mengatur saldo awal tahun', 'Saldo masuk ke semua pegawai', ''], ['Anda', 'Membeli kursus', 'Saldo berkurang, tercatat di riwayat', ''], ['Anda', 'Minta top up', 'Menunggu Admin', 'Ditolak: saldo tetap'], ['Sistem', 'Akhir tahun', 'Sisa saldo hangus, saldo awal baru masuk 1 Januari', '']],
+    rules: [['Dua bulan sebelum akhir tahun', 'Muncul peringatan saldo akan hangus.'], ['Pendaftaran berbayar ditolak', 'Saldo dikembalikan.']],
+  },
+  'p-ttd': { forms: [{ title: 'Isian: Tanda tangan', fields: [['Tanda tangan', 'W', 'Unggah atau gambar.', 'PNG latar transparan paling baik, maksimal 1 MB.', ''], ['PIN', 'W', 'Enam angka.', 'Harus sama di kedua isian.', '123456 (jangan dipakai)']] }] },
+  'v-mulai': { process: [['Vendor', 'Terima permintaan atau ajukan sendiri', 'Draft pengajuan', ''], ['Vendor', 'Kirim', 'Menunggu review Admin Corpu', ''], ['Admin Corpu', 'Memutuskan', 'Terbit', 'Revisi: perbaiki lalu kirim ulang. Tolak: ditutup'], ['Subcon / Vendor', 'Siapkan materi', 'Vendor mengonfirmasi', 'Belum siap 14 hari sebelum kelas: pengingat'], ['Peserta', 'Belajar dan menilai', 'Muncul di laporan', '']], rules: [['Status Freeze', 'Anda bisa masuk, tetapi tidak bisa mengajukan atau menerima pekerjaan baru.'], ['Masa berlaku habis', 'Otomatis Freeze sampai Admin memperpanjang.']] },
+  'v-kursus': {
+    process: [
+      ['Vendor', 'Isi Tentang kursus', 'Langkah 1 hijau', ''],
+      ['Vendor', 'Isi kelas per batch', 'Langkah 2 hijau', ''],
+      ['Vendor', 'Pilih cara menyusun materi', 'Kerjakan sendiri: susun sekarang. Subcon: setelah terbit', ''],
+      ['Vendor', 'Periksa ringkasan', 'Semua isian wajib lengkap', 'Klik Lengkapi pada isian yang kurang'],
+      ['Vendor', 'Kirim ke Admin Corpu', 'Pengajuan terkunci selama direview', 'Bisa ditarik kembali sebelum diputuskan'],
+      ['Admin Corpu', 'Memutuskan', 'Terbit, peserta wajib langsung terdaftar', 'Revisi atau ditolak dengan alasan'],
+    ],
+    forms: [...courseForms(), ...classForms('Langkah 2'), ...materialForms('Langkah 3')],
+    checks: [COURSE_CHECKS, CLASS_CHECKS, MATERIAL_CHECKS, VENDOR_CHECK, publishChecks('Pemeriksaan saat Admin menerbitkan')],
+    rules: [...COURSE_RULES, ...CLASS_RULES, ...MATERIAL_RULES, ['Draft', 'Hanya Anda yang melihat; tersimpan otomatis setiap perubahan.'], ['Menunggu review', 'Tidak bisa diubah. Gunakan Tarik kembali bila perlu.'], ['Saldo wallet pembayar kurang', 'Pengajuan tidak bisa diterbitkan.']],
+    faq: [['Bagaimana bila salah kirim?', 'Buka Pengajuan Saya, menu titik tiga, Tarik kembali.'], ['Berapa lama direview?', 'Tidak ada batas waktu tetap. Setelah tiga hari, Admin mendapat pengingat.']],
+  },
+  'v-kelas': { process: [['Vendor', 'Pilih kursus terbit', 'Semua isian kelas terakhir disalin, kecuali nama dan jadwal', 'Bila masih ada pengajuan kelas di kursus itu, tombolnya menjadi Buka'], ['Vendor', 'Isi jadwal dan periksa isian lain', 'Satu layar: kelas, lalu materi', 'Bilah bawah menyebut isian yang masih kurang'], ['Vendor', 'Kirim ke Admin Corpu', 'Menunggu review', ''], ['Admin Corpu', 'Memeriksa kelas saja', 'Kursus tidak direview ulang', '']], ...newClass('Tidak untuk Vendor. Selesaikan atau buka pengajuan kelas yang masih berjalan lebih dulu.', [VENDOR_CHECK, publishChecks('Pemeriksaan saat Admin menerbitkan')]) },
+  'v-permintaan': { process: [['Admin', 'Mengirim permintaan (singkat atau lengkap dua langkah)', 'Masuk Tugas Saya', ''], ['Vendor', 'Terima', 'Draft terisi; semua data kursus dan kelas boleh diubah, kecuali entitas pemilik', 'Tolak: alasan wajib'], ['Vendor', 'Lengkapi harga, trainer, sertifikat, dokumen, materi', 'Kirim untuk review', 'Batal sanggup: Tolak permintaan di menu titik tiga'], ['Admin', 'Review', 'Terbit', '']], forms: [{ title: 'Isian: Tolak permintaan', fields: [['Alasan', 'W', 'Kenapa tidak bisa.', 'Minimal 10 huruf; dikirim ke Admin yang mengajukan.', 'Belum ada trainer bersertifikat']] }] },
+  'v-status': { rules: [['Draft belum pernah dikirim', 'Bisa dihapus.'], ['Draft atau revisi dari permintaan Admin', 'Tolak permintaan (alasan wajib).'], ['Revisi buatan sendiri', 'Batalkan pengajuan (alasan wajib).'], ['Menunggu review', 'Tarik kembali menjadi draft.'], ['Terbit, ditolak, dibatalkan', 'Tidak bisa diubah lagi.']] },
+  'v-materi': { process: [['Subcon', 'Mengirim materi', 'Menunggu konfirmasi', ''], ['Vendor', 'Memeriksa dan mengubah', 'Perubahan dicatat dan terlihat Subcon', ''], ['Vendor', 'Konfirmasi', 'Materi siap, peserta diberi tahu', 'Ditolak bila masih ada yang belum lengkap']] },
+  'v-mitra': { forms: [{ title: 'Isian: Subcon', fields: [['Nama Subcon', 'W', 'Nama lembaga.', '', ''], ['PIC, email, bidang', 'O', 'Kontak Subcon.', 'Format email harus benar bila diisi.', '']] }, TRAINER_FORM] },
+  'v-laporan': { rules: [['Saringan diubah', 'Angka ringkasan dan tabel ikut berubah.'], ['Centang baris', 'Hanya baris tercentang yang diunduh; tanpa centang, semua.']] },
+  's-tugas': { process: [['Vendor', 'Memilih Anda di kelas', 'Tugas muncul setelah kursus terbit', ''], ['Subcon', 'Menyusun', 'Tersimpan otomatis', ''], ['Subcon', 'Kirim', 'Menunggu Vendor', 'Ditolak bila belum lengkap'], ['Vendor', 'Konfirmasi', 'Materi siap', '']], rules: [['Kelas mulai kurang dari 14 hari', 'Anda mendapat pengingat H-14, H-7, dan H-1.']] },
+  's-materi': { faq: [['Bisa mengubah setelah dikirim?', 'Tidak, sampai Vendor memutuskan.'], ['Bisa memakai materi lama?', 'Bisa, klik Salin dari kelas lain.']] },
+  's-trainer': { forms: [TRAINER_FORM] },
+  'a-mulai': { process: [['Vendor', 'Mengajukan kursus', 'Antrean Review', ''], ['Admin', 'Memutuskan', 'Terbit', 'Revisi atau tolak'], ['Sistem', 'Mendaftarkan peserta wajib', 'Peserta diberi tahu', ''], ['Admin', 'Menyetujui pendaftaran, top up, sertifikat', 'Pengaju diberi tahu', ''], ['Admin', 'Memantau Dashboard dan Laporan', '', '']], rules: [['Admin Corpu Pusat', 'Melihat dan mengatur semua entitas.'], ['Admin Corpu Entitas', 'Hanya entitasnya dan entitas di bawahnya.'], ['Superadmin', 'Semua yang Admin Pusat bisa, ditambah user dan role.']] },
+  'a-review': { process: [['Admin', 'Baca semua bagian', 'Data kursus, kelas, materi', ''], ['Admin', 'Beri catatan per bagian', 'Catatan tersimpan sampai diputuskan', ''], ['Admin', 'Setujui dan terbitkan', 'Kelas terbit, peserta wajib terdaftar, saldo wallet ditahan', 'Gagal bila saldo wallet kurang'], ['Admin', 'Minta revisi', 'Kembali ke Vendor', 'Minimal satu catatan'], ['Admin', 'Tolak', 'Pengajuan ditutup', 'Alasan minimal 10 huruf']], errors: [['Tulis minimal satu catatan revisi', 'Klik Beri catatan di bagian yang kurang.'], ['Tuliskan alasan penolakan, minimal 10 huruf', 'Jelaskan supaya Vendor paham.'], ['Pengajuan ini tidak sedang menunggu review', 'Vendor sudah menariknya kembali.']] },
+  'a-buat': { process: [['Admin', 'Isi langkah 1 sampai 4', 'Sama dengan form Vendor', ''], ['Admin', 'Terbitkan', 'Langsung tampil tanpa review', ''], ['Sistem', 'Peserta wajib terdaftar', 'Subcon mendapat tugas bila dipilih', '']], forms: [...courseForms(), ...classForms('Langkah 2'), ...materialForms('Langkah 3')], checks: [COURSE_CHECKS, CLASS_CHECKS, MATERIAL_CHECKS, publishChecks('Pemeriksaan saat menerbitkan')], rules: [...COURSE_RULES, ...CLASS_RULES, ...MATERIAL_RULES] },
+  'a-kelas': { process: [['Admin', 'Buka detail kursus, klik Tambah kelas', 'Draft kelas baru', ''], ['Admin', 'Isi jadwal dan periksa isian lain', 'Satu layar: kelas, lalu materi', ''], ['Admin', 'Terbitkan', 'Langsung tampil tanpa review; peserta wajib terdaftar', 'Gagal bila saldo wallet kurang']], ...newClass('Bisa untuk Admin: setiap klik Tambah kelas membuat draft baru.', [publishChecks('Pemeriksaan saat menerbitkan')]) },
+  'a-vendor': { process: [['Admin', 'Langkah 1: data kursus, pilih Vendor', 'Form menjadi dua langkah', ''], ['Admin', 'Langkah 2: identitas, jadwal, peserta, pembayaran', 'Harga, trainer, kontak, sertifikat, evaluasi, kompetensi, administrasi, dokumen tidak perlu diisi', ''], ['Admin', 'Kirim ke Vendor', 'Draft berubah menjadi permintaan', 'Bisa dibatalkan sebelum dijawab'], ['Vendor', 'Menjawab', 'Terima: melengkapi', 'Tolak: Minta ke Vendor lain'], ['Admin', 'Review', 'Terbit', '']], forms: [...courseForms(), ...classForms('Langkah 2').slice(0, 3)], checks: [{ ...COURSE_CHECKS, rows: [...COURSE_CHECKS.rows, ['Vendor', 'Belum dipilih', 'Vendor penyelenggara']] }, { ...CLASS_CHECKS, rows: CLASS_BASIC }], rules: [...COURSE_RULES, ...CLASS_RULES.slice(0, 6), ['Ganti penyelenggara dari Corpu ke Vendor', 'Isian harga dan lain-lain yang sudah diisi tidak ikut terkirim.'], ['Vendor Freeze atau Nonaktif', 'Tidak bisa dipilih.']] },
+  'a-tugas': { forms: [{ title: 'Isian: Buat permintaan kursus', fields: [['Judul kursus', 'W', 'Nama kursus yang diminta.', 'Minimal 5 huruf.', ''], ['Rumpun jabatan', 'W', 'Pilih rumpun.', '', ''], ['Vendor tujuan', 'W', 'Pilih Vendor.', 'Hanya Vendor aktif.', ''], ['Kebutuhan dan alasan', 'W', 'Masalah di unit Anda.', '', ''], ['Tujuan kursus', 'W', 'Hasil yang diinginkan.', '', ''], ['Perkiraan peserta', 'O', 'Jumlah dan unit.', '', '25 operator Regional 1'], ['Tanggal yang diharapkan', 'O', 'Kapan dibutuhkan.', 'Mulai hari ini.', '']] }] },
+  'a-kursus': { rules: [['Kelas sudah terbit', 'Tidak bisa diubah. Yang bisa: arsipkan, susun materi, lihat detail dan peserta.'], ['Kelas belum terbit', 'Tampil terpisah dan masih bisa diubah atau direview.'], ['Pembayaran wallet ditolak', 'Muncul tombol Ganti wallet.'], ['Kursus diarsipkan', 'Hilang dari katalog; peserta terdaftar tetap bisa selesai.'], ['Dibuat/diupdate/diterima oleh', 'Diisi otomatis dari riwayat; "-" berarti tidak ada catatannya.']] },
+  'a-setuju': {
+    process: [['Pegawai', 'Mengajukan sertifikat, top up, atau pendaftaran', 'Muncul di halaman ini', ''], ['Admin', 'Periksa', 'Setujui atau Tolak', ''], ['Sistem', 'Memberi tahu pengaju', '', 'Tiga hari belum diputuskan: pengingat']],
+    forms: [{ title: 'Isian: Keputusan sertifikat', fields: [['Learning Hour disetujui (menit)', 'W', 'Boleh dikoreksi.', '1 sampai 30.000 menit.', '120'], ['Catatan', 'K', 'Catatan untuk pegawai.', 'Wajib minimal 10 huruf bila ditolak.', '']] }, { title: 'Isian: Tolak pendaftaran', fields: [['Alasan', 'W', 'Kenapa ditolak.', 'Minimal 10 huruf, dikirim ke peserta.', '']] }],
+    rules: [['Corporate Wallet', 'Hanya diputuskan Admin Corpu Pusat.'], ['Group Wallet', 'Cukup satu approver: GH atau DH.'], ['Pembayaran kelas ditolak', 'Saldo yang ditahan dilepas; peserta tetap terdaftar; ganti wallet di detail kursus.'], ['Pendaftaran ditolak', 'Kursi dan uang dikembalikan.']],
+  },
+  'a-rekomendasi': { forms: [{ title: 'Isian: Tambah kursus rekomendasi', fields: [['Kursus', 'W', 'Pilih kursus terbit.', 'Tidak boleh sama dalam satu daftar. Maksimal 8 kursus aktif per daftar.', ''], ['Alasan yang tampil', 'W', 'Dibaca peserta.', '', 'Pilihan Corpu bulan ini'], ['Entitas, rumpun, fungsi', 'O', 'Sasaran peserta.', 'Kosong = semua. Fungsi harus dari rumpun yang dipilih. Entitas harus dalam cakupan daftar.', ''], ['Mulai tampil', 'W', 'Tanggal mulai.', '', ''], ['Selesai tampil', 'O', 'Tanggal berhenti.', 'Harus sesudah tanggal mulai.', ''], ['Batas waktu', 'K', 'Tenggat peserta.', 'Wajib untuk daftar Wajib (Penugasan, PICA, Kemampuan saat ini).', '']] }] },
+  'a-mitra': { forms: [{ title: 'Isian: Vendor', fields: [['Nama Vendor', 'W', 'Nama perusahaan.', '', ''], ['Terdaftar di entitas', 'W', 'Entitas pengelola.', 'Admin entitas ini dan di atasnya bisa mengatur.', ''], ['Tipe Vendor', 'W', 'Internal atau Eksternal.', '', ''], ['Berlaku mulai dan sampai', 'W', 'Masa kontrak.', 'Sampai harus sesudah mulai. Habis = otomatis Freeze.', ''], ['PIC, email, telepon, bidang', 'O', 'Kontak.', 'Format email harus benar.', '']] }, { title: 'Isian: Ubah status Vendor', fields: [['Alasan', 'K', 'Kenapa diubah.', 'Wajib minimal 5 huruf untuk Freeze dan Nonaktif; dibaca Vendor.', '']] }, TRAINER_FORM], errors: [['Masa berlaku Vendor sudah habis', 'Perpanjang tanggal berakhir lewat Ubah data sebelum mengaktifkan.']] },
+  'a-wallet': {
+    process: [['Admin', 'Buat wallet dan isi saldo', 'Siap dipilih di kelas', ''], ['Sistem', 'Kelas terbit', 'Harga Vendor ditahan', 'Saldo kurang: kelas tidak bisa terbit'], ['Approver', 'Menyetujui', 'Saldo dipotong', 'Menolak: saldo dilepas']],
+    forms: [{ title: 'Isian: Buat wallet', fields: [['Nama wallet', 'W', 'Nama unik.', 'Tidak boleh sama dengan wallet lain.', ''], ['Jenis wallet', 'W', 'Corporate atau Group.', 'Corporate hanya Admin Pusat. Jenis terkunci setelah dipakai membayar.', ''], ['Entitas', 'A', 'Pemilik wallet.', 'Corporate otomatis PT Pelabuhan Indonesia (Persero).', ''], ['Group pemegang', 'W', 'Pemilik anggaran.', '', 'Regional 2 Tanjung Priok'], ['Group pengguna', 'W', 'Yang boleh memakai.', 'Minimal satu.', ''], ['Saldo awal', 'W', 'Nominal awal.', 'Tidak boleh minus. Setelah dibuat, tambah lewat Top up.', ''], ['Admin wallet', 'W', 'Admin dan approver GH/DH.', 'Minimal satu Admin Wallet, setiap admin punya entitas.', '']] }],
+    rules: [['Wallet nonaktif', 'Tidak bisa dipilih dan tidak bisa ditambah saldonya.'], ['Sudah dipakai membayar kelas', 'Jenis wallet tidak bisa diubah.']],
+  },
+  'a-sertifikat': { forms: [{ title: 'Isian: Template sertifikat', fields: [['Nama template', 'W', 'Nama yang mudah dikenali.', '', 'Kelulusan K3 2026'], ['Deskripsi', 'O', 'Keterangan.', 'Maksimal 200 karakter.', ''], ['Kategori', 'W', 'Kehadiran, kelulusan, dan lainnya.', '', ''], ['Masa aktif', 'W', 'Jangka waktu atau seumur hidup.', 'Angka lebih dari 0 bila berjangka.', '4 tahun'], ['Penandatangan', 'W', 'Pilih dari data tanda tangan.', 'Memakai tanda tangan orang lain perlu PIN.', '']] }, { title: 'Isian: Buat sertifikat manual', fields: [['Template', 'W', 'Pilih template aktif.', '', ''], ['Nama kursus', 'W', 'Judul di sertifikat.', '', ''], ['Tanggal terbit', 'W', 'Tanggal sertifikat.', '', ''], ['Peserta', 'W', 'Pilih penerima.', 'Minimal satu.', '']] }, { title: 'Isian: Tanda tangan', fields: [['Pemilik', 'W', 'Pegawai atau nama.', 'Undangan hanya untuk pegawai terdaftar.', ''], ['Jabatan', 'W', 'Jabatan di sertifikat.', '', ''], ['Gambar dan PIN', 'K', 'Bila diisi sendiri.', 'PIN enam angka. Tidak perlu bila mengundang.', '']] }], rules: [['Template dipakai kelas', 'Tidak bisa dihapus, hanya dinonaktifkan.'], ['Template diubah', 'Sertifikat yang sudah terbit tidak ikut berubah.']] },
+  'a-laporan': { rules: [['Saringan diubah', 'Ringkasan dan tabel ikut berubah.'], ['Kolom', 'Pilih kolom yang tampil dan ikut terunduh.'], ['Bertanda contoh', 'Data pelengkap prototype, bukan pegawai sungguhan.']] },
+  'x-role': { process: [['Superadmin', 'Buat role dan hak akses', 'Role siap dipakai', ''], ['Superadmin', 'Undang user atau setujui pendaftaran', 'User aktif', 'Tolak: alasan wajib'], ['Pegawai', 'Minta role', 'Disetujui atasan lalu Superadmin', 'Tolak: alasan minimal 10 huruf']], forms: [{ title: 'Isian: Undang user', fields: [['Tipe user', 'W', 'Internal atau External.', '', ''], ['NIPP', 'K', 'Nomor pegawai.', 'Internal: nama terisi dari data MDM.', ''], ['Nama', 'K', 'Nama lengkap.', 'External: diisi sendiri.', ''], ['Email', 'W', 'Alamat email.', 'Format benar dan belum punya akun atau undangan aktif.', '']] }, { title: 'Isian: Master role', fields: [['Tipe role', 'W', 'Pilih tipe.', 'Menentukan pilihan entitas.', ''], ['Package entitas', 'K', 'Entitas role.', 'Hanya tipe role per entitas.', ''], ['Deskripsi', 'W', 'Penjelasan role.', 'Maksimal 150 karakter.', ''], ['Hak akses', 'W', 'Centang per menu.', '', '']] }], errors: [['User ini sudah punya akun Portaverse', 'Cari di daftar user.'], ['Undangan untuk email ini masih aktif', 'Kirim ulang undangan yang ada.']] },
+  'x-sap': { rules: [['Data sudah ada', 'Tidak digandakan.'], ['Sertifikat Portaverse ke SAP', 'Diantrekan, menunggu integrasi.']] },
+  'n-peserta': { rules: [['Kelas akan dimulai atau berakhir', 'Diingatkan H-7 dan H-1.'], ['Kursus wajib mendekati batas', 'Diingatkan H-30, H-7, dan H-1.'], ['Materi selesai tetapi belum dinilai', 'Diingatkan mengisi penilaian.'], ['Sertifikat segera berakhir', 'Diingatkan satu kali.'], ['Saldo wallet akan hangus', 'Diingatkan mulai dua bulan sebelum akhir tahun.'], ['Undangan tanda tangan belum diisi 3 hari', 'Diingatkan mengisi.']] },
+  'n-vendor': { rules: [['Surat perjalanan dinas belum terbit, kelas mulai 7 hari lagi', 'Diingatkan menyelesaikan surat.'], ['Kelas mulai kurang dari 14 hari, materi belum siap', 'Diingatkan H-14, H-7, dan H-1.'], ['Materi Subcon menunggu konfirmasi 3 hari', 'Diingatkan memeriksa.'], ['Permintaan Admin belum dijawab 3 hari', 'Diingatkan menjawab.'], ['Revisi belum dikirim 3 hari', 'Diingatkan memperbaiki.'], ['Masa berlaku hampir habis', 'Diingatkan H-30 dan H-7.']] },
+  'n-atasan': { rules: [['Izin perjalanan dinas menunggu 3 hari', 'Diingatkan memutuskan.'], ['Tahap penilaian dibuka', 'Anda diberi tahu.'], ['14 hari belum diisi', 'Diingatkan.'], ['30 hari belum diisi', 'Ditandai terlambat dan diingatkan.']] },
+  'n-subcon': { rules: [['Kelas mulai kurang dari 14 hari, materi belum dikirim', 'Diingatkan H-14, H-7, dan H-1.']] },
+  'n-crpu': { rules: [['Surat perjalanan dinas belum terbit, kelas mulai 7 hari lagi', 'Diingatkan menyelesaikan surat.'], ['Pengajuan, pendaftaran, top up, sertifikat, trainer, atau pembayaran kelas menunggu 3 hari', 'Diingatkan memutuskan.'], ['Materi belum siap mendekati kelas', 'Diingatkan H-14, H-7, dan H-1.'], ['Masa berlaku Vendor hampir habis', 'Diingatkan H-30 dan H-7.'], ['Permintaan role menunggu 3 hari', 'Superadmin diingatkan.']] },
+};
