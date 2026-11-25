@@ -105,7 +105,7 @@ function AdminRows({ admins, onChange, error }) {
               value={a.role}
               onChange={(v) => onChange(admins.map((x, j) => (j === i ? adminOf(v, x.entityId) : x)))}
               withinPortal
-              sx={{ width: 230 }}
+              sx={{ width: 230, maxWidth: '100%' }}
               aria-label={`Peran admin ${i + 1}`}
             />
             <Select
@@ -198,8 +198,8 @@ function WalletFormDrawer({ opened, onClose, scope, initial = null }) {
               {typeLocked
                 ? 'Jenis wallet tidak bisa diubah karena sudah dipakai membayar kelas.'
                 : isCW
-                  ? 'Anggaran perusahaan untuk kelas wajib lintas unit. Disetujui Admin Corpu Pusat.'
-                  : `Anggaran unit/grup untuk kelas pegawai unit tersebut.${pusat ? '' : ' Corporate Wallet hanya bisa dibuat Admin Corpu Pusat.'}`}
+                  ? 'Menanggung semua peserta kelas atas nama perusahaan induk, PT Pelabuhan Indonesia (Persero). Disetujui Admin Corpu Pusat.'
+                  : `Menanggung semua peserta kelas atas nama anak perusahaan atau Regional pemilik wallet.${pusat ? '' : ' Corporate Wallet hanya bisa dibuat Admin Corpu Pusat.'}`}
             </Text>
           </Box>
           <Select
@@ -296,7 +296,7 @@ function WalletDetail({ id, onClose, scope }) {
               </Surface>
             )}
             <Surface>
-              <SimpleGrid cols={2} spacing="sm">
+              <SimpleGrid cols={2} spacing="sm" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
                 <Box>
                   <Text size="xs" color="dimmed">
                     Group pemegang
@@ -354,7 +354,7 @@ function WalletDetail({ id, onClose, scope }) {
                   Top up saldo
                 </Text>
                 <Group align="flex-end" spacing="sm">
-                  <NumberInput label="Jumlah" placeholder="Rp 0" min={1} hideControls parser={digits} formatter={fmt} value={amount === '' ? undefined : Number(amount)} onChange={(v) => setAmount(v ?? '')} sx={{ width: 180 }} />
+                  <NumberInput label="Jumlah" placeholder="Rp 0" min={1} hideControls parser={digits} formatter={fmt} value={amount === '' ? undefined : Number(amount)} onChange={(v) => setAmount(v ?? '')} sx={{ width: 180, maxWidth: '100%' }} />
                   <TextInput label="Catatan" placeholder="Mis. tambahan anggaran triwulan IV" value={note} onChange={(e) => setNote(e.currentTarget.value)} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 220 }} />
                   <Button
                     loading={topUp.isLoading}
@@ -386,7 +386,7 @@ function WalletDetail({ id, onClose, scope }) {
                   onChange={setType}
                   clearable
                   withinPortal
-                  sx={{ width: 190 }}
+                  sx={{ width: 190, maxWidth: '100%' }}
                 />
               </Group>
               <ScrollArea>
@@ -480,8 +480,8 @@ function ContainerTab({ scope }) {
       <Surface p={0}>
         <Group p="md" spacing="sm">
           <TextInput icon={<IconSearch size={16} />} placeholder="Cari nama wallet atau group" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 220 }} />
-          <Select placeholder="Tipe wallet" data={Object.entries(WALLET_TYPES).map(([value, t]) => ({ value, label: t.label }))} value={type} onChange={setType} clearable withinPortal sx={{ width: 180 }} />
-          <Select placeholder="Status" data={[{ value: 'ACTIVE', label: 'Aktif' }, { value: 'INACTIVE', label: 'Nonaktif' }]} value={status} onChange={setStatus} clearable withinPortal sx={{ width: 140 }} />
+          <Select placeholder="Tipe wallet" data={Object.entries(WALLET_TYPES).map(([value, t]) => ({ value, label: t.label }))} value={type} onChange={setType} clearable withinPortal sx={{ width: 180, maxWidth: '100%' }} />
+          <Select placeholder="Status" data={[{ value: 'ACTIVE', label: 'Aktif' }, { value: 'INACTIVE', label: 'Nonaktif' }]} value={status} onChange={setStatus} clearable withinPortal sx={{ width: 140, maxWidth: '100%' }} />
           <Button variant="default" leftIcon={<IconDownload size={16} />} onClick={() => eStatement(rows, 'e-statement-wadah-wallet')}>
             Unduh e-statement
           </Button>
@@ -776,7 +776,7 @@ export default function WalletPage() {
   return (
     <>
       <PageHeader title="Manajemen Wallet" subtitle="Wadah Corporate/Group Wallet untuk membayar kelas wajib, dan saldo Individual Wallet pegawai" />
-      <SimpleGrid cols={4} spacing="lg" mb="lg" breakpoints={[{ maxWidth: 'md', cols: 2 }, { maxWidth: 'xs', cols: 1 }]}>
+      <SimpleGrid cols={4} spacing="lg" mb="lg" breakpoints={[{ maxWidth: 'lg', cols: 2 }, { maxWidth: 'xs', cols: 1 }]}>
         <StatCard label="Total saldo Corporate Wallet" value={rupiahPlain(s.corporate)} color="blue" icon={<IconBuildingBank size={20} />} />
         <StatCard label="Total saldo Group Wallet" value={rupiahPlain(s.group)} color="teal" icon={<IconUsersGroup size={20} />} />
         <StatCard label="Total saldo Individual Wallet" value={rupiahPlain(s.individual)} color="yellow" icon={<IconWallet size={20} />} />

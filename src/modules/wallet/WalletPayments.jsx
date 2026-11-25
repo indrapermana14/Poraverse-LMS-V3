@@ -40,7 +40,7 @@ function DecisionModal({ item, approve, onClose }) {
         />
         {!approve && (
           <Text size="xs" color="dimmed">
-            Saldo yang ditahan dilepas. Kelas ditandai "Pembayaran ditolak" dan pendaftaran peserta target ditutup sampai Admin Corpu mengganti wallet pembayar.
+            Saldo yang ditahan dilepas. Kelas ditandai "Pembayaran ditolak" sampai Admin Corpu mengganti wallet pembayar. Peserta wajib tetap terdaftar dan tidak membayar.
           </Text>
         )}
       </Stack>
