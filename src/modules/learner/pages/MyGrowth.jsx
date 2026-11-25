@@ -6,12 +6,14 @@ import { Badge, Box, Button, Container, Divider, Group, Paper, Progress, SimpleG
 import { IconAlertCircle, IconArrowRight, IconBriefcase, IconCertificate, IconCheck, IconChevronRight, IconClock, IconPrinter, IconTrendingUp, IconWallet } from '@tabler/icons-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import dayjs from 'dayjs';
-import { USERS } from '@/data/seed';
+import { learner } from '@/data/learner';
 import { ENROLLMENT_STATUS } from '@/data/rules';
 import { PENDING_SOURCES } from '@/data/growthApi';
+import useHashScroll from '@/components/useHashScroll';
 import { useAchievements, useGrowthProfile, useHomeCatalog, useLearnerCourses, useMyCertificates, useMyEnrollments, useWallets } from '@/data/hooks';
 import { formatDate } from '@/data/format';
 import { EmptyState, PageLoader } from '@/components/ui';
+import MyEval3Card from '@/modules/eval3/MyEval3Card';
 import MyCertificates from '@/modules/certificate/MyCertificates';
 import PendingSource from '../components/PendingSource';
 import WalletPanel from '../components/WalletPanel';
@@ -65,11 +67,11 @@ function Tile({ icon: Icon, label, value, hint, tone = 'blue', onClick }) {
           <Text size="sm" weight={600} sx={{ color: t.ink }}>
             {label}
           </Text>
-          <Text weight={800} sx={{ fontSize: 22, lineHeight: 1.25, color: '#101828', whiteSpace: 'nowrap' }}>
+          <Text weight={800} sx={{ fontSize: 22, lineHeight: 1.25, color: '#101828', '@media (max-width: 600px)': { fontSize: 18 } }}>
             {value}
           </Text>
           {hint && (
-            <Text size="xs" sx={{ color: t.ink }}>
+            <Text size="xs" sx={{ color: t.ink, overflowWrap: 'anywhere' }}>
               {hint}
             </Text>
           )}
@@ -124,7 +126,7 @@ function Attention({ items }) {
 function Summary({ ach, enrollments, profile, certs, catalog, wallets, courses }) {
   const navigate = useNavigate();
   const toTab = (tab) => navigate(`/belajar/perkembangan?tab=${tab}`);
-  const months = lhByMonth(enrollments);
+  const months = lhByMonth(enrollments, certs);
   const max = Math.max(...months, 1);
   const gains = testGains(enrollments);
   const avgGain = gains.length ? Math.round(gains.reduce((s, g) => s + g.post - g.pre, 0) / gains.length) : null;
@@ -136,13 +138,14 @@ function Summary({ ach, enrollments, profile, certs, catalog, wallets, courses }
   const scrollToWallet = () => document.getElementById('individual-wallet')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   // LH per rumpun jabatan (kategori kursus) dari kursus yang diikuti.
-  const byRumpun = Object.entries(
-    history.reduce((acc, e) => {
+  const byRumpun = Object.entries({
+    ...history.reduce((acc, e) => {
       const key = e.course.category || 'Lainnya';
       acc[key] = (acc[key] || 0) + (e.learningSeconds || 0);
       return acc;
     }, {}),
-  )
+    ...(ach.externalSeconds ? { 'Sertifikat luar LMS': ach.externalSeconds } : {}),
+  })
     .filter(([, sec]) => sec > 0)
     .sort((a, b) => b[1] - a[1]);
   const maxRumpun = Math.max(1, ...byRumpun.map(([, s]) => s));
@@ -173,7 +176,7 @@ function Summary({ ach, enrollments, profile, certs, catalog, wallets, courses }
     <Stack spacing="lg">
       <IwExpiryAlert />
       <SimpleGrid cols={5} spacing="sm" breakpoints={[{ maxWidth: 'lg', cols: 3 }, { maxWidth: 'sm', cols: 2 }]}>
-        <Tile icon={IconClock} tone="blue" label="Jam belajar tahun ini" value={`${hours(ach.totalSeconds)} jam`} hint={`${dayjs().year()}, dari semua kursus`} />
+        <Tile icon={IconClock} tone="blue" label="Jam belajar tahun ini" value={`${hours(ach.totalSeconds)} jam`} hint={`${dayjs().year()}, kursus dan sertifikat disetujui`} />
         <Tile icon={IconCheck} tone="teal" label="Kursus selesai" value={done.length} hint={`${history.length - done.length} sedang/menunggu`} />
         <Tile icon={IconTrendingUp} tone="violet" label="Peningkatan nilai" value={avgGain == null ? '-' : `+${avgGain} poin`} hint="Rata-rata pre-test ke post-test" />
         <Tile icon={IconCertificate} tone="orange" label="Sertifikat berlaku" value={activeCerts} hint={`${certs.length} seluruhnya · lihat`} onClick={() => toTab('sertifikat')} />
@@ -210,7 +213,7 @@ function Summary({ ach, enrollments, profile, certs, catalog, wallets, courses }
       <Paper p="lg" sx={card}>
         <Text weight={700}>Jam belajar per rumpun jabatan</Text>
         <Text size="sm" color="dimmed" mb="md">
-          Dari kursus yang Anda ikuti
+          Dari kursus yang Anda ikuti dan sertifikat yang disetujui
         </Text>
         {byRumpun.length ? (
           <Stack spacing="sm">
@@ -302,7 +305,7 @@ function Career({ profile, courses, taken }) {
           {p.title}
         </Text>
         <Text size="sm" color="dimmed">
-          Kelas jabatan {p.classLevel} · {p.unit} · sejak {formatDate(p.since)}
+          {[p.classLevel && `Kelas jabatan ${p.classLevel}`, p.unit, p.since && `sejak ${formatDate(p.since)}`].filter(Boolean).join(' · ')}
         </Text>
         <Group spacing={6} mt="sm">
           <Badge variant="light" sx={{ textTransform: 'none' }}>
@@ -323,6 +326,7 @@ function Career({ profile, courses, taken }) {
             Dari data jabatan definitif Anda
           </Text>
           <Stack spacing={10}>
+            {!profile.positionHistory.length && <Text color="dimmed">Belum ada data riwayat jabatan.</Text>}
             {profile.positionHistory.map((h) => (
               <Box key={h.from}>
                 <Text size="sm" weight={600}>
@@ -455,7 +459,7 @@ function Kpi({ profile }) {
 }
 
 function Cv({ profile, enrollments, certs }) {
-  const u = USERS.peserta;
+  const u = learner();
   const p = profile.position;
   const done = enrollments.filter((e) => e.status === 'COMPLETED');
   const validCerts = certs.filter((c) => !c.verification || c.verification === 'VERIFIED');
@@ -578,6 +582,7 @@ export default function MyGrowth() {
   const certs = useMyCertificates();
   const catalog = useHomeCatalog();
   const wallets = useWallets();
+  useHashScroll(!wallets.isLoading && !!ach.data && !!enr.data && !!growth.data && !!courses.data && !!certs.data);
   if (ach.isLoading || enr.isLoading || growth.isLoading || courses.isLoading || certs.isLoading) return <PageLoader />;
 
   const profile = growth.data;
@@ -609,6 +614,7 @@ export default function MyGrowth() {
       </Tabs>
 
       {tab === 'dashboard' && <Summary ach={ach.data} enrollments={enrollments} profile={profile} certs={certs.data || []} catalog={catalog.data} wallets={wallets.data} courses={courses.data} />}
+      {tab === 'dashboard' && <MyEval3Card />}
       {tab === 'karier' && <Career profile={profile} courses={courses.data} taken={taken} />}
       {tab === 'kompetensi' && <Competencies profile={profile} enrollments={enrollments} />}
       {tab === 'kpi' && <Kpi profile={profile} />}

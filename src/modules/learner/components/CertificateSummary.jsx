@@ -14,7 +14,7 @@ export const CERT_GROUPS = [
   { value: 'ACTIVE', label: 'Aktif', match: (r) => verified(r) && r.status === 'ACTIVE' },
   { value: 'EXPIRING', label: 'Segera kadaluarsa', match: (r) => verified(r) && r.status === 'EXPIRING', hint: 'Masa berlaku habis dalam 60 hari. Perpanjang lewat kursus penyegaran bila tersedia.' },
   { value: 'EXPIRED', label: 'Kadaluarsa', match: (r) => verified(r) && r.status === 'EXPIRED' },
-  { value: 'PENDING', label: 'Menunggu verifikasi', match: (r) => !verified(r) },
+  { value: 'PENDING', label: 'Menunggu persetujuan', match: (r) => !verified(r) },
 ];
 
 export function CertificateModal({ opened, onClose, initial = 'ACTIVE' }) {

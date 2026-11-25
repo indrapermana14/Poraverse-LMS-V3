@@ -188,7 +188,7 @@ export default function WalletPanel() {
 
       <Group position="apart" mb="xs">
         <Text weight={700}>Riwayat</Text>
-        <Select data={KINDS} value={kind} onChange={(v) => setKind(v || 'ALL')} sx={{ width: 200 }} aria-label="Jenis riwayat" withinPortal />
+        <Select data={KINDS} value={kind} onChange={(v) => setKind(v || 'ALL')} sx={{ width: 200, maxWidth: '100%' }} aria-label="Jenis riwayat" withinPortal />
       </Group>
       <Box sx={{ overflowX: 'auto' }}>
         <Table verticalSpacing="sm" sx={{ minWidth: 640 }}>

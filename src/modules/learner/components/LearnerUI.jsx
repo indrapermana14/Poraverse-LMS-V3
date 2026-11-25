@@ -14,6 +14,7 @@ import {
 } from '@mantine/core';
 import { IconCertificate, IconClock, IconStarFilled } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
+import dayjs from 'dayjs';
 import { CERT_TYPES, METHODS, buildSteps, classTotalMinutes, enrollmentProgress } from '@/data/rules';
 import { formatDate, formatMinutes, rupiah } from '@/data/format';
 import { CoverArt } from '@/components/ui';
@@ -28,11 +29,20 @@ export function courseFacts(course) {
   return { minPrice, maxMinutes, certs, methods, classCount: classes.length };
 }
 
+// Banner kartu: gambar pertama dari batch terdekat yang belum berakhir.
+export function courseBanner(course) {
+  const today = dayjs().format('YYYY-MM-DD');
+  const sorted = [...(course.classes || [])].sort((a, b) => (a.startDate || '9999').localeCompare(b.startDate || '9999'));
+  const k = sorted.find((x) => !x.startDate || x.startDate >= today) || sorted.find((x) => x.noEndDate || (x.endDate || '') >= today) || sorted[0];
+  return k?.images?.[0]?.dataUrl;
+}
+
 // `note` = alasan kursus muncul di kategori beranda (mis. "Ditugaskan atasan");
 // `status` = { label, color } bila peserta sudah terdaftar.
 export function CourseCard({ course, onClick, compact, note, status }) {
   const navigate = useNavigate();
   const f = courseFacts(course);
+  const image = courseBanner(course);
   return (
     <UnstyledButton
       onClick={onClick || (() => navigate(`/belajar/kursus/${course.id}`))}
@@ -48,7 +58,7 @@ export function CourseCard({ course, onClick, compact, note, status }) {
         '&:hover': { transform: 'translateY(-3px)', boxShadow: '0 10px 24px rgba(16,24,40,0.08)' },
       }}
     >
-      <CoverArt cover={course.cover} title={course.title} height={compact ? 120 : 140} radius={0} label={course.category} />
+      <CoverArt cover={course.cover} image={image} title={image ? undefined : course.title} height={compact ? 120 : 140} radius={0} label={course.category} />
       <Stack spacing={8} p="md" sx={{ flex: 1, flexGrow: '1 !important' }}>
         {status && (
           <Badge size="sm" color={status.color} variant="light" sx={{ textTransform: 'none', alignSelf: 'flex-start' }}>
@@ -117,7 +127,7 @@ export function ContinueCard({ enr }) {
       sx={{ border: '1px solid #E4E8EE', borderRadius: 16, display: 'flex', gap: 16, alignItems: 'stretch' }}
     >
       <Box sx={{ width: 140, flexShrink: 0 }}>
-        <CoverArt cover={enr.course.cover} height={110} />
+        <CoverArt cover={enr.course.cover} height={110} image={enr.cls.images?.[0]?.dataUrl} />
       </Box>
       <Stack spacing={6} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 0 }}>
         <Text size="xs" color="dimmed" lineClamp={1}>
