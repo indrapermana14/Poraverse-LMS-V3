@@ -1,4 +1,6 @@
 // Unduh tabel sebagai CSV atau Excel (.xls berbasis HTML), tanpa dependensi baru.
+import { csvCell, textStyle } from './sheetSafe';
+
 // columns: [{ key, label, value?: (row) => any }]
 const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const cell = (c, r) => (c.value ? c.value(r) : r[c.key]);
@@ -23,13 +25,12 @@ function save(content, type, name) {
 export function exportTable({ title, columns, rows, format = 'xls' }) {
   const name = slug(title);
   if (format === 'csv') {
-    const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const lines = [columns.map((c) => q(c.label)).join(','), ...rows.map((r) => columns.map((c) => q(cell(c, r))).join(','))];
+    const lines = [columns.map((c) => csvCell(c.label)).join(','), ...rows.map((r) => columns.map((c) => csvCell(cell(c, r))).join(','))];
     save(`﻿${lines.join('\n')}`, 'text/csv;charset=utf-8', `${name}.csv`);
     return;
   }
   const head = columns.map((c) => `<th style="background:#E8F1FB;border:1px solid #ccc">${esc(c.label)}</th>`).join('');
-  const body = rows.map((r) => `<tr>${columns.map((c) => `<td style="border:1px solid #ddd">${esc(cell(c, r))}</td>`).join('')}</tr>`).join('');
+  const body = rows.map((r) => `<tr>${columns.map((c) => `<td style="${textStyle(cell(c, r))}border:1px solid #ddd">${esc(cell(c, r))}</td>`).join('')}</tr>`).join('');
   const html = `<html><head><meta charset="utf-8"></head><body><h3>${esc(title)}</h3><table>${`<tr>${head}</tr>`}${body}</table></body></html>`;
   save(html, 'application/vnd.ms-excel;charset=utf-8', `${name}.xls`);
 }

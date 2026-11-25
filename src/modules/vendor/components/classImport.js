@@ -1,6 +1,7 @@
 // Template atribut kelas (CSV) untuk diisi di Excel lalu diimpor kembali.
 // Pemisah ";" agar langsung terbaca per kolom di Excel berbahasa Indonesia.
 // Baris dicocokkan lewat kolom "No" (urutan kelas di pengajuan).
+import { csvCell, fromCsv } from '@/data/sheetSafe';
 import { CERT_TYPES, METHODS, applyClassRules, defaultClassName } from '@/data/rules';
 import { CLASS_CATEGORIES, CLASS_TYPES, DIFFICULTIES, PAYMENT_METHODS, labelOf } from '@/data/classOptions';
 
@@ -37,7 +38,7 @@ const COLUMNS = [
   { head: 'Deskripsi kelas', key: 'description', get: (c) => c.description || '' },
 ];
 
-const quote = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+const quote = csvCell;
 
 export function downloadTemplate(classes, title = 'kursus') {
   const lines = [COLUMNS.map((c) => quote(c.head)).join(SEP), ...classes.map((cls, i) => COLUMNS.map((c) => quote(c.get(cls, i, classes))).join(SEP))];
@@ -83,7 +84,7 @@ function parseCsv(text) {
     row.push(cell);
     rows.push(row);
   }
-  return rows.filter((r) => r.some((c) => String(c).trim() !== ''));
+  return rows.filter((r) => r.some((c) => String(c).trim() !== '')).map((r) => r.map(fromCsv));
 }
 
 const toBool = (v) => /^(ya|y|yes|true|1)$/i.test(String(v).trim());

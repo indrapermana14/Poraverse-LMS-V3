@@ -1,3 +1,4 @@
+import { csvCell } from '@/data/sheetSafe';
 import { useMemo, useState } from 'react';
 import {
   Alert,
@@ -59,7 +60,7 @@ function Stat({ icon: Icon, label, value, color, active, onClick }) {
 
 function downloadCsv(rows, name) {
   const head = ['Nama', 'NIPP', 'Entitas', 'Sertifikat', 'Jenis', 'Nomor', 'Terbit', 'Berakhir', 'Sumber'];
-  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const esc = csvCell;
   const body = rows.map((r) => [r.name, r.nipp, r.entityName, r.title, r.kind, r.number, r.issuedAt, r.expiresAt || 'Seumur hidup', CERT_CHANNELS[r.source]?.label].map(esc).join(','));
   const blob = new Blob([`﻿${[head.map(esc).join(','), ...body].join('\n')}`], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
