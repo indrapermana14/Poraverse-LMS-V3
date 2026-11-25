@@ -28,6 +28,7 @@ import { PageHeader, PageLoader, SectionLabel, SegmentTabs, Surface } from '@/co
 import EntityFilter from '@/components/EntityFilter';
 import { DonutChart } from '@/modules/assessment/AssessmentBits';
 import ReportTable from '@/modules/downloads/ReportTable';
+import Eval3Impact from '@/modules/eval3/Eval3Impact';
 import ClassDrawer from './ClassDrawer';
 
 const num = (v) => (v === null || v === undefined ? '-' : Number(v).toLocaleString('id-ID'));
@@ -38,7 +39,7 @@ const shortRp = (v) => (v >= 1e9 ? `Rp ${(v / 1e9).toLocaleString('id-ID', { max
 const EMPTY = { range: yearRange(), entity: 'all', org: null, rumpun: null, fungsi: null, courseRumpun: null, courseFungsi: null, courseOrg: null, organizer: null, method: null };
 const COURSE_KEYS = ['courseRumpun', 'courseFungsi', 'courseOrg', 'organizer', 'method'];
 const PHASE = { UPCOMING: { label: 'Akan datang', color: '#98A2B3' }, RUNNING: { label: 'Berjalan', color: '#228BE6' }, DONE: { label: 'Selesai', color: '#12B886' } };
-const SUB_LABEL = { DRAFT: 'Draft', IN_REVIEW: 'Direview', REVISION: 'Revisi', PUBLISHED: 'Terbit', REJECTED: 'Ditolak' };
+const SUB_LABEL = { DRAFT: 'Draft', IN_REVIEW: 'Direview', REVISION: 'Revisi', PUBLISHED: 'Terbit', REJECTED: 'Ditolak', CANCELLED: 'Dibatalkan' };
 
 // ---------- Bilah filter ----------
 
@@ -62,7 +63,7 @@ function FilterBar({ f, set, reset, options, admin, period, previous }) {
   return (
     <Surface p="md" mb="lg" sx={{ position: 'sticky', top: 8, zIndex: 20, boxShadow: '0 6px 18px rgba(16,24,40,0.06)', '@media (max-width: 1200px)': { position: 'static' } }}>
       <Group spacing="sm" align="flex-end">
-        <PeriodPicker label="Periode kelas" size="sm" value={f.range} onChange={(r) => set({ range: r })} sx={{ width: 250 }} />
+        <PeriodPicker label="Periode kelas" size="sm" value={f.range} onChange={(r) => set({ range: r })} sx={{ width: 250, maxWidth: '100%' }} />
         {admin && (
           <Box>
             <Text size="sm" weight={500} mb={1}>
@@ -71,9 +72,9 @@ function FilterBar({ f, set, reset, options, admin, period, previous }) {
             <EntityFilter value={f.entity} onChange={(v) => set({ entity: v })} width={230} />
           </Box>
         )}
-        <Select label="Organisasi pegawai" placeholder="Semua" data={options.orgs} value={f.org} onChange={(v) => set({ org: v })} sx={{ width: 210 }} {...sel} />
-        <Select label="Rumpun jabatan pegawai" placeholder="Semua" data={options.rumpun} value={f.rumpun} onChange={(v) => set({ rumpun: v, fungsi: null })} sx={{ width: 200 }} {...sel} />
-        <Select label="Fungsi jabatan pegawai" placeholder="Semua" data={fnOptions} value={f.fungsi} onChange={(v) => set({ fungsi: v })} sx={{ width: 210 }} {...sel} />
+        <Select label="Organisasi pegawai" placeholder="Semua" data={options.orgs} value={f.org} onChange={(v) => set({ org: v })} sx={{ width: 210, maxWidth: '100%' }} {...sel} />
+        <Select label="Rumpun jabatan pegawai" placeholder="Semua" data={options.rumpun} value={f.rumpun} onChange={(v) => set({ rumpun: v, fungsi: null })} sx={{ width: 200, maxWidth: '100%' }} {...sel} />
+        <Select label="Fungsi jabatan pegawai" placeholder="Semua" data={fnOptions} value={f.fungsi} onChange={(v) => set({ fungsi: v })} sx={{ width: 210, maxWidth: '100%' }} {...sel} />
         <Popover width={340} position="bottom-end" withinPortal shadow="md">
           <Popover.Target>
             <Indicator label={course} size={16} disabled={!course} color="pelindo">
@@ -515,7 +516,7 @@ export default function DashboardPage({ top = null }) {
                   ['Penyelenggaraan', q.l1.penyelenggaraan],
                 ].map(([label, v]) => (
                   <Group key={label} spacing="sm" noWrap>
-                    <Text size="sm" sx={{ width: 130 }}>
+                    <Text size="sm" sx={{ width: 130, maxWidth: '100%' }}>
                       {label}
                     </Text>
                     <Progress value={(v / 5) * 100} size="lg" radius="xl" color="yellow" sx={{ flex: 1, flexGrow: '1 !important' }} />
@@ -532,6 +533,10 @@ export default function DashboardPage({ top = null }) {
             </SimpleGrid>
           </Section>
         </Box>
+
+        <Section title="Dampak pelatihan (Evaluasi Level 3)" desc="Penilaian atasan atas penerapan hasil pelatihan, untuk tahap yang dibuka dalam periode. Skala 1 sampai 5." sx={{ marginBottom: 20 }}>
+          <Eval3Impact data={data.eval3} admin={admin} />
+        </Section>
 
         <Box sx={{ display: 'grid', gridTemplateColumns: admin ? 'minmax(0, 1.4fr) minmax(0, 1fr)' : 'minmax(0,1fr)', gap: 20, marginBottom: 20, '@media (max-width: 1200px)': { gridTemplateColumns: 'minmax(0,1fr)' } }}>
           <Section title="Penyelenggaraan" desc="Kelas dalam periode, kesiapan materi, alur pengajuan, dan permintaan kursus.">

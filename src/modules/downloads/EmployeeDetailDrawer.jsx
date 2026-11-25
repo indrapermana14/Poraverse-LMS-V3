@@ -3,12 +3,13 @@
 import { useMemo, useState } from 'react';
 import { Avatar, Badge, Box, Drawer, Group, Paper, Progress, SegmentedControl, SimpleGrid, Stack, Text } from '@mantine/core';
 import dayjs from 'dayjs';
-import { formatDate } from '@/data/format';
+import { formatDate, formatDateRange } from '@/data/format';
 
 const STATUS = {
   COMPLETED: { label: 'Selesai', color: 'teal' },
   ONGOING: { label: 'Berjalan', color: 'blue' },
   PENDING_APPROVAL: { label: 'Menunggu persetujuan', color: 'yellow' },
+  PENDING_TRAVEL: { label: 'Menunggu izin atasan', color: 'yellow' },
   REJECTED: { label: 'Ditolak', color: 'gray' },
 };
 
@@ -52,7 +53,7 @@ function ClassCard({ r, today }) {
             {r.course}
           </Text>
           <Text size="xs" color="dimmed">
-            {r.className} · {r.method} · {r.startDate ? `${formatDate(r.startDate)} – ${formatDate(r.endDate || r.startDate)}` : 'Jadwal belum diatur'}
+            {r.className} · {r.method} · {formatDateRange(r.startDate, r.endDate)}
           </Text>
         </Box>
         <Stack spacing={4} align="flex-end" sx={{ flexShrink: 0 }}>
@@ -95,7 +96,7 @@ function ClassCard({ r, today }) {
   );
 }
 
-export default function EmployeeDetailDrawer({ person, rows, onClose }) {
+export default function EmployeeDetailDrawer({ person, rows, certificates = [], onClose }) {
   const [filter, setFilter] = useState('ALL');
   const today = dayjs().format('YYYY-MM-DD');
   const list = useMemo(
@@ -104,7 +105,9 @@ export default function EmployeeDetailDrawer({ person, rows, onClose }) {
   );
   const shown = list.filter((r) => filter === 'ALL' || r.status === filter);
   const done = list.filter((r) => r.status === 'COMPLETED').length;
-  const hours = Math.round(list.reduce((s, r) => s + (r.learningHours || 0), 0) * 10) / 10;
+  const external = person ? certificates.filter((c) => c.external && c.learningHours && c.nipp === person.nipp) : [];
+  const extHours = external.reduce((s, c) => s + c.learningHours, 0);
+  const hours = Math.round((list.reduce((s, r) => s + (r.learningHours || 0), 0) + extHours) * 10) / 10;
   const certs = list.reduce((s, r) => s + (r.certCount || 0), 0);
   const avgProgress = list.length ? Math.round(list.reduce((s, r) => s + (r.progress || 0), 0) / list.length) : 0;
 
@@ -151,6 +154,7 @@ export default function EmployeeDetailDrawer({ person, rows, onClose }) {
             <Mini label="Jam belajar" value={`${hours} jam`} />
           </SimpleGrid>
           <Text size="xs" color="dimmed" mt={-6}>
+            {extHours > 0 ? `Termasuk ${Math.round(extHours * 10) / 10} jam dari ${external.length} sertifikat luar LMS yang disetujui. ` : ''}
             {certs} sertifikat dari kelas di bawah. Hanya kelas dalam cakupan Anda yang ditampilkan.
           </Text>
 

@@ -66,7 +66,7 @@ export default function TrainerDirectory() {
           placeholder="Cari nama, NIPP, atau keahlian"
           value={q}
           onChange={(e) => setQ(e.currentTarget.value)}
-          sx={{ width: 320 }}
+          sx={{ width: 320, maxWidth: '100%' }}
         />
         <Select
           placeholder="Semua jenis"
@@ -77,13 +77,13 @@ export default function TrainerDirectory() {
           value={kind}
           onChange={setKind}
           clearable
-          sx={{ width: 180 }}
+          sx={{ width: 180, maxWidth: '100%' }}
         />
         <Select
           data={Object.entries(SORTS).map(([value, s]) => ({ value, label: s.label }))}
           value={sort}
           onChange={setSort}
-          sx={{ width: 230 }}
+          sx={{ width: 230, maxWidth: '100%' }}
         />
       </Group>
       <Surface p={0} sx={{ overflowX: 'auto' }}>

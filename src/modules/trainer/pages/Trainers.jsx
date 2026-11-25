@@ -51,7 +51,7 @@ export default function Trainers({ role }) {
           placeholder="Cari nama, NIPP, atau keahlian"
           value={q}
           onChange={(e) => setQ(e.currentTarget.value)}
-          sx={{ width: 360 }}
+          sx={{ width: 360, maxWidth: '100%' }}
         />
       </Group>
       {rows.length === 0 ? (

@@ -205,7 +205,7 @@ function PartnerForm({ kind, opened, onClose, initial, vendors, fixedVendorId })
               }}
             />
             <Box>
-              <SimpleGrid cols={2} spacing="md">
+              <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
                 <DatePicker
                   label="Berlaku mulai"
                   withAsterisk
@@ -257,7 +257,7 @@ function PartnerForm({ kind, opened, onClose, initial, vendors, fixedVendorId })
             />
           )
         )}
-        <SimpleGrid cols={2} spacing="md">
+        <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
           <TextInput label="PIC" value={v.pic} onChange={set('pic')} />
           <TextInput label="Email" placeholder="nama@contoh.id" value={v.email} onChange={set('email')} error={errors.email} />
           {kind === 'vendor' && <TextInput label="Telepon" value={v.phone} onChange={set('phone')} />}
@@ -358,7 +358,7 @@ export default function Partners({ kind, mode = 'admin' }) {
             data={Object.entries(VENDOR_TYPE).map(([value, t]) => ({ value, label: t.label }))}
             value={type}
             onChange={setType}
-            sx={{ width: 160 }}
+            sx={{ width: 160, maxWidth: '100%' }}
           />
         )}
         <TextInput
@@ -366,7 +366,7 @@ export default function Partners({ kind, mode = 'admin' }) {
           placeholder="Cari nama atau PIC"
           value={q}
           onChange={(e) => setQ(e.currentTarget.value)}
-          sx={{ width: 320 }}
+          sx={{ width: 320, maxWidth: '100%' }}
         />
       </Group>
       <Surface p={0} sx={{ overflowX: 'auto' }}>

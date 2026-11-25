@@ -21,19 +21,22 @@ const CERT_STATUS = {
   ACTIVE: { label: 'Berlaku', color: 'teal' },
   EXPIRING: { label: 'Segera kadaluarsa', color: 'orange' },
   EXPIRED: { label: 'Kadaluarsa', color: 'red' },
-  PENDING: { label: 'Menunggu verifikasi', color: 'yellow' },
+  PENDING: { label: 'Menunggu persetujuan', color: 'yellow' },
   REJECTED: { label: 'Ditolak', color: 'gray' },
 };
 const ENR_STATUS = [
   { value: 'COMPLETED', label: 'Selesai' },
   { value: 'ONGOING', label: 'Berjalan' },
   { value: 'PENDING_APPROVAL', label: 'Menunggu persetujuan' },
+  { value: 'PENDING_TRAVEL', label: 'Menunggu izin atasan' },
 ];
 const inRange = (d, range) => {
   if (!range?.[0] || !d) return true;
   const x = dayjs(d);
   return !x.isBefore(dayjs(range[0]).startOf('day')) && !x.isAfter(dayjs(range[1] || range[0]).endOf('day'));
 };
+// Kelas berlaku selamanya masuk semua periode sejak tanggal mulainya.
+const classInRange = (k, range) => inRange(k.startDate, range) || (k.noEndDate && !dayjs(k.startDate).isAfter(dayjs(range[1] || range[0]).endOf('day')));
 const matchText = (q, ...parts) => !q || parts.join(' ').toLowerCase().includes(q.toLowerCase());
 
 function Filters({ children }) {
@@ -56,7 +59,7 @@ function PeopleTab({ data }) {
     () =>
       data.participants.filter(
         (p) =>
-          inRange(p.startDate, range) &&
+          classInRange(p, range) &&
           (!entity || p.entityId === entity) &&
           (!rumpun || p.rumpun === rumpun) &&
           (!course || p.courseId === course) &&
@@ -115,17 +118,17 @@ function PeopleTab({ data }) {
       </SimpleGrid>
       <Surface>
         <Filters>
-          <PeriodPicker label="Periode kelas" placeholder="Semua periode" value={range} onChange={setRange} clearable sx={{ width: 240 }} />
-          <Select label="Entitas" placeholder="Semua entitas" data={data.options.entities} value={entity} onChange={setEntity} clearable searchable sx={{ width: 220 }} withinPortal />
-          <Select label="Rumpun jabatan" placeholder="Semua rumpun" data={data.options.rumpun} value={rumpun} onChange={setRumpun} clearable sx={{ width: 200 }} withinPortal />
-          <Select label="Kursus" placeholder="Semua kursus" data={data.options.courses} value={course} onChange={setCourse} clearable searchable sx={{ width: 240 }} withinPortal />
-          <Select label="Status" placeholder="Semua status" data={ENR_STATUS} value={status} onChange={setStatus} clearable sx={{ width: 190 }} withinPortal />
-          <TextInput label="Cari" icon={<IconSearch size={16} />} placeholder="Nama atau NIPP" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ width: 200 }} />
+          <PeriodPicker label="Periode kelas" placeholder="Semua periode" value={range} onChange={setRange} clearable sx={{ width: 240, maxWidth: '100%' }} />
+          <Select label="Entitas" placeholder="Semua entitas" data={data.options.entities} value={entity} onChange={setEntity} clearable searchable sx={{ width: 220, maxWidth: '100%' }} withinPortal />
+          <Select label="Rumpun jabatan" placeholder="Semua rumpun" data={data.options.rumpun} value={rumpun} onChange={setRumpun} clearable sx={{ width: 200, maxWidth: '100%' }} withinPortal />
+          <Select label="Kursus" placeholder="Semua kursus" data={data.options.courses} value={course} onChange={setCourse} clearable searchable sx={{ width: 240, maxWidth: '100%' }} withinPortal />
+          <Select label="Status" placeholder="Semua status" data={ENR_STATUS} value={status} onChange={setStatus} clearable sx={{ width: 190, maxWidth: '100%' }} withinPortal />
+          <TextInput label="Cari" icon={<IconSearch size={16} />} placeholder="Nama atau NIPP" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ width: 200, maxWidth: '100%' }} />
         </Filters>
         <ReportTable title="Laporan pegawai" columns={columns} rows={rows} />
       </Surface>
       {/* Semua kelas pegawai dalam cakupan, tidak terbatas filter tabel. */}
-      <EmployeeDetailDrawer person={person} rows={data.participants} onClose={() => setPerson(null)} />
+      <EmployeeDetailDrawer person={person} certificates={data.certificates} rows={data.participants} onClose={() => setPerson(null)} />
     </>
   );
 }
@@ -168,6 +171,7 @@ function CertTab({ data }) {
     { key: 'source', label: 'Asal' },
     { key: 'number', label: 'Nomor', defaultHidden: true },
     { key: 'issuedAt', label: 'Terbit', value: (r) => (r.issuedAt ? formatDate(r.issuedAt) : '-') },
+    { key: 'learningHours', label: 'Learning Hour', align: 'right', value: (r) => r.learningHours || '-' },
     { key: 'expiresAt', label: 'Berlaku sampai', value: (r) => (r.expiresAt ? formatDate(r.expiresAt) : 'Seumur hidup') },
     { key: 'status', label: 'Status', value: (r) => CERT_STATUS[r.status]?.label || '-', render: (r) => <Badge size="sm" variant="light" color={CERT_STATUS[r.status]?.color || 'gray'} sx={{ textTransform: 'none' }}>{CERT_STATUS[r.status]?.label || '-'}</Badge> },
   ];
@@ -181,11 +185,11 @@ function CertTab({ data }) {
       </SimpleGrid>
       <Surface>
         <Filters>
-          <DateRangePicker label="Tanggal terbit" placeholder="Semua tanggal" locale="id" inputFormat="D MMM YYYY" value={range} onChange={setRange} clearable sx={{ width: 240 }} />
-          <Select label="Entitas" placeholder="Semua entitas" data={data.options.entities} value={entity} onChange={setEntity} clearable searchable sx={{ width: 220 }} withinPortal />
-          <Select label="Asal" placeholder="Semua asal" data={sources} value={source} onChange={setSource} clearable sx={{ width: 190 }} withinPortal />
-          <Select label="Status" placeholder="Semua status" data={Object.entries(CERT_STATUS).map(([value, s]) => ({ value, label: s.label }))} value={status} onChange={setStatus} clearable sx={{ width: 200 }} withinPortal />
-          <TextInput label="Cari" icon={<IconSearch size={16} />} placeholder="Nama, NIPP, sertifikat" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ width: 220 }} />
+          <DateRangePicker label="Tanggal terbit" placeholder="Semua tanggal" locale="id" inputFormat="D MMM YYYY" value={range} onChange={setRange} clearable sx={{ width: 240, maxWidth: '100%' }} />
+          <Select label="Entitas" placeholder="Semua entitas" data={data.options.entities} value={entity} onChange={setEntity} clearable searchable sx={{ width: 220, maxWidth: '100%' }} withinPortal />
+          <Select label="Asal" placeholder="Semua asal" data={sources} value={source} onChange={setSource} clearable sx={{ width: 190, maxWidth: '100%' }} withinPortal />
+          <Select label="Status" placeholder="Semua status" data={Object.entries(CERT_STATUS).map(([value, s]) => ({ value, label: s.label }))} value={status} onChange={setStatus} clearable sx={{ width: 200, maxWidth: '100%' }} withinPortal />
+          <TextInput label="Cari" icon={<IconSearch size={16} />} placeholder="Nama, NIPP, sertifikat" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ width: 220, maxWidth: '100%' }} />
         </Filters>
         <ReportTable title="Laporan sertifikasi" columns={columns} rows={rows} />
       </Surface>
@@ -204,7 +208,7 @@ function ClassTab({ data }) {
   const [q, setQ] = useState('');
   const [classId, setClassId] = useState(null);
   const rows = data.classes.filter(
-    (k) => inRange(k.startDate, range) && (!rumpun || k.rumpun === rumpun) && (!phase || k.phase === phase) && matchText(q, k.course, k.className, k.organizer),
+    (k) => classInRange(k, range) && (!rumpun || k.rumpun === rumpun) && (!phase || k.phase === phase) && matchText(q, k.course, k.className, k.organizer),
   );
   const sum = (key) => rows.reduce((x, r) => x + (r[key] || 0), 0);
   const columns = [
@@ -223,7 +227,7 @@ function ClassTab({ data }) {
     { key: 'entityName', label: 'Entitas', defaultHidden: true },
     { key: 'method', label: 'Metode' },
     { key: 'startDate', label: 'Mulai', value: (r) => (r.startDate ? formatDate(r.startDate) : '-') },
-    { key: 'endDate', label: 'Selesai', value: (r) => (r.endDate ? formatDate(r.endDate) : '-') },
+    { key: 'endDate', label: 'Selesai', value: (r) => (r.noEndDate ? 'Selamanya' : formatDate(r.endDate)) },
     { key: 'phase', label: 'Status' },
     { key: 'quota', label: 'Kuota', align: 'right' },
     { key: 'participants', label: 'Peserta', align: 'right' },
@@ -253,10 +257,10 @@ function ClassTab({ data }) {
       </SimpleGrid>
       <Surface>
         <Filters>
-          <PeriodPicker label="Periode kelas" placeholder="Semua periode" value={range} onChange={setRange} clearable sx={{ width: 240 }} />
-          <Select label="Rumpun jabatan" placeholder="Semua rumpun" data={data.options.rumpun} value={rumpun} onChange={setRumpun} clearable sx={{ width: 200 }} withinPortal />
-          <Select label="Status" placeholder="Semua status" data={['Akan datang', 'Berjalan', 'Selesai']} value={phase} onChange={setPhase} clearable sx={{ width: 170 }} withinPortal />
-          <TextInput label="Cari" icon={<IconSearch size={16} />} placeholder="Kursus, kelas, penyelenggara" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ width: 240 }} />
+          <PeriodPicker label="Periode kelas" placeholder="Semua periode" value={range} onChange={setRange} clearable sx={{ width: 240, maxWidth: '100%' }} />
+          <Select label="Rumpun jabatan" placeholder="Semua rumpun" data={data.options.rumpun} value={rumpun} onChange={setRumpun} clearable sx={{ width: 200, maxWidth: '100%' }} withinPortal />
+          <Select label="Status" placeholder="Semua status" data={['Akan datang', 'Berjalan', 'Selesai']} value={phase} onChange={setPhase} clearable sx={{ width: 170, maxWidth: '100%' }} withinPortal />
+          <TextInput label="Cari" icon={<IconSearch size={16} />} placeholder="Kursus, kelas, penyelenggara" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ width: 240, maxWidth: '100%' }} />
         </Filters>
         <ReportTable title="Laporan kursus dan kelas" columns={columns} rows={rows} />
       </Surface>
@@ -327,11 +331,11 @@ function WalletTab({ data }) {
     <>
       <Surface mb="md">
         <Filters>
-          <PeriodPicker label="Periode transaksi" placeholder="Semua periode" value={range} onChange={setRange} clearable sx={{ width: 240 }} />
-          <Select label="Company / entitas" placeholder="Semua entitas" data={entities} value={entity} onChange={setEntity} clearable searchable sx={{ width: 230 }} withinPortal />
-          <Select label="Jenis wallet" placeholder="Semua jenis" data={uniq('walletType')} value={type} onChange={setType} clearable sx={{ width: 190 }} withinPortal />
-          <Select label="Transaksi" placeholder="Semua transaksi" data={uniq('kind')} value={kind} onChange={setKind} clearable sx={{ width: 190 }} withinPortal />
-          <TextInput label="Cari" icon={<IconSearch size={16} />} placeholder="Nama, NIPP, wallet, keterangan" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ width: 240 }} />
+          <PeriodPicker label="Periode transaksi" placeholder="Semua periode" value={range} onChange={setRange} clearable sx={{ width: 240, maxWidth: '100%' }} />
+          <Select label="Company / entitas" placeholder="Semua entitas" data={entities} value={entity} onChange={setEntity} clearable searchable sx={{ width: 230, maxWidth: '100%' }} withinPortal />
+          <Select label="Jenis wallet" placeholder="Semua jenis" data={uniq('walletType')} value={type} onChange={setType} clearable sx={{ width: 190, maxWidth: '100%' }} withinPortal />
+          <Select label="Transaksi" placeholder="Semua transaksi" data={uniq('kind')} value={kind} onChange={setKind} clearable sx={{ width: 190, maxWidth: '100%' }} withinPortal />
+          <TextInput label="Cari" icon={<IconSearch size={16} />} placeholder="Nama, NIPP, wallet, keterangan" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ width: 240, maxWidth: '100%' }} />
         </Filters>
       </Surface>
       <SimpleGrid cols={5} spacing="md" mb="md" breakpoints={[{ maxWidth: 1400, cols: 3 }, { maxWidth: 'sm', cols: 1 }]}>
@@ -371,7 +375,7 @@ function EntityTab({ data }) {
       </SimpleGrid>
       <Surface>
         <Filters>
-          <TextInput label="Cari entitas" icon={<IconSearch size={16} />} placeholder="Nama entitas" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ width: 260 }} />
+          <TextInput label="Cari entitas" icon={<IconSearch size={16} />} placeholder="Nama entitas" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ width: 260, maxWidth: '100%' }} />
         </Filters>
         <ReportTable title="Rekap entitas" columns={columns} rows={rows} />
       </Surface>

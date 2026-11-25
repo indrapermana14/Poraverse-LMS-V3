@@ -96,7 +96,7 @@ export function TrainerDrawer({ trainer, onClose, showPayment, actions }) {
               </Box>
             </Box>
           </Group>
-          <SimpleGrid cols={3} spacing="sm">
+          <SimpleGrid cols={3} spacing="sm" breakpoints={[{ maxWidth: 'md', cols: 2 }, { maxWidth: 'xs', cols: 1 }]}>
             <Paper p="sm" sx={{ background: '#F8FAFC', borderRadius: 12 }}>
               <Text size="xs" color="dimmed">
                 Rating
