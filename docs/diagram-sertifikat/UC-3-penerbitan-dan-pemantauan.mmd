@@ -1,0 +1,66 @@
+block-beta
+  columns 7
+  block:LEFT:1
+    columns 1
+    space
+    space
+    VND["👤 Vendor"]
+    space
+    space
+    ADM["👤 Admin Corpu"]
+    space
+    space
+    space
+    SBC["👤 Subcon"]
+  end
+  space
+  block:SYS:3
+    columns 3
+    SYSTITLE["Sistem LMS: Manajemen Sertifikat"]:3
+    UC_A(["Pilih jenis dan template sertifikat kelas"]) space space
+    space space UC_SEL(["Selesaikan kelas"])
+    UC_B(["Terbitkan sertifikat manual"]) space space
+    space space UC_OTO(["Terbitkan sertifikat otomatis"])
+    UC_R(["Lihat rekap kadaluarsa Desember"]) space UC_LOCK(["Beri nomor dan kunci versi desain"])
+    space space UC_RX(["Unduh rekap CSV"])
+    UC_D(["Lihat dan filter sertifikat terbit"]) space space
+    space space UC_DT(["Lihat detail sertifikat"])
+    space space UC_F(["Unduh sertifikat PNG"])
+  end
+  space
+  block:RIGHT:1
+    columns 1
+    space
+    space
+    PST["👤 Peserta"]
+    space
+    space
+    space
+    space
+    space
+    space
+    space
+  end
+  VND --- UC_A
+  VND --- UC_B
+  VND --- UC_D
+  ADM --- UC_A
+  ADM --- UC_B
+  ADM --- UC_R
+  ADM --- UC_D
+  SBC --- UC_D
+  PST --- UC_SEL
+  UC_SEL -- "«include»" --> UC_OTO
+  UC_OTO -- "«include»" --> UC_LOCK
+  UC_B -- "«include»" --> UC_LOCK
+  UC_RX -- "«extend»" --> UC_R
+  UC_DT -- "«extend»" --> UC_D
+  UC_F -- "«extend»" --> UC_D
+  classDef actor fill:#fff,stroke:#fff,color:#1D2939
+  classDef uc fill:#F5F9FE,stroke:#0B5FA5,color:#1D2939
+  classDef side fill:#fff,stroke:#fff
+  classDef sys fill:#FCFCFD,stroke:#475467
+  class VND,ADM,SBC,PST actor
+  class UC_A,UC_B,UC_SEL,UC_OTO,UC_LOCK,UC_R,UC_RX,UC_D,UC_DT,UC_F uc
+  class LEFT,RIGHT,SYSTITLE side
+  class SYS sys

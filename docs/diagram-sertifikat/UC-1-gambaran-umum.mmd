@@ -1,0 +1,77 @@
+block-beta
+  columns 5
+  block:LEFT:1
+    columns 1
+    space
+    space
+    VND["👤 Vendor"]
+    space
+    space
+    space
+    ADM["👤 Admin Corpu"]
+    space
+    space
+    space
+    SUPER["👤 Superadmin"]
+    space
+  end
+  space
+  block:SYS:1
+    columns 1
+    SYSTITLE["Sistem LMS: Manajemen Sertifikat"]:1
+    UC_A(["Kelola template sertifikat"])
+    UC_B(["Pilih template untuk kelas"])
+    UC_C(["Terbitkan sertifikat manual"])
+    UC_D(["Lihat dan unduh sertifikat terbit"])
+    UC_E(["Kelola tanda tangan"])
+    UC_F(["Isi tanda tangan dan PIN"])
+    UC_G(["Verifikasi sertifikat luar LMS"])
+    UC_H(["Rekap sertifikat kadaluarsa"])
+    UC_I(["Tambah sertifikat luar LMS"])
+    UC_J(["Lihat sertifikat saya"])
+    UC_K(["Sinkronisasi sertifikat dengan SAP"])
+  end
+  space
+  block:RIGHT:1
+    columns 1
+    space
+    space
+    space
+    space
+    SBC["👤 Subcon"]
+    space
+    OWN["👤 Pemilik Tanda Tangan"]
+    space
+    space
+    PST["👤 Peserta"]
+    space
+    SAP["👤 SAP"]
+  end
+  VND --- UC_A
+  VND --- UC_B
+  VND --- UC_C
+  VND --- UC_D
+  ADM --- UC_A
+  ADM --- UC_B
+  ADM --- UC_C
+  ADM --- UC_D
+  ADM --- UC_E
+  ADM --- UC_G
+  ADM --- UC_H
+  ADM --- UC_I
+  ADM --- UC_J
+  SUPER --- UC_K
+  SAP --- UC_K
+  SBC --- UC_D
+  OWN --- UC_F
+  PST --- UC_I
+  PST --- UC_J
+  SUPER --> ADM
+  classDef actor fill:#fff,stroke:#fff,color:#1D2939
+  classDef uc fill:#F5F9FE,stroke:#0B5FA5,color:#1D2939
+  classDef side fill:#fff,stroke:#fff
+  classDef sys fill:#FCFCFD,stroke:#475467
+  class VND,ADM,SUPER,SBC,OWN,PST,SAP actor
+  class UC_A,UC_B,UC_C,UC_D,UC_E,UC_F,UC_G,UC_H,UC_I,UC_J,UC_K uc
+  class LEFT,RIGHT,SYSTITLE side
+  class SYS sys

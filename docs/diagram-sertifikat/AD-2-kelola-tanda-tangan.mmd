@@ -1,0 +1,67 @@
+%%{init: {"block": {"padding": 4}}}%%
+block-beta
+  columns 29
+  space H0["Admin Corpu"]:10 space H1["Sistem"]:10 space H2["Pemilik Tanda Tangan"]:5 space
+  F0_0([" "]) space:1 space:3 space:1 space:1 space:3 space:1 F1_0([" "]) space:1 space:3 space:1 space:1 space:3 space:1 F2_0([" "]) space:1 space:3 space:1 F3_0([" "])
+  space space:1 n_s(["●"]):3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 n_a("Buka Manajemen Tanda<br/>Tangan, klik Tambah"):3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 n_f("Isi pemilik, jabatan, dan<br/>instansi"):3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 n_d{{"Diisi langsung<br/>atau undang?"}}:3 space:1 space:1 n_i("Pilih Undang pemilik<br/>(pegawai terdaftar)"):3 space:1 space space:1 n_w("Status Menunggu pemilik;<br/>kirim undangan"):3 space:1 space:1 space:3 space:1 space space:1 n_o("Buka undangan dari<br/>beranda"):3 space:1 space
+  space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 n_l("Unggah / gambar tanda<br/>tangan, buat PIN 6 angka"):3 space:1 space:1 space:3 space:1 space space:1 n_v{{"Isian valid?"}}:3 space:1 space:1 n_er("Tampilkan isian yang<br/>perlu diperbaiki"):3 space:1 space space:1 space:3 space:1 space
+  space space:1 W_2_9([" "]):3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space:1 W_17_9([" "]):3 space:1 space space:1 space:3 space:1 space
+  space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 W_12_10([" "]):3 space:1 space:1 n_v2{{"Isian valid?"}}:3 space:1 space space:1 n_o2("Isi tanda tangan dan buat<br/>PIN 6 angka"):3 space:1 space
+  space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space:1 W_17_11([" "]):3 space:1 space space:1 W_22_11([" "]):3 space:1 space
+  space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 n_sv("Simpan, status Aktif,<br/>catat riwayat"):3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 n_t("Tanda tangan bisa dipakai<br/>di template dengan PIN"):3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 n_e(["◉"]):3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  F0_18([" "]) space:1 space:3 space:1 space:1 space:3 space:1 F1_18([" "]) space:1 space:3 space:1 space:1 space:3 space:1 F2_18([" "]) space:1 space:3 space:1 F3_18([" "])
+  F0_0 --- F0_18
+  F1_0 --- F1_18
+  F2_0 --- F2_18
+  F3_0 --- F3_18
+  F0_0 --- F1_0
+  F1_0 --- F2_0
+  F2_0 --- F3_0
+  F0_18 --- F1_18
+  F1_18 --- F2_18
+  F2_18 --- F3_18
+  n_s --> n_a
+  n_a --> n_f
+  n_f --> n_d
+  n_d -- "Undang" --> n_i
+  n_d -- "Langsung" --> n_l
+  n_i --> n_w
+  n_w --> n_o
+  n_o --> n_o2
+  n_l --> n_v
+  n_v -- "Tidak" --> n_er
+  n_er --- W_17_9
+  W_17_9 --- W_2_9
+  W_2_9 --> n_l
+  n_v -- "Ya" --> n_sv
+  n_o2 --> n_v2
+  n_v2 --- W_17_11
+  W_17_11 -- "Tidak" --- W_22_11
+  W_22_11 --> n_o2
+  n_v2 -- "Ya" --- W_12_10
+  W_12_10 --> n_sv
+  n_sv --> n_t
+  n_t --> n_e
+  classDef act fill:#F5F9FE,stroke:#0B5FA5,color:#1D2939
+  classDef dec fill:#FFF8E6,stroke:#B54708,color:#1D2939
+  classDef dot fill:#fff,stroke:#fff,color:#1D2939,font-size:28px
+  classDef way fill:#475467,stroke:#475467
+  classDef head fill:#E8F1FA,stroke:#98A2B3,color:#1D2939
+  classDef frame fill:#98A2B3,stroke:#98A2B3
+  class n_a,n_f,n_i,n_w,n_o,n_l,n_er,n_o2,n_sv,n_t act
+  class n_s,n_e dot
+  class H0,H1,H2 head
+  class F0_0,F0_18,F1_0,F1_18,F2_0,F2_18,F3_0,F3_18 frame
+  class n_d,n_v,n_v2 dec
+  class W_17_9,W_2_9,W_17_11,W_22_11,W_12_10 way

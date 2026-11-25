@@ -1,0 +1,61 @@
+%%{init: {"block": {"padding": 4}}}%%
+block-beta
+  columns 20
+  space H0["Admin Corpu / Vendor"]:7 space H1["Sistem"]:10 space
+  F0_0([" "]) space:3 space:3 space:1 F1_0([" "]) space:1 space:3 space:1 space:1 space:3 space:1 F2_0([" "])
+  space space:3 n_s(["●"]):3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space
+  space space:3 space:3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space
+  space space:3 n_a("Klik Buat sertifikat"):3 space:1 space space:1 n_o("Tampilkan template aktif<br/>yang boleh dipakai"):3 space:1 space:1 space:3 space:1 space
+  space space:3 W_2_3([" "]):3 space:1 space space:1 W_7_3([" "]):3 space:1 space:1 space:3 space:1 space
+  space space:3 n_b("Isi nama pelatihan,<br/>kelas, dan tanggal terbit"):3 space:1 space space:1 space:3 space:1 space:1 W_12_4([" "]):3 space:1 space
+  space space:3 space:3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space
+  space W_0_6([" "]) space:2 n_c("Pilih template dan<br/>peserta"):3 space:1 space space:1 n_v{{"Isian lengkap?"}}:3 space:1 space:1 n_er("Tampilkan isian yang<br/>kurang"):3 space:1 space
+  space space:3 W_2_7([" "]):3 space:1 space space:1 W_7_7([" "]):3 space:1 space:1 space:3 space:1 space
+  space W_0_8([" "]) space:2 n_k{{"Yakin terbitkan?"}}:3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space
+  space space:3 W_2_9([" "]):3 space:1 space space:1 W_7_9([" "]):3 space:1 space:1 space:3 space:1 space
+  space space:3 space:3 space:1 space space:1 n_i("Beri nomor MN, hitung<br/>masa berlaku, kunci versi<br/>desain"):3 space:1 space:1 space:3 space:1 space
+  space space:3 space:3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space
+  space space:3 space:3 space:1 space space:1 n_sv("Simpan sertifikat tiap<br/>peserta"):3 space:1 space:1 space:3 space:1 space
+  space space:3 space:3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space
+  space space:3 space:3 space:1 space space:1 n_e(["◉"]):3 space:1 space:1 space:3 space:1 space
+  F0_16([" "]) space:3 space:3 space:1 F1_16([" "]) space:1 space:3 space:1 space:1 space:3 space:1 F2_16([" "])
+  F0_0 --- F0_16
+  F1_0 --- F1_16
+  F2_0 --- F2_16
+  F0_0 --- F1_0
+  F1_0 --- F2_0
+  F0_16 --- F1_16
+  F1_16 --- F2_16
+  n_s --> n_a
+  n_a --> n_o
+  n_o --- W_7_3
+  W_7_3 --- W_2_3
+  W_2_3 --> n_b
+  n_b --> n_c
+  n_c --> n_v
+  n_v -- "Tidak" --> n_er
+  n_er --- W_12_4
+  W_12_4 --> n_b
+  n_v --- W_7_7
+  W_7_7 -- "Ya" --- W_2_7
+  W_2_7 --> n_k
+  n_k --- W_0_8
+  W_0_8 -- "Tidak" --- W_0_6
+  W_0_6 --> n_c
+  n_k --- W_2_9
+  W_2_9 -- "Ya" --- W_7_9
+  W_7_9 --> n_i
+  n_i --> n_sv
+  n_sv --> n_e
+  classDef act fill:#F5F9FE,stroke:#0B5FA5,color:#1D2939
+  classDef dec fill:#FFF8E6,stroke:#B54708,color:#1D2939
+  classDef dot fill:#fff,stroke:#fff,color:#1D2939,font-size:28px
+  classDef way fill:#475467,stroke:#475467
+  classDef head fill:#E8F1FA,stroke:#98A2B3,color:#1D2939
+  classDef frame fill:#98A2B3,stroke:#98A2B3
+  class n_a,n_o,n_b,n_c,n_er,n_i,n_sv act
+  class n_s,n_e dot
+  class H0,H1 head
+  class F0_0,F0_16,F1_0,F1_16,F2_0,F2_16 frame
+  class n_v,n_k dec
+  class W_7_3,W_2_3,W_12_4,W_7_7,W_2_7,W_0_8,W_0_6,W_2_9,W_7_9 way

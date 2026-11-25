@@ -1,0 +1,83 @@
+block-beta
+  columns 7
+  block:LEFT:1
+    columns 1
+    space
+    space
+    space
+    VND["👤 Vendor"]
+    space
+    space
+    space
+    space
+    space
+    ADM["👤 Admin Corpu"]
+    space
+    space
+    space
+  end
+  space
+  block:SYS:3
+    columns 3
+    SYSTITLE["Sistem LMS: Manajemen Sertifikat"]:3
+    UC_A(["Lihat daftar dan pratinjau template"]) space UC_DSN(["Desain di kanvas"])
+    UC_B(["Buat template"]) space space
+    space space UC_SIG(["Pakai tanda tangan tersimpan"])
+    UC_C(["Ubah template milik sendiri"]) space space
+    space space UC_PIN(["Verifikasi PIN pemilik"])
+    UC_D(["Salin template"]) space space
+    space space UC_S(["Simpan versi template"])
+    UC_E(["Aktifkan / nonaktifkan template milik sendiri"]) space space
+    UC_F(["Hapus template milik sendiri"]) space UC_CEK(["Cek pemakaian di kelas"])
+    UC_T(["Tambah atau ubah tanda tangan"]) space space
+    UC_U(["Undang / undang ulang pemilik"]) space UC_W(["Isi tanda tangan dan buat PIN"])
+    UC_V(["Aktifkan / nonaktifkan tanda tangan"]) space space
+  end
+  space
+  block:RIGHT:1
+    columns 1
+    space
+    space
+    space
+    space
+    space
+    space
+    space
+    space
+    space
+    space
+    space
+    OWN["👤 Pemilik Tanda Tangan"]
+    space
+  end
+  VND --- UC_A
+  VND --- UC_B
+  VND --- UC_C
+  VND --- UC_D
+  VND --- UC_E
+  VND --- UC_F
+  ADM --- UC_A
+  ADM --- UC_B
+  ADM --- UC_C
+  ADM --- UC_D
+  ADM --- UC_E
+  ADM --- UC_F
+  ADM --- UC_T
+  ADM --- UC_U
+  ADM --- UC_V
+  OWN --- UC_W
+  UC_B -- "«include»" --> UC_DSN
+  UC_SIG -- "«extend»" --> UC_B
+  UC_SIG -- "«include»" --> UC_PIN
+  UC_B -- "«include»" --> UC_S
+  UC_C -- "«include»" --> UC_S
+  UC_D -- "«include»" --> UC_S
+  UC_F -- "«include»" --> UC_CEK
+  classDef actor fill:#fff,stroke:#fff,color:#1D2939
+  classDef uc fill:#F5F9FE,stroke:#0B5FA5,color:#1D2939
+  classDef side fill:#fff,stroke:#fff
+  classDef sys fill:#FCFCFD,stroke:#475467
+  class VND,ADM,OWN actor
+  class UC_A,UC_B,UC_C,UC_D,UC_E,UC_F,UC_DSN,UC_SIG,UC_PIN,UC_S,UC_CEK,UC_T,UC_U,UC_V,UC_W uc
+  class LEFT,RIGHT,SYSTITLE side
+  class SYS sys

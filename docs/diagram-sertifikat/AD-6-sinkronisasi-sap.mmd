@@ -1,0 +1,70 @@
+%%{init: {"block": {"padding": 4}}}%%
+block-beta
+  columns 24
+  space H0["Superadmin"]:5 space H1["Sistem"]:10 space H2["SAP"]:5 space
+  F0_0([" "]) space:1 space:3 space:1 F1_0([" "]) space:1 space:3 space:1 space:1 space:3 space:1 F2_0([" "]) space:1 space:3 space:1 F3_0([" "])
+  space space:1 n_s(["●"]):3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 space:3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 n_a("Buka menu Sinkronisasi<br/>SAP"):3 space:1 space space:1 n_o("Tampilkan ringkasan dan<br/>riwayat"):3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 W_2_3([" "]):3 space:1 space space:1 W_7_3([" "]):3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 n_b("Klik Sinkronisasi"):3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 space:3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 n_d{{"Mulai sekarang?"}}:3 space:1 space space:1 n_r("Minta data sertifikat"):3 space:1 space:1 space:3 space:1 space space:1 n_sp("Kirim data sertifikat<br/>pegawai"):3 space:1 space
+  space space:1 space:3 space:1 space space:1 W_7_7([" "]):3 space:1 space:1 space:3 space:1 space space:1 W_17_7([" "]):3 space:1 space
+  space space:1 n_x(["◉"]):3 space:1 space space:1 n_q{{"Data sudah ada?"}}:3 space:1 space:1 n_sk("Lewati, tidak digandakan"):3 space:1 space space:1 space:3 space:1 space
+  space space:1 space:3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 space:3 space:1 space space:1 n_i("Simpan sertifikat kanal<br/>SAP"):3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 space:3 space:1 space space:1 W_7_11([" "]):3 space:1 space:1 W_12_11([" "]):3 space:1 space space:1 space:3 space:1 space
+  space space:1 space:3 space:1 space space:1 n_w("Antrekan sertifikat<br/>Portaverse: Menunggu<br/>integrasi"):3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 space:3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 space:3 space:1 space space:1 n_lg("Catat riwayat<br/>sinkronisasi"):3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 W_2_15([" "]):3 space:1 space space:1 W_7_15([" "]):3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 n_l("Lihat hasil sinkronisasi"):3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 space:3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  space space:1 n_e(["◉"]):3 space:1 space space:1 space:3 space:1 space:1 space:3 space:1 space space:1 space:3 space:1 space
+  F0_20([" "]) space:1 space:3 space:1 F1_20([" "]) space:1 space:3 space:1 space:1 space:3 space:1 F2_20([" "]) space:1 space:3 space:1 F3_20([" "])
+  F0_0 --- F0_20
+  F1_0 --- F1_20
+  F2_0 --- F2_20
+  F3_0 --- F3_20
+  F0_0 --- F1_0
+  F1_0 --- F2_0
+  F2_0 --- F3_0
+  F0_20 --- F1_20
+  F1_20 --- F2_20
+  F2_20 --- F3_20
+  n_s --> n_a
+  n_a --> n_o
+  n_o --- W_7_3
+  W_7_3 --- W_2_3
+  W_2_3 --> n_b
+  n_b --> n_d
+  n_d -- "Tidak" --> n_x
+  n_d -- "Ya" --> n_r
+  n_r --> n_sp
+  n_sp --- W_17_7
+  W_17_7 --- W_7_7
+  W_7_7 --> n_q
+  n_q -- "Ya" --> n_sk
+  n_q -- "Tidak" --> n_i
+  n_i --> n_w
+  n_sk --- W_12_11
+  W_12_11 --- W_7_11
+  W_7_11 --> n_w
+  n_w --> n_lg
+  n_lg --- W_7_15
+  W_7_15 --- W_2_15
+  W_2_15 --> n_l
+  n_l --> n_e
+  classDef act fill:#F5F9FE,stroke:#0B5FA5,color:#1D2939
+  classDef dec fill:#FFF8E6,stroke:#B54708,color:#1D2939
+  classDef dot fill:#fff,stroke:#fff,color:#1D2939,font-size:28px
+  classDef way fill:#475467,stroke:#475467
+  classDef head fill:#E8F1FA,stroke:#98A2B3,color:#1D2939
+  classDef frame fill:#98A2B3,stroke:#98A2B3
+  class n_a,n_o,n_b,n_r,n_sp,n_sk,n_i,n_w,n_lg,n_l act
+  class n_s,n_x,n_e dot
+  class H0,H1,H2 head
+  class F0_0,F0_20,F1_0,F1_20,F2_0,F2_20,F3_0,F3_20 frame
+  class n_d,n_q dec
+  class W_7_3,W_2_3,W_17_7,W_7_7,W_12_11,W_7_11,W_7_15,W_2_15 way
