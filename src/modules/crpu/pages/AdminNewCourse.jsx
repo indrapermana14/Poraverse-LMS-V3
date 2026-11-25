@@ -63,6 +63,7 @@ export default function AdminNewCourse() {
           <Surface>
             <SectionLabel>Perlu diketahui</SectionLabel>
             <List size="sm" spacing={6}>
+              <List.Item>Bila penyelenggaranya Vendor, Anda cukup mengisi langkah 1 dan 2 lalu mengirimnya sebagai permintaan ke Vendor.</List.Item>
               <List.Item>Pengajuan dari Vendor tetap direview di Antrean Review.</List.Item>
               <List.Item>Kelas baru di kursus yang ada dibuat dari halaman detail kursus.</List.Item>
             </List>

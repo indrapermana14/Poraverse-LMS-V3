@@ -6,37 +6,44 @@ import {
   Button,
   Drawer,
   Group,
+  Image,
   Modal,
   Progress,
   Select,
+  SimpleGrid,
   Stack,
   Table,
   Text,
   Timeline,
 } from '@mantine/core';
-import { IconArchive, IconArrowLeft, IconExternalLink, IconPencil, IconPlus, IconRestore } from '@tabler/icons-react';
+import { IconArchive, IconArrowLeft, IconExternalLink, IconPencil, IconPlus, IconRestore, IconUsers } from '@tabler/icons-react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   useAdminCourse,
-  useAllSubcons,
   useCreateSubmission,
   useCurrentUser,
   useSetArchived,
   useUpdateClass,
   useUpdateCourse,
 } from '@/data/hooks';
-import { CONTENT_STATUS, ENROLLMENT_STATUS, METHODS, missingClassFields, missingCourseFields } from '@/data/rules';
+import { CONTENT_STATUS, ENROLLMENT_STATUS, METHODS, STATUS, missingCourseFields } from '@/data/rules';
 import { formatDateRange, formatDateTime, formatLH, rupiah } from '@/data/format';
-import { CourseSummary } from '@/components/SubmissionSummary';
-import { EmptyState, PageLoader, SegmentTabs, Surface } from '@/components/ui';
-import ClassEditor from '@/modules/vendor/components/ClassEditor';
+import CourseFacts, { PublishStatus, hoursText, outcomeText, periodText } from '@/components/CourseFacts';
+import { ClassSummary, CourseSummary } from '@/components/SubmissionSummary';
+import { CoverArt, EmptyState, PageLoader, SectionLabel, StatusBadge, SegmentTabs, Surface } from '@/components/ui';
+import TargetPeople from '@/components/TargetPeople';
+import { WalletPicker } from '@/modules/vendor/components/ClassAttributeInputs';
 import { WALLET_PAYMENT_STATUS } from '@/data/opsApi';
+import { isEval3Class } from '@/data/eval3Data';
+import { isOffline } from '@/data/travelData';
+import ClassTravel from '@/modules/travel/ClassTravel';
+import Eval3Course from '@/modules/eval3/Eval3Course';
 import CourseForm from '@/modules/vendor/components/CourseForm';
 import ContentTable from '@/modules/content/ContentTable';
 
 // Lebar minimum supaya kolom tidak terhimpit; pembungkus menggulir ke samping.
 const tableSx = {
-  minWidth: 880,
+  minWidth: 1080,
   '& thead tr th': { background: '#F8FAFC', color: '#344054', fontWeight: 600, borderBottom: '1px solid #E4E8EE' },
 };
 
@@ -75,76 +82,117 @@ function CourseDrawer({ course, opened, onClose }) {
   );
 }
 
-function ClassDrawer({ cls, course, onClose }) {
+// Kelas terbit hanya boleh diganti wallet-nya bila pembayarannya ditolak approver.
+function WalletModal({ cls, onClose }) {
   const update = useUpdateClass();
-  const subcons = useAllSubcons();
-  const [value, setValue] = useState(null);
-  const [showErrors, setShowErrors] = useState(false);
-  useEffect(() => {
-    if (cls) setValue({ ...cls, key: cls.id, hasPreTest: !!cls.preTest, hasPostTest: !!cls.postTest });
-    setShowErrors(false);
-  }, [cls]);
-  const missing = value ? missingClassFields(value) : [];
-  const save = () => {
-    setShowErrors(true);
-    if (!missing.length) update.mutate({ id: cls.id, patch: value }, { onSuccess: onClose });
-  };
-  const subconOptions = (subcons.data?.subcons || [])
-    .filter((x) => x.status === 'ACTIVE' || x.id === cls?.subconId)
-    .filter((x) => course.organizerType !== 'vendor' || x.vendorId === course.vendorId)
-    .map((x) => ({ value: x.id, label: `${x.name} · ${x.vendorName}` }));
-
+  const [walletId, setWalletId] = useState('');
+  useEffect(() => setWalletId(''), [cls]);
   return (
-    <Drawer opened={!!cls} onClose={onClose} position="right" size={820} padding="lg" title={<Text weight={700}>Ubah kelas</Text>}>
-      {value && (
-        <>
-          <Box sx={{ height: 'calc(100vh - 140px)', overflowY: 'auto', paddingRight: 8 }}>
-            <Stack spacing="md">
-              {cls.walletPayment?.status === 'REJECTED' && (
-                <Alert color="red" radius="md" title="Pembayaran dari wallet ditolak approver">
-                  {cls.walletPayment.note ? `Alasan: ${cls.walletPayment.note}. ` : ''}Pilih wallet pembayar lain lalu simpan; permintaan pembayaran baru dikirim ke approver dan pendaftaran peserta target dibuka kembali setelah disetujui atau selama menunggu.
-                </Alert>
-              )}
-              {cls.walletPayment?.status === 'PENDING' && (
-                <Alert color="yellow" radius="md">
-                  Pembayaran Harga Vendor dari wallet sedang menunggu persetujuan approver. Mengganti wallet pembayar akan membatalkan permintaan ini dan mengajukan yang baru.
-                </Alert>
-              )}
-              <ClassEditor value={value} index={0} onChange={setValue} canRemove={false} showErrors={showErrors} requireDetail={false} vendorId={course.organizerType === 'vendor' ? course.vendorId : null} />
-              <Surface>
-                <Select
-                  label="Subcon penyusun materi"
-                  description={
-                    value.contentStatus === 'READY'
-                      ? 'Materi kelas ini sudah siap. Mengganti Subcon tidak mengubah materi yang ada.'
-                      : 'Kosongkan bila materi disusun Vendor atau Admin Corpu.'
-                  }
-                  placeholder="Tanpa Subcon"
-                  data={subconOptions}
-                  value={value.subconId || null}
-                  onChange={(v) => setValue((x) => ({ ...x, subconId: v || '' }))}
-                  clearable
-                />
-                <Text size="xs" color="dimmed" mt="sm">
-                  Pengaturan pre-test dan post-test diubah lewat Materi Kelas.
-                </Text>
-              </Surface>
-            </Stack>
-          </Box>
-          <Group position="right" mt="md">
-            {showErrors && missing.length > 0 && (
-              <Text size="sm" color="red" sx={{ flex: 1, flexGrow: '1 !important' }}>
-                Lengkapi dulu: {missing.map((m) => m.label).join(', ')}
-              </Text>
-            )}
+    <Modal opened={!!cls} onClose={onClose} centered radius="md" title={<Text weight={700}>Ganti wallet pembayar</Text>}>
+      {cls && (
+        <Stack spacing="md">
+          <Alert color="red" radius="md" title="Pembayaran dari wallet ditolak approver">
+            {cls.walletPayment.note ? `Alasan: ${cls.walletPayment.note}. ` : ''}Pilih wallet lain; permintaan pembayaran baru dikirim ke approver. Isian kelas lainnya tetap terkunci.
+          </Alert>
+          <WalletPicker cls={{ ...cls, walletId }} onChange={(p) => setWalletId(p.walletId)} />
+          <Group position="right">
             <Button variant="default" onClick={onClose}>
               Batal
             </Button>
-            <Button loading={update.isLoading} onClick={save}>
-              Simpan perubahan
+            <Button disabled={!walletId} loading={update.isLoading} onClick={() => update.mutate({ id: cls.id, patch: { walletId } }, { onSuccess: onClose })}>
+              Simpan wallet
             </Button>
           </Group>
-        </>
+        </Stack>
+      )}
+    </Modal>
+  );
+}
+
+function ClassDetailDrawer({ cls, course, onClose }) {
+  const [peopleOpen, setPeopleOpen] = useState(false);
+  useEffect(() => setPeopleOpen(false), [cls]);
+  return (
+    <Drawer opened={!!cls} onClose={onClose} position="right" size={760} padding="lg" title={<Text weight={700}>Detail kelas</Text>} styles={{ drawer: { overflowY: 'auto' } }}>
+      {cls && (
+        <Stack spacing="lg">
+          <Box>
+            <Text weight={700} size="lg">
+              {cls.name}
+            </Text>
+            <Text size="sm" color="dimmed">
+              {course.title} · Batch {cls.batch}
+            </Text>
+          </Box>
+          <Box>
+            <SectionLabel>Gambar kelas</SectionLabel>
+            {cls.images?.length ? (
+              <SimpleGrid cols={Math.min(cls.images.length, 3)} spacing="sm" breakpoints={[{ maxWidth: 'xs', cols: 1 }]}>
+                {cls.images.map((img, i) => (
+                  <Box key={img.id}>
+                    <Image src={img.dataUrl} height={cls.images.length === 1 ? 260 : 150} fit="cover" radius="md" alt={img.name} />
+                    <Text size="xs" color="dimmed" mt={4} lineClamp={1}>
+                      {i === 0 ? 'Banner utama · ' : ''}
+                      {img.name}
+                    </Text>
+                  </Box>
+                ))}
+              </SimpleGrid>
+            ) : (
+              <>
+                {/* Sama dengan yang dilihat peserta: tanpa gambar, sampul kursus yang tampil. */}
+                <CoverArt cover={course.cover} title={course.title} label={course.category} height={220} />
+                <Text size="xs" color="dimmed" mt={4}>
+                  Sampul kursus, karena kelas ini belum memiliki gambar.
+                </Text>
+              </>
+            )}
+          </Box>
+          <CourseFacts archived={cls.archived} facts={cls.facts} />
+          <Text size="xs" color="dimmed">
+            Kelas sudah terbit, jadi isiannya tidak bisa diubah lagi.
+          </Text>
+          {cls.targetInfo && (
+            <Group position="apart" p="md" sx={{ border: '1px solid #E4E8EE', borderRadius: 12 }}>
+              <Box>
+                <Text size="sm" weight={700}>
+                  Target Wajib Kelas · {cls.targetInfo.total} orang
+                </Text>
+                <Text size="xs" color="dimmed">
+                  {cls.targetInfo.sources.join(' · ')}
+                </Text>
+              </Box>
+              <Button size="xs" variant="light" leftIcon={<IconUsers size={16} />} onClick={() => setPeopleOpen(true)}>
+                Lihat daftar peserta
+              </Button>
+              <TargetPeople opened={peopleOpen} onClose={() => setPeopleOpen(false)} cls={cls} />
+            </Group>
+          )}
+          <Box>
+            <SectionLabel>Data kelas</SectionLabel>
+            <ClassSummary cls={{ ...cls, images: [], hasPreTest: !!cls.preTest, hasPostTest: !!cls.postTest, materialMode: cls.materialMode || (cls.subconId ? 'subcon' : 'self') }} vendorId={course.organizerType === 'vendor' ? course.vendorId : null} />
+          </Box>
+          <Box>
+            <SectionLabel>Diwarisi dari kursus</SectionLabel>
+            <Stack spacing="sm">
+              {[
+                ['Dasar pembuatan kursus', course.fundamental],
+                ['Hasil yang diharapkan', outcomeText(course.outcomes)],
+                ['Tujuan kursus', course.objective],
+                ['Catatan procurement', course.procurementNote],
+              ].map(([label, v]) => (
+                <Box key={label}>
+                  <Text size="xs" color="dimmed" weight={500}>
+                    {label}
+                  </Text>
+                  <Text size="sm" sx={{ whiteSpace: 'pre-line' }}>
+                    {v || '-'}
+                  </Text>
+                </Box>
+              ))}
+            </Stack>
+          </Box>
+        </Stack>
       )}
     </Drawer>
   );
@@ -159,7 +207,8 @@ export default function AdminCourseDetail() {
   const create = useCreateSubmission();
   const archive = useSetArchived();
   const [editCourse, setEditCourse] = useState(false);
-  const [editClass, setEditClass] = useState(null);
+  const [walletClass, setWalletClass] = useState(null);
+  const [viewClass, setViewClass] = useState(null);
   const [confirm, setConfirm] = useState(null); // {kind, id, archived, name}
   const [classFilter, setClassFilter] = useState(null);
   const tab = params.get('tab') || 'kelas';
@@ -167,6 +216,9 @@ export default function AdminCourseDetail() {
   if (isLoading) return <PageLoader />;
   if (!course) return <Navigate to="/crpu/kursus" replace />;
   const activeClasses = course.classes.filter((k) => !k.archived);
+  const tripClasses = course.classes.filter((k) => isOffline(k.method) && k.city);
+  const tripClass = tripClasses.find((k) => k.id === params.get('kelas')) || tripClasses[0];
+  const evalClasses = course.classes.filter(isEval3Class);
   const peopleClass = course.classes.find((k) => k.id === classFilter) || activeClasses[0] || course.classes[0];
 
   const addClass = () =>
@@ -182,7 +234,7 @@ export default function AdminCourseDetail() {
       </Button>
       <Surface mb="lg">
         <Group position="apart" align="flex-start">
-          <Box sx={{ minWidth: 0, flex: 1, flexGrow: '1 !important' }}>
+          <Box sx={{ minWidth: 0, flex: '1 1 320px', flexGrow: '1 !important' }}>
             <Group spacing={8} mb={4}>
               <Badge variant="outline" sx={{ textTransform: 'none' }}>
                 {course.entityName}
@@ -197,7 +249,7 @@ export default function AdminCourseDetail() {
               {course.title}
             </Text>
             <Text size="sm" color="dimmed">
-              Penyelenggara: {course.vendorName} · {activeClasses.length} kelas aktif
+              Penyelenggara: {course.vendorName} · {activeClasses.length} kelas aktif · {periodText(course.facts)} · {hoursText(course.facts)} LH
             </Text>
           </Box>
           <Group spacing="xs">
@@ -232,6 +284,8 @@ export default function AdminCourseDetail() {
             { value: 'info', label: 'Informasi' },
             { value: 'kelas', label: 'Kelas', count: course.classes.length },
             { value: 'peserta', label: 'Peserta', count: course.classes.reduce((s, k) => s + k.participants.length, 0) },
+            ...(evalClasses.length ? [{ value: 'evaluasi', label: 'Evaluasi Level 3' }] : []),
+            ...(tripClasses.length ? [{ value: 'perjalanan', label: 'Perjalanan dinas' }] : []),
             { value: 'materi', label: 'Materi', count: activeClasses.filter((k) => k.contentStatus !== 'READY').length || undefined },
             { value: 'riwayat', label: 'Riwayat' },
           ]}
@@ -240,7 +294,38 @@ export default function AdminCourseDetail() {
 
       {tab === 'info' && (
         <Surface>
-          <CourseSummary course={course} />
+          <SectionLabel>Status dan riwayat terbit</SectionLabel>
+          <Box mb="xl">
+            <CourseFacts archived={course.archived} facts={course.facts} />
+          </Box>
+          <SectionLabel>Data kursus</SectionLabel>
+          <CourseSummary course={{ ...course, procurementNote: course.procurementNote || '-' }} />
+        </Surface>
+      )}
+
+      {tab === 'kelas' && course.pending.length > 0 && (
+        <Surface mb="lg">
+          <SectionLabel>Kelas belum terbit</SectionLabel>
+          <Stack spacing="sm">
+            {course.pending.map((p) => (
+              <Group key={p.id} position="apart" p="sm" sx={{ border: '1px solid #E4E8EE', borderRadius: 12 }}>
+                <Box>
+                  <Group spacing={8}>
+                    <Text size="sm" weight={600}>
+                      {p.cls?.name || 'Kelas baru'}
+                    </Text>
+                    <StatusBadge status={p.status} />
+                  </Group>
+                  <Text size="xs" color="dimmed">
+                    {p.id} · {p.byVendor ? p.vendorName : 'Admin Corpu'} · {formatDateRange(p.cls?.startDate, p.cls?.endDate, !!p.cls?.noEndDate)} · menunggu {p.byVendor ? STATUS[p.status].waiting : 'Admin Corpu'}
+                  </Text>
+                </Box>
+                <Button size="xs" variant="default" onClick={() => navigate(p.byVendor ? `/crpu/review/${p.id}` : `/crpu/buat/${p.id}`)}>
+                  {p.byVendor ? (p.status === 'IN_REVIEW' ? 'Review' : 'Lihat') : 'Ubah'}
+                </Button>
+              </Group>
+            ))}
+          </Stack>
         </Surface>
       )}
 
@@ -250,12 +335,14 @@ export default function AdminCourseDetail() {
             <thead>
               <tr>
                 <th>Kelas</th>
-                <th>Jadwal</th>
+                <th>Status</th>
+                <th>Periode pelaksanaan</th>
+                <th>Learning Hour</th>
                 <th>Terisi</th>
                 <th>Harga</th>
                 <th>Trainer</th>
                 <th>Materi</th>
-                <th style={{ width: 190 }} />
+                <th style={{ width: 260 }} />
               </tr>
             </thead>
             <tbody>
@@ -271,8 +358,12 @@ export default function AdminCourseDetail() {
                     </Text>
                   </td>
                   <td>
-                    <Text size="sm">{formatDateRange(k.startDate, k.endDate)}</Text>
+                    <PublishStatus archived={k.archived} facts={k.facts} />
                   </td>
+                  <td>
+                    <Text size="sm">{periodText(k.facts)}</Text>
+                  </td>
+                  <td>{hoursText(k.facts)}</td>
                   <td>
                     {k.seatsTaken}/{k.quota}
                   </td>
@@ -292,9 +383,14 @@ export default function AdminCourseDetail() {
                   </td>
                   <td>
                     <Group spacing={6} position="right" noWrap>
-                      <Button size="xs" variant="default" onClick={() => setEditClass(k)}>
-                        Ubah
+                      <Button size="xs" variant="light" onClick={() => setViewClass(k)}>
+                        Detail
                       </Button>
+                      {k.walletPayment?.status === 'REJECTED' && (
+                        <Button size="xs" variant="default" onClick={() => setWalletClass(k)}>
+                          Ganti wallet
+                        </Button>
+                      )}
                       <Button
                         size="xs"
                         variant="subtle"
@@ -312,6 +408,15 @@ export default function AdminCourseDetail() {
         </Surface>
       )}
 
+      {tab === 'evaluasi' && evalClasses.length > 0 && <Eval3Course courseId={course.id} classId={params.get('kelas')} onClass={(v) => setParams(v ? { tab: 'evaluasi', kelas: v } : { tab: 'evaluasi' })} />}
+
+      {tab === 'perjalanan' && tripClass && (
+        <>
+          <Select label="Kelas" mb="md" data={tripClasses.map((k) => ({ value: k.id, label: `${k.name} · ${k.city}` }))} value={tripClass.id} onChange={(v) => setParams({ tab: 'perjalanan', kelas: v }, { replace: true })} sx={{ width: 420, maxWidth: '100%' }} />
+          <ClassTravel key={tripClass.id} classId={tripClass.id} />
+        </>
+      )}
+
       {tab === 'peserta' && (
         <>
           <Group mb="md">
@@ -319,7 +424,7 @@ export default function AdminCourseDetail() {
               data={course.classes.map((k) => ({ value: k.id, label: `${k.name} (${k.participants.length} peserta)` }))}
               value={peopleClass?.id || null}
               onChange={setClassFilter}
-              sx={{ width: 380 }}
+              sx={{ width: 380, maxWidth: '100%' }}
             />
           </Group>
           <Surface p={0} sx={{ overflowX: 'auto' }}>
@@ -385,7 +490,7 @@ export default function AdminCourseDetail() {
               {[...course.changeLog].reverse().map((h, i) => (
                 <Timeline.Item key={i} title={<Text size="sm" weight={600}>{h.action}</Text>}>
                   <Text size="xs" color="dimmed">
-                    {h.actor} · {formatDateTime(h.at)}
+                    {h.by || h.actor} · {formatDateTime(h.at)}
                   </Text>
                   {h.note && <Text size="xs">{h.note}</Text>}
                 </Timeline.Item>
@@ -399,7 +504,12 @@ export default function AdminCourseDetail() {
       )}
 
       <CourseDrawer course={course} opened={editCourse} onClose={() => setEditCourse(false)} />
-      <ClassDrawer cls={editClass} course={course} onClose={() => setEditClass(null)} />
+      <ClassDetailDrawer
+        cls={viewClass}
+        course={course}
+        onClose={() => setViewClass(null)}
+      />
+      <WalletModal cls={walletClass} onClose={() => setWalletClass(null)} />
 
       <Modal
         opened={!!confirm}

@@ -73,7 +73,7 @@ export default function ReviewPage() {
           const msg = {
             PUBLISHED: 'Pengajuan diterbitkan. Kelas langsung tampil di katalog peserta.',
             REVISION: 'Catatan revisi terkirim ke Vendor.',
-            REJECTED: 'Pengajuan ditolak. Vendor sudah diberi tahu alasannya.',
+            REJECTED: 'Pengajuan ditolak. Vendor mendapat notifikasi beserta alasannya.',
           }[status];
           showNotification({ color: status === 'REJECTED' ? 'red' : 'teal', message: msg });
           navigate('/crpu/review');
@@ -149,7 +149,7 @@ export default function ReviewPage() {
         </Box>
       )}
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 360px', gap: 20, alignItems: 'start' }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 360px', gap: 20, alignItems: 'start', '@media (max-width: 1280px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
         <Stack spacing="md">
           {sub.type === 'CLASS' && sub.baseCourse && (
             <Surface sx={{ background: '#F8FAFC' }}>
@@ -181,7 +181,7 @@ export default function ReviewPage() {
           />
         </Stack>
 
-        <Box sx={{ position: 'sticky', top: 112 }}>
+        <Box sx={{ position: 'sticky', top: 112, '@media (max-width: 1280px)': { position: 'static', order: -1 } }}>
           <Stack spacing="md">
             <Surface>
               <SectionLabel>Ringkasan</SectionLabel>
@@ -314,6 +314,8 @@ export default function ReviewPage() {
         </Text>
         <Textarea
           label="Alasan penolakan"
+          description="Minimal 10 huruf. Dikirim sebagai notifikasi ke Vendor yang mengajukan."
+          withAsterisk
           placeholder="Contoh: Materi sudah tersedia di kursus lain dan tidak diperlukan tahun ini."
           autosize
           minRows={3}
@@ -324,7 +326,7 @@ export default function ReviewPage() {
           <Button variant="default" onClick={() => setModal(null)}>
             Batal
           </Button>
-          <Button color="red" loading={decide.isLoading} disabled={!reason.trim()} onClick={() => run('reject')}>
+          <Button color="red" loading={decide.isLoading} disabled={reason.trim().length < 10} onClick={() => run('reject')}>
             Tolak pengajuan
           </Button>
         </Group>
