@@ -71,6 +71,8 @@ export const FEATURES = [
   { key: 'wallet', group: 'Operasional', label: 'Manajemen Wallet', def: { view: ADM, create: ADM, edit: ADM, approve: ADM, export: ADM } },
   { key: 'signature', group: 'Operasional', label: 'Manajemen tanda tangan', def: { view: ADM, create: ADM, edit: ADM } },
   { key: 'approval', group: 'Operasional', label: 'Persetujuan (peserta, top up, trainer)', def: { view: ADM, approve: ADM } },
+  { key: 'help.ticket', group: 'Operasional', label: 'Kelola tiket bantuan', def: { view: ['superadmin', ...ADM], edit: ['superadmin', ...ADM], export: ['superadmin', ...ADM] } },
+  { key: 'help.content', group: 'Operasional', label: 'Kelola tutorial dan tanya jawab', def: { view: ['superadmin', 'crpu'], create: ['superadmin', 'crpu'], edit: ['superadmin', 'crpu'] } },
   { key: 'analytics', group: 'Data', label: 'Learning Analytics', def: { view: ['superadmin', ...ADM, 'vendor'] } },
   { key: 'download', group: 'Data', label: 'Unduhan dan laporan', def: { view: ['superadmin', ...ADM, 'vendor'], export: ['superadmin', ...ADM, 'vendor'] } },
   { key: 'admin.userrole', group: 'Administrasi', label: 'User & Role Management', def: { view: ['superadmin'], create: ['superadmin'], edit: ['superadmin'], approve: ['superadmin'], export: ['superadmin'] } },
@@ -172,6 +174,15 @@ export const STEP_LABEL = { ATASAN: 'Atasan', SUPERADMIN: 'Superadmin' };
 // Dibuat saat pertama dibutuhkan (juga setelah data contoh diatur ulang).
 function ensureAccess() {
   const db = loadDb();
+  // Master Role yang dibuat sebelum menu Bantuan mendapat izin bawaannya sekali.
+  if (db.masterRoles && !db.sampleFlags?.helpPerms)
+    mutate((d) => {
+      d.sampleFlags = { ...(d.sampleFlags || {}), helpPerms: true };
+      d.masterRoles.forEach((m) => ['help.ticket', 'help.content'].forEach((f) => {
+        const acts = defaultAccess(m.type)[f];
+        if (acts && !m.access[f]) m.access[f] = acts;
+      }));
+    });
   // Data lama belum punya contoh atasan.
   const supervisor = db.users?.[0]?.roleIds && !db.users.some((u) => u.id === 'u-atasan');
   if (!supervisor && db.masterRoles && db.users?.[0]?.roleIds && db.invitations && db.signups && db.roleRequests) return db;

@@ -1,3 +1,8 @@
+import SubmitTicketPage from './modules/ticket/SubmitTicketPage';
+import TicketDashboard from './modules/ticket/TicketDashboard';
+import QnaPage from './modules/guide/QnaPage';
+import TutorialPage from './modules/guide/TutorialPage';
+import TutorialEditor from './modules/guide/TutorialEditor';
 import LetterPage from './modules/travel/LetterPage';
 import TravelBAPage from './modules/travel/TravelBAPage';
 import { useQueryClient } from '@tanstack/react-query';
@@ -170,6 +175,7 @@ export default function App() {
           }
         >
           <Route index element={<AdminHome />} />
+          <Route path="tiket" element={<SubmitTicketPage />} />
           <Route path="notifikasi" element={<NotificationPage />} />
           <Route path="pengajuan" element={<SubmissionList />} />
           <Route path="pengajuan/:id" element={<SubmissionDetail />} />
@@ -204,6 +210,7 @@ export default function App() {
           }
         >
           <Route index element={<SubconTasks />} />
+          <Route path="tiket" element={<SubmitTicketPage />} />
           <Route path="notifikasi" element={<NotificationPage />} />
           <Route path="materi/:classId" element={<ContentEditor role="subcon" />} />
           <Route path="trainer" element={<Trainers role="subcon" />} />
@@ -221,6 +228,11 @@ export default function App() {
         >
           <Route index element={<AdminHome />} />
           <Route path="notifikasi" element={<NotificationPage />} />
+          <Route path="tiket" element={<SubmitTicketPage />} />
+          <Route path="dashboard-tiket" element={<TicketDashboard />} />
+          <Route path="tanya-jawab" element={<QnaPage />} />
+          <Route path="tutorial" element={<TutorialPage />} />
+          <Route path="tutorial/:id" element={<TutorialEditor />} />
           <Route path="review" element={<ReviewQueue />} />
           <Route path="review/:id" element={<ReviewPage />} />
           <Route path="kursus" element={<AdminCourses />} />
@@ -275,6 +287,7 @@ export default function App() {
           <Route index element={<LearnerHome />} />
           <Route path="notifikasi" element={<NotificationPage />} />
           <Route path="jelajah" element={<Explore />} />
+          <Route path="tiket" element={<Container size={1280}><SubmitTicketPage /></Container>} />
           <Route path="kursus/:id" element={<CourseDetail />} />
           <Route path="kursus-saya" element={<Navigate to="/belajar/jelajah?saya=1" replace />} />
           <Route path="kelas/:enrollmentId" element={<Classroom />} />

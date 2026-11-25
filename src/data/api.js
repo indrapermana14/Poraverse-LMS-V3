@@ -2021,6 +2021,8 @@ export * from './opsApi';
 export * from './accessApi';
 export * from './eval3Api';
 export * from './travelApi';
+export * from './ticketApi';
+export * from './helpApi';
 export * from './growthApi';
 
 export * from './reportApi';

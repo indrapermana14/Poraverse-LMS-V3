@@ -1,12 +1,26 @@
 // Tanya jawab tombol (?) per peran. Isi: [pertanyaan, jawaban, id artikel panduan, halaman].
 // Jawaban mengikuti aturan yang sama dengan Panduan; perbarui bila aturan berubah.
-import { GUIDES } from './guideContent.js';
 
 const LOGIN = { name: 'Umum', items: [
-  ['Apa bedanya ikon buku dan ikon tanda tanya?', 'Ikon buku membuka Panduan lengkap bergambar di tab baru. Ikon tanda tanya membuka jawaban singkat tanpa meninggalkan halaman.', '', ''],
+  ['Apa bedanya ikon buku dan ikon tanda tanya?', 'Ikon buku membuka Panduan lengkap bergambar di tab baru. Ikon tanda tanya membuka menu bantuan: Tanya Jawab, Submit Ticket, dan WhatsApp Helpdesk.', '', ''],
   ['Di mana melihat semua pemberitahuan?', 'Klik lonceng di kanan atas. Pilih kategori, lalu klik satu notifikasi untuk langsung membuka halamannya. Lihat semua membuka halaman lengkap dengan grafik.', 'n-', ''],
   ['Bagaimana menandai banyak notifikasi sebagai dibaca?', 'Di panel lonceng atau halaman Notifikasi, centang Pilih semua, lalu pilih tindakannya.', 'n-', ''],
   ['Apakah isian saya hilang bila halaman ditutup?', 'Pengajuan kursus, kelas, dan materi tersimpan otomatis. Form kecil di jendela (misalnya top up) belum tersimpan sebelum dikirim.', '', ''],
+] };
+
+const TICKET = { name: 'Bantuan dan tiket', items: [
+  ['Jawaban saya tidak ada, harus bagaimana?', 'Klik ikon tanda tanya, lalu Submit Ticket. Tiket mendapat nomor yang bisa dipantau di Tiket Saya.', 'b-', ''],
+  ['Apakah saya diberi tahu bila tiket dijawab?', 'Ya. Setiap tiket diterima, diproses, dibalas, selesai, atau dibatalkan, Anda mendapat notifikasi di lonceng dan email. Pengiriman email masih menunggu integrasi.', 'b-', ''],
+  ['Apa arti Butuh Info?', 'Admin memerlukan keterangan tambahan. Balas tiketnya supaya dilanjutkan. Waktu menunggu balasan Anda tidak dihitung ke target selesai.', 'b-', ''],
+  ['Tiket sudah selesai tetapi masalah masih ada?', 'Klik Buka kembali di tiket dan tulis alasannya. Tanpa tanggapan 3 hari kerja, tiket terverifikasi otomatis.', 'b-', ''],
+  ['Apa saja yang bisa dilampirkan?', 'Gambar, PDF, Word, Excel, PowerPoint, CSV, TXT, ZIP, dan video MP4/MOV. Maksimal 10 file, total 50 MB.', 'b-', ''],
+] };
+const TICKET_ADMIN = { name: 'Mengelola bantuan', items: [
+  ['Tiket mana yang saya tangani?', 'Superadmin dan Admin Corpu Pusat: semua tiket. Admin Corpu Entitas: tiket entitasnya dan turunannya, kecuali tiketnya sendiri.', 'a-tiket', '/crpu/tanya-jawab?tab=tiket'],
+  ['Berapa target penyelesaian tiket?', 'Tinggi 1, Sedang 3, dan Rendah 5 hari kerja, Senin sampai Jumat pukul 09.00–17.00. Bisa diubah Superadmin atau Admin Corpu Pusat lewat Atur SLA.', 'a-tiket', ''],
+  ['Apakah pelapor melihat Catatan Internal?', 'Tidak. Catatan Internal hanya untuk sesama admin dan tidak dikirim lewat lonceng atau email.', 'a-tiket', ''],
+  ['Siapa yang diberi tahu saat ada tiket baru?', 'Semua admin yang cakupannya memuat pelapor, lewat lonceng dan email. Setelah ada PIC, kabar berikutnya hanya ke PIC.', 'a-tiket', ''],
+  ['Bagaimana mengubah isi Panduan atau Tanya Jawab?', 'Buka Kelola Tutorial atau Kelola Tanya Jawab di menu Bantuan. Hanya Superadmin dan Admin Corpu Pusat.', 'a-bantuan', ''],
 ] };
 
 const MATERIAL = [
@@ -238,14 +252,7 @@ FAQ.entitas = FAQ.crpu;
 FAQ.atasan = [...FAQ.atasan, ...FAQ.peserta];
 FAQ.superadmin = [SUPER, ...FAQ.crpu];
 
-// Kategori per peran: tanya jawab di atas + pesan kesalahan dari artikel panduan.
-export function faqFor(role) {
-  const topics = GUIDES[role].topics;
-  const notif = topics.find((t) => t.id.startsWith('n-'))?.id;
-  const errors = topics.flatMap((t) => (t.errors || []).map(([m, a]) => [`Muncul "${m}", apa artinya?`, a, t.id, '']));
-  const groups = [...FAQ[role], { name: 'Pesan kesalahan', items: errors }, LOGIN];
-  return groups.filter((g) => g.items.length).map((g) => ({
-    name: g.name,
-    items: g.items.map(([q, a, topic, page]) => ({ q, a, page, topic: topic === 'n-' ? notif : topics.some((t) => t.id === topic) ? topic : '' })),
-  }));
-}
+// Isi mentah per peran; digabung dengan perubahan admin di resolve.js.
+export const faqSource = (role) => [...FAQ[role], ...(['crpu', 'entitas', 'superadmin'].includes(role) ? [TICKET_ADMIN] : []), TICKET, LOGIN];
+// Pesan kesalahan diambil dari artikel panduan.
+export const errorFaq = (topics) => topics.flatMap((t) => (t.errors || []).map(([m, a]) => ({ id: `err-${t.id}-${m}`, q: `Muncul "${m}", apa artinya?`, a, topic: t.id, page: '' })));

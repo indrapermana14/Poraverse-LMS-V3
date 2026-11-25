@@ -1,3 +1,5 @@
+import { csvCell, risky } from '@/data/sheetSafe';
+
 // Unduh data tabel sebagai CSV (pemisah ";" untuk Excel berbahasa Indonesia)
 // atau Excel (.xls berbasis tabel HTML, tanpa library).
 const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -14,15 +16,14 @@ function save(content, type, name) {
 }
 
 export function downloadCsv(head, rows, fileName) {
-  const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const lines = [head.map(q).join(';'), ...rows.map((r) => r.map(q).join(';'))];
+  const lines = [head.map(csvCell).join(';'), ...rows.map((r) => r.map(csvCell).join(';'))];
   save(`﻿${lines.join('\r\n')}`, 'text/csv;charset=utf-8', `${slugify(fileName)}.csv`);
 }
 
 // Angka ditulis lewat x:num supaya Excel berbahasa Indonesia tidak membaca 3.5 sebagai
 // tanggal; deretan angka seperti NIPP tetap teks supaya nol di depan tidak hilang.
 const cell = (c) =>
-  typeof c === 'number' ? `<td x:num="${c}">${String(c).replace('.', ',')}</td>` : `<td${/^\d+$/.test(c) ? ` style="mso-number-format:'\\@'"` : ''}>${esc(c)}</td>`;
+  typeof c === 'number' ? `<td x:num="${c}">${String(c).replace('.', ',')}</td>` : `<td${/^\d+$/.test(c) || risky(c) ? ` style="mso-number-format:'\\@'"` : ''}>${esc(c)}</td>`;
 
 export function downloadXls(head, rows, fileName, title) {
   const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body>

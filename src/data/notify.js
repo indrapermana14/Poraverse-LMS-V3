@@ -18,6 +18,7 @@ export const NOTIF_CATEGORIES = {
   MITRA: 'Mitra',
   TANDA_TANGAN: 'Tanda tangan',
   AKSES: 'Akses',
+  BANTUAN: 'Bantuan',
 };
 
 export function notify(db, n) {

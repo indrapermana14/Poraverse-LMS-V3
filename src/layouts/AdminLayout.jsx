@@ -24,7 +24,7 @@ import {
   IconCheck,
   IconChevronDown,
   IconChevronUp,
-  IconHelpCircle,
+  IconHelpCircle, IconTicket,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
   IconLogout,
@@ -44,7 +44,7 @@ import RoleSwitcher from '@/components/RoleSwitcher';
 import { USERS } from '@/data/seed';
 import { useAdminStats, usePermissions } from '@/data/hooks';
 import { initials } from '@/data/format';
-import HelpButton, { openHelp } from '@/modules/guide/HelpButton';
+import HelpButton, { helpBase, openHelp } from '@/modules/guide/HelpButton';
 import { guideLink } from '@/modules/guide/guideLink';
 import { ADMIN_FOOTER_LINK, ADMIN_NAV } from './navConfig';
 
@@ -296,6 +296,17 @@ function ProfileRow({ user, collapsed }) {
         <Divider />
         <UnstyledButton
           onClick={() => {
+            setOpened(false);
+            navigate(`${helpBase(user.role)}/tiket`);
+          }}
+          sx={(t) => ({ display: 'flex', gap: 10, padding: '12px 14px', width: '100%', '&:hover': { background: t.colors.gray[0] } })}
+        >
+          <IconTicket size={18} />
+          <Text size="sm">Submit Ticket</Text>
+        </UnstyledButton>
+        <Divider />
+        <UnstyledButton
+          onClick={() => {
             dispatch(setRole(null));
             navigate('/');
           }}
@@ -325,7 +336,7 @@ function Sidebar({ role, collapsed, inDrawer = false }) {
   const FooterIcon = ADMIN_FOOTER_LINK.icon;
   // Menu mengikuti hak "Lihat" di Manajemen Role (Superadmin).
   const can = usePermissions(role);
-  const items = ADMIN_NAV[role].filter((item) => can(item.perm));
+  const items = ADMIN_NAV[role].filter((item) => can(item.perm)).map((item) => (item.children ? { ...item, children: item.children.filter((x) => can(x.perm)) } : item)).filter((item) => !item.children || item.children.length);
 
   return (
     <Box

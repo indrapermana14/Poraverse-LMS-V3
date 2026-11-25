@@ -1,6 +1,7 @@
 // Unduh data assessment: CSV (data mentah), Excel (.xls berbasis tabel HTML,
 // terbuka di Excel tanpa library), dan PDF lewat dialog cetak browser.
 import { formatDate, formatDateTime } from '@/data/format';
+import { csvCell, textStyle } from '@/data/sheetSafe';
 import { OTHER, plainText } from '@/data/assessmentApi';
 import { analyticsOf, predicate, questionStats } from './AssessmentBits';
 
@@ -42,8 +43,7 @@ function download(content, type, name) {
 }
 
 export function exportCsv(a) {
-  const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const lines = [responseHead(a).map(q).join(','), ...responseRows(a).map((row) => row.map(q).join(','))];
+  const lines = [responseHead(a).map(csvCell).join(','), ...responseRows(a).map((row) => row.map(csvCell).join(','))];
   download(`﻿${lines.join('\n')}`, 'text/csv;charset=utf-8', `${slug(a.title)}-data.csv`);
 }
 
@@ -67,14 +67,14 @@ function summaryTables(a) {
     .map((qq, i) => {
       const st = questionStats(qq, a.responses);
       const body = st.texts
-        ? st.texts.map((t) => `<tr><td colspan="3">${esc(t)}</td></tr>`).join('')
-        : st.rows.map((r) => `<tr><td>${esc(r.label)}</td><td>${r.count}</td><td>${st.answered ? Math.round((r.count / st.answered) * 100) : 0}%</td></tr>`).join('');
+        ? st.texts.map((t) => `<tr><td colspan="3" style="${textStyle(t)}">${esc(t)}</td></tr>`).join('')
+        : st.rows.map((r) => `<tr><td style="${textStyle(r.label)}">${esc(r.label)}</td><td>${r.count}</td><td>${st.answered ? Math.round((r.count / st.answered) * 100) : 0}%</td></tr>`).join('');
       return `<h3>P${i + 1}. ${esc(qq.text)}</h3><table border="1" cellpadding="4"><tr><th>Jawaban</th><th>Jumlah</th><th>%</th></tr>${body}</table>`;
     })
     .join('');
   return {
     an,
-    summary: `<table border="1" cellpadding="4">${kv.map(([k, v]) => `<tr><th align="left">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`,
+    summary: `<table border="1" cellpadding="4">${kv.map(([k, v]) => `<tr><th align="left">${esc(k)}</th><td style="${textStyle(v)}">${esc(v)}</td></tr>`).join('')}</table>`,
     perQ,
   };
 }
@@ -82,7 +82,7 @@ function summaryTables(a) {
 export function exportExcel(a) {
   const { summary, perQ } = summaryTables(a);
   const rows = responseRows(a)
-    .map((row) => `<tr>${row.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`)
+    .map((row) => `<tr>${row.map((c) => `<td style="${textStyle(c)}">${esc(c)}</td>`).join('')}</tr>`)
     .join('');
   const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body>
 <h2>${esc(a.title)}</h2>${summary}<br/>${perQ}<br/><h3>Jawaban responden</h3>

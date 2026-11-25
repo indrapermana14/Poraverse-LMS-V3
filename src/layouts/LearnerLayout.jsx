@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useMediaQuery } from '@mantine/hooks';
 import { ActionIcon, Avatar, Box, Container, Group, Menu, Text, UnstyledButton } from '@mantine/core';
-import { IconBook, IconClock, IconHeart, IconHelpCircle, IconLogout, IconShieldLock } from '@tabler/icons-react';
+import { IconBook, IconClock, IconHeart, IconHelpCircle, IconTicket, IconLogout, IconShieldLock } from '@tabler/icons-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { setRole } from '@/app/sessionSlice';
@@ -171,6 +171,9 @@ export default function LearnerLayout() {
                 </Menu.Item>
                 <Menu.Item icon={<IconHelpCircle size={16} />} onClick={openHelp}>
                   Tanya jawab
+                </Menu.Item>
+                <Menu.Item icon={<IconTicket size={16} />} onClick={() => navigate('/belajar/tiket')}>
+                  Submit Ticket
                 </Menu.Item>
                 <Menu.Item icon={<IconHeart size={16} />} onClick={() => navigate('/belajar?minat=1')}>
                   Minat saya

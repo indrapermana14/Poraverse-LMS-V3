@@ -14,6 +14,7 @@ import {
 import { backfillNotifications } from './notifBackfill';
 import { alignSampleTargets } from './targets';
 import { seedEval3 } from './eval3Data';
+import { seedTickets } from './ticketData';
 import { seedTravel, seedVendorTravel } from './travelData';
 import { ensureVersions } from './templateVersions';
 import { applyIwRollover, ensureIwPolicy } from './iwPolicy';
@@ -2052,6 +2053,7 @@ export function upgradeDb(db) {
   // Setelah kelas contoh ditandai dibayar Corporate/Group Wallet.
   if (seedTravel(db)) changed = true;
   if (seedVendorTravel(db)) changed = true;
+  if (seedTickets(db)) changed = true;
   if (backfillNotifications(db)) changed = true;
   return changed;
 }

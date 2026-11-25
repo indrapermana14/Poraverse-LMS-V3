@@ -6,7 +6,7 @@ import dayjs from 'dayjs';
 import { NOTIF_CATEGORIES } from '@/data/notify';
 import { StatCard, Surface } from './ui';
 
-const COLORS = { PENGAJUAN: '#0B5FA5', KURSUS: '#12B886', MATERI: '#7048E8', SERTIFIKAT: '#F08C00', WALLET: '#1098AD', TRAINER: '#E64980', MITRA: '#74B816', TANDA_TANGAN: '#868E96', AKSES: '#C92A2A' };
+const COLORS = { PENGAJUAN: '#0B5FA5', KURSUS: '#12B886', MATERI: '#7048E8', SERTIFIKAT: '#F08C00', WALLET: '#1098AD', TRAINER: '#E64980', MITRA: '#74B816', TANDA_TANGAN: '#868E96', AKSES: '#C92A2A', BANTUAN: '#4263EB' };
 const READ = '#12B886';
 const UNREAD = '#E03131';
 const MONTHS = 6;
