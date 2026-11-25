@@ -166,7 +166,7 @@ lihat [[2026-11-12-flow-dan-layout-putaran-1]] dan
 | Peserta: jelajah, daftar/bayar wallet, ruang belajar, tes, penilaian, sertifikat, LH | Selesai |
 | Peserta: beranda kategori (Umum/Wajib/Fundamental/Rekomendasi), leaderboard, Learning Explore | Selesai (2026-11-16) |
 | Usulan kursus: halaman Usulan peserta (status, dukungan), Admin Corpu memutuskan | Selesai (2026-11-16) |
-| Corpu: atur kurasi beranda (Atur Rekomendasi) dan banner | Belum |
+| Corpu: atur kurasi beranda (Atur Rekomendasi), tanpa banner | Selesai (2026-11-25, [[2026-11-25-atur-rekomendasi]]) |
 | Sertifikat: terbit lintas kanal, sinkronisasi, rekap Desember, template kanvas, verifikasi unggahan pegawai (semua POV) | Selesai (2026-11-16) |
 | Trainer: profil, keahlian 1–10, riwayat mengajar; banyak trainer per kelas | Selesai (2026-11-16) |
 | Assessment: builder 4 langkah, hasil dan analisis, pengisian peserta/Vendor/Subcon | Selesai (2026-11-16) |
@@ -180,19 +180,25 @@ lihat [[2026-11-12-flow-dan-layout-putaran-1]] dan
 | Editor template sertifikat berbasis komponen seperti prototype acuan (data dinamis dari database) | Selesai (2026-11-16) |
 | Atribut kelas lengkap LMS lama + validasi/kondisi, Target Wajib Kelas dan wallet di sisi peserta | Selesai (2026-11-16) |
 | Penilaian essay/unggah oleh trainer, profil Subcon, struktur entitas dan akun admin (Superadmin) | Belum |
-| BAST, pengadaan, Evaluasi Level 3, Qubisa, notifikasi | Belum |
+| Evaluasi Level 3: form atasan, hasil per kelas, dashboard Admin/Vendor | Selesai (2026-11-25, [[2026-11-25-evaluasi-level-3]]) |
+| SPPD: izin atasan, surat perjalanan dinas, tab SPPD dan Bawahan di Tim Saya | Selesai (2026-11-25, [[2026-11-25-sppd-dan-tim-saya]]) |
+| BAST, pengadaan, Qubisa | Belum |
 | Catatan user Fase 1: Superadmin, User & Role Management (Master Role, request role, undangan, signup, arsip), sinkronisasi hanya SAP, Assessment dan leaderboard dihapus, wallet pakai entitas | Selesai (2026-11-18, [[2026-11-18-catatan-user-dan-fase-1]]) |
 | Catatan user Fase 2: beranda peserta baru (Kursus Pilihan, baris kursus, lanjutan), Jelajah dengan dropdown + Kursus saya, pilihan batch, kepemilikan otomatis peserta target, versi mobile peserta | Selesai (2026-11-18) |
 | Beranda personal (minat, jabatan, jabatan berikutnya), Perkembangan Saya (LH, karier, keahlian, KPI, sertifikat, CV) | Selesai (2026-11-18, [[2026-11-18-beranda-personal-dan-perkembangan-saya]]) |
 | Data nyata saja: kategori = rumpun jabatan, filter fungsi/organisasi, minat dari aspirasi, fitur tanpa sumber diberi catatan | Selesai (2026-11-19, [[2026-11-19-data-nyata-rumpun-dan-minat-aspirasi]]) |
 | Catatan user Fase 3: batch = kelas (form satu halaman), permintaan kursus Admin → Vendor, Analytics halaman pertama, dashboard laporan | Selesai (2026-11-19, [[2026-11-19-fase-3-analytics-dan-permintaan-kursus]]) |
 | Dashboard LMS (pengganti Learning Analytics): filter periode, entitas, pegawai, kursus; perbandingan periode | Selesai (2026-11-19, [[2026-11-19-dashboard-lms]]) |
+| Kursus: "Tampil untuk siapa" (rumpun, fungsi) dan pratinjau baris beranda | Selesai (2026-11-25, [[2026-11-25-tampil-untuk-siapa]]) |
+| Kursus buatan Admin dengan penyelenggara Vendor dikirim sebagai permintaan (2 langkah), Vendor boleh mengubah | Selesai (2026-11-25, [[2026-11-25-kursus-vendor-sebagai-permintaan]]) |
 | Catatan user Fase 4: Master Vendor (tipe, masa berlaku, Aktif/Freeze/Nonaktif), Vendor "Kerjakan sendiri"; menu Tugas Saya (permintaan + materi) untuk Vendor, Admin Corpu, Superadmin | Selesai (2026-11-19, [[2026-11-19-fase-4-master-vendor-dan-subcon]]) |
 
 ## Belum diputuskan
 
 Tanyakan dulu sebelum mengasumsikan salah satu dari ini:
 
+- ~~SPPD: kota kantor, penerbit, penandatangan, arti "BA"~~ → TMS + koreksi Admin; Vendor mengajukan, Admin Corpu menerbitkan; tanda tangan lewat PEO; BA = berita acara per kelas; biaya tetap bila ditolak ([[2026-11-25-keputusan-sppd-lanjutan]])
+- SPPD: mekanisme integrasi PEO (termasuk nomor surat) dan Pelindo Travel
 - Mekanisme kirim sertifikat Portaverse ke SAP (belum ada, masih diajukan ke pihak terkait; prototype: "Menunggu integrasi")
 - ~~Tipe dan masa berlaku Vendor~~ → Internal/Eksternal, tanggal kontrak diisi manual; habis → otomatis Freeze;
   Freeze = login tetap tanpa pekerjaan baru, Nonaktif = tidak bisa login ([[2026-11-19-fase-4-master-vendor-dan-subcon]])
@@ -219,11 +225,11 @@ Tanyakan dulu sebelum mengasumsikan salah satu dari ini:
 - ~~Tempat menyimpan minat peserta~~ → tabel baru; aspirasi dipakai sebagai isian awal ([[2026-11-19-struktur-tabel-v3]])
 - ~~Struktur tabel LMS~~ → modul redesign memakai tabel baru `tb_lms_v3_*`, modul lain tetap tabel lama; draft pengajuan JSON (sementara); `waiting shregap` = menunggu Corpu, `waiting stakeholder` = menunggu DH/GH ([[05-rekomendasi-struktur-tabel]], [[2026-11-19-struktur-tabel-v3]])
 - Trainer: `tb_lms_v3_trainer` dengan ID dari `tb_lms_trainer` (tafsiran, perlu dikonfirmasi)
+- Jam mengajar trainer untuk kelas berlaku selamanya ([[2026-11-25-kelas-berlaku-selamanya]])
 - Aturan mutasi pegawai untuk target kelas (usulan di dokumen 05 bagian 9)
 - Permintaan kelas (`tb_lms_class_request`) dan persetujuan PIC tetap dipakai atau tidak
 - ~~Persetujuan DH/GH (`waiting stakeholder`)~~ → persetujuan pembayaran wallet ([[2026-11-19-keputusan-struktur-tabel-awal]])
-- Siapa mengatur daftar kurasi beranda (Pilihan Pelindo, Wajib, Fundamental)
-  dan banner; sumber data PICA dan sistem talenta (prototype: data contoh)
+- ~~Siapa mengatur daftar kurasi beranda dan banner~~ → Corpu Pusat dan Entitas; tanpa banner; PICA dan talenta diatur manual ([[2026-11-25-atur-rekomendasi]])
 
 ## Struktur repo
 
