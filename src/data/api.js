@@ -295,7 +295,7 @@ export async function createSubmission({ type, courseId = null, actor = 'vendor'
       req.decidedAt = now();
       req.history = [...(req.history || []), { at: now(), actor: 'Vendor', action: 'Permintaan diterima, draft pengajuan dibuat', note: id }];
       sub.requestId = req.id;
-      notify(db, { category: 'PENGAJUAN', to: requesterId(req), title: 'Permintaan kursus diterima Vendor', subject: req.title, from: req.vendorName, link: `/crpu/tugas?permintaan=${req.id}` });
+      notify(db, { category: 'PENGAJUAN', to: requesterId(req), title: req.fromSubcon ? 'Usulan kursus diterima Vendor' : 'Permintaan kursus diterima Vendor', subject: req.title, from: req.vendorName, link: requestLink(req) });
     }
     return id;
   });
@@ -396,9 +396,11 @@ export async function deleteDraft(id) {
 
 // ---------- Notifikasi masuk (penolakan) ----------
 // Penerima: Vendor (semua PIC-nya) atau satu admin yang mengajukan.
-const requesterId = (r) => (USERS[r.requesterRole] || Object.values(USERS).find((u) => u.name === r.requesterName) || USERS.crpu).id;
+// Usulan Subcon: kabar ke akun Subcon. Permintaan Admin: ke admin pengaju.
+const requesterId = (r) => (r.fromSubcon ? `subcon:${r.fromSubcon.id}` : (USERS[r.requesterRole] || Object.values(USERS).find((u) => u.name === r.requesterName) || USERS.crpu).id);
+export const requestLink = (r) => (r.fromSubcon ? `/subcon/portofolio?tab=usulan&usulan=${r.id}` : `/crpu/tugas?permintaan=${r.id}`);
 function notifyRequester(db, r, reason, from) {
-  notify(db, { category: 'PENGAJUAN', to: requesterId(r), title: 'Permintaan kursus ditolak Vendor', subject: r.title, reason, from, link: `/crpu/tugas?permintaan=${r.id}` });
+  notify(db, { category: 'PENGAJUAN', to: requesterId(r), title: r.fromSubcon ? 'Usulan kursus ditolak Vendor' : 'Permintaan kursus ditolak Vendor', subject: r.title, reason, from, link: requestLink(r) });
 }
 // Vendor menarik kembali, membatalkan, atau mengembalikan permintaan ke Admin.
 export async function exitSubmission({ scope, id, action, reason = '' }) {
@@ -780,7 +782,9 @@ function requestView(db, r) {
   return { ...r, stage, stageInfo: REQUEST_STAGE[stage] || REQUEST_STAGE.CANCELLED, submissionStatus: sub?.status || null, courseId: sub?.courseId || null };
 }
 
-const canSeeRequest = (scope, r) => (scope?.kind === 'vendor' ? r.vendorId === scope.vendorId : scope?.kind === 'admin' ? inScope(scope, r.entityId) : false);
+// Usulan Subcon baru terlihat Admin setelah Vendor menerimanya.
+export const canSeeRequest = (scope, r) =>
+  scope?.kind === 'vendor' ? r.vendorId === scope.vendorId : scope?.kind === 'subcon' ? r.fromSubcon?.id === scope.subconId : scope?.kind === 'admin' ? inScope(scope, r.entityId) && (!r.fromSubcon || r.status === 'ACCEPTED') : false;
 
 export async function getCourseRequests({ scope } = {}) {
   await wait();
@@ -910,7 +914,7 @@ export async function respondCourseRequest({ scope, id, accept, reason = '', by 
       r.status = 'DECLINED';
       r.declineReason = reason.trim();
       r.decidedAt = now();
-      r.history.push({ at: now(), actor: 'Vendor', action: 'Permintaan ditolak', note: reason.trim() });
+      r.history.push({ at: now(), actor: 'Vendor', action: r.fromSubcon ? 'Usulan ditolak' : 'Permintaan ditolak', note: reason.trim() });
       notifyRequester(db, r, reason.trim(), r.vendorName);
       return null;
     });
@@ -920,7 +924,7 @@ export async function respondCourseRequest({ scope, id, accept, reason = '', by 
     actor: 'vendor',
     vendorId: r0.vendorId,
     prefill: r0.course ? clone(r0.course) : { title: r0.title, category: r0.category, fundamental: r0.need, objective: r0.objective },
-    prefillClasses: r0.classes,
+    prefillClasses: r0.classes || (r0.fromSubcon ? [{ ...emptyClass(1), materialMode: 'subcon', subconId: r0.fromSubcon.id }] : null),
     entityId: r0.course ? r0.entityId : null,
     requestId: id,
     by,
@@ -1505,6 +1509,7 @@ function trainerStats(db, t) {
   return {
     ...t,
     teachingMinutes: (t.baseMinutes || 0) + taughtMinutes,
+    sessions: classes.reduce((n, k) => n + (k.chapters || []).length, 0),
     rating: ratingCount ? Math.round((ratingSum / ratingCount) * 10) / 10 : 0,
     ratingCount,
     reviews,

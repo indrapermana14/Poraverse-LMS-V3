@@ -141,6 +141,8 @@ const FAQ = {
     ] },
     { name: 'Subcon, trainer, dan status Vendor', items: [
       ['Bagaimana menambah Subcon?', 'Buka Subcon Saya, klik Tambah Subcon. Yang wajib hanya nama.', 'v-mitra', '/vendor/subcon'],
+      ['Di mana usulan kursus dari Subcon?', 'Di Tugas Saya, jenis Permintaan kursus, bertanda Usulan Subcon. Terima untuk membuat draft dengan Subcon itu sebagai penyusun, atau tolak dengan alasan.', 'v-mitra', '/vendor/tugas?jenis=permintaan'],
+      ['Bagaimana memakai kelas portofolio Subcon?', 'Saat mengajukan kursus, di langkah Kelas dan jadwal klik Dari portofolio Subcon, centang kelasnya, lalu Tambah batch. Bisa juga dari Subcon Saya, Lihat portofolio. Setiap kelas menjadi satu batch dengan Subcon itu sebagai penyusun materi.', 'v-mitra', '/vendor/subcon'],
       ['Apa arti status Freeze?', 'Anda bisa masuk dan menyelesaikan kelas berjalan, tetapi tidak bisa mengajukan atau menerima pekerjaan baru.', 'v-mulai', ''],
       ['Masa berlaku Vendor habis, apa yang terjadi?', 'Status otomatis Freeze. Hubungi Admin Corpu untuk memperpanjang.', 'v-mulai', ''],
       ...TRAINER,
@@ -175,6 +177,13 @@ const FAQ = {
       ['Bisakah mengubah materi setelah dikirim?', 'Tidak, sampai Vendor memutuskan. Vendor boleh langsung mengubahnya.', 's-materi', ''],
       ['Kenapa tidak bisa mengirim materi?', 'Masih ada bagian yang belum bertanda centang. Buka bagian itu dan lengkapi.', 's-materi', '/subcon'],
       ['Bisakah memakai materi lama?', 'Bisa. Klik Salin dari kelas lain di penyusun materi.', 's-materi', ''],
+    ] },
+    { name: 'Portofolio dan usulan', items: [
+      ['Kursus apa saja yang masuk portofolio?', 'Kursus terbit dengan kelas yang materinya Anda susun, termasuk kursus dari usulan Anda.', 's-portofolio', '/subcon/portofolio'],
+      ['Ke siapa usulan kursus dikirim?', 'Ke Vendor induk Anda. Bila diterima, Vendor melengkapi pengajuan dengan Anda sebagai penyusun materi, lalu Admin Corpu mereview.', 's-portofolio', '/subcon/portofolio?tab=usulan'],
+      ['Usulan saya ditolak, apa yang bisa dilakukan?', 'Baca alasannya, klik Perbaiki dan kirim lagi, atau Batalkan usulan. Usulan yang sudah diterima tidak bisa dibatalkan.', 's-portofolio', '/subcon/portofolio?tab=usulan'],
+      ['Apa gunanya Kelas Portofolio?', 'Kelas yang Anda tawarkan. Vendor dapat memilihnya saat mengajukan kursus (langkah Kelas dan jadwal); nama, deskripsi, keterangan, tujuan, dan Harga Subcon ikut terisi. Kelas portofolio tidak perlu memilih kursus, karena kursusnya dibuat Vendor.', 's-portofolio', '/subcon/portofolio?tab=kelas'],
+      ['Apa saja yang wajib diisi di kelas portofolio?', 'Nama kelas (5–120 karakter), deskripsi (minimal 20 karakter), dan Harga Subcon. Gambar, keterangan, dan tujuan spesifik opsional.', 's-portofolio', ''],
     ] },
     { name: 'Materi dan soal', items: MATERIAL },
     { name: 'Trainer', items: TRAINER.map(([q, a]) => [q, a, 's-trainer', '/subcon/trainer']) },

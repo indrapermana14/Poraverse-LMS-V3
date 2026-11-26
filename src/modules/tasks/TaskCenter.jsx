@@ -81,7 +81,7 @@ function requestItem(r, role) {
     kind: 'permintaan',
     group,
     title: r.title,
-    sub: role === 'vendor' ? `Dari ${r.requesterName || 'Admin Corpu'} · ${entityName(r.entityId)}` : `Ke ${r.vendorName} · ${entityName(r.entityId)}`,
+    sub: role === 'vendor' ? (r.fromSubcon ? `Usulan Subcon ${r.fromSubcon.name}` : `Dari ${r.requesterName || 'Admin Corpu'} · ${entityName(r.entityId)}`) : `Ke ${r.vendorName} · ${entityName(r.entityId)}`,
     entityId: r.entityId,
     status: r.stageInfo,
     due: r.expectedDate && group !== 'selesai' ? { date: r.expectedDate, label: 'Dibutuhkan' } : null,

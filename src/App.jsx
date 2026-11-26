@@ -50,6 +50,7 @@ import TrainerProfile from '@/modules/trainer/pages/TrainerProfile';
 import CourseDetail from '@/modules/learner/pages/CourseDetail';
 import Classroom from '@/modules/learner/pages/Classroom';
 import SubconTasks from '@/modules/subcon/pages/SubconTasks';
+import SubconPortfolio from '@/modules/subcon/pages/SubconPortfolio';
 import ContentEditor from '@/modules/content/ContentEditor';
 import TaskCenter from '@/modules/tasks/TaskCenter';
 
@@ -210,11 +211,16 @@ export default function App() {
           }
         >
           <Route index element={<SubconTasks />} />
+          <Route path="portofolio" element={<SubconPortfolio />} />
           <Route path="tiket" element={<SubmitTicketPage />} />
           <Route path="notifikasi" element={<NotificationPage />} />
           <Route path="materi/:classId" element={<ContentEditor role="subcon" />} />
-          <Route path="trainer" element={<Trainers role="subcon" />} />
+          <Route path="trainer" element={<Trainers />} />
           <Route path="trainer/:id" element={<TrainerProfile />} />
+          <Route path="trainer/baru/:kind" element={<TrainerForm />} />
+          <Route path="trainer/:id/ubah" element={<TrainerForm />} />
+          <Route path="trainer/:id/kelas/:classId" element={<TrainerClassPage />} />
+          <Route path="trainer/:id/kelas/:classId/chapter/:no" element={<TrainerChapterPage />} />
           <Route path="sertifikat" element={<CertificatesPage />} />
         </Route>
 

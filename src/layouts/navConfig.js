@@ -102,7 +102,14 @@ export const ADMIN_NAV = {
       perm: 'content.material',
     },
     {
-      label: 'Trainer',
+      label: 'Portofolio',
+      description: 'Kursus, kelas portofolio, dan usulan',
+      icon: IconBriefcase,
+      to: '/subcon/portofolio',
+      perm: 'content.material',
+    },
+    {
+      label: 'Manajemen Trainer',
       description: 'Pengajar internal dan eksternal',
       icon: IconUsersGroup,
       to: '/subcon/trainer',
