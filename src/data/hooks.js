@@ -48,6 +48,25 @@ export const useSaveFaq = () => useAsUser(api.saveFaq, { success: (_, v) => (v.p
 export const useFaqState = () => useAsUser(api.setFaqState, { success: (m) => m });
 export const useMoveHelp = () => useAsUser(api.moveHelp);
 
+// ---------- Portofolio Subcon ----------
+export const useSubconPortfolio = (subconId) => {
+  const scope = useScope();
+  return useQuery(k('subconPortfolio', subconId || scope.subconId, scope.role), () => api.getSubconPortfolio({ scope, subconId }), { enabled: !!(subconId || scope.subconId), retry: false });
+};
+const useScoped = (fn, opts) => {
+  const scope = useScope();
+  return useUserMutation((v) => fn({ scope, ...v }), opts);
+};
+export const useSavePortfolioItem = () => useScoped(api.savePortfolioItem, { success: (_, v) => (v.id ? 'Kelas portofolio disimpan' : 'Kelas portofolio ditambahkan') });
+export const useDeletePortfolioItem = () => useScoped(api.deletePortfolioItem, { success: 'Kelas portofolio dihapus' });
+export const useSaveProposal = () => useScoped(api.saveProposal, { success: (_, v) => (v.id ? 'Usulan dikirim lagi ke Vendor' : 'Usulan dikirim ke Vendor') });
+export const useCancelProposal = () => useScoped(api.cancelProposal, { success: 'Usulan dibatalkan' });
+export const useVendorPortfolioItems = (vendorId, enabled) => {
+  const scope = useScope();
+  return useQuery(k('vendorPortfolio', vendorId, scope.role), () => api.getVendorPortfolioItems({ scope, vendorId }), { enabled: !!vendorId && enabled, retry: false });
+};
+export const useSubmissionFromPortfolio = () => useScoped(api.createSubmissionFromPortfolio, { success: 'Draft pengajuan dibuat dari portofolio' });
+
 // ---------- Perjalanan dinas ----------
 export const useTeamTravel = () => {
   const user = useCurrentUser();
@@ -113,6 +132,10 @@ export const useCourseEval3 = (id) => {
 export const useClassEval3 = (id) => {
   const scope = useScope();
   return useQuery(k('eval3Class', id, scope.role), () => api.getClassEval3({ scope, id }), { enabled: !!id });
+};
+export const useTrainerClassEval3 = (trainerId, classId) => {
+  const scope = useScope();
+  return useQuery(k('eval3TrainerClass', trainerId, classId, scope.role), () => api.getTrainerClassEval3({ scope, trainerId, classId }), { enabled: !!(trainerId && classId), retry: false });
 };
 export const useMyEval3 = () => useQuery(k('eval3Mine'), () => api.getMyEval3({ userId: learner().id }));
 
@@ -245,18 +268,18 @@ export const useConfirmContent = () => {
   const scope = useScope();
   return useApiMutation((classId) => api.confirmContent(classId, scope.role));
 };
-export const useTrainers = () => {
+export const useTrainers = (manage = false) => {
   const scope = useScope();
-  return useQuery(k('trainers', scope.role), () => api.getTrainers({ scope }));
+  return useQuery(k('trainers', scope.role, manage ? 'manage' : 'pick'), () => api.getTrainers({ scope, manage }));
 };
 export const useAddTrainer = () => {
   const scope = useScope();
-  return useApiMutation((v) => api.addTrainer({ ...v, scope }), {
-    success: (t) =>
-      t.status === 'PENDING'
-        ? 'Trainer eksternal ditambahkan dan menunggu verifikasi Admin Corpu'
-        : 'Trainer ditambahkan dan langsung bisa ditugaskan',
-  });
+  return useApiMutation((v) => api.addTrainer({ ...v, scope }), { success: 'Trainer ditambahkan dan langsung bisa ditugaskan' });
+};
+export const useRemindParticipant = () => useScoped(api.remindParticipant, { success: 'Notifikasi terkirim ke peserta' });
+export const useTrainerClass = (trainerId, classId) => {
+  const scope = useScope();
+  return useQuery(k('trainerClass', trainerId, classId, scope.role), () => api.getTrainerClass({ scope, trainerId, classId }), { enabled: !!(trainerId && classId), retry: false });
 };
 export const useDecideTrainer = () =>
   useApiMutation(api.decideTrainer, {
@@ -296,9 +319,14 @@ export const useVendorAccess = () => {
     enabled: scope.kind === 'vendor' || scope.kind === 'subcon',
   });
 };
-export const useUpdateTrainer = () => useApiMutation(api.updateTrainer, { success: 'Data trainer disimpan' });
-export const useSetTrainerActive = () =>
-  useApiMutation(api.setTrainerActive, { success: (_, v) => (v.active ? 'Trainer diaktifkan kembali' : 'Trainer dinonaktifkan') });
+export const useUpdateTrainer = () => {
+  const scope = useScope();
+  return useApiMutation((v) => api.updateTrainer({ ...v, scope }), { success: 'Data trainer disimpan' });
+};
+export const useSetTrainerActive = () => {
+  const scope = useScope();
+  return useApiMutation((v) => api.setTrainerActive({ ...v, scope }), { success: (_, v) => (v.active ? 'Trainer diaktifkan kembali' : 'Trainer dinonaktifkan') });
+};
 export const useCreateCourseRequest = () => useApiMutation(api.createCourseRequest, { success: 'Permintaan kursus terkirim ke Vendor' });
 export const useSendDraftAsRequest = () => useApiMutation(api.sendDraftAsRequest);
 export const useReopenRequest = () => useUserMutation(api.reopenRequestAsDraft);
@@ -459,6 +487,14 @@ export const useResendInvitation = () => useApiMutation(api.resendInvitation, { 
 export const useDecideSignup = () => useApiMutation(api.decideSignup, { success: (_, v) => (v.approve ? 'Pendaftaran disetujui, email aktivasi dikirim' : 'Pendaftaran ditolak') });
 export const useDecideRoleRequest = () =>
   useApiMutation(api.decideRoleRequest, { success: (r) => (r === 'APPROVED' ? 'Permintaan disetujui, role ditambahkan' : r === 'NEXT' ? 'Disetujui, lanjut ke Superadmin' : 'Permintaan ditolak') });
+export const useTeamRoleRequests = () => {
+  const user = useCurrentUser();
+  return useQuery(k('teamRoleRequests', user?.id), () => api.getTeamRoleRequests({ userId: user?.id }), { enabled: !!user });
+};
+export const useDecideTeamRoleRequest = () => {
+  const user = useCurrentUser();
+  return useApiMutation((v) => api.decideRoleRequest({ scope: { role: user?.role }, userId: user?.id, ...v }), { refetchOnError: true, success: (r) => (r === 'NEXT' ? 'Disetujui, diteruskan ke Superadmin' : 'Permintaan ditolak') });
+};
 export const useMyRoleAccess = (userId) => useQuery(k('myRoleAccess', userId), () => api.getMyRoleAccess({ userId }), { enabled: !!userId });
 export const useRequestRole = () => useApiMutation(api.requestRole, { success: 'Permintaan role dikirim ke atasan' });
 export const useSapSync = () => useQuery(k('sapSync'), () => api.getSapSyncOverview());

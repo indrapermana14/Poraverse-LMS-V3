@@ -1,4 +1,7 @@
-import { Avatar, Badge, Box, Drawer, Group, Paper, SimpleGrid, Stack, Text } from '@mantine/core';
+import { useEffect, useState } from 'react';
+import { Anchor, Avatar, Badge, Box, Button, Drawer, Divider, Group, Paper, Select, SimpleGrid, Stack, Text } from '@mantine/core';
+import { useNavigate } from 'react-router-dom';
+import { getVideo } from '@/data/videoStore';
 import { IconStarFilled } from '@tabler/icons-react';
 import { TRAINER_STATUS } from '@/data/rules';
 import { formatDate, formatDateRange, formatMinutes, initials } from '@/data/format';
@@ -13,11 +16,37 @@ export function TrainerStatusBadge({ trainer }) {
   );
 }
 
+// Foto trainer (unggahan di browser ini); inisial bila belum ada.
+export function TrainerAvatar({ trainer, size = 44, photoKey }) {
+  const key = photoKey !== undefined ? photoKey : trainer?.photoKey;
+  const [src, setSrc] = useState(null);
+  useEffect(() => {
+    let url;
+    let live = true;
+    setSrc(null);
+    if (key)
+      getVideo(key)
+        .then((b) => {
+          if (live && b) setSrc((url = URL.createObjectURL(b)));
+        })
+        .catch(() => {});
+    return () => {
+      live = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [key]);
+  return (
+    <Avatar src={src} radius={size / 2} size={size} color={trainer?.kind === 'internal' ? 'pelindo' : 'violet'}>
+      {initials(trainer?.name || '')}
+    </Avatar>
+  );
+}
+
 export function RatingText({ trainer }) {
   if (!trainer.ratingCount) return <Text size="sm" color="dimmed">Belum ada rating</Text>;
   return (
     <Group spacing={4} noWrap>
-      <IconStarFilled size={14} color="#F79009" />
+      <IconStarFilled size={14} style={{ color: "#F79009" }} />
       <Text size="sm" weight={600}>
         {trainer.rating}
       </Text>
@@ -28,40 +57,109 @@ export function RatingText({ trainer }) {
   );
 }
 
+// Jejak halaman seperti acuan: item terakhir tidak bisa diklik.
+export function Crumbs({ items }) {
+  const navigate = useNavigate();
+  return (
+    <Group spacing={6} noWrap sx={{ minWidth: 0, overflow: 'hidden' }}>
+      {items.map(([label, to], i) => (
+        <Group key={i} spacing={6} noWrap sx={{ minWidth: 0 }}>
+          {i > 0 && (
+            <Text size="sm" color="dimmed">
+              ›
+            </Text>
+          )}
+          {to ? (
+            <Anchor size="sm" color="dimmed" onClick={() => navigate(to)} lineClamp={1}>
+              {label}
+            </Anchor>
+          ) : (
+            <Text size="sm" weight={600} lineClamp={1}>
+              {label}
+            </Text>
+          )}
+        </Group>
+      ))}
+    </Group>
+  );
+}
+
+// Bar halaman seperti acuan: Tampilkan N · a–b dari total · Sebelumnya/Berikutnya.
+export function PagerBar({ total, page, perPage, onPage, onPerPage, sizes = ['8', '16'] }) {
+  const pages = Math.max(1, Math.ceil(total / perPage));
+  const from = total ? (page - 1) * perPage + 1 : 0;
+  const to = Math.min(total, page * perPage);
+  return (
+    <Group position="apart" mt="lg" pt="md" sx={{ borderTop: '1px solid #E4E8EE' }}>
+      <Group spacing="xs">
+        <Text size="sm" color="dimmed">
+          Tampilkan
+        </Text>
+        {onPerPage ? <Select data={sizes} value={String(perPage)} onChange={(v) => onPerPage(Number(v))} sx={{ width: 76 }} size="xs" /> : <Text size="sm">{perPage}</Text>}
+      </Group>
+      <Text size="sm" color="dimmed">
+        {from}–{to} dari {total}
+      </Text>
+      <Group spacing="xs">
+        <Button size="xs" variant="default" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+          Sebelumnya
+        </Button>
+        <Button size="xs" variant="default" disabled={page >= pages} onClick={() => onPage(page + 1)}>
+          Berikutnya
+        </Button>
+      </Group>
+    </Group>
+  );
+}
+
+// Label tingkat dari nilai keahlian 1–10 (acuan: 9 Expert/Master, 8 Proficient).
+export const skillLevel = (rate) => (rate >= 9 ? 'Expert / Master' : rate >= 7 ? 'Proficient' : rate >= 5 ? 'Intermediate' : 'Basic');
+
 export function TrainerCard({ trainer, onClick }) {
+  const top = [...(trainer.skills || [])].sort((a, b) => b.rate - a.rate)[0];
   return (
     <Paper
       p="md"
       onClick={onClick}
-      sx={{
-        border: '1px solid #E4E8EE',
-        borderRadius: 16,
-        cursor: onClick ? 'pointer' : 'default',
-        '&:hover': onClick ? { borderColor: '#A8CDEC' } : undefined,
-      }}
+      sx={{ border: '1px solid #E4E8EE', borderRadius: 16, cursor: onClick ? 'pointer' : 'default', '&:hover': onClick ? { borderColor: '#A8CDEC', boxShadow: '0 2px 8px rgba(16,24,40,.06)' } : undefined }}
     >
-      <Group noWrap spacing={12} align="flex-start">
-        <Avatar radius="xl" size={44} color={trainer.kind === 'internal' ? 'pelindo' : 'violet'}>
-          {initials(trainer.name)}
-        </Avatar>
-        <Box sx={{ minWidth: 0, flex: 1, flexGrow: '1 !important' }}>
-          <Text weight={700} lineClamp={1}>
+      <Group noWrap spacing={12}>
+        <TrainerAvatar trainer={trainer} size={48} />
+        <Box sx={{ minWidth: 0 }}>
+          <Text weight={700} size="sm" lineClamp={1}>
             {trainer.name}
           </Text>
           <Text size="xs" color="dimmed" lineClamp={1}>
-            {trainer.kind === 'internal' ? `Internal · ${trainer.nipp}` : 'Eksternal'} · {trainer.expertise}
+            {trainer.position || (trainer.kind === 'internal' ? trainer.unit : trainer.company) || ' '}
           </Text>
         </Box>
       </Group>
-      <Group position="apart" mt="md">
-        <RatingText trainer={trainer} />
+      <Group spacing={6} mt="sm">
+        <Badge size="sm" variant="outline" color={trainer.kind === 'internal' ? 'blue' : 'orange'} sx={{ textTransform: 'none' }}>
+          {trainer.kind === 'internal' ? 'Internal' : 'Eksternal'}
+        </Badge>
+        <Badge size="sm" variant="light" color="gray" sx={{ textTransform: 'none' }}>
+          {Math.round((trainer.teachingMinutes || 0) / 60)} Jam
+        </Badge>
+        {trainer.ratingCount > 0 && (
+          <Badge size="sm" variant="outline" color="teal" rightSection={<IconStarFilled size={10} />} sx={{ textTransform: 'none' }}>
+            {trainer.rating}
+          </Badge>
+        )}
+        {trainer.status === 'INACTIVE' && <TrainerStatusBadge trainer={trainer} />}
+      </Group>
+      <Divider my="sm" color="#EEF1F5" />
+      <Group position="apart" noWrap>
         <Text size="xs" color="dimmed">
-          {trainer.teachingMinutes ? `${formatMinutes(trainer.teachingMinutes)} mengajar` : 'Belum mengajar'}
+          Kompetensi Utama
+        </Text>
+        <Text size="xs" weight={600}>
+          {(trainer.skills || []).length} Katalog
         </Text>
       </Group>
-      <Box mt="sm">
-        <TrainerStatusBadge trainer={trainer} />
-      </Box>
+      <Text size="sm" weight={700} lineClamp={1}>
+        {top?.category || trainer.expertise || '-'}
+      </Text>
     </Paper>
   );
 }

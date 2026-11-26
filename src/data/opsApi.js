@@ -57,6 +57,13 @@ const stepPeople = (w, step) =>
   step === 'CORPU'
     ? [{ name: `Admin Corpu Pusat · ${entityName('e0')}`, role: 'CORPU' }]
     : (w.admins || []).filter((a) => (step === 'ANY' ? ['GH', 'DH'].includes(a.role) : a.role === step)).map((a) => ({ ...a, name: walletAdminLabel(a) }));
+// Siapa yang dikabari pembayaran kelas menunggu: CW → Admin Corpu Pusat; GW →
+// admin pemilik wallet, dengan nama approver GH/DH yang harus memutuskan.
+// Prototype: GH/DH bukan akun login, Admin memutuskan atas namanya.
+export function paymentNotice(w, step = approvalSteps(w)[0]) {
+  const names = ['CORPU', 'ADMIN'].includes(step) ? [] : stepPeople(w, step).map((a) => a.name);
+  return { to: step === 'CORPU' ? 'admin:e0' : `admin:${w.entityId}`, approvers: names.length ? `${STEP_LABEL[step]}: ${names.join(', ')}` : STEP_LABEL[step] };
+}
 // Langkah Corpu Pusat hanya bisa diputuskan oleh Admin Corpu Pusat (bukan Entitas).
 const canDecideStep = (scope, step) => isAdmin(scope) && (step !== 'CORPU' || isPusatRole(scope.role));
 function nextStep(w, t) {
@@ -315,6 +322,8 @@ export function chargeClassWallet(db, cls, courseTitle, actor) {
   };
   w.transactions.push(t);
   cls.walletPayment = { walletId: w.id, txId: t.id, status: 'PENDING', amount };
+  const who = paymentNotice(w);
+  notify(db, { category: 'WALLET', to: who.to, title: 'Pembayaran kelas menunggu persetujuan', subject: `${courseTitle} · ${cls.name} · ${who.approvers}`, from: actor, link: '/crpu/persetujuan#pembayaran' });
   return w.id;
 }
 

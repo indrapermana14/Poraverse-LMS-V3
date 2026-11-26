@@ -111,7 +111,7 @@ export function DetailDrawer({ request: r, onClose, vendor, scope, onDecline, on
     </Box>
   );
   return (
-    <Drawer opened onClose={onClose} position="right" size={520} padding="lg" title={<Text weight={700}>Detail permintaan</Text>} styles={{ drawer: { overflowY: 'auto' } }}>
+    <Drawer opened onClose={onClose} position="right" size={520} padding="lg" title={<Text weight={700}>{r.fromSubcon ? 'Detail usulan Subcon' : 'Detail permintaan'}</Text>} styles={{ drawer: { overflowY: 'auto' } }}>
       <Stack spacing="md">
         <Box>
           <Badge color={r.stageInfo.color} variant="light" sx={{ textTransform: 'none' }}>
@@ -127,9 +127,10 @@ export function DetailDrawer({ request: r, onClose, vendor, scope, onDecline, on
         <SimpleGrid cols={2} breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
           <Field label="Rumpun jabatan">{r.category}</Field>
           <Field label="Vendor tujuan">{r.vendorName}</Field>
-          <Field label="Diminta oleh">{`${r.requesterName} · ${formatDate(r.createdAt)}`}</Field>
+          <Field label={r.fromSubcon ? 'Diusulkan oleh' : 'Diminta oleh'}>{`${r.requesterName}${r.fromSubcon ? ` (${r.fromSubcon.name})` : ''} · ${formatDate(r.createdAt)}`}</Field>
           <Field label="Tanggal yang diharapkan">{r.expectedDate ? formatDate(r.expectedDate) : ''}</Field>
         </SimpleGrid>
+        {r.fromSubcon && <Text size="sm" color="dimmed">Bila diterima, Subcon ini otomatis menjadi penyusun materi di draft pengajuan.</Text>}
         <Field label="Kebutuhan dan alasan">{r.need}</Field>
         <Field label="Tujuan kursus">{r.objective}</Field>
         <Field label="Perkiraan peserta">{r.targetNote}</Field>

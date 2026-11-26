@@ -8,6 +8,7 @@ import { notify } from './notify';
 import { loadDb, mutate, uid } from './db';
 import { EMPLOYEES, ENTITIES, USERS } from './seed';
 import { RESPONDENT_DIRECTORY } from './seedExtra';
+import { supervisorOf } from './eval3Data';
 
 const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms));
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -66,11 +67,12 @@ export const FEATURES = [
   { key: 'course.request', group: 'Pembuatan konten', label: 'Permintaan kursus ke Vendor', def: { view: [...ADM, 'vendor'], approve: [...ADM, 'vendor'] } },
   { key: 'partner.vendor', group: 'Mitra dan pengajar', label: 'Vendor', def: { view: ['superadmin', ...ADM], create: ['superadmin', ...ADM], edit: ['superadmin', ...ADM] } },
   { key: 'partner.subcon', group: 'Mitra dan pengajar', label: 'Subcon', def: { view: [...ADM, 'vendor'], create: [...ADM, 'vendor'], edit: [...ADM, 'vendor'] } },
-  { key: 'trainer', group: 'Mitra dan pengajar', label: 'Trainer', def: { view: [...ADM, 'vendor', 'subcon'], create: [...ADM, 'vendor', 'subcon'], edit: [...ADM, 'vendor', 'subcon'], approve: ADM } },
+  // Corpu Entitas hanya melihat ([[2026-11-26-manajemen-trainer-acuan]]).
+  { key: 'trainer', group: 'Mitra dan pengajar', label: 'Manajemen Trainer', def: { view: ['superadmin', ...ADM, 'vendor', 'subcon'], create: ['superadmin', 'crpu', 'vendor', 'subcon'], edit: ['superadmin', 'crpu', 'vendor', 'subcon'] } },
   { key: 'certificate', group: 'Operasional', label: 'Sertifikat dan template', def: { view: [...ADM, 'vendor', 'subcon'], create: [...ADM, 'vendor'], edit: [...ADM, 'vendor'], export: [...ADM, 'vendor'] } },
   { key: 'wallet', group: 'Operasional', label: 'Manajemen Wallet', def: { view: ADM, create: ADM, edit: ADM, approve: ADM, export: ADM } },
   { key: 'signature', group: 'Operasional', label: 'Manajemen tanda tangan', def: { view: ADM, create: ADM, edit: ADM } },
-  { key: 'approval', group: 'Operasional', label: 'Persetujuan (peserta, top up, trainer)', def: { view: ADM, approve: ADM } },
+  { key: 'approval', group: 'Operasional', label: 'Persetujuan (peserta, top up, sertifikat)', def: { view: ADM, approve: ADM } },
   { key: 'help.ticket', group: 'Operasional', label: 'Kelola tiket bantuan', def: { view: ['superadmin', ...ADM], edit: ['superadmin', ...ADM], export: ['superadmin', ...ADM] } },
   { key: 'help.content', group: 'Operasional', label: 'Kelola tutorial dan tanya jawab', def: { view: ['superadmin', 'crpu'], create: ['superadmin', 'crpu'], edit: ['superadmin', 'crpu'] } },
   { key: 'analytics', group: 'Data', label: 'Learning Analytics', def: { view: ['superadmin', ...ADM, 'vendor'] } },
@@ -246,8 +248,23 @@ const decorateRequest = (db, r) => {
     existing: (u?.roleIds || []).map((id) => db.masterRoles.find((m) => m.id === id)?.name).filter(Boolean),
     currentStep: r.status === 'WAITING' ? current?.step || null : null,
     progress: `${r.steps.filter((s) => s.status === 'APPROVED').length}/${r.steps.length}`,
+    // Atasan dari TMS; tanpa data atasan, Superadmin memutuskan langkah Atasan atas namanya.
+    atasan: supervisorOf(r.userId),
   };
 };
+
+// Semua Superadmin aktif (penerima permintaan role setelah Atasan menyetujui).
+export function superadminIds(db) {
+  const ids = (db.users || [])
+    .filter((u) => !u.archived && (u.roleIds || []).some((rid) => (db.masterRoles || []).find((m) => m.id === rid)?.type === 'superadmin'))
+    .map((u) => u.id);
+  return ids.length ? ids : [USERS.superadmin.id];
+}
+const roleNames = (db, r) => r.roleIds.map((rid) => db.masterRoles.find((m) => m.id === rid)?.name).join(', ');
+const REVIEW_LINK = '/admin/user-role?tab=role&sub=review';
+function toSuperadmins(db, r, n) {
+  superadminIds(db).forEach((id) => notify(db, { category: 'AKSES', to: id, subject: db.users.find((u) => u.id === r.userId)?.name || '', link: REVIEW_LINK, ...n }));
+}
 
 export async function getUserRoleData() {
   await wait(80);
@@ -402,20 +419,30 @@ export async function requestRole({ userId, roleIds, reason }) {
     const u = db.users.find((x) => x.id === userId);
     if (!u) fail('User tidak ditemukan.');
     if (db.roleRequests.some((r) => r.userId === userId && r.status === 'WAITING')) fail('Masih ada permintaan role yang menunggu persetujuan.');
-    db.roleRequests.unshift({
+    const r = {
       id: uid('rq'), userId, roleIds, reason: reason.trim(), at: now(), status: 'WAITING',
       steps: [{ step: 'ATASAN', status: 'WAITING', by: null, at: null, note: '' }, { step: 'SUPERADMIN', status: 'WAITING', by: null, at: null, note: '' }],
-    });
-    notify(db, { category: 'AKSES', to: 'u-sa', title: 'Permintaan role baru', subject: u.name, reason: reason.trim(), link: '/admin/user-role' });
+    };
+    db.roleRequests.unshift(r);
+    // Langkah pertama milik Atasan; tanpa data atasan langsung ke Superadmin.
+    const boss = supervisorOf(userId);
+    if (boss) notify(db, { category: 'AKSES', to: boss.id, title: 'Bawahan mengajukan role', subject: `${u.name} · ${roleNames(db, r)}`, reason: reason.trim(), from: u.name, link: `/tim?tab=role&permintaan=${r.id}` });
+    else toSuperadmins(db, r, { title: 'Permintaan role baru', reason: reason.trim() });
     return true;
   });
 }
 
-// Prototype: Superadmin bisa memutuskan langkah Atasan atas nama atasan
-// (peran Atasan belum ada di pemilih peran).
-export async function decideRoleRequest({ scope, id, approve, note }) {
+// Bawahan Atasan yang mengajukan role (Tim Saya → Permintaan role).
+export async function getTeamRoleRequests({ userId }) {
+  await wait(60);
+  const db = ensureAccess();
+  return clone(db.roleRequests.filter((r) => supervisorOf(r.userId)?.id === userId).map((r) => decorateRequest(db, r)).sort((a, b) => b.at.localeCompare(a.at)));
+}
+
+// Langkah Atasan diputuskan Atasan bawahan itu (`userId`). Superadmin hanya
+// memutuskannya bila pegawai tidak punya data atasan (prototype).
+export async function decideRoleRequest({ scope, userId = null, id, approve, note }) {
   await wait();
-  requireSuperadmin(scope);
   const n = String(note || '').trim();
   if (!approve && n.length < 10) fail('Alasan reject minimal 10 karakter.');
   if (n.length > 150) fail('Alasan reject maksimal 150 karakter.');
@@ -424,14 +451,21 @@ export async function decideRoleRequest({ scope, id, approve, note }) {
     if (!r || r.status !== 'WAITING') fail('Permintaan ini sudah diputuskan.');
     const s = r.steps.find((x) => x.status === 'WAITING');
     const u = db.users.find((x) => x.id === r.userId);
-    Object.assign(s, { status: approve ? 'APPROVED' : 'REJECTED', by: s.step === 'ATASAN' ? `Atasan · ${entityName(u?.entityId)}` : 'Superadmin', at: now(), note: n });
+    const boss = supervisorOf(r.userId);
+    const isSA = scope?.role === 'superadmin';
+    if (s.step === 'ATASAN' && boss && userId !== boss.id) fail(`Langkah ini menunggu keputusan atasan, ${boss.name}.`);
+    if ((s.step === 'SUPERADMIN' || !boss) && !isSA) fail('Hanya Superadmin yang bisa memutuskan langkah ini.');
+    Object.assign(s, { status: approve ? 'APPROVED' : 'REJECTED', by: s.step === 'ATASAN' ? `Atasan · ${boss ? boss.name : entityName(u?.entityId)}` : 'Superadmin', at: now(), note: n });
     if (!approve) {
       r.status = 'REJECTED';
       r.steps.filter((x) => x.status === 'WAITING').forEach((x) => (x.status = 'SKIPPED'));
       notify(db, { category: 'AKSES', to: r.userId, title: 'Permintaan role ditolak', subject: r.roleIds.map((rid) => db.masterRoles.find((m) => m.id === rid)?.name).join(', '), reason: n, from: s.by, link: '/belajar/akses-role' });
       return 'REJECTED';
     }
-    if (r.steps.some((x) => x.status === 'WAITING')) return 'NEXT';
+    if (r.steps.some((x) => x.status === 'WAITING')) {
+      toSuperadmins(db, r, { title: 'Permintaan role disetujui atasan, menunggu keputusan Anda', reason: r.reason, from: s.by });
+      return 'NEXT';
+    }
     r.status = 'APPROVED';
     notify(db, { category: 'AKSES', to: r.userId, title: 'Permintaan role disetujui', subject: r.roleIds.map((rid) => db.masterRoles.find((m) => m.id === rid)?.name).join(', '), from: 'Superadmin', link: '/belajar/akses-role' });
     if (u) {

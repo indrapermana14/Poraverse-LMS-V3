@@ -6,12 +6,13 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import MembersTab from '@/modules/travel/MembersTab';
 import TravelTab from '@/modules/travel/TravelTab';
 import { STACKED } from '@/modules/travel/stacked';
-import { useTeamEval3, useTeamTravel } from '@/data/hooks';
+import { useTeamEval3, useTeamRoleRequests, useTeamTravel } from '@/data/hooks';
 import { EVAL3_STATUS } from '@/data/eval3Data';
 import { formatDate, formatDateTime } from '@/data/format';
 import SortHead, { sortRows, useSort } from '@/components/SortHead';
 import { EmptyState, PageHeader, PageLoader, SegmentTabs, StatCard, Surface } from '@/components/ui';
 import Eval3Answers from './Eval3Answers';
+import TeamRoleTab from './TeamRoleTab';
 
 const ORDER = { LATE: 0, OPEN: 1, UPCOMING: 2, WAITING: 3, DONE: 4 };
 const CARDS = [
@@ -133,19 +134,21 @@ function EvalTab() {
   );
 }
 
-const TABS = ['evaluasi', 'sppd', 'bawahan'];
+const TABS = ['evaluasi', 'sppd', 'role', 'bawahan'];
 
 export default function TeamPage() {
   const [params, setParams] = useSearchParams();
   const evals = useTeamEval3();
   const trips = useTeamTravel();
+  const roles = useTeamRoleRequests();
   const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'evaluasi';
   const setTab = (v) => setParams(v === 'evaluasi' ? {} : { tab: v }, { replace: true });
   const todo = (evals.data || []).filter((r) => ['OPEN', 'LATE'].includes(r.status)).length;
   const waiting = (trips.data || []).filter((r) => r.status === 'WAITING').length;
+  const roleWaiting = (roles.data || []).filter((r) => r.status === 'WAITING' && r.currentStep === 'ATASAN').length;
   return (
     <Container size={1280}>
-      <PageHeader title="Tim Saya" subtitle="Penilaian hasil pelatihan, izin perjalanan dinas, dan perkembangan bawahan Anda" />
+      <PageHeader title="Tim Saya" subtitle="Penilaian hasil pelatihan, izin perjalanan dinas, permintaan role, dan perkembangan bawahan Anda" />
       <Box mb="lg">
         <SegmentTabs
           value={tab}
@@ -153,12 +156,14 @@ export default function TeamPage() {
           items={[
             { value: 'evaluasi', label: 'Evaluasi Level 3', count: todo || undefined },
             { value: 'sppd', label: 'SPPD', count: waiting || undefined },
+            { value: 'role', label: 'Permintaan role', count: roleWaiting || undefined },
             { value: 'bawahan', label: 'Bawahan' },
           ]}
         />
       </Box>
       {tab === 'evaluasi' && <EvalTab />}
       {tab === 'sppd' && <TravelTab />}
+      {tab === 'role' && <TeamRoleTab />}
       {tab === 'bawahan' && <MembersTab onTab={setTab} />}
     </Container>
   );

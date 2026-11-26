@@ -20,8 +20,9 @@ import {
 } from '@mantine/core';
 import { DatePicker } from '@mantine/dates';
 import dayjs from 'dayjs';
-import { IconPlus, IconSearch } from '@tabler/icons-react';
-import { usePartners, useSavePartner, useScope, useSetPartnerStatus } from '@/data/hooks';
+import { IconBriefcase, IconPlus, IconSearch } from '@tabler/icons-react';
+import { usePartners, useSavePartner, useScope, useSetPartnerStatus, useSubconPortfolio } from '@/data/hooks';
+import { PortfolioView } from '@/modules/subcon/pages/SubconPortfolio';
 import { PARTNER_STATUS, VENDOR_SOON_DAYS, VENDOR_STATUS_EFFECT, VENDOR_TYPE, entityTree, vendorDaysLeft } from '@/data/rules';
 import { formatDate, formatDateTime } from '@/data/format';
 import { EmptyState, InfoRow, PageHeader, PageLoader, SectionLabel, Surface } from '@/components/ui';
@@ -53,6 +54,16 @@ function Validity({ v, compact }) {
         </Text>
       )}
     </Box>
+  );
+}
+
+function PortfolioDrawer({ subconId, mode, onClose }) {
+  const { data, isLoading, error } = useSubconPortfolio(subconId);
+  const [tab, setTab] = useState(mode === 'vendor' ? 'kelas' : 'kursus');
+  return (
+    <Drawer opened onClose={onClose} position="right" size="min(1040px, 100vw)" padding="lg" title={<Text weight={700}>Portofolio {data?.subcon.name || ''}</Text>} styles={{ drawer: { overflowY: 'auto' } }}>
+      {isLoading ? <PageLoader /> : error ? <Text color="red">{error.userMessage}</Text> : <PortfolioView data={data} mode={mode} tab={tab} onTab={setTab} />}
+    </Drawer>
   );
 }
 
@@ -287,6 +298,7 @@ export default function Partners({ kind, mode = 'admin' }) {
   const [form, setForm] = useState(null); // {initial}
   const [detail, setDetail] = useState(null);
   const [statusOf, setStatusOf] = useState(null);
+  const [portfolio, setPortfolio] = useState(null);
   const [card, setCard] = useState(null);
   const [type, setType] = useState(null);
   if (isLoading) return <PageLoader />;
@@ -563,6 +575,11 @@ export default function Partners({ kind, mode = 'admin' }) {
                 : 'Aktifkan kembali untuk mengizinkan pengajuan atau penugasan baru.'}
             </Text>
             )}
+            {!isVendorKind && (
+              <Button variant="light" leftIcon={<IconBriefcase size={16} />} onClick={() => setPortfolio(current.id)}>
+                Lihat portofolio
+              </Button>
+            )}
             <Group>
               <Button variant="default" onClick={() => setForm({ initial: current })}>
                 Ubah data
@@ -584,6 +601,7 @@ export default function Partners({ kind, mode = 'admin' }) {
         )}
       </Drawer>
       <StatusModal vendor={statusOf} onClose={() => setStatusOf(null)} />
+      {portfolio && <PortfolioDrawer subconId={portfolio} mode={scope.kind === 'vendor' ? 'vendor' : 'admin'} onClose={() => setPortfolio(null)} />}
     </>
   );
 }

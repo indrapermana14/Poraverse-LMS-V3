@@ -68,7 +68,7 @@ export default function TrainerPicker({ value = [], onChange, label = 'Trainer',
                   </Text>
                   <Group spacing={8}>
                     <Group spacing={2}>
-                      <IconStarFilled size={12} color="#F79009" />
+                      <IconStarFilled size={12} style={{ color: "#F79009" }} />
                       <Text size="xs">{t.rating || '-'}</Text>
                     </Group>
                     <Text size="xs" color="dimmed">

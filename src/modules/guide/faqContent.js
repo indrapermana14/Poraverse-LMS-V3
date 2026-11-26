@@ -30,7 +30,7 @@ const MATERIAL = [
   ['Kenapa soal pilihan ganda dianggap belum lengkap?', 'Pertanyaan harus terisi, pilihan minimal dua, dan satu jawaban benar sudah ditandai.', 'f-materi', ''],
 ];
 const TRAINER = [
-  ['Apa bedanya trainer internal dan eksternal?', 'Internal dipilih dari data pegawai dan langsung aktif. Eksternal diisi sendiri; bila ditambah Vendor atau Subcon, menunggu verifikasi Corpu.', '', ''],
+  ['Apa bedanya trainer internal dan eksternal?', 'Internal dipilih dari data pegawai, eksternal diisi sendiri. Keduanya langsung aktif dan tercatat milik Subcon yang dipilih.', '', ''],
   ['Kenapa trainer harus punya tiga keahlian?', 'Sistem meminta minimal tiga kategori berbeda dengan nilai 1 sampai 10, supaya trainer mudah dicocokkan dengan kelas.', '', ''],
 ];
 const CLASS_FORM = [
@@ -93,7 +93,7 @@ const FAQ = {
       ['Apakah saldo bisa hangus?', 'Ya. Sisa saldo hangus di akhir tahun, termasuk dari top up. Anda diingatkan mulai dua bulan sebelumnya.', 'p-wallet', ''],
     ] },
     { name: 'Akun, role, dan tanda tangan', items: [
-      ['Bagaimana mengajukan role baru?', 'Buka Akses Role, klik Ajukan role, pilih role, dan tulis alasan minimal 10 karakter. Atasan lalu Superadmin menyetujui.', 'p-role', '/belajar/akses-role'],
+      ['Bagaimana mengajukan role baru?', 'Buka Akses Role, klik Ajukan role, pilih role, dan tulis alasan minimal 10 karakter. Atasan Anda menyetujui lebih dulu di Tim Saya, lalu Superadmin. Anda mendapat notifikasi hasilnya.', 'p-role', '/belajar/akses-role'],
       ['Kenapa tidak bisa mengajukan role lagi?', 'Masih ada permintaan role yang menunggu persetujuan.', 'p-role', ''],
       ['Saya diundang mengisi tanda tangan, apa yang harus dilakukan?', 'Buka Tanda Tangan Saya, unggah atau gambar tanda tangan, dan buat PIN enam angka. Jangan bagikan PIN.', 'p-ttd', '/belajar/tanda-tangan'],
     ] },
@@ -141,6 +141,8 @@ const FAQ = {
     ] },
     { name: 'Subcon, trainer, dan status Vendor', items: [
       ['Bagaimana menambah Subcon?', 'Buka Subcon Saya, klik Tambah Subcon. Yang wajib hanya nama.', 'v-mitra', '/vendor/subcon'],
+      ['Di mana usulan kursus dari Subcon?', 'Di Tugas Saya, jenis Permintaan kursus, bertanda Usulan Subcon. Terima untuk membuat draft dengan Subcon itu sebagai penyusun, atau tolak dengan alasan.', 'v-mitra', '/vendor/tugas?jenis=permintaan'],
+      ['Bagaimana memakai kelas portofolio Subcon?', 'Saat mengajukan kursus, di langkah Kelas dan jadwal klik Dari portofolio Subcon, centang kelasnya, lalu Tambah batch. Bisa juga dari Subcon Saya, Lihat portofolio. Setiap kelas menjadi satu batch dengan Subcon itu sebagai penyusun materi.', 'v-mitra', '/vendor/subcon'],
       ['Apa arti status Freeze?', 'Anda bisa masuk dan menyelesaikan kelas berjalan, tetapi tidak bisa mengajukan atau menerima pekerjaan baru.', 'v-mulai', ''],
       ['Masa berlaku Vendor habis, apa yang terjadi?', 'Status otomatis Freeze. Hubungi Admin Corpu untuk memperpanjang.', 'v-mulai', ''],
       ...TRAINER,
@@ -152,6 +154,10 @@ const FAQ = {
       ['Bisakah memutuskan beberapa orang sekaligus?', 'Bisa. Centang bawahannya, lalu klik Izinkan terpilih atau Tolak terpilih.', 't-sppd', '/tim?tab=sppd'],
       ['Apakah keputusan bisa diubah?', 'Tidak. Periksa dulu sebelum memutuskan.', 't-sppd', ''],
       ['Di mana melihat kursus yang diikuti bawahan?', 'Di Tim Saya, tab Bawahan, lalu klik Detail.', 't-bawahan', '/tim?tab=bawahan'],
+    ] },
+    { name: 'Permintaan role', items: [
+      ['Kenapa saya diminta menyetujui role bawahan?', 'Permintaan role pegawai disetujui atasan lebih dulu, lalu Superadmin. Buka Tim Saya, tab Permintaan role, lalu klik Setujui atau Tolak.', '', '/tim?tab=role'],
+      ['Apa yang terjadi setelah saya menyetujui?', 'Permintaan diteruskan ke Superadmin untuk keputusan akhir. Bila Anda menolak, permintaan selesai dan alasan Anda dikirim ke bawahan.', '', '/tim?tab=role'],
     ] },
     { name: 'Evaluasi Level 3', items: [
       ['Siapa yang harus saya nilai?', 'Bawahan langsung yang sudah menyelesaikan kelas Level 3. Daftarnya ada di Tim Saya.', 't-nilai', '/tim'],
@@ -171,6 +177,13 @@ const FAQ = {
       ['Bisakah mengubah materi setelah dikirim?', 'Tidak, sampai Vendor memutuskan. Vendor boleh langsung mengubahnya.', 's-materi', ''],
       ['Kenapa tidak bisa mengirim materi?', 'Masih ada bagian yang belum bertanda centang. Buka bagian itu dan lengkapi.', 's-materi', '/subcon'],
       ['Bisakah memakai materi lama?', 'Bisa. Klik Salin dari kelas lain di penyusun materi.', 's-materi', ''],
+    ] },
+    { name: 'Portofolio dan usulan', items: [
+      ['Kursus apa saja yang masuk portofolio?', 'Kursus terbit dengan kelas yang materinya Anda susun, termasuk kursus dari usulan Anda.', 's-portofolio', '/subcon/portofolio'],
+      ['Ke siapa usulan kursus dikirim?', 'Ke Vendor induk Anda. Bila diterima, Vendor melengkapi pengajuan dengan Anda sebagai penyusun materi, lalu Admin Corpu mereview.', 's-portofolio', '/subcon/portofolio?tab=usulan'],
+      ['Usulan saya ditolak, apa yang bisa dilakukan?', 'Baca alasannya, klik Perbaiki dan kirim lagi, atau Batalkan usulan. Usulan yang sudah diterima tidak bisa dibatalkan.', 's-portofolio', '/subcon/portofolio?tab=usulan'],
+      ['Apa gunanya Kelas Portofolio?', 'Kelas yang Anda tawarkan. Vendor dapat memilihnya saat mengajukan kursus (langkah Kelas dan jadwal); nama, deskripsi, keterangan, tujuan, dan Harga Subcon ikut terisi. Kelas portofolio tidak perlu memilih kursus, karena kursusnya dibuat Vendor.', 's-portofolio', '/subcon/portofolio?tab=kelas'],
+      ['Apa saja yang wajib diisi di kelas portofolio?', 'Nama kelas (5–120 karakter), deskripsi (minimal 20 karakter), dan Harga Subcon. Gambar, keterangan, dan tujuan spesifik opsional.', 's-portofolio', ''],
     ] },
     { name: 'Materi dan soal', items: MATERIAL },
     { name: 'Trainer', items: TRAINER.map(([q, a]) => [q, a, 's-trainer', '/subcon/trainer']) },

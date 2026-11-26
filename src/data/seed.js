@@ -1030,7 +1030,7 @@ function buildTrainers() {
       reviews: ['Studi kasusnya membantu menyusun daftar risiko unit.'],
     },
     {
-      id: 't4', entityId: 'e1', ownerVendorId: 'v1', kind: 'external', name: 'Ir. Sutanto Wibisono', email: 'sutanto.w@contoh.id', phone: '0812-3344-5566',
+      id: 't4', entityId: 'e1', ownerVendorId: 'v1', subconId: 's1', kind: 'external', name: 'Ir. Sutanto Wibisono', email: 'sutanto.w@contoh.id', phone: '0812-3344-5566',
       expertise: 'K3 Lingkungan dan Limbah B3', bio: 'Konsultan lingkungan dengan 15 tahun pengalaman di kawasan industri dan pelabuhan.',
       payment: { npwp: '09.254.294.3-407.000', bank: 'Bank Mandiri', account: '1230004567890' },
       status: 'VERIFIED', addedBy: 'Subcon', addedAt: '2026-03-14T09:00:00', verifiedAt: '2026-03-16T10:00:00',
@@ -1038,10 +1038,10 @@ function buildTrainers() {
       reviews: ['Sangat menguasai regulasi limbah.', 'Praktik lapangannya bermanfaat.'],
     },
     {
-      id: 't5', entityId: 'e1', ownerVendorId: 'v1', kind: 'external', name: 'Agus Hariyadi', email: 'agus.hariyadi@contoh.id', phone: '0813-2211-9087',
+      id: 't5', entityId: 'e1', ownerVendorId: 'v1', subconId: 's1', kind: 'external', name: 'Agus Hariyadi', email: 'agus.hariyadi@contoh.id', phone: '0813-2211-9087',
       expertise: 'Pengoperasian Alat Berat', bio: 'Instruktur bersertifikat untuk reach stacker dan forklift.',
       payment: { npwp: '07.112.555.1-609.000', bank: 'BRI', account: '0021-01-998877-50-1' },
-      status: 'PENDING', addedBy: 'Subcon', addedAt: '2026-11-07T14:20:00',
+      status: 'VERIFIED', addedBy: 'Subcon', addedAt: '2026-11-07T14:20:00',
       baseMinutes: 0, baseRatingSum: 0, baseRatingCount: 0, reviews: [],
     },
     {
@@ -2037,6 +2037,7 @@ export function upgradeDb(db) {
   if (alignTaxonomy(db)) changed = true;
   if (seedWalletHistory(db)) changed = true;
   if (seedLearnerHistory(db)) changed = true;
+  if (upgradeTrainersV2(db)) changed = true;
   if (seedEval3(db)) changed = true;
   if (seedCourseRequestsV2(db)) changed = true;
   if (oneClassPerBatch(db)) changed = true;
@@ -2054,6 +2055,9 @@ export function upgradeDb(db) {
   if (seedTravel(db)) changed = true;
   if (seedVendorTravel(db)) changed = true;
   if (seedTickets(db)) changed = true;
+  // Setelah oneClassPerBatch: kelas k44-past dan k44-sby sudah ada.
+  if (seedTrainerSamples(db)) changed = true;
+  if (seedChapterTypeSamples(db)) changed = true;
   if (backfillNotifications(db)) changed = true;
   return changed;
 }
@@ -2239,6 +2243,109 @@ function seedCourseRequestsV2(db) {
 // sendiri, kelas yang segera dimulai, berlangsung, terlewat, dan menunggu
 // persetujuan. Bentuknya mengikuti tb_lms_enrollment dan
 // tb_lms_class_target_participant.
+// Trainer milik Subcon dan tanpa verifikasi Corpu ([[2026-11-26-manajemen-trainer-acuan]]).
+function upgradeTrainersV2(db) {
+  if (db.sampleFlags?.trainersV2) return false;
+  db.sampleFlags = { ...(db.sampleFlags || {}), trainersV2: true };
+  (db.trainers || []).forEach((t) => {
+    if ((t.id === 't4' || t.id === 't5') && !t.subconId) t.subconId = 's1';
+    if (t.status === 'PENDING') {
+      t.status = t.kind === 'internal' ? 'ACTIVE' : 'VERIFIED';
+      t.verifiedAt = t.verifiedAt || t.addedAt;
+    }
+  });
+  return true;
+}
+
+// Data contoh Manajemen Trainer: kontak, jabatan, pemilik Subcon, dan beberapa
+// trainer tambahan supaya profil dan riwayat mengajar tidak kosong.
+const TRAINER_FILL = {
+  t1: { position: 'Manajer Operasi Terminal', email: 'rudi.santoso@pelindo.co.id', phone: '0812-5510-7233', subconId: 's2' },
+  t2: { position: 'Ahli K3 Madya', email: 'lestari.wulandari@pelindo.co.id', phone: '0813-4409-8450', subconId: 's1' },
+  t3: { position: 'Senior Manajer Manajemen Risiko', email: 'bambang.sudarsono@pelindo.co.id', phone: '0811-2204-4100', subconId: 's3' },
+  t4: { position: 'Konsultan K3 Lingkungan', company: 'PT Enviro Pelabuhan Konsultan' },
+  t5: { position: 'Instruktur Alat Berat', company: 'LPK Teknik Alat Berat Nusantara' },
+  t6: { position: 'Fasilitator Senior', company: 'Prameswari Learning Partner' },
+};
+const NEW_TRAINERS = [
+  { id: 't7', kind: 'internal', nipp: '112018', name: 'Ratna Kusumawati', unit: 'PT Terminal Teluk Lamong', entityId: 'e21', position: 'Manajer Layanan Pelanggan', email: 'ratna.kusumawati@pelindo.co.id', phone: '0812-3018-1120', subconId: 's2', ownerVendorId: 'v1', expertise: 'Layanan Pelanggan',
+    skills: [['Layanan Pelanggan', 9], ['Komunikasi', 8], ['Kepemimpinan', 6]], about: 'Memimpin tim layanan terminal peti kemas; mengajar standar layanan dan penanganan keluhan.', baseMinutes: 540, baseRatingSum: 55, baseRatingCount: 12, classes: ['k44', 'k44-past', 'k44-sby'],
+    reviews: ['Contoh penanganan keluhannya nyata dan mudah ditiru.'] },
+  { id: 't8', kind: 'external', name: 'Dr. Ika Rahmawati', position: 'Dosen Manajemen Operasional', company: 'Institut Logistik Maritim', email: 'ika.rahmawati@contoh.id', phone: '0817-6602-3381', subconId: 's3', ownerVendorId: 'v2', expertise: 'Manajemen Risiko',
+    skills: [['Manajemen Risiko', 9], ['Kemaritiman', 8], ['Data dan Analitik', 7]], about: 'Peneliti manajemen operasional pelabuhan dengan 12 tahun pengalaman mengajar.', baseMinutes: 960, baseRatingSum: 118, baseRatingCount: 26, classes: ['k56'],
+    payment: { npwp: '06.412.778.2-411.000', bank: 'Bank Mandiri', account: '1410009876543' }, reviews: ['Kerangka analisisnya jelas dan langsung bisa dipakai.'] },
+  { id: 't9', kind: 'external', name: 'Rangga Prasetyo', position: 'Praktisi Operasi Terminal', company: 'PT Sinergi Konten Nusantara', email: 'rangga.p@contoh.id', phone: '0821-4477-0912', subconId: 's2', ownerVendorId: 'v1', expertise: 'Operasi Terminal',
+    skills: [['Operasi Terminal', 8], ['Keselamatan dan Kesehatan Kerja', 7], ['Komunikasi', 7]], about: 'Mantan supervisor lapangan; kini menyusun video dan memandu sesi praktik.', baseMinutes: 300, baseRatingSum: 34, baseRatingCount: 8, classes: ['k20'],
+    payment: { npwp: '09.118.204.7-622.000', bank: 'BCA', account: '0281774455' }, reviews: [] },
+  { id: 't10', kind: 'internal', nipp: '113640', name: 'Wahyu Hidayat', unit: 'Kantor Pusat', entityId: 'e0', position: 'Analis Data Senior', email: 'wahyu.hidayat@pelindo.co.id', phone: '0812-9036-4013', subconId: 's3', ownerVendorId: 'v2', expertise: 'Data dan Analitik',
+    skills: [['Data dan Analitik', 9], ['Digitalisasi', 7], ['Komunikasi', 6]], about: 'Analis data korporat; baru didaftarkan sebagai trainer dan belum mengajar.', baseMinutes: 0, baseRatingSum: 0, baseRatingCount: 0, classes: [], reviews: [] },
+];
+const EXTRA_CLASS_TRAINER = { k67: 't5' };
+
+function seedTrainerSamples(db) {
+  // Aman dijalankan ulang: hanya mengisi yang kosong dan menambah yang belum ada.
+  if (db.sampleFlags?.trainerSamplesV2) return false;
+  db.sampleFlags = { ...(db.sampleFlags || {}), trainerSamplesV2: true };
+  const vendorOfSubcon = (id) => (db.subcons || []).find((x) => x.id === id)?.vendorId || null;
+  (db.trainers || []).forEach((t) => {
+    const f = TRAINER_FILL[t.id];
+    if (!f) return;
+    Object.entries(f).forEach(([k, v]) => {
+      if (!t[k]) t[k] = v;
+    });
+    if (f.subconId && !t.ownerVendorId) t.ownerVendorId = vendorOfSubcon(t.subconId);
+  });
+  const addTo = (k, id) => {
+    if (!k) return;
+    const ids = Array.isArray(k.trainerIds) ? k.trainerIds : k.trainerId ? [k.trainerId] : [];
+    if (!ids.includes(id)) k.trainerIds = [...ids, id];
+  };
+  NEW_TRAINERS.forEach(({ classes, skills, ...t }) => {
+    if (!db.trainers.some((x) => x.id === t.id || (t.nipp && x.nipp === t.nipp)))
+      db.trainers.push({ entityId: (db.vendors || []).find((v) => v.id === t.ownerVendorId)?.entityId || 'e0', ...t, skills: skills.map(([category, rate]) => ({ category, rate })), status: t.kind === 'internal' ? 'ACTIVE' : 'VERIFIED', addedBy: 'Subcon', addedAt: '2026-09-15T09:00:00', verifiedAt: '2026-09-15T09:00:00', sample: true });
+    if (db.trainers.some((x) => x.id === t.id)) classes.forEach((cid) => addTo(db.classes.find((k) => k.id === cid), t.id));
+  });
+  Object.entries(EXTRA_CLASS_TRAINER).forEach(([cid, tid]) => addTo(db.classes.find((k) => k.id === cid), tid));
+  return true;
+}
+
+// Contoh chapter tipe Link dan Kuis (data awal belum punya) di kelas yang belum
+// dimulai, supaya progres peserta yang sudah ada tidak berubah.
+function seedChapterTypeSamples(db) {
+  if (db.sampleFlags?.chapterTypesV2) return false;
+  db.sampleFlags = { ...(db.sampleFlags || {}), chapterTypesV2: true };
+  const k = (db.classes || []).find((x) => x.id === 'k44-sby');
+  if (!k) return true;
+  k.chapters = [
+    ...(k.chapters || []).filter((c) => !['ch-sby-link', 'ch-sby-kuis'].includes(c.id)),
+    {
+      id: 'ch-sby-link',
+      title: 'Bacaan: delegasi tugas yang efektif',
+      minutes: 30,
+      type: 'link',
+      url: 'https://www.pelindo.co.id/',
+      summary: 'Peserta membaca bahan bacaan di tautan, lalu memilih satu pekerjaan di unitnya yang bisa didelegasikan beserta alasannya.',
+      points: ['Kapan tugas sebaiknya didelegasikan.', 'Menyampaikan hasil yang diharapkan.', 'Memantau tanpa mengambil alih.'],
+    },
+    {
+      id: 'ch-sby-kuis',
+      title: 'Kuis pemahaman peran supervisor',
+      minutes: 15,
+      type: 'kuis',
+      summary: 'Lima soal singkat untuk memastikan peserta memahami peran supervisor sebelum sesi tatap muka.',
+      points: ['Peran supervisor di tim.', 'Memberi arahan dan umpan balik.', 'Menyelesaikan masalah tim.'],
+      questions: [
+        { id: 'q-sby-1', type: 'mc', text: 'Sebelum memberi tugas, supervisor sebaiknya…', options: ['Langsung membagi pekerjaan', 'Menjelaskan tujuan dan hasil yang diharapkan', 'Menunggu anggota tim bertanya'], answer: 1 },
+        { id: 'q-sby-2', type: 'mc', text: 'Umpan balik yang baik bersifat…', options: ['Umum dan disampaikan di akhir tahun', 'Spesifik, tepat waktu, dan fokus pada perilaku', 'Hanya berisi kesalahan'], answer: 1 },
+        { id: 'q-sby-3', type: 'mc', text: 'Masalah tim perlu dinaikkan ke atasan bila…', options: ['Melewati batas kewenangan supervisor', 'Ada anggota tim yang terlambat sekali', 'Rapat berlangsung lama'], answer: 0 },
+        { id: 'q-sby-4', type: 'mc', text: 'Tugas yang paling tepat didelegasikan adalah…', options: ['Keputusan yang hanya boleh diambil supervisor', 'Pekerjaan rutin yang bisa menjadi bahan belajar anggota tim', 'Masalah disiplin anggota tim'], answer: 1 },
+        { id: 'q-sby-5', type: 'mc', text: 'Setelah mendelegasikan tugas, supervisor sebaiknya…', options: ['Mengambil alih bila ada kendala kecil', 'Memantau berkala dan siap membantu', 'Tidak menanyakannya sampai tenggat'], answer: 1 },
+      ],
+    },
+  ];
+  return true;
+}
+
 function seedLearnerHistory(db) {
   if (db.sampleFlags?.learnerHistoryV1) return false;
   db.sampleFlags = { ...(db.sampleFlags || {}), learnerHistoryV1: true };

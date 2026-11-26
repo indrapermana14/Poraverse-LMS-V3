@@ -3,6 +3,7 @@ import {
   IconCertificate,
   IconChecklist,
   IconFilePlus,
+  IconBriefcase,
   IconHelpCircle,
   IconHome,
   IconInbox,
@@ -71,7 +72,7 @@ export const ADMIN_NAV = {
       perm: 'partner.subcon',
     },
     {
-      label: 'Trainer',
+      label: 'Manajemen Trainer',
       description: 'Pengajar internal dan eksternal',
       icon: IconUsersGroup,
       to: '/vendor/trainer',
@@ -102,7 +103,14 @@ export const ADMIN_NAV = {
       perm: 'content.material',
     },
     {
-      label: 'Trainer',
+      label: 'Portofolio',
+      description: 'Kursus, kelas portofolio, dan usulan',
+      icon: IconBriefcase,
+      to: '/subcon/portofolio',
+      perm: 'content.material',
+    },
+    {
+      label: 'Manajemen Trainer',
       description: 'Pengajar internal dan eksternal',
       icon: IconUsersGroup,
       to: '/subcon/trainer',
@@ -161,8 +169,8 @@ export const ADMIN_NAV = {
       ],
     },
     {
-      label: 'Trainer',
-      description: 'Jam mengajar dan rating',
+      label: 'Manajemen Trainer',
+      description: 'Pengajar internal dan eksternal',
       icon: IconUsersGroup,
       to: '/crpu/trainer',
       perm: 'trainer',
