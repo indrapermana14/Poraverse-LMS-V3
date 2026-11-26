@@ -1,6 +1,6 @@
 // Pengendali Chrome headless lewat DevTools Protocol (tanpa dependensi; Node 22+).
 import { spawn } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -8,9 +8,16 @@ const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/M
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function openChrome({ width = 1280, height = 860, port = 9333 } = {}) {
-  const proc = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'panduan-'))}`, '--hide-scrollbars', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
-  // Skrip gagal di tengah jalan: jangan tinggalkan Chrome yang memegang port.
-  process.on('exit', () => proc.kill());
+  const profile = mkdtempSync(join(tmpdir(), 'panduan-'));
+  const proc = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--hide-scrollbars', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+  // Profil sekali pakai (±200 MB): hapus begitu Chrome berhenti agar tidak menumpuk di folder temp.
+  const removeProfile = () => rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  proc.once('exit', removeProfile);
+  // Skrip gagal di tengah jalan: jangan tinggalkan Chrome yang memegang port, atau profilnya.
+  process.on('exit', () => {
+    if (proc.exitCode === null && proc.signalCode === null) proc.kill('SIGKILL');
+    removeProfile();
+  });
   let target;
   for (let i = 0; i < 50 && !target; i += 1) {
     await sleep(200);
