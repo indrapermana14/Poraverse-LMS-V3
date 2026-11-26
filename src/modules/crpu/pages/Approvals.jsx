@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import useHashScroll from '@/components/useHashScroll';
 import { Box, Button, Group, Modal, Stack, Table, Text, Textarea } from '@mantine/core';
-import { useApprovals, useDecideEnrollment, useDecideTopup, useDecideTrainer } from '@/data/hooks';
+import { useApprovals, useDecideEnrollment, useDecideTopup } from '@/data/hooks';
 import { formatDate, formatDetik, formatDateRange, formatDateTime, rupiah, rupiahPlain } from '@/data/format';
 import { PAYMENT_METHODS } from '@/data/classOptions';
 import { CertDetailModal, claimedMinutes } from '@/modules/certificate/CertDialogs';
@@ -58,7 +58,6 @@ export default function Approvals() {
   const { data, isLoading } = useApprovals();
   const decideEnr = useDecideEnrollment();
   const decideTop = useDecideTopup();
-  const decideTrainer = useDecideTrainer();
   useHashScroll(!isLoading);
   if (isLoading) return <PageLoader />;
 
@@ -66,7 +65,7 @@ export default function Approvals() {
     <>
       <PageHeader
         title="Persetujuan Peserta"
-        subtitle="Pembayaran kelas dari wallet, verifikasi trainer eksternal, sertifikat luar LMS, pendaftaran peserta di luar wajib kelas (CW/GW), dan top up wallet"
+        subtitle="Pembayaran kelas dari wallet, sertifikat luar LMS, pendaftaran peserta di luar wajib kelas (CW/GW), dan top up wallet"
       />
       <RejectModal enr={rejecting} onClose={() => setRejecting(null)} />
       <CertDetailModal id={certId} onClose={() => setCertId(null)} canVerify />
@@ -136,69 +135,6 @@ export default function Approvals() {
           </Text>
           <Surface p={0} sx={{ overflowX: 'auto' }}>
             <WalletPaymentsTable />
-          </Surface>
-        </Box>
-        <Box>
-          <Text id="trainer" weight={700} size="lg" mb={2}>
-            Verifikasi trainer eksternal
-          </Text>
-          <Text size="sm" color="dimmed" mb="sm">
-            Cukup sekali per trainer. Setelah diverifikasi, trainer bisa ditugaskan ke kelas mana pun.
-          </Text>
-          <Surface p={0} sx={{ overflowX: 'auto' }}>
-            {data.trainers.length === 0 ? (
-              <EmptyState title="Tidak ada trainer yang menunggu verifikasi" />
-            ) : (
-              <Table verticalSpacing={14} horizontalSpacing={20} sx={tableSx}>
-                <thead>
-                  <tr>
-                    <th>Trainer</th>
-                    <th>Keahlian</th>
-                    <th>Kontak</th>
-                    <th>Diajukan</th>
-                    <th style={{ width: 220 }} />
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.trainers.map((t) => (
-                    <tr key={t.id}>
-                      <td>
-                        <Text size="sm" weight={600}>
-                          {t.name}
-                        </Text>
-                        <Text size="xs" color="dimmed" lineClamp={2}>
-                          {t.bio || 'Tanpa biodata'}
-                        </Text>
-                      </td>
-                      <td>
-                        <Text size="sm">{t.expertise}</Text>
-                      </td>
-                      <td>
-                        <Text size="sm">{t.email}</Text>
-                        <Text size="xs" color="dimmed">
-                          {t.phone}
-                        </Text>
-                      </td>
-                      <td>
-                        <Text size="sm" color="dimmed">
-                          {t.addedBy} · {formatDateTime(t.addedAt)}
-                        </Text>
-                      </td>
-                      <td>
-                        <Group spacing={8} position="right">
-                          <Button size="xs" variant="default" onClick={() => decideTrainer.mutate({ id: t.id, approve: false })}>
-                            Tolak
-                          </Button>
-                          <Button size="xs" onClick={() => decideTrainer.mutate({ id: t.id, approve: true })}>
-                            Verifikasi
-                          </Button>
-                        </Group>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            )}
           </Surface>
         </Box>
 

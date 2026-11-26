@@ -62,7 +62,7 @@ const CLASS_FORMS = [
   ] },
   { title: 'Isian: Subcon, trainer, dan contact person', fields: [
     ['Nama Subcon', 'K', 'Pilih Subcon, atau Kerjakan sendiri.', 'Wajib bila materi diserahkan ke Subcon. Vendor hanya melihat Subcon miliknya yang aktif.', 'CV Mitra Materi Edukasi'],
-    ['Trainer', 'O', 'Pilih dari Direktori Trainer, boleh lebih dari satu.', 'Trainer eksternal muncul setelah diverifikasi Corpu.', 'Rudi Santoso'],
+    ['Trainer', 'O', 'Pilih dari Direktori Trainer, boleh lebih dari satu.', 'Trainer nonaktif tidak bisa dipilih.', 'Rudi Santoso'],
     ['Contact person', 'O', 'Pilih pegawai, atau isi nama, email, dan telepon pihak luar.', 'Pihak luar: email harus benar dan telepon 8 sampai 15 angka. Mengganti jenis mengosongkan isiannya.', ''],
   ] },
   { title: 'Isian: Evaluasi, sertifikat, dan tes', fields: [
@@ -130,9 +130,12 @@ export const MATERIAL_FORMS = [
 ];
 
 export const TRAINER_FORM = { title: 'Isian: Tambah trainer', fields: [
-  ['Jenis trainer', 'W', 'Internal (pegawai) atau Eksternal.', 'Internal langsung aktif. Eksternal dari Vendor/Subcon menunggu verifikasi Corpu; dari Admin langsung terverifikasi.', ''],
-  ['Pekerja', 'K', 'Cari nama atau NIPP.', 'Trainer internal. Satu pekerja hanya bisa didaftarkan sekali.', ''],
-  ['Nama, email, telepon', 'K', 'Data trainer luar.', 'Trainer eksternal. Format email harus benar.', ''],
+  ['Jenis trainer', 'W', 'Tambah Trainer Internal (pegawai) atau Eksternal.', 'Keduanya langsung aktif setelah disimpan.', ''],
+  ['Pekerja', 'K', 'Cari nama atau NIPP, lalu klik kartunya.', 'Trainer internal. Satu pekerja hanya bisa didaftarkan sekali. Nama dan perusahaan diambil dari data pegawai.', ''],
+  ['Foto', 'O', 'PNG atau JPG.', 'Maksimal 2 MB.', ''],
+  ['Nama, jabatan', 'W', 'Data trainer.', 'Nama trainer internal tidak bisa diubah.', ''],
+  ['Subcon', 'O', 'Subcon pemilik trainer.', 'Subcon: otomatis Subcon Anda. Kosong: trainer milik Vendor atau Admin yang menambahkan.', 'CV Mitra Materi Edukasi'],
+  ['Email, telepon', 'W', 'Kontak trainer.', 'Format email harus benar.', ''],
   ['Keahlian', 'W', 'Pilih kategori dan nilai 1 sampai 10.', 'Minimal tiga kategori dan tidak boleh sama.', 'Keselamatan Kerja: 9'],
   ['Instansi, tentang trainer', 'O', 'Latar belakang trainer.', '', ''],
   ['NPWP, bank, rekening', 'O', 'Data pembayaran.', 'Bisa dilengkapi nanti.', ''],

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Alert, Badge, Box, Button, Group, Modal, Pagination, Progress, Select, SimpleGrid, Stack, Table, Text, TextInput } from '@mantine/core';
 import { IconClipboardCheck, IconDownload, IconSearch } from '@tabler/icons-react';
-import { useClassEval3, useScope } from '@/data/hooks';
+import { useClassEval3, useScope, useTrainerClassEval3 } from '@/data/hooks';
 import { EVAL3_STATUS, eval3ScheduleText } from '@/data/eval3Data';
 import { entityName } from '@/data/rules';
 import { formatDate, formatDateTime } from '@/data/format';
@@ -24,10 +24,13 @@ const COLUMNS = [
 ];
 const tie = (x, y) => x.person.name.localeCompare(y.person.name, 'id') || x.stage - y.stage;
 
-export default function Eval3Results({ classId }) {
+// trainerId: dibuka dari Manajemen Trainer (akses lewat trainer kelas, termasuk Subcon).
+export default function Eval3Results({ classId, trainerId }) {
   const scope = useScope();
   const admin = scope.kind === 'admin';
-  const { data, isLoading } = useClassEval3(classId);
+  const byClass = useClassEval3(trainerId ? null : classId);
+  const byTrainer = useTrainerClassEval3(trainerId, trainerId ? classId : null);
+  const { data, isLoading } = trainerId ? byTrainer : byClass;
   const [status, setStatus] = useState(null);
   const [q, setQ] = useState('');
   const [view, setView] = useState(null);

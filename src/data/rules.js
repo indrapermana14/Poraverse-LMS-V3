@@ -587,8 +587,8 @@ export function contentProgress(content) {
 }
 
 export const TRAINER_STATUS = {
-  ACTIVE: { label: 'Pekerja', color: 'gray' },
-  VERIFIED: { label: 'Terverifikasi', color: 'teal' },
+  ACTIVE: { label: 'Aktif', color: 'teal' },
+  VERIFIED: { label: 'Aktif', color: 'teal' },
   PENDING: { label: 'Menunggu verifikasi CRPU', color: 'yellow' },
   REJECTED: { label: 'Ditolak CRPU', color: 'red' },
   INACTIVE: { label: 'Nonaktif', color: 'gray' },

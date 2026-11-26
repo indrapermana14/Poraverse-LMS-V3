@@ -60,7 +60,9 @@ function LegacyMaterialRedirect({ base = '/vendor' }) {
   return <Navigate to={`${base}/tugas/materi/${classId}`} replace />;
 }
 import Trainers from '@/modules/trainer/pages/Trainers';
-import TrainerDirectory from '@/modules/trainer/pages/TrainerDirectory';
+import TrainerForm from '@/modules/trainer/pages/TrainerForm';
+import TrainerClassPage from '@/modules/trainer/pages/TrainerClassPage';
+import TrainerChapterPage from '@/modules/trainer/pages/TrainerChapterPage';
 import UserRoleManagement from '@/modules/admin/UserRoleManagement';
 import MyRoleAccess from '@/modules/learner/pages/MyRoleAccess';
 import SapSyncPage from '@/modules/admin/SapSyncPage';
@@ -191,8 +193,12 @@ export default function App() {
           <Route path="review-materi/:classId" element={<LegacyMaterialRedirect />} />
           <Route path="tugas-materi" element={<Navigate to="/vendor/tugas?jenis=sendiri" replace />} />
           <Route path="tugas-materi/:classId" element={<LegacyMaterialRedirect />} />
-          <Route path="trainer" element={<Trainers role="vendor" />} />
+          <Route path="trainer" element={<Trainers />} />
           <Route path="trainer/:id" element={<TrainerProfile />} />
+          <Route path="trainer/baru/:kind" element={<TrainerForm />} />
+          <Route path="trainer/:id/ubah" element={<TrainerForm />} />
+          <Route path="trainer/:id/kelas/:classId" element={<TrainerClassPage />} />
+          <Route path="trainer/:id/kelas/:classId/chapter/:no" element={<TrainerChapterPage />} />
           <Route path="subcon" element={<Partners kind="subcon" mode="vendor" />} />
           <Route path="sertifikat" element={<CertificatesPage />} />
           <Route path="analytics" element={<Navigate to="/vendor" replace />} />
@@ -263,8 +269,12 @@ export default function App() {
           <Route path="tanda-tangan" element={<SignatureManagementPage />} />
           <Route path="sertifikat" element={<CertificatesPage />} />
           <Route path="sertifikat/template/:id" element={<TemplateEditorPage />} />
-          <Route path="trainer" element={<TrainerDirectory />} />
+          <Route path="trainer" element={<Trainers />} />
           <Route path="trainer/:id" element={<TrainerProfile />} />
+          <Route path="trainer/baru/:kind" element={<TrainerForm />} />
+          <Route path="trainer/:id/ubah" element={<TrainerForm />} />
+          <Route path="trainer/:id/kelas/:classId" element={<TrainerClassPage />} />
+          <Route path="trainer/:id/kelas/:classId/chapter/:no" element={<TrainerChapterPage />} />
         </Route>
 
         <Route

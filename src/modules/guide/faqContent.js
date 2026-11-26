@@ -30,7 +30,7 @@ const MATERIAL = [
   ['Kenapa soal pilihan ganda dianggap belum lengkap?', 'Pertanyaan harus terisi, pilihan minimal dua, dan satu jawaban benar sudah ditandai.', 'f-materi', ''],
 ];
 const TRAINER = [
-  ['Apa bedanya trainer internal dan eksternal?', 'Internal dipilih dari data pegawai dan langsung aktif. Eksternal diisi sendiri; bila ditambah Vendor atau Subcon, menunggu verifikasi Corpu.', '', ''],
+  ['Apa bedanya trainer internal dan eksternal?', 'Internal dipilih dari data pegawai, eksternal diisi sendiri. Keduanya langsung aktif dan tercatat milik Subcon yang dipilih.', '', ''],
   ['Kenapa trainer harus punya tiga keahlian?', 'Sistem meminta minimal tiga kategori berbeda dengan nilai 1 sampai 10, supaya trainer mudah dicocokkan dengan kelas.', '', ''],
 ];
 const CLASS_FORM = [

@@ -54,7 +54,7 @@ export async function saveEval3({ userId, id, answers, note = '', submit = false
 }
 
 // Penilaian satu kelas: pendaftaran tercatat + peserta pelengkap bertanda contoh.
-const classRows = (db, k) => [...eval3Rows(db).filter((r) => r.classId === k.id), ...sampleEval3Rows(k, db.courses.find((c) => c.id === k.courseId), classParticipants(db, k), rnd)];
+export const classRows = (db, k) => [...eval3Rows(db).filter((r) => r.classId === k.id), ...sampleEval3Rows(k, db.courses.find((c) => c.id === k.courseId), classParticipants(db, k), rnd)];
 
 // Ringkasan semua kelas Level 3 dalam satu kursus.
 export async function getCourseEval3({ scope, id }) {
@@ -74,18 +74,23 @@ export async function getClassEval3({ scope, id }) {
   const db = loadDb();
   const k = db.classes.find((x) => x.id === id);
   if (!k || !scopedCourses(db, scope).some((c) => c.id === k.courseId)) fail('Kelas di luar cakupan Anda.');
+  return clone(classEval3View(db, k, scope));
+}
+
+// Isi hasil Level 3 satu kelas; pemanggil sudah memeriksa akses.
+export function classEval3View(db, k, scope) {
   const rows = classRows(db, k);
   const questions = evalQuestionsOf(k);
   const done = rows.filter((r) => r.status === 'DONE');
-  return clone({
+  return {
     enabled: isEval3Class(k),
     name: k.name,
     stages: Number(k.evalStages) || 0,
     period: Number(k.evalPeriod) || 0,
     summary: eval3Summary(rows),
     questions: questions.map((q) => ({ ...q, average: average(done.map((r) => r.answers[q.id]).filter(Boolean)), byStage: Array.from({ length: Number(k.evalStages) || 0 }, (_, i) => average(done.filter((r) => r.stage === i + 1).map((r) => r.answers[q.id]).filter(Boolean))) })),
-    rows: rows.map((r) => ({ ...r, note: scope.kind === 'admin' ? r.note : '' })),
-  });
+    rows: rows.map((r) => ({ ...r, note: scope?.kind === 'admin' ? r.note : '' })),
+  };
 }
 
 // Milik peserta: status dan rata-rata saja, tanpa jawaban dan catatan atasan.

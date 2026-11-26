@@ -44,6 +44,57 @@ project: rebuild-lms-v2
 
 -->
 
+### 2026-11-26 — RBAC, matriks notifikasi, dan perbaikan celah notifikasi
+
+- `docs/teknis/07-rbac-dan-notifikasi.md`: matriks izin per peran, menu, aturan akses; 68 event notifikasi, 20 pengingat, usulan kanal push/email (belum diputuskan).
+- Celah C-1 s.d. C-4 diperbaiki: [[2026-11-26-perbaikan-celah-notifikasi]]. Tab baru Tim Saya → Permintaan role (`TeamRoleTab.jsx`).
+- Dicek di browser (port sendiri): Atasan menerima, membuka, menyetujui dan menolak; Superadmin menerima setelah Atasan; Superadmin ditolak memutuskan langkah Atasan; alamat admin per entitas (e0, e1, e11, e3, e21); pembayaran CW/GW; Freeze otomatis; Tim Saya 375 px; build lolos. Belum commit.
+
+### 2026-11-26 — Evaluasi Level 3 di Manajemen Trainer
+
+- Tab Evaluasi detail kursus trainer: pilihan "Level 1 · Penilaian peserta" / "Level 3 · Penilaian atasan" bila kelas memakai Level 3; Level 3 memakai `Eval3Results` (catatan atasan hanya Admin). Akses lewat trainer: `getTrainerClassEval3` (`trainerApi.js`), `classEval3View` dipisah dari `getClassEval3` (`eval3Api.js`) supaya Subcon juga bisa melihat.
+- Detail Peserta: status Level 3 per tahap (tanggal dibuka/dinilai, rata-rata). Level 3 tidak dihitung ke rating trainer/kursus.
+- Aturan dikonfirmasi user: atasan tetap bisa menilai setelah periode kelas berakhir; lewat 30 hari ditandai Terlambat, tanpa ditutup ([[2026-11-25-evaluasi-level-3]]). Belum commit.
+
+### 2026-11-26 — Detail Peserta trainer seperti acuan
+
+- Modal Detail Peserta (`TrainerClassPage.jsx`) mengikuti gambar user: kartu identitas + nilai akhir, ringkasan pre-test/post-test/LH/rating, Progress Chapter dengan tanggal selesai, Progress Kelas, Status Kelas bertahap dengan tanggal, Informasi Atasan, Pembayaran Kelas (metode dan nama wallet dari data kelas), Status Sertifikat per jenis.
+- Fungsional: Kirim Notifikasi (`remindParticipant`, `trainerApi.js`) dengan 3 templat pesan, masuk ke lonceng peserta dan tercatat di `enrollment.reminders`. Hanya peserta nyata; Corpu Entitas hanya melihat.
+- Tidak dibuat: "Informasi Admin Wallet" per orang dan status unduh sertifikat (tidak ada datanya). Belum commit.
+
+### 2026-11-26 — Manajemen Trainer disamakan ulang dengan acuan
+
+- User melihat halaman chapter rusak: data lama di cache (tanpa `trainers`) membuat `TrainerChapterPage` error; diberi pengaman.
+- Acuan ditelusuri ulang (daftar, profil, detail kursus, tab peserta/evaluasi, detail peserta, chapter). Disamakan: breadcrumb di semua halaman, kartu trainer (badge jenis, jam, rating, Kompetensi Utama + jumlah katalog), bar halaman "Tampilkan · a–b dari n · Sebelumnya/Berikutnya", profil (Edit Profile, Tentang, Katalog & Rate Keahlian dengan label tingkat, 4 ringkasan termasuk setara hari dan sesi mengajar, riwayat dengan No dan baris bisa diklik), detail kursus (kategori, batch, rating, deskripsi kursus, instruktur, 4 ringkasan, Struktur Kurikulum, kolom peserta seperti acuan, evaluasi dengan persentase bintang), status peserta 4 tahap (Menunggu persetujuan, Belum mulai, Sedang belajar, Selesai).
+- Nonaktifkan trainer pindah ke Edit Profile (sakelar Trainer aktif); kartu Ulasan dan Data pembayaran di profil dihapus seperti acuan.
+- Asumsi: label tingkat keahlian 9–10 Expert/Master, 7–8 Proficient, 5–6 Intermediate, <5 Basic (acuan hanya menampilkan 9 dan 8); setara hari = jam ÷ 8 (cocok dengan acuan 128 jam = 16 hari). Belum commit.
+
+### 2026-11-26 — Detail chapter trainer dilengkapi
+
+- `TrainerChapterPage.jsx` mengikuti susunan acuan tanpa audio: status sesi (dari jadwal kelas), instruktur, Pelaksanaan/Learning Hour/Tipe, deskripsi + pokok bahasan, isi per tipe (artikel, berkas PDF/DOCX, soal kuis dengan kunci jawaban), panel Detail Chapter (video, link Salin/Buka), progres peserta per chapter, navigasi sebelumnya/berikutnya.
+- Data awal belum punya chapter Link dan Kuis: `seedChapterTypeSamples` (`seed.js`) menambah dua chapter contoh di kelas k44-sby (belum dimulai, progres peserta tidak berubah). Lampiran tambahan per chapter tidak ada di data, jadi tidak dibuat.
+- Layout diringkas sesuai gambar acuan user: breadcrumb, kartu Deskripsi + Materi & Bahan Bacaan (dokumen) atau Soal Kuis di kiri, satu kartu Detail Chapter (tipe, link, video) di kanan; kartu progres peserta dan tombol chapter sebelumnya dihapus. Dicek desktop 1440 px dan ponsel 390 px. Belum commit.
+
+### 2026-11-26 — Data contoh Manajemen Trainer
+
+- Atas permintaan user: `seedTrainerSamples` (`seed.js`) mengisi jabatan, instansi, email, telepon, dan Subcon trainer lama; menambah 4 trainer contoh (t7–t10, `sample: true`) untuk Subcon s2 dan s3 serta menempatkannya di kelas (k20, k44, k44-past, k44-sby, k56; t5 di k67).
+- `trainerApi.js`: peserta contoh mendapat progres chapter sesuai persen progres, atasan, dan ulasan dari daftar contoh; ulasan ditampilkan 10 terbaru. Semua ini data contoh, bukan dari sumber nyata. Belum commit.
+
+### 2026-11-26 — Manajemen Trainer seperti acuan
+
+- [[2026-11-26-manajemen-trainer-acuan]]. Trainer milik Subcon; akses per role (Entitas hanya lihat); verifikasi Corpu dihapus; tambah/ubah jadi halaman; riwayat mengajar bisa dibuka ke Detail Kursus (silabus, peserta + Detail Peserta + Export Excel, evaluasi) dan halaman chapter.
+- Panduan (`v-mitra`, `s-trainer`, `a-mitra`, `a-setuju`), kamus isian, dan FAQ disesuaikan; gambarnya diambil ulang.
+- Dicek per role: daftar (Superadmin/Pusat 6, Entitas 4 tanpa tombol tambah/ubah, Vendor 3, Subcon 2, peserta tanpa menu), tambah internal lewat klik (Vendor, Subcon dipilih), ubah profil, validasi keahlian, detail kelas 318 peserta (halaman 10), Detail Peserta nyata (progres chapter, atasan), evaluasi, chapter, ponsel 390 px. Trainer eksternal lama tidak punya jabatan; jabatan wajib diisi saat diubah. Belum commit.
+
+### 2026-11-26 — Portofolio Subcon
+
+- [[2026-11-26-portofolio-subcon]]. Diuji: usulan, tolak, kirim lagi, terima (draft dengan Subcon), cakupan peran, kelas portofolio, pengajuan dari portofolio, notifikasi, ponsel. Diperbaiki: kabar ke pengaju permintaan tidak sampai (`requesterId`).
+- Vendor bisa mengambil kelas portofolio langsung di langkah Kelas dan jadwal (tombol Dari portofolio Subcon). Belum commit.
+
+### 2026-11-26 — Request Form (CR) diperbarui
+
+- `docs/cr/` (tidak masuk git): 17 modul disesuaikan, 7 modul baru, semua gambar To Be diambil ulang. Versi 20 Nov disimpan terpisah. Kondisi As Is yang tidak ada di dokumentasi ditulis apa adanya dan perlu dikonfirmasi.
+
 ### 2026-11-26 — Tiket, Kelola Tutorial, Kelola Tanya Jawab
 
 - [[2026-11-26-tiket-tutorial-tanya-jawab]]. Alur tiket diuji (kirim, proses, butuh info, selesai, buka kembali).

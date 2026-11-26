@@ -5,18 +5,17 @@ import { MATERIAL_CHECKS, MATERIAL_FORMS, TRAINER_FORM } from './guideForms.js';
 
 const REASON = (who) => ({ fields: [['Alasan', 'W', 'Tulis alasannya dengan jelas.', `Minimal 10 huruf. ${who}`, '']] });
 const trainerForms = (path, id) => [
-  { ...TRAINER_FORM, title: 'Form: Tambah trainer', shot: { path, prep: ['Tambah trainer', 'Trainer eksternal'] } },
-  { title: 'Form: Ubah profil trainer', shot: { path: `${path}/${id}`, prep: ['Ubah profil'] }, fields: [
-    ['Keahlian', 'W', 'Ubah kategori dan nilainya.', 'Minimal tiga kategori berbeda, nilai 1 sampai 10.', ''],
-    ['Email dan telepon', 'K', 'Kontak trainer.', 'Wajib untuk trainer eksternal. Trainer internal memakai data pegawai.', ''],
-    ['Instansi', 'O', 'Asal trainer eksternal.', '', ''],
-    ['Tentang trainer', 'O', 'Ringkasan pengalaman.', '', ''],
+  { ...TRAINER_FORM, title: 'Form: Tambah trainer', shot: { path: `${path}/baru/eksternal` } },
+  { title: 'Form: Ubah profil trainer', shot: { path: `${path}/${id}/ubah` }, fields: [
+    ['Isian sama dengan Tambah trainer', 'W', 'Semua isian bisa diubah kecuali nama dan perusahaan trainer internal.', 'Corpu Entitas hanya melihat, tidak bisa mengubah.', ''],
   ] },
 ];
 const TRAINER_CHECKS = { title: 'Validasi trainer', rows: [
   ['Pekerja', 'Internal, belum dipilih', 'Pilih pekerja dari daftar.'],
   ['Pekerja', 'Sudah pernah didaftarkan', 'Pekerja ini sudah terdaftar sebagai trainer.'],
-  ['Nama, email, telepon', 'Eksternal, salah satunya kosong', 'Lengkapi nama, email, dan telepon.'],
+  ['Nama, jabatan', 'Kosong', 'Nama wajib diisi / Jabatan wajib diisi'],
+  ['Email, telepon', 'Kosong', 'Email wajib diisi / Nomor telepon wajib diisi'],
+  ['Foto', 'Bukan PNG/JPG atau lebih dari 2 MB', 'Foto harus PNG atau JPG. / Ukuran foto maksimal 2 MB.'],
   ['Keahlian', 'Kurang dari tiga kategori', 'Isi minimal 3 kategori keahlian.'],
   ['Keahlian', 'Kategori dipilih dua kali', 'Kategori keahlian tidak boleh sama.'],
   ['Keahlian', 'Nilai di luar 1–10', 'Nilai keahlian harus 1 sampai 10.'],
@@ -227,7 +226,7 @@ export const EXTRA = {
       { title: 'Form: Persetujuan sertifikat luar LMS', shot: { path: '/crpu/persetujuan?sertifikat=contoh', clip: 'Setujui dan tambahkan', setup: "d.certRecords.push({ ...d.certRecords[0], id: 'contoh', title: 'Sertifikasi K3 Umum', kind: 'Pelatihan', source: 'EKSTERNAL', templateId: null, number: '-', className: '', fileName: 'sertifikat-k3.pdf', claimedMinutes: 120, verification: 'PENDING', submittedAt: d.certRecords[0].issuedAt })" }, fields: [['Learning Hour disetujui (menit)', 'W', 'Terisi dari pengajuan, boleh dikoreksi.', '1 sampai 30.000 menit.', '120'], ['Catatan', 'K', 'Catatan untuk pegawai.', 'Wajib minimal 10 huruf bila ditolak.', '']] },
       { title: 'Form: Tolak pendaftaran', shot: { path: '/crpu/persetujuan', prep: ['Tolak', 'Tolak'] }, fields: [['Alasan penolakan', 'W', 'Kenapa ditolak.', 'Minimal 10 huruf, dikirim ke peserta. Kursi dan uang dikembalikan.', '']] },
       { title: 'Form: Pembayaran kelas dari wallet', shot: { path: '/crpu/persetujuan', prep: ['Tolak'], setup: "d.lmsWallets.find((w) => w.id === 'wl2').transactions.push({ ...d.lmsWallets.find((w) => w.id === 'wl2').transactions[1], id: 'contoh', status: 'PENDING', steps: ['ANY'], approvals: [], approver: '' })" }, fields: [['Diputuskan oleh', 'W', 'Pilih approver.', 'Corporate Wallet: Admin Corpu Pusat. Group Wallet: satu GH atau DH.', ''], ['Alasan penolakan', 'K', 'Kenapa ditolak.', 'Wajib bila ditolak. Saldo yang ditahan dilepas; peserta wajib tetap terdaftar.', '']] },
-      { title: 'Form: Top up dan verifikasi trainer', shot: { path: '/crpu/persetujuan', scroll: 'Verifikasi trainer eksternal' }, fields: [['Setujui atau Tolak', 'W', 'Klik tombolnya.', 'Tidak meminta alasan. Saldo bertambah atau trainer bisa dipakai setelah disetujui.', '']] },
+      { title: 'Form: Top up', shot: { path: '/crpu/persetujuan', scroll: 'Permintaan top up wallet' }, fields: [['Setujui atau Tolak', 'W', 'Klik tombolnya.', 'Tidak meminta alasan. Saldo bertambah setelah disetujui.', '']] },
     ],
     checks: [{ title: 'Validasi persetujuan', rows: [['Sertifikat', 'Ditolak tanpa catatan 10 huruf', 'Tuliskan alasan penolakan, minimal 10 huruf.'], ['Sertifikat', 'Menit di luar 1–30.000', 'Isi Learning Hour yang disetujui, 1 sampai 30.000 menit.'], ['Sertifikat', 'Sudah diputuskan orang lain', 'Sertifikat ini sudah diputuskan.'], ['Pendaftaran', 'Alasan kurang dari 10 huruf', 'Tombol tolak tidak bisa diklik'], ['Pembayaran', 'Ditolak tanpa alasan', 'Isi alasan penolakan'], ['Pembayaran', 'Corporate Wallet, bukan Admin Pusat', 'Pembayaran dari Corporate Wallet hanya bisa diputuskan Admin Corpu Pusat.'], ['Trainer', 'Sudah diputuskan', 'Trainer ini tidak menunggu verifikasi.']] }],
   },

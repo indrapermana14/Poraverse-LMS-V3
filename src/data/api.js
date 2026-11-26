@@ -32,6 +32,8 @@ import {
   classTrainerIds,
   defaultClassName,
   resolveTemplate,
+  emptyClass,
+  isPusatRole,
 } from './rules';
 import { iwPolicyView } from './iwPolicy';
 import { CURATION_LISTS, curatedFor } from './curationApi';
@@ -84,6 +86,18 @@ function trainerVisible(db, t, scope) {
   const vendorId = scope.kind === 'vendor' ? scope.vendorId : subconOf(db, scope.subconId)?.vendorId;
   return t.kind === 'internal' || t.ownerVendorId === vendorId;
 }
+
+// Manajemen Trainer: trainer milik Subcon. Superadmin dan Corpu Pusat semua,
+// Corpu Entitas hanya melihat sesuai cakupan, Vendor dan Subcon miliknya.
+const trainerOwnerEntity = (db, t) => vendorOf(db, t.subconId ? subconOf(db, t.subconId)?.vendorId : t.ownerVendorId)?.entityId || t.entityId;
+export function trainerManaged(db, t, scope) {
+  if (!scope?.kind) return true;
+  if (scope.kind === 'admin') return isPusatRole(scope.role) || inScope(scope, trainerOwnerEntity(db, t));
+  if (scope.kind === 'vendor') return t.subconId ? subconOf(db, t.subconId)?.vendorId === scope.vendorId : t.ownerVendorId === scope.vendorId;
+  if (scope.kind === 'subcon') return !!t.subconId && t.subconId === scope.subconId;
+  return false;
+}
+export const canManageTrainer = (scope) => scope?.kind === 'vendor' || scope?.kind === 'subcon' || (scope?.kind === 'admin' && isPusatRole(scope.role));
 
 function fail(message) {
   const err = new Error(message);
@@ -635,13 +649,13 @@ export async function reviewDecision({ id, action, notes = [], reason = '', revi
       });
       // Pengajuan dari permintaan Admin: pengaju permintaan ikut diberi tahu.
       const req = (db.courseRequests || []).find((x) => x.id === sub.requestId);
-      if (req) notify(db, { category: 'PENGAJUAN', to: requesterId(req), title: 'Pengajuan dari permintaan Anda ditolak', subject: req.title, reason: reason.trim(), from: reviewer, link: `/crpu/review/${sub.id}` });
+      if (req) notify(db, { category: 'PENGAJUAN', to: requesterId(req), title: req.fromSubcon ? 'Pengajuan dari usulan Anda ditolak Admin Corpu' : 'Pengajuan dari permintaan Anda ditolak', subject: req.title, reason: reason.trim(), from: reviewer, link: req.fromSubcon ? requestLink(req) : `/crpu/review/${sub.id}` });
     } else if (action === 'publish') {
       publishSubmission(db, sub, 'Vendor', by);
       sub.history.push({ at: now(), actor: 'Admin Corpu', by, action: 'Disetujui dan diterbitkan', note: '' });
       notify(db, { category: 'PENGAJUAN', to: `vendor:${sub.vendorId}`, title: 'Pengajuan disetujui dan terbit', subject: submissionTitle(sub, db.courses), from: by || reviewer, link: `/vendor/pengajuan/${sub.id}` });
       const from = (db.courseRequests || []).find((x) => x.id === sub.requestId);
-      if (from) notify(db, { category: 'PENGAJUAN', to: requesterId(from), title: 'Kursus dari permintaan Anda terbit', subject: from.title, from: sub.vendorName, link: `/crpu/kursus/${sub.courseId}` });
+      if (from) notify(db, { category: 'PENGAJUAN', to: requesterId(from), title: from.fromSubcon ? 'Kursus dari usulan Anda terbit dan masuk portofolio' : 'Kursus dari permintaan Anda terbit', subject: from.title, from: sub.vendorName, link: from.fromSubcon ? '/subcon/portofolio' : `/crpu/kursus/${sub.courseId}` });
     } else {
       fail('Aksi tidak dikenal.');
     }
@@ -1525,6 +1539,7 @@ function trainerStats(db, t) {
           endDate: k.endDate,
           courseId: k.courseId,
           courseTitle: db.courses.find((c) => c.id === k.courseId)?.title || '',
+          category: db.courses.find((c) => c.id === k.courseId)?.category || '',
           participants: enr.length || k.seatsTaken || 0,
           minutes: classTotalMinutes(k),
           rating: ratings.length ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10 : null,
@@ -1547,24 +1562,40 @@ function cleanSkills(skills) {
 }
 const skillSummary = (skills) => [...skills].sort((a, b) => b.rate - a.rate).slice(0, 2).map((x) => x.category).join(', ');
 
+const trainerRow = (db, t) => ({ ...trainerStats(db, t), entityName: entityName(t.entityId), ownerVendorName: vendorOf(db, t.ownerVendorId)?.name || '', subconName: subconOf(db, t.subconId)?.name || '' });
+
 export async function getTrainer({ id, scope }) {
   await wait();
   const db = loadDb();
   const t = db.trainers.find((x) => x.id === id);
-  if (!t || !trainerVisible(db, t, scope)) fail('Trainer tidak ditemukan.');
-  return clone({ ...trainerStats(db, t), entityName: entityName(t.entityId), ownerVendorName: vendorOf(db, t.ownerVendorId)?.name || '' });
+  if (!t || !trainerManaged(db, t, scope)) fail('Trainer tidak ditemukan atau di luar cakupan Anda.');
+  return clone(trainerRow(db, t));
 }
 
-export async function getTrainers({ scope } = {}) {
+// manage: daftar Manajemen Trainer; tanpa manage: pilihan trainer di form kelas.
+export async function getTrainers({ scope, manage } = {}) {
   await wait();
   const db = loadDb();
   return clone(
     db.trainers
-      .filter((t) => trainerVisible(db, t, scope))
-      .map((t) => ({ ...trainerStats(db, t), entityName: entityName(t.entityId), ownerVendorName: vendorOf(db, t.ownerVendorId)?.name || '' }))
+      .filter((t) => (manage ? trainerManaged : trainerVisible)(db, t, scope))
+      .map((t) => trainerRow(db, t))
       .sort((a, b) => a.name.localeCompare(b.name)),
   );
 }
+
+// Subcon yang boleh dipilih sebagai pemilik trainer.
+function ownerSubcon(db, scope, subconId) {
+  if (scope?.kind === 'subcon') return scope.subconId;
+  if (!subconId) return null;
+  const sc = subconOf(db, subconId);
+  if (!sc || (scope?.kind === 'vendor' && sc.vendorId !== scope.vendorId)) fail('Subcon tidak ditemukan dalam cakupan Anda.');
+  return sc.id;
+}
+const contactOk = (d) => {
+  if (!d.email?.trim() || !d.phone?.trim()) fail('Lengkapi email dan nomor telepon.');
+  if (!/^\S+@\S+\.\S+$/.test(d.email.trim())) fail('Format email belum benar.');
+};
 
 export async function searchEmployees(q = '') {
   await wait(60);
@@ -1575,79 +1606,72 @@ export async function searchEmployees(q = '') {
 export async function addTrainer({ kind, role, scope, ...data }) {
   await wait();
   return mutate((db) => {
-    const admin = isAdminRole(role);
+    if (!canManageTrainer(scope)) fail('Anda hanya bisa melihat data trainer.');
     const addedBy = actorLabel(role);
-    const ownerVendorId = role === 'vendor' ? scope?.vendorId : role === 'subcon' ? subconOf(db, scope?.subconId)?.vendorId : null;
-    const ownerEntity = admin ? scope?.entityId : vendorOf(db, ownerVendorId)?.entityId || 'e0';
-    if (kind === 'internal') {
-      const emp = EMPLOYEES.find((e) => e.nipp === data.nipp);
-      if (!emp) fail('Pilih pekerja dari daftar.');
-      if (db.trainers.some((t) => t.nipp === emp.nipp)) fail('Pekerja ini sudah terdaftar sebagai trainer.');
-      const skills = cleanSkills(data.skills);
-      const t = {
-        id: uid('t'),
-        kind: 'internal',
-        entityId: emp.entityId,
-        ownerVendorId: null,
-        name: emp.name,
-        nipp: emp.nipp,
-        unit: emp.unit,
-        position: emp.position,
-        skills,
-        about: (data.about || '').trim(),
-        expertise: skillSummary(skills),
-        status: 'ACTIVE',
-        addedBy,
-        addedAt: now(),
-        baseMinutes: 0,
-        baseRatingSum: 0,
-        baseRatingCount: 0,
-        reviews: [],
-      };
-      db.trainers.push(t);
-      return clone(t);
-    }
-    const required = ['name', 'email', 'phone'];
-    if (required.some((f) => !data[f]?.trim())) fail('Lengkapi nama, email, dan telepon.');
-    const skills = cleanSkills(data.skills);
-    const t = {
+    const subconId = ownerSubcon(db, scope, data.subconId);
+    const ownerVendorId = subconId ? subconOf(db, subconId)?.vendorId : scope?.kind === 'vendor' ? scope.vendorId : null;
+    const common = {
       id: uid('t'),
-      kind: 'external',
-      entityId: ownerEntity,
+      subconId,
       ownerVendorId: ownerVendorId || null,
-      name: data.name.trim(),
-      email: data.email.trim(),
-      phone: data.phone.trim(),
-      company: (data.company || '').trim(),
-      skills,
+      email: (data.email || '').trim(),
+      phone: (data.phone || '').trim(),
+      photoKey: data.photoKey || null,
       about: (data.about || '').trim(),
-      expertise: skillSummary(skills),
-      bio: data.about || '',
-      payment: data.payment || {},
-      // Trainer eksternal dari Admin Corpu langsung terverifikasi.
-      status: admin ? 'VERIFIED' : 'PENDING',
-      verifiedAt: admin ? now() : undefined,
       addedBy,
       addedAt: now(),
+      verifiedAt: now(),
       baseMinutes: 0,
       baseRatingSum: 0,
       baseRatingCount: 0,
       reviews: [],
     };
+    contactOk(data);
+    const skills = cleanSkills(data.skills);
+    if (kind === 'internal') {
+      const emp = EMPLOYEES.find((e) => e.nipp === data.nipp);
+      if (!emp) fail('Pilih pekerja dari daftar.');
+      if (db.trainers.some((t) => t.nipp === emp.nipp)) fail('Pekerja ini sudah terdaftar sebagai trainer.');
+      const t = { ...common, kind: 'internal', entityId: emp.entityId, name: emp.name, nipp: emp.nipp, unit: emp.unit, position: (data.position || emp.position || '').trim(), skills, expertise: skillSummary(skills), status: 'ACTIVE' };
+      db.trainers.push(t);
+      return clone(t);
+    }
+    if (!data.name?.trim() || !data.position?.trim()) fail('Lengkapi nama dan jabatan.');
+    const t = {
+      ...common,
+      kind: 'external',
+      entityId: vendorOf(db, ownerVendorId)?.entityId || scope?.entityId || 'e0',
+      name: data.name.trim(),
+      position: data.position.trim(),
+      company: (data.company || '').trim(),
+      skills,
+      expertise: skillSummary(skills),
+      payment: data.payment || {},
+      status: 'VERIFIED',
+    };
     db.trainers.push(t);
-    if (t.status === 'PENDING') notify(db, { category: 'TRAINER', to: `admin:${t.entityId}`, title: 'Trainer menunggu verifikasi', subject: t.name, from: addedBy, link: '/crpu/persetujuan#trainer' });
     return clone(t);
   });
 }
 
-export async function updateTrainer({ id, patch }) {
+export async function updateTrainer({ id, patch, scope }) {
   await wait();
   return mutate((db) => {
     const t = db.trainers.find((x) => x.id === id);
-    if (!t) fail('Trainer tidak ditemukan.');
-    ['expertise', 'email', 'phone', 'bio', 'about', 'company'].forEach((f) => {
-      if (patch[f] !== undefined) t[f] = patch[f];
+    if (!t || !trainerManaged(db, t, scope)) fail('Trainer tidak ditemukan.');
+    if (!canManageTrainer(scope)) fail('Anda hanya bisa melihat data trainer.');
+    if (patch.email !== undefined || patch.phone !== undefined) contactOk({ email: patch.email ?? t.email, phone: patch.phone ?? t.phone });
+    if (t.kind === 'external' && patch.name !== undefined && !patch.name.trim()) fail('Nama wajib diisi.');
+    if (patch.position !== undefined && !patch.position.trim()) fail('Jabatan wajib diisi.');
+    ['email', 'phone', 'about', 'company', 'position', 'photoKey'].forEach((f) => {
+      if (patch[f] !== undefined) t[f] = typeof patch[f] === 'string' ? patch[f].trim() : patch[f];
     });
+    if (t.kind === 'external' && patch.name !== undefined) t.name = patch.name.trim();
+    if (patch.subconId !== undefined) {
+      t.subconId = ownerSubcon(db, scope, patch.subconId);
+      if (t.subconId) t.ownerVendorId = subconOf(db, t.subconId)?.vendorId || null;
+      else if (scope?.kind === 'vendor') t.ownerVendorId = scope.vendorId;
+    }
     if (patch.skills !== undefined) {
       t.skills = cleanSkills(patch.skills);
       t.expertise = skillSummary(t.skills);
@@ -1657,11 +1681,11 @@ export async function updateTrainer({ id, patch }) {
   });
 }
 
-export async function setTrainerActive({ id, active }) {
+export async function setTrainerActive({ id, active, scope }) {
   await wait();
   return mutate((db) => {
     const t = db.trainers.find((x) => x.id === id);
-    if (!t) fail('Trainer tidak ditemukan.');
+    if (!t || !trainerManaged(db, t, scope) || !canManageTrainer(scope)) fail('Trainer tidak ditemukan.');
     if (active) {
       t.status = t.prevStatus || (t.kind === 'internal' ? 'ACTIVE' : 'VERIFIED');
       delete t.prevStatus;
@@ -2022,6 +2046,8 @@ export * from './opsApi';
 export * from './accessApi';
 export * from './eval3Api';
 export * from './travelApi';
+export * from './subconApi';
+export * from './trainerApi';
 export * from './ticketApi';
 export * from './helpApi';
 export * from './growthApi';

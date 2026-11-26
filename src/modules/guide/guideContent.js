@@ -257,9 +257,9 @@ const SUBCON = [
   },
   {
     id: 's-trainer', title: 'Menambah trainer', path: '/subcon/trainer',
-    intro: 'Trainer eksternal diperiksa Admin Corpu satu kali, lalu bisa dipakai di kelas mana pun.',
-    flow: [['Subcon', 'Tambah trainer'], ['Admin Corpu', 'Verifikasi'], ['Subcon', 'Pilih di kelas']],
-    shots: [{ title: 'Trainer', path: '/subcon/trainer', marks: [['Tambah trainer', 'Tambah trainer', 'Isi data dan minimal tiga keahlian.'], ['Menunggu verifikasi', 'Menunggu verifikasi', 'Belum diperiksa Corpu.'], ['Cari nama, NIPP', 'Cari', 'Cari nama atau keahlian.']] }],
+    intro: 'Trainer yang Anda tambahkan langsung bisa dipilih di kelas. Dari profil trainer, buka detail kelas yang pernah diajarnya.',
+    flow: [['Subcon', 'Tambah trainer'], ['Subcon', 'Pilih di kelas'], ['Subcon', 'Pantau peserta dan ulasan']],
+    shots: [{ title: 'Manajemen Trainer', path: '/subcon/trainer', marks: [['Tambah Trainer', 'Tambah Trainer', 'Internal dari data pegawai atau eksternal; isi minimal tiga keahlian.'], ['Cari nama, NIPP', 'Cari', 'Cari nama atau keahlian.'], ['Semua kompetensi', 'Kompetensi', 'Saring menurut keahlian.']] }],
   },
 ];
 
@@ -356,7 +356,7 @@ const ADMIN = [
     intro: 'Satu halaman untuk semua hal yang perlu Anda setujui.',
     flow: [['Peserta / Vendor', 'Mengajukan'], ['Admin', 'Periksa'], ['Admin', 'Setujui atau Tolak'], ['Sistem', 'Pengaju diberi tahu']],
     shots: [
-      { title: 'Halaman Persetujuan', path: '/crpu/persetujuan', marks: [['Sertifikat luar LMS', 'Sertifikat luar LMS', 'LH peserta bertambah setelah disetujui.'], ['Pembayaran kelas dari wallet', 'Pembayaran kelas', 'Harga kelas CW/GW.'], ['Verifikasi trainer', 'Trainer', 'Cukup diperiksa sekali.']] },
+      { title: 'Halaman Persetujuan', path: '/crpu/persetujuan', marks: [['Sertifikat luar LMS', 'Sertifikat luar LMS', 'LH peserta bertambah setelah disetujui.'], ['Pembayaran kelas dari wallet', 'Pembayaran kelas', 'Harga kelas CW/GW.']] },
       { title: 'Pendaftaran dan top up', path: '/crpu/persetujuan', scroll: 'Pendaftaran menunggu', marks: [['Pendaftaran menunggu', 'Pendaftaran', 'Peserta di luar wajib kelas (CW/GW).'], ['Setujui', 'Setujui', 'Peserta langsung bisa belajar.']] },
     ],
     table: ['Yang tidak perlu persetujuan', [['Peserta wajib kelas', 'Terdaftar otomatis saat kelas terbit.'], ['Individual Wallet', 'Langsung terdaftar selama saldo cukup.']]],
@@ -373,7 +373,7 @@ const ADMIN = [
     flow: [['Admin', 'Tambah Vendor'], ['Vendor', 'Tambah Subcon'], ['Sistem', 'Freeze otomatis bila masa berlaku habis'], ['Admin', 'Perpanjang']],
     shots: [
       { title: 'Vendor', path: '/crpu/vendor', marks: [['Tambah Vendor', 'Tambah Vendor', 'Isi tipe dan masa berlaku.'], ['Akan habis', 'Akan habis', 'Masa berlaku kurang dari 30 hari.'], ['Freeze', 'Status', 'Klik kartu untuk menyaring.']] },
-      { title: 'Trainer', path: '/crpu/trainer', marks: [['Tambah trainer', 'Tambah trainer', 'Dari Admin langsung terverifikasi.'], ['Semua jenis', 'Saring', 'Internal atau eksternal.']] },
+      { title: 'Manajemen Trainer', path: '/crpu/trainer', marks: [['Tambah Trainer', 'Tambah Trainer', 'Corpu Pusat menambah trainer untuk Subcon mana pun. Corpu Entitas hanya melihat.'], ['Semua kategori', 'Saring', 'Internal atau eksternal.']] },
     ],
     table: ['Arti status Vendor', [['Aktif', 'Bisa bekerja seperti biasa.'], ['Freeze', 'Bisa masuk, tetapi tidak bisa menerima pekerjaan baru.'], ['Nonaktif', 'Tidak bisa masuk.']]],
   },
