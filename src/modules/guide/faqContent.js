@@ -93,7 +93,7 @@ const FAQ = {
       ['Apakah saldo bisa hangus?', 'Ya. Sisa saldo hangus di akhir tahun, termasuk dari top up. Anda diingatkan mulai dua bulan sebelumnya.', 'p-wallet', ''],
     ] },
     { name: 'Akun, role, dan tanda tangan', items: [
-      ['Bagaimana mengajukan role baru?', 'Buka Akses Role, klik Ajukan role, pilih role, dan tulis alasan minimal 10 karakter. Atasan lalu Superadmin menyetujui.', 'p-role', '/belajar/akses-role'],
+      ['Bagaimana mengajukan role baru?', 'Buka Akses Role, klik Ajukan role, pilih role, dan tulis alasan minimal 10 karakter. Atasan Anda menyetujui lebih dulu di Tim Saya, lalu Superadmin. Anda mendapat notifikasi hasilnya.', 'p-role', '/belajar/akses-role'],
       ['Kenapa tidak bisa mengajukan role lagi?', 'Masih ada permintaan role yang menunggu persetujuan.', 'p-role', ''],
       ['Saya diundang mengisi tanda tangan, apa yang harus dilakukan?', 'Buka Tanda Tangan Saya, unggah atau gambar tanda tangan, dan buat PIN enam angka. Jangan bagikan PIN.', 'p-ttd', '/belajar/tanda-tangan'],
     ] },
@@ -152,6 +152,10 @@ const FAQ = {
       ['Bisakah memutuskan beberapa orang sekaligus?', 'Bisa. Centang bawahannya, lalu klik Izinkan terpilih atau Tolak terpilih.', 't-sppd', '/tim?tab=sppd'],
       ['Apakah keputusan bisa diubah?', 'Tidak. Periksa dulu sebelum memutuskan.', 't-sppd', ''],
       ['Di mana melihat kursus yang diikuti bawahan?', 'Di Tim Saya, tab Bawahan, lalu klik Detail.', 't-bawahan', '/tim?tab=bawahan'],
+    ] },
+    { name: 'Permintaan role', items: [
+      ['Kenapa saya diminta menyetujui role bawahan?', 'Permintaan role pegawai disetujui atasan lebih dulu, lalu Superadmin. Buka Tim Saya, tab Permintaan role, lalu klik Setujui atau Tolak.', '', '/tim?tab=role'],
+      ['Apa yang terjadi setelah saya menyetujui?', 'Permintaan diteruskan ke Superadmin untuk keputusan akhir. Bila Anda menolak, permintaan selesai dan alasan Anda dikirim ke bawahan.', '', '/tim?tab=role'],
     ] },
     { name: 'Evaluasi Level 3', items: [
       ['Siapa yang harus saya nilai?', 'Bawahan langsung yang sudah menyelesaikan kelas Level 3. Daftarnya ada di Tim Saya.', 't-nilai', '/tim'],

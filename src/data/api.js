@@ -567,10 +567,6 @@ function publishSubmission(db, sub, actor, by) {
     const subject = `${courseTitle} · ${k.name}`;
     db.enrollments.filter((e) => e.classId === k.id && e.autoEnrolled).forEach((e) => e.status === 'PENDING_TRAVEL' ? notifyTravelRequest(db, e) : notify(db, { category: 'KURSUS', to: e.userId, title: 'Anda terdaftar di kelas wajib', subject, link: `/belajar/kelas/${e.id}` }));
     if (k.subconId && k.contentStatus !== 'READY') notify(db, { category: 'MATERI', to: `subcon:${k.subconId}`, title: 'Tugas materi baru', subject, link: `/subcon/materi/${k.id}` });
-    if (k.walletPayment?.status === 'PENDING') {
-      const w = db.lmsWallets.find((x) => x.id === k.walletPayment.walletId);
-      notify(db, { category: 'WALLET', to: `admin:${w.entityId}`, title: 'Pembayaran kelas menunggu persetujuan', subject, link: '/crpu/persetujuan#pembayaran' });
-    }
   });
   sub.status = 'PUBLISHED';
   sub.notes = [];

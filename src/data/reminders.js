@@ -2,13 +2,15 @@
 // (mis. H-7, H-1) supaya tiap pengingat hanya muncul sekali.
 import dayjs from 'dayjs';
 import { CURATION_LISTS, curatedFor } from './curationApi';
-import { eval3Rows } from './eval3Data';
+import { eval3Rows, supervisorOf } from './eval3Data';
 import { travelRows } from './travelData';
 import { POSITION } from './growthApi';
 import { iwExpiryWarning, iwPolicyView } from './iwPolicy';
 import { certRecordStatus, entityName, submissionTitle } from './rules';
 import { RESPONDENT_DIRECTORY } from './seedExtra';
 import { vendorDaysLeft } from './vendorMaster';
+import { paymentNotice } from './opsApi';
+import { superadminIds } from './accessApi';
 
 const WAIT_DAYS = 3; // menunggu keputusan sekian hari → diingatkan
 const MATERIAL_DAYS = 14; // sama dengan batas "mendekati jadwal" di Tugas Saya
@@ -135,12 +137,17 @@ export function ensureReminders(db) {
   );
   (db.lmsWallets || []).forEach((w) =>
     w.transactions.filter((t) => t.type === 'DEBIT' && t.status === 'PENDING' && since(t.at) >= WAIT_DAYS).forEach((t) =>
-      add(`wp-${t.id}`, { category: 'WALLET', to: `admin:${w.entityId}`, title: `Pembayaran kelas menunggu keputusan ${since(t.at)} hari`, subject: `${t.courseTitle} · ${t.className}`, link: '/crpu/persetujuan#pembayaran' }),
+      add(`wp-${t.id}`, { category: 'WALLET', to: paymentNotice(w, (t.steps || [])[(t.approvals || []).length]).to, title: `Pembayaran kelas menunggu keputusan ${since(t.at)} hari`, subject: `${t.courseTitle} · ${t.className} · ${paymentNotice(w, (t.steps || [])[(t.approvals || []).length]).approvers}`, link: '/crpu/persetujuan#pembayaran' }),
     ),
   );
-  (db.roleRequests || []).filter((r) => r.status === 'WAITING' && since(r.at) >= WAIT_DAYS).forEach((r) =>
-    add(`role-${r.id}`, { category: 'AKSES', to: 'u-sa', title: `Permintaan role menunggu ${since(r.at)} hari`, subject: db.users?.find((u) => u.id === r.userId)?.name || '', link: '/admin/user-role' }),
-  );
+  // Diingatkan ke pemegang langkah yang sedang menunggu: Atasan, lalu semua Superadmin.
+  (db.roleRequests || []).filter((r) => r.status === 'WAITING' && since(r.at) >= WAIT_DAYS).forEach((r) => {
+    const step = r.steps.find((s) => s.status === 'WAITING')?.step;
+    const boss = step === 'ATASAN' ? supervisorOf(r.userId) : null;
+    const base = { category: 'AKSES', title: `Permintaan role menunggu ${since(r.at)} hari`, subject: db.users?.find((u) => u.id === r.userId)?.name || '' };
+    if (boss) add(`role-${r.id}-atasan`, { ...base, to: boss.id, link: `/tim?tab=role&permintaan=${r.id}` });
+    else superadminIds(db).forEach((id) => add(`role-${r.id}-${step}-${id}`, { ...base, to: id, link: '/admin/user-role?tab=role' }));
+  });
 
   // ---- Masa berlaku Vendor ----
   (db.vendors || []).filter((v) => v.status === 'ACTIVE').forEach((v) => {

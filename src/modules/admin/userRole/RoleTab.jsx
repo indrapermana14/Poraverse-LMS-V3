@@ -2,6 +2,7 @@
 // Role (Atasan lalu Superadmin), dan Log Request Role. Acuan: RoleManagement
 // dan RoleAccessView di tms-frontend.
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Alert, Badge, Box, Button, Checkbox, Drawer, Group, Modal, ScrollArea, Select, Stack, Table, Text, TextInput, Textarea } from '@mantine/core';
 import { IconEye, IconInfoCircle, IconPencil, IconPlus, IconSearch } from '@tabler/icons-react';
 import { useDecideRoleRequest, useSaveMasterRole, useScope } from '@/data/hooks';
@@ -163,7 +164,7 @@ function DecideModal({ req, approve, onClose }) {
           <b>Requested role:</b> {req.roles.map((r) => r.name).join(', ')}
           <br />
           <b>Approver:</b> {STEP_LABEL[req.currentStep]}
-          {req.currentStep === 'ATASAN' ? ' (prototype: Superadmin memutuskan atas nama atasan)' : ''}
+          {req.currentStep === 'ATASAN' ? ' (pegawai belum punya data atasan, Superadmin memutuskan atas namanya)' : ''}
         </Text>
         <Textarea label={approve ? 'Catatan (opsional)' : 'Alasan reject'} withAsterisk={!approve} placeholder="Masukkan alasan (min. 10 dan maks. 150 karakter)" autosize minRows={2} value={note} onChange={(e) => setNote(e.currentTarget.value)} error={err} />
       </Stack>
@@ -201,7 +202,8 @@ function Steps({ r }) {
 }
 
 export default function RoleTab({ data }) {
-  const [sub, setSub] = useState('master');
+  const [params] = useSearchParams();
+  const [sub, setSub] = useState(['master', 'review', 'log'].includes(params.get('sub')) ? params.get('sub') : 'master');
   const [form, setForm] = useState(null);
   const [decide, setDecide] = useState(null);
   const [q, setQ] = useState('');
@@ -286,7 +288,7 @@ export default function RoleTab({ data }) {
         <>
           <SectionTitle title="Review Request Role" desc="Permintaan role dari pegawai. Disetujui atasan lebih dulu, lalu Superadmin." />
           <Alert icon={<IconInfoCircle size={16} />} color="blue" radius="md" mb="md">
-            Peran Atasan belum ada di pemilih peran prototype, jadi langkah Atasan bisa diputuskan dari sini atas namanya.
+            Langkah Atasan diputuskan atasan pegawai di Tim Saya. Bila pegawai belum punya data atasan, langkah itu bisa diputuskan dari sini atas namanya.
           </Alert>
           <Surface p={0}>
             {waiting.length ? (
@@ -321,16 +323,19 @@ export default function RoleTab({ data }) {
                           <Steps r={r} />
                         </td>
                         <td style={{ whiteSpace: 'nowrap' }}>
-                          <Group spacing={6} noWrap>
-                            <Button size="xs" variant="default" onClick={() => setDecide({ req: r, approve: false })}>
-                              Reject
-                            </Button>
-                            <Button size="xs" onClick={() => setDecide({ req: r, approve: true })}>
-                              Approve
-                            </Button>
-                          </Group>
+                          {r.currentStep === 'ATASAN' && r.atasan ? null : (
+                            <Group spacing={6} noWrap>
+                              <Button size="xs" variant="default" onClick={() => setDecide({ req: r, approve: false })}>
+                                Reject
+                              </Button>
+                              <Button size="xs" onClick={() => setDecide({ req: r, approve: true })}>
+                                Approve
+                              </Button>
+                            </Group>
+                          )}
                           <Text size="xs" color="dimmed" mt={4}>
                             Menunggu {STEP_LABEL[r.currentStep]}
+                            {r.currentStep === 'ATASAN' && r.atasan ? ` · ${r.atasan.name}` : ''}
                           </Text>
                         </td>
                       </tr>

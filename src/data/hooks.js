@@ -459,6 +459,14 @@ export const useResendInvitation = () => useApiMutation(api.resendInvitation, { 
 export const useDecideSignup = () => useApiMutation(api.decideSignup, { success: (_, v) => (v.approve ? 'Pendaftaran disetujui, email aktivasi dikirim' : 'Pendaftaran ditolak') });
 export const useDecideRoleRequest = () =>
   useApiMutation(api.decideRoleRequest, { success: (r) => (r === 'APPROVED' ? 'Permintaan disetujui, role ditambahkan' : r === 'NEXT' ? 'Disetujui, lanjut ke Superadmin' : 'Permintaan ditolak') });
+export const useTeamRoleRequests = () => {
+  const user = useCurrentUser();
+  return useQuery(k('teamRoleRequests', user?.id), () => api.getTeamRoleRequests({ userId: user?.id }), { enabled: !!user });
+};
+export const useDecideTeamRoleRequest = () => {
+  const user = useCurrentUser();
+  return useApiMutation((v) => api.decideRoleRequest({ scope: { role: user?.role }, userId: user?.id, ...v }), { refetchOnError: true, success: (r) => (r === 'NEXT' ? 'Disetujui, diteruskan ke Superadmin' : 'Permintaan ditolak') });
+};
 export const useMyRoleAccess = (userId) => useQuery(k('myRoleAccess', userId), () => api.getMyRoleAccess({ userId }), { enabled: !!userId });
 export const useRequestRole = () => useApiMutation(api.requestRole, { success: 'Permintaan role dikirim ke atasan' });
 export const useSapSync = () => useQuery(k('sapSync'), () => api.getSapSyncOverview());

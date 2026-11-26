@@ -49,6 +49,7 @@ lama) diarsipkan di [[05-rekomendasi-opsi-a-tabel-lama]].
 | 4 | [[04-model-data-dan-erd]] | BE, DBA | ERD tabel yang ada, hubungan dengan tabel v3, pemetaan data prototype |
 | 5 | [[05-rekomendasi-struktur-tabel]] | BE, DBA, Tech lead | Struktur tabel `tb_lms_v3_*`: batas modul, kamus, DDL, view kompatibilitas, migrasi |
 | 6 | [[06-api-dan-pemetaan-layar]] | FE, BE | Layar prototype → endpoint yang ada / perlu dibuat |
+| 7 | [[07-rbac-dan-notifikasi]] | BE, FE, QA | Matriks izin per peran, menu, aturan akses; matriks notifikasi (event, penerima, kanal) dan pengingat |
 | A | [[lampiran-a-skema-tb-lms]] | BE, DBA | Skema lengkap 85 tabel `tb_lms_*` dari staging |
 
 Dokumen pendukung yang sudah ada:

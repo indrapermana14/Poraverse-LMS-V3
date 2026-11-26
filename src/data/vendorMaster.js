@@ -22,6 +22,18 @@ export function applyVendorExpiry(db, today = new Date()) {
     v.status = 'FREEZE';
     v.statusReason = 'Masa berlaku habis';
     v.frozenBySystem = true;
+    // Ditulis langsung (bukan lewat notify.js) supaya tidak ada import melingkar dengan seed.js.
+    const p = (n) => String(n).padStart(2, '0');
+    const at = `${today.getFullYear()}-${p(today.getMonth() + 1)}-${p(today.getDate())}T${p(today.getHours())}:${p(today.getMinutes())}:${p(today.getSeconds())}`;
+    const [y, mo, d] = v.validUntil.split('-');
+    const end = `${Number(d)} ${['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][Number(mo) - 1]} ${y}`;
+    const reason = `Masa berlaku berakhir ${end}. Kelas berjalan tetap bisa diselesaikan; pengajuan baru dibuka lagi setelah tanggal berakhir diperpanjang.`;
+    const base = { at, state: {}, category: 'MITRA', subject: v.name, reason, from: 'Sistem' };
+    db.notifications = [
+      { ...base, id: `nt-freeze-${v.id}-${v.validUntil}`, to: `vendor:${v.id}`, title: 'Status Vendor menjadi Freeze', link: '/vendor' },
+      { ...base, id: `nt-freeze-adm-${v.id}-${v.validUntil}`, to: `admin:${v.entityId}`, title: 'Vendor dibekukan otomatis, masa berlaku habis', link: '/crpu/vendor' },
+      ...(db.notifications || []),
+    ];
     changed = true;
   });
   return changed;
