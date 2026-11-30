@@ -21,7 +21,8 @@ import {
   TextInput,
 } from '@mantine/core';
 import { IconFileText, IconPencil, IconPhotoPlus, IconTargetArrow, IconTrash, IconUpload, IconX } from '@tabler/icons-react';
-import { useAllSubcons, useLmsWallets, useScope } from '@/data/hooks';
+import { useAllSubcons, useLmsWallets, useScope, useVendorContacts } from '@/data/hooks';
+import ContactBookModal from './ContactBookModal';
 import { inScope } from '@/data/rules';
 import { uid } from '@/data/db';
 import { RESPONDENT_DIRECTORY } from '@/data/seedExtra';
@@ -419,6 +420,12 @@ export function SubconSelect({ cls, onChange, vendorId, organizerType, compact =
 // ---- Contact person: pegawai internal atau pihak eksternal ----
 export function ContactPersonField({ cls, onChange, errors = {} }) {
   const kind = cls.contactKind || 'internal';
+  const scope = useScope();
+  const isVendor = scope.kind === 'vendor';
+  const contacts = useVendorContacts();
+  const [book, setBook] = useState(false);
+  const saved = contacts.data || [];
+  const picked = saved.find((c) => c.name === cls.contactPerson);
   return (
     <Box>
       <FieldLabel description="Opsional. Orang yang bisa dihubungi peserta tentang kelas ini.">Contact person</FieldLabel>
@@ -444,6 +451,30 @@ export function ContactPersonField({ cls, onChange, errors = {} }) {
           zIndex={MODAL_Z + 10}
         />
       ) : (
+        <>
+        {isVendor && (
+          <Group spacing="sm" mb="sm" align="flex-end" noWrap>
+            <Select
+              label="Pilih dari daftar"
+              placeholder={saved.length ? 'Pilih contact person tersimpan' : 'Belum ada yang tersimpan'}
+              data={saved.map((c) => ({ value: c.id, label: [c.name, c.email, c.phone].filter(Boolean).join(' · ') }))}
+              value={picked?.id || null}
+              onChange={(id) => {
+                const c = saved.find((x) => x.id === id);
+                onChange(c ? { contactPerson: c.name, contactEmail: c.email || '', contactPhone: c.phone || '' } : { contactPerson: '', contactEmail: '', contactPhone: '' });
+              }}
+              disabled={!saved.length}
+              searchable
+              clearable
+              withinPortal
+              zIndex={MODAL_Z + 10}
+              sx={{ flex: 1, flexGrow: '1 !important' }}
+            />
+            <Button variant="subtle" onClick={() => setBook(true)}>
+              Kelola daftar
+            </Button>
+          </Group>
+        )}
         <SimpleGrid cols={3} spacing="sm" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
           <TextInput placeholder="Nama" value={cls.contactPerson || ''} onChange={(e) => onChange({ contactPerson: e.currentTarget.value })} aria-label="Nama contact person" />
           <TextInput
@@ -463,6 +494,13 @@ export function ContactPersonField({ cls, onChange, errors = {} }) {
             aria-label="Telepon contact person"
           />
         </SimpleGrid>
+        {isVendor && (
+          <Text size="xs" color="dimmed" mt={4}>
+            Contact person baru tersimpan ke daftar Anda saat pengajuan dikirim.
+          </Text>
+        )}
+        <ContactBookModal opened={book} onClose={() => setBook(false)} zIndex={MODAL_Z + 20} />
+        </>
       )}
     </Box>
   );

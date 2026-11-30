@@ -507,6 +507,14 @@ export const useReportDashboard = () => {
   return useQuery(k('reports', scope.role), () => api.getReportDashboard({ scope }));
 };
 
+// ---------- Master contact person Vendor ----------
+export const useVendorContacts = () => {
+  const scope = useScope();
+  return useQuery(k('vendorContacts', scope.vendorId), () => api.getVendorContacts({ scope }), { enabled: scope.kind === 'vendor' });
+};
+export const useSaveVendorContact = () => useScoped(api.saveVendorContact, { success: (_, v) => (v.id ? 'Contact person diperbarui' : 'Contact person ditambahkan') });
+export const useDeleteVendorContact = () => useScoped(api.deleteVendorContact, { success: 'Contact person dihapus' });
+
 // ---------- Atur Rekomendasi ----------
 export const useSaveCurationItem = () => useApiMutation(api.saveCurationItem, { success: 'Daftar rekomendasi disimpan' });
 export const useRemoveCurationItem = () => useApiMutation(api.removeCurationItem, { success: 'Kursus dihapus dari daftar' });

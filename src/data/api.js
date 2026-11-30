@@ -1,5 +1,6 @@
 // "Backend" tiruan. Setiap fungsi async supaya layar memakai React Query
 // seperti terhadap API asli. Data disimpan di localStorage lewat db.js.
+import { rememberContacts } from './contactApi';
 import dayjs from 'dayjs';
 import { loadDb, mutate, resetDb, uid } from './db';
 import { EMPLOYEES, PEOPLE, USERS } from './seed';
@@ -382,6 +383,8 @@ export async function submitSubmission(id) {
     const missing = missingForSubmission(sub);
     if (missing.total > 0) fail(`Masih ada ${missing.total} isian wajib yang belum lengkap.`);
     const wasRevision = sub.status === 'REVISION';
+    // Contact person eksternal disimpan ke daftar Vendor supaya tinggal dipilih berikutnya.
+    if (sub.vendorId && sub.organizerType !== 'corpu') rememberContacts(db, sub.vendorId, sub.classes);
     sub.status = 'IN_REVIEW';
     sub.submittedAt = now();
     sub.updatedAt = now();
@@ -2055,3 +2058,4 @@ export * from './growthApi';
 export * from './reportApi';
 export * from './dashboardApi';
 export * from './curationApi';
+export * from './contactApi';
