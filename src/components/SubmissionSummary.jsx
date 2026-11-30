@@ -1,8 +1,9 @@
-import { evalQuestionsOf } from '@/data/eval3Data';
+import { RichTextView } from '@/components/RichText';
 import { Accordion, Badge, Box, Divider, Group, Image, List, SimpleGrid, Stack, Text } from '@mantine/core';
 import { useAllSubcons, useCertTemplates, useLmsWallets, useTrainers } from '@/data/hooks';
 import { CLASS_CATEGORIES, CLASS_TYPES, DIFFICULTIES, PAYMENT_METHODS, hasTarget, labelOf, targetCount } from '@/data/classOptions';
-import { CERT_TYPES, CHAPTER_TYPES, METHODS, QUESTION_TYPES, classDisplayName, classTrainerIds, draftContent, resolveTemplate } from '@/data/rules';
+import { CERT_TYPES, CHAPTER_TYPES, METHODS, QUESTION_TYPES, classDisplayName, classTrainerIds, draftContent, resolveTemplate, testQuestion } from '@/data/rules';
+import { evalQuestionsOf, isRequired, maxPoints, optionPoints } from '@/data/eval3Data';
 import { courseFunctions } from '@/data/orgData';
 import ShownIn from './ShownIn';
 import { formatDateRange, formatMinutes, rupiah } from '@/data/format';
@@ -49,10 +50,10 @@ export function CourseSummary({ course, classes = course.classes, extra, compact
           <Field label="Dasar pembuatan kursus">{course.fundamental}</Field>
           <Field label="Tujuan kursus">{course.objective}</Field>
           <Field label="Deskripsi pembelajaran" span>
-            {course.description}
+            <RichTextView value={course.description} size="sm" />
           </Field>
           <Field label="Outline kursus" span>
-            {course.outline}
+            <RichTextView value={course.outline} size="sm" />
           </Field>
           {course.procurementNote && (
             <Field label="Catatan pengadaan" span>
@@ -104,7 +105,7 @@ export function ClassSummary({ cls, vendorId = null }) {
       </Field>
       <Field label="Harga katalog">{cls.price !== '' && cls.price !== null ? rupiah(cls.price) : ''}</Field>
       <Field label="Harga Subcon / Vendor">
-        {[cls.priceSubcon !== '' && cls.priceSubcon != null ? `${rupiah(cls.priceSubcon)}${cls.subconLumpsum ? ' (lumpsum)' : ''}` : null, cls.priceVendor ? rupiah(cls.priceVendor) : null]
+        {[cls.priceSubcon !== '' && cls.priceSubcon != null ? `${rupiah(cls.priceSubcon)}${cls.subconLumpsum ? ' (lumpsum)' : ' / peserta'}` : null, cls.priceVendor ? rupiah(cls.priceVendor) : null]
           .filter(Boolean)
           .join(' / ') || '-'}
       </Field>
@@ -165,7 +166,7 @@ export function ClassSummary({ cls, vendorId = null }) {
   );
 }
 
-function QuestionList({ test }) {
+function QuestionList({ test, quiz }) {
   return (
     <List size="sm" spacing={4} type="ordered" mt={6}>
       {(test.questions || []).map((q) => (
@@ -173,7 +174,12 @@ function QuestionList({ test }) {
           {q.text || '(pertanyaan kosong)'}{' '}
           <Text component="span" size="xs" color="dimmed">
             · {QUESTION_TYPES[q.type || 'mc']}
-            {(q.type || 'mc') === 'mc' && q.options?.[q.answer] ? ` · jawaban: ${q.options[q.answer]}` : ''}
+            {quiz && q.options?.[q.answer] ? ` · jawaban: ${q.options[q.answer]}` : ''}
+            {!quiz && (() => {
+              const t = testQuestion(q);
+              const best = (t.options || []).filter((o, i) => o?.trim() && optionPoints(t)[i] > 0);
+              return `${best.length ? ` · berpoin: ${best.join(', ')}` : ''} · maks ${maxPoints(t)} poin${isRequired(t) ? '' : ' · tidak wajib'}`;
+            })()}
           </Text>
         </List.Item>
       ))}
@@ -235,7 +241,7 @@ export function MaterialSummary({ cls, index, classes, renderItemAside }) {
                       {it.chapter.body}
                     </Text>
                   )}
-                  {it.chapter.type === 'kuis' && <QuestionList test={{ questions: it.chapter.questions || [] }} />}
+                  {it.chapter.type === 'kuis' && <QuestionList quiz test={{ questions: it.chapter.questions || [] }} />}
                   {(it.chapter.points || []).filter((x) => x && x.trim()).length > 0 && (
                     <List size="sm" spacing={2}>
                       {it.chapter.points.filter((x) => x && x.trim()).map((x) => (

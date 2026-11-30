@@ -31,7 +31,7 @@ export default function VendorHome() {
         subtitle="Ajukan kursus dan kelas, lalu pantau sampai terbit"
         actions={
           <>
-            <Button variant="default" leftIcon={<IconSquarePlus size={18} />} onClick={() => navigate('/vendor/ajukan/kelas')}>
+            <Button variant="default" leftIcon={<IconSquarePlus size={18} />} onClick={() => navigate('/vendor/kursus')}>
               Ajukan kelas baru
             </Button>
             <Button leftIcon={<IconFilePlus size={18} />} onClick={() => navigate('/vendor/ajukan/kursus')}>

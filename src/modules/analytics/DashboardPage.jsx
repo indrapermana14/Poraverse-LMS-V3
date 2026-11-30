@@ -534,7 +534,7 @@ export default function DashboardPage({ top = null }) {
           </Section>
         </Box>
 
-        <Section title="Dampak pelatihan (Evaluasi Level 3)" desc="Penilaian atasan atas penerapan hasil pelatihan, untuk tahap yang dibuka dalam periode. Skala 1 sampai 5." sx={{ marginBottom: 20 }}>
+        <Section title="Dampak pelatihan (Evaluasi Level 3)" desc="Penilaian atasan atas penerapan hasil pelatihan, untuk tahap yang dibuka dalam periode. Skor 0 sampai 100." sx={{ marginBottom: 20 }}>
           <Eval3Impact data={data.eval3} admin={admin} />
         </Section>
 

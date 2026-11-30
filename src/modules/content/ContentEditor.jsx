@@ -265,6 +265,7 @@ export function TestForm({ kind, test, cls, onChange, showErrors, serverItem, no
         </Box>
       </Group>
       <QuestionsEditor
+        scoring
         questions={test.questions || []}
         onChange={(questions) => onChange({ ...test, questions })}
         showErrors={showErrors}

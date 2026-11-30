@@ -25,7 +25,6 @@ import SubmissionList from '@/modules/vendor/pages/SubmissionList';
 import SubmissionEditor from '@/modules/vendor/pages/SubmissionEditor';
 import SubmissionDetail from '@/modules/vendor/pages/SubmissionDetail';
 import NewCourseStart from '@/modules/vendor/pages/NewCourseStart';
-import NewClassStart from '@/modules/vendor/pages/NewClassStart';
 import VendorCourses from '@/modules/vendor/pages/VendorCourses';
 import ReviewQueue from '@/modules/crpu/pages/ReviewQueue';
 import ReviewPage from '@/modules/crpu/pages/ReviewPage';
@@ -185,7 +184,8 @@ export default function App() {
           <Route path="pengajuan/:id/ubah" element={<SubmissionEditor />} />
           <Route path="kursus" element={<VendorCourses />} />
           <Route path="ajukan/kursus" element={<NewCourseStart />} />
-          <Route path="ajukan/kelas" element={<NewClassStart />} />
+          {/* Digabung ke Kursus Saya; alamat lama tetap bisa dibuka. */}
+          <Route path="ajukan/kelas" element={<Navigate to="/vendor/kursus" replace />} />
           <Route path="tugas" element={<TaskCenter />} />
           <Route path="tugas/materi/:classId" element={<ContentEditor role="vendor" />} />
           {/* Menu lama digabung ke Tugas Saya. */}

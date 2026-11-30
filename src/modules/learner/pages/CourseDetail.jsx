@@ -43,6 +43,8 @@ import { useCourse, useEnroll, useMyEnrollments, useRequestTopup, useWallets } f
 import { CERT_TYPES, ENROLLMENT_STATUS, METHODS, classTotalMinutes } from '@/data/rules';
 import { formatDate, formatDateRange, formatMinutes, rupiah, rupiahPlain } from '@/data/format';
 import ClassBanner from '../components/ClassBanner';
+import { RichTextView } from '@/components/RichText';
+import { richLines } from '@/data/richText';
 import { PageLoader, SectionLabel, Surface } from '@/components/ui';
 
 const CHAPTER_ICON = { video: IconPlayerPlay, artikel: IconArticle, dokumen: IconFileText };
@@ -430,7 +432,7 @@ export default function CourseDetail() {
   const others = many ? sorted.filter((k) => !shown.includes(k)) : [];
   const cls = course.classes.find((k) => k.id === selectedId) || course.classes[0];
   const existing = enr.data.find((e) => e.classId === cls?.id);
-  const outline = (course.outline || '').split('\n').filter(Boolean);
+  const outline = richLines(course.outline);
 
   return (
     <Container size={1280}>
@@ -482,7 +484,7 @@ export default function CourseDetail() {
             <Text weight={700} size="lg" mb={6}>
               Tentang kursus
             </Text>
-            <Text sx={{ lineHeight: 1.7 }}>{course.description}</Text>
+            <RichTextView value={course.description} />
             <Text size="sm" color="dimmed" mt="sm">
               <b>Tujuan:</b> {course.objective}
             </Text>

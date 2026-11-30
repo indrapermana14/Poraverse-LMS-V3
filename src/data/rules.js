@@ -1,6 +1,8 @@
 import { ENTITIES } from './seed';
 import { TEMPLATE_CATEGORIES } from './seedExtra';
 import { emptyTarget, hasTarget, targetCount, vendorPriceEditable } from './classOptions';
+import { hasOptions, maxPoints, missingEval3Question, pointsOf } from './eval3Data';
+import { richPlain } from './richText';
 
 // Aturan bisnis murni (tanpa efek samping). Dipakai oleh api.js dan oleh layar.
 // Sumber aturan: docs/decisions/2026-11-12-flow-dan-layout-putaran-1.md
@@ -192,8 +194,8 @@ export function missingCourseFields(course) {
   if (!o.skill && !o.knowledge && !o.behaviour) {
     missing.push({ field: 'outcomes', label: 'Hasil yang diharapkan' });
   }
-  if (isBlank(course.description)) missing.push({ field: 'description', label: 'Deskripsi pembelajaran' });
-  if (isBlank(course.outline)) missing.push({ field: 'outline', label: 'Outline kursus' });
+  if (isBlank(richPlain(course.description))) missing.push({ field: 'description', label: 'Deskripsi pembelajaran' });
+  if (isBlank(richPlain(course.outline))) missing.push({ field: 'outline', label: 'Outline kursus' });
   return missing;
 }
 
@@ -264,8 +266,8 @@ export function applyClassRules(cls) {
     next.price = 0;
   }
   // Harga Vendor: diisi sendiri (import RAB / tabel item) bila Corporate atau
-  // Group Wallet; selain itu otomatis dari harga Subcon + margin.
-  if (!vendorPriceEditable(next)) {
+  // Group Wallet, atau bila Vendor memilih RAB; selain itu otomatis dari harga Subcon + margin.
+  if (!vendorPriceEditable(next) && !['import', 'manual'].includes(next.vendorPriceMode)) {
     const base = Number(next.priceSubcon) || 0;
     const margin = Number(next.subconMargin) || 0;
     next.priceVendor = base ? Math.round(base * (1 + margin / 100)) : '';
@@ -327,7 +329,7 @@ export function missingClassAttributes(cls, siblings = [cls], today = new Date()
     if (isBlank(cls.evalStages)) add('evalStages', 'Tahapan Evaluasi Level 3');
     if (isBlank(cls.evalPeriod)) add('evalPeriod', 'Periode Evaluasi Level 3');
     // null = memakai pernyataan bawaan.
-    if (cls.evalQuestions && (!cls.evalQuestions.length || cls.evalQuestions.some((q) => isBlank(q.text)))) add('evalQuestions', 'Pernyataan Evaluasi Level 3');
+    if (cls.evalQuestions && (!cls.evalQuestions.length || cls.evalQuestions.some((q) => missingEval3Question(q).length) || !cls.evalQuestions.some((q) => maxPoints(q) > 0))) add('evalQuestions', 'Pertanyaan Evaluasi Level 3');
   }
   if (cls.evaluationLevel === '1' && (cls.certificates || []).includes('completion')) {
     add('evaluationLevel', 'Level evaluasi 1 tanpa post-test, tidak bisa memakai Sertifikat Kelulusan');
@@ -404,13 +406,21 @@ export function gradedTests(cls) {
   return list;
 }
 
-// Hanya soal pilihan ganda yang dinilai otomatis. Essay dan unggah file
-// dihitung "dikerjakan" sampai alur penilaian oleh trainer dibangun.
+// Soal pre/post-test berpoin seperti Evaluasi Level 3 (2026-11-30): nilai =
+// poin didapat ÷ poin maksimal × 100. Soal lama tanpa `points`: jawaban benar
+// (`answer`) bernilai 1 poin, essay/unggah 0 poin (dulu hanya "dikerjakan").
+export function testQuestion(q) {
+  const type = q.type || 'mc';
+  if (q.points !== undefined) return { ...q, type };
+  if (type === 'mc') return { ...q, type, points: (q.options || []).map((o, i) => (i === q.answer ? 1 : 0)) };
+  return { ...q, type, points: type === 'checkbox' ? (q.options || []).map(() => 0) : 0 };
+}
 export function scoreTest(test, answers) {
-  const graded = test.questions.filter((q) => (q.type || 'mc') === 'mc');
-  if (graded.length === 0) return 100;
-  const correct = graded.filter((q) => answers[q.id] === q.answer).length;
-  return Math.round((correct / graded.length) * 100);
+  const qs = test.questions.map(testQuestion);
+  const max = qs.reduce((s, q) => s + maxPoints(q), 0);
+  if (!max) return 100;
+  const got = qs.reduce((s, q) => s + pointsOf(q, answers[q.id]), 0);
+  return Math.round(Math.max(0, Math.min(100, (got / max) * 100)));
 }
 
 // Langkah ruang belajar, berurutan. status: 'done' | 'current' | 'locked'
@@ -514,10 +524,20 @@ export const CHAPTER_TYPES = {
 
 export const QUESTION_TYPES = {
   mc: 'Pilihan ganda',
+  checkbox: 'Pilihan lebih dari satu',
   essay: 'Essay',
   upload: 'Unggah file',
 };
 
+// Soal pre/post-test: poin menggantikan tanda jawaban benar.
+export function missingTestQuestion(q) {
+  const t = testQuestion(q);
+  const missing = missingEval3Question(t);
+  if (hasOptions(t.type) && missing.length === 0 && maxPoints(t) <= 0) missing.push('poin pada minimal satu pilihan');
+  return missing;
+}
+
+// Soal kuis chapter: pilihan ganda dengan satu jawaban benar.
 export function missingQuestion(q) {
   const missing = [];
   if (!q.text || !q.text.trim()) missing.push('pertanyaan');
@@ -552,7 +572,7 @@ export function missingTest(test) {
   const missing = [];
   if (!test) return missing;
   if (!(test.questions || []).length) missing.push('Minimal satu soal');
-  else if (test.questions.some((q) => missingQuestion(q).length)) missing.push('Ada soal yang belum lengkap');
+  else if (test.questions.some((q) => missingTestQuestion(q).length)) missing.push('Ada soal yang belum lengkap');
   if (!(Number(test.durationMinutes) > 0)) missing.push('Durasi');
   return missing;
 }

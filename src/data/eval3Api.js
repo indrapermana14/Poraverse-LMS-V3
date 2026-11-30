@@ -3,7 +3,7 @@ import dayjs from 'dayjs';
 import { loadDb, mutate, uid } from './db';
 import { notify } from './notify';
 import { classParticipants, rnd, scopedCourses } from './opsApi';
-import { average, eval3Rows, eval3Summary, evalQuestionsOf, isEval3Class, sampleEval3Rows } from './eval3Data';
+import { average, eval3Answered, eval3Rows, eval3Summary, eval3Type, evalQuestionsOf, isEval3Class, isRequired, maxPoints, pointsOf, sampleEval3Rows } from './eval3Data';
 
 const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms));
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -36,8 +36,9 @@ export async function saveEval3({ userId, id, answers, note = '', submit = false
     if (row.status === 'DONE') fail('Penilaian tahap ini sudah dikirim.');
     if (!['OPEN', 'LATE'].includes(row.status)) fail('Penilaian tahap ini belum dibuka.');
     const questions = evalQuestionsOf(db.classes.find((k) => k.id === row.classId));
-    const clean = Object.fromEntries(questions.filter((q) => answers[q.id] >= 1 && answers[q.id] <= 5).map((q) => [q.id, Number(answers[q.id])]));
-    if (submit && Object.keys(clean).length < questions.length) fail(`Masih ada ${questions.length - Object.keys(clean).length} pernyataan yang belum dijawab.`);
+    const clean = Object.fromEntries(questions.filter((q) => eval3Answered(q, answers[q.id])).map((q) => [q.id, typeof answers[q.id] === 'string' ? answers[q.id].trim() : answers[q.id]]));
+    const left = questions.filter((q) => isRequired(q) && !(q.id in clean)).length;
+    if (submit && left) fail(`Masih ada ${left} soal wajib yang belum dijawab.`);
     db.eval3 = db.eval3 || [];
     let r = db.eval3.find((x) => x.enrollmentId === row.enrollmentId && x.stage === row.stage);
     if (!r) {
@@ -88,7 +89,25 @@ export function classEval3View(db, k, scope) {
     stages: Number(k.evalStages) || 0,
     period: Number(k.evalPeriod) || 0,
     summary: eval3Summary(rows),
-    questions: questions.map((q) => ({ ...q, average: average(done.map((r) => r.answers[q.id]).filter(Boolean)), byStage: Array.from({ length: Number(k.evalStages) || 0 }, (_, i) => average(done.filter((r) => r.stage === i + 1).map((r) => r.answers[q.id]).filter(Boolean))) })),
+    questions: questions.map((q) => {
+      const t = eval3Type(q);
+      const vals = (list) => list.map((r) => r.answers[q.id]).filter((v) => eval3Answered(q, v));
+      const max = maxPoints(q);
+      // Persen poin soal ini (0–100) per penilaian terkirim; dikosongkan = 0.
+      const pct = (list) => {
+        const v = max ? average(list.map((r) => (pointsOf(q, r.answers[q.id]) / max) * 100)) : null;
+        return v === null ? null : Math.round(v);
+      };
+      return {
+        ...q,
+        type: t,
+        maxPoints: max,
+        count: vals(done).length,
+        average: pct(done),
+        byStage: Array.from({ length: Number(k.evalStages) || 0 }, (_, i) => pct(done.filter((r) => r.stage === i + 1))),
+        choices: t === 'mc' || t === 'checkbox' ? (q.options || []).map((o, i) => ({ label: o, count: vals(done).filter((v) => (Array.isArray(v) ? v.includes(i) : v === i)).length })).filter((o) => o.label.trim()) : null,
+      };
+    }),
     rows: rows.map((r) => ({ ...r, note: scope?.kind === 'admin' ? r.note : '' })),
   };
 }

@@ -27,7 +27,7 @@ const MATERIAL = [
   ['Jenis materi apa saja yang bisa dibuat?', 'Video (MP4, WEBM, MOV, maksimal 500 MB), Artikel, Dokumen (PDF, PPTX, DOCX), Link, dan Kuis.', 'f-materi', ''],
   ['Apa yang harus diisi di setiap chapter?', 'Nama, tipe, Learning Hours lebih dari 0 menit, dan isi sesuai tipenya. Ringkasan dan poin penting opsional.', 'f-materi', ''],
   ['Bagaimana soal dinilai?', 'Pilihan ganda dinilai otomatis. Essay dan unggah file hanya dihitung sudah dikerjakan; penilaiannya di luar sistem.', 'f-materi', ''],
-  ['Kenapa soal pilihan ganda dianggap belum lengkap?', 'Pertanyaan harus terisi, pilihan minimal dua, dan satu jawaban benar sudah ditandai.', 'f-materi', ''],
+  ['Kenapa soal pilihan ganda dianggap belum lengkap?', 'Pertanyaan harus terisi dan pilihan minimal dua. Di pre-test dan post-test minimal satu pilihan harus diberi poin; di kuis chapter satu jawaban benar harus ditandai.', 'f-materi', ''],
 ];
 const TRAINER = [
   ['Apa bedanya trainer internal dan eksternal?', 'Internal dipilih dari data pegawai, eksternal diisi sendiri. Keduanya langsung aktif dan tercatat milik Subcon yang dipilih.', '', ''],
@@ -101,8 +101,8 @@ const FAQ = {
   vendor: [
     { name: 'Pengajuan kursus dan kelas', items: [
       ['Bagaimana mengajukan kursus baru?', 'Buka Ajukan Baru, Kursus baru, lalu isi empat langkah: kursus, kelas, materi, dan periksa.', 'v-kursus', '/vendor/ajukan/kursus'],
-      ['Bagaimana menambah kelas di kursus yang sudah ada?', 'Buka Ajukan Baru, Kelas di kursus terbit. Isian kelas terakhir disalin; cukup isi jadwal dan periksa sisanya.', 'v-kelas', '/vendor/ajukan/kelas'],
-      ['Kenapa tombolnya Buka, bukan Ajukan kelas baru?', 'Masih ada pengajuan kelas yang berjalan di kursus itu. Selesaikan dulu pengajuan tersebut.', 'v-kelas', '/vendor/ajukan/kelas'],
+      ['Bagaimana menambah kelas di kursus yang sudah ada?', 'Buka Kursus Saya, lalu klik Ajukan kelas baru pada kursusnya. Isian kelas terakhir disalin; cukup isi jadwal dan periksa sisanya.', 'v-kelas', '/vendor/kursus'],
+      ['Kenapa tombolnya Buka, bukan Ajukan kelas baru?', 'Masih ada pengajuan kelas yang berjalan di kursus itu. Selesaikan dulu pengajuan tersebut.', 'v-kelas', '/vendor/kursus'],
       ['Siapa yang memeriksa pengajuan saya?', 'Admin Corpu entitas tujuan, atau admin entitas di atasnya.', 'v-status', ''],
       ['Di mana melihat semua pengajuan?', 'Di menu Pengajuan Saya, dikelompokkan menurut tahapnya.', 'v-status', '/vendor/pengajuan'],
       ['Bagaimana menarik kembali pengajuan?', 'Di Pengajuan Saya, menu titik tiga, pilih Tarik kembali. Bisa selama Admin belum memutuskan.', 'v-status', '/vendor/pengajuan'],

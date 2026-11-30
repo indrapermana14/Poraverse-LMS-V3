@@ -1,18 +1,34 @@
 import { useState } from 'react';
-import { Badge, Box, Button, Drawer, Group, Stack, Table, Text } from '@mantine/core';
-import { IconExternalLink, IconSquarePlus, IconStarFilled } from '@tabler/icons-react';
+import { Badge, Box, Button, Drawer, Group, Select, Stack, Table, Text, TextInput } from '@mantine/core';
+import dayjs from 'dayjs';
+import { IconExternalLink, IconSearch, IconSquarePlus, IconStarFilled } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import { USERS } from '@/data/seed';
-import { useCourses, useCreateSubmission } from '@/data/hooks';
+import { useCourses, useCreateSubmission, useSubmissions } from '@/data/hooks';
+import { StartBlocked, useCanStartNew } from '@/components/VendorAccess';
 import { isOffline } from '@/data/travelData';
 import ClassTravel from '@/modules/travel/ClassTravel';
 import { isEval3Class } from '@/data/eval3Data';
 import Eval3Results from '@/modules/eval3/Eval3Results';
 import { CONTENT_STATUS, METHODS } from '@/data/rules';
 import { formatDateRange, formatMinutes, rupiah } from '@/data/format';
-import { CoverArt, PageHeader, PageLoader, Surface } from '@/components/ui';
+import { CoverArt, EmptyState, PageHeader, PageLoader, Surface } from '@/components/ui';
 
-export function CourseClassTable({ course, onEval, onTravel }) {
+// Tahap kelas dari jadwalnya.
+export const CLASS_PHASE = {
+  UPCOMING: { label: 'Akan datang', color: 'blue' },
+  RUNNING: { label: 'Berjalan', color: 'teal' },
+  DONE: { label: 'Selesai', color: 'gray' },
+  SELF: { label: 'Belajar mandiri', color: 'grape' },
+};
+export function classPhase(k, today = dayjs().format('YYYY-MM-DD')) {
+  if (!k.startDate) return 'SELF';
+  if (k.startDate > today) return 'UPCOMING';
+  if (!k.noEndDate && k.endDate && k.endDate < today) return 'DONE';
+  return 'RUNNING';
+}
+
+export function CourseClassTable({ course, classes = course.classes, onEval, onTravel }) {
   return (
     // Digulir ke samping di layar sempit, bukan membuat halaman melebar.
     <Box sx={{ overflowX: 'auto' }}>
@@ -22,6 +38,7 @@ export function CourseClassTable({ course, onEval, onTravel }) {
           <th>Kelas</th>
           <th>Metode</th>
           <th>Jadwal</th>
+          <th>Status</th>
           <th>Terisi</th>
           <th>Harga</th>
           <th>Learning Hours</th>
@@ -29,7 +46,7 @@ export function CourseClassTable({ course, onEval, onTravel }) {
         </tr>
       </thead>
       <tbody>
-        {course.classes.map((k) => (
+        {classes.map((k) => (
           <tr key={k.id}>
             <td>
               <Text weight={600}>{k.name}</Text>
@@ -62,6 +79,11 @@ export function CourseClassTable({ course, onEval, onTravel }) {
             <td>{METHODS[k.method]?.label}</td>
             <td>{formatDateRange(k.startDate, k.endDate)}</td>
             <td>
+              <Badge size="sm" color={CLASS_PHASE[classPhase(k)].color} variant="light" sx={{ textTransform: 'none' }}>
+                {CLASS_PHASE[classPhase(k)].label}
+              </Badge>
+            </td>
+            <td>
               {k.seatsTaken}/{k.quota}
             </td>
             <td>{rupiah(k.price)}</td>
@@ -82,17 +104,76 @@ export function CourseClassTable({ course, onEval, onTravel }) {
 export default function VendorCourses() {
   const navigate = useNavigate();
   const { data, isLoading } = useCourses();
+  const subs = useSubmissions({ vendorId: USERS.vendor.vendorId });
   const create = useCreateSubmission();
+  const canStartNew = useCanStartNew();
   const [evalClass, setEvalClass] = useState(null);
   const [tripClass, setTripClass] = useState(null);
-  if (isLoading) return <PageLoader />;
+  const [q, setQ] = useState('');
+  const [status, setStatus] = useState(null);
+  if (isLoading || subs.isLoading) return <PageLoader />;
   const mine = data.filter((c) => c.vendorId === USERS.vendor.vendorId);
+  // Satu pengajuan kelas berjalan per kursus: tombol menjadi Buka.
+  const pendingByCourse = {};
+  (subs.data || [])
+    .filter((s) => s.type === 'CLASS' && ['DRAFT', 'IN_REVIEW', 'REVISION'].includes(s.status))
+    .forEach((s) => {
+      pendingByCourse[s.courseId] = s;
+    });
+  // Cari nama kursus atau kelas; status menyaring kelas (jadwal, materi) atau kursus (pengajuan berjalan).
+  const term = q.trim().toLowerCase();
+  const classOk = (k) => {
+    if (!status || status === 'pending') return true;
+    const [kind, v] = status.split(':');
+    return kind === 'phase' ? classPhase(k) === v : k.contentStatus === v;
+  };
+  const shown = mine
+    .filter((c) => status !== 'pending' || pendingByCourse[c.id])
+    .map((c) => {
+      const titleHit = !term || c.title.toLowerCase().includes(term);
+      const classes = c.classes.filter((k) => classOk(k) && (titleHit || k.name.toLowerCase().includes(term)));
+      return { c, classes, show: classes.length > 0 || (titleHit && (!status || status === 'pending')) };
+    })
+    .filter((x) => x.show);
+  const filtered = !!(term || status);
+  const statusData = [
+    ...Object.entries(CLASS_PHASE).map(([v, x]) => ({ value: `phase:${v}`, label: x.label, group: 'Jadwal kelas' })),
+    ...Object.entries(CONTENT_STATUS).map(([v, x]) => ({ value: `content:${v}`, label: x.label, group: 'Materi kelas' })),
+    { value: 'pending', label: 'Ada pengajuan kelas berjalan', group: 'Pengajuan' },
+  ];
 
   return (
     <>
-      <PageHeader title="Kursus Saya" subtitle="Kursus yang sudah terbit di katalog peserta" />
+      <PageHeader title="Kursus Saya" subtitle="Kursus yang sudah terbit dan kelasnya. Ajukan kelas baru dari sini: data kursus diwarisi, cukup isi jadwal kelas." />
+      {!canStartNew && <StartBlocked />}
+      <Group mb="md" spacing="sm">
+        <TextInput
+          icon={<IconSearch size={16} />}
+          placeholder="Cari nama kursus atau nama kelas"
+          aria-label="Cari nama kursus atau nama kelas"
+          value={q}
+          onChange={(e) => setQ(e.currentTarget.value)}
+          sx={{ flex: 1, flexGrow: '1 !important', minWidth: 240 }}
+        />
+        <Select placeholder="Semua status" aria-label="Status" data={statusData} value={status} onChange={setStatus} clearable withinPortal sx={{ width: 280, maxWidth: '100%' }} />
+      </Group>
+      {filtered && (
+        <Group spacing="sm" mb="sm">
+          <Text size="sm" color="dimmed">
+            {shown.length} kursus · {shown.reduce((n, x) => n + x.classes.length, 0)} kelas cocok
+          </Text>
+          <Button size="xs" compact variant="subtle" onClick={() => { setQ(''); setStatus(null); }}>
+            Hapus saringan
+          </Button>
+        </Group>
+      )}
+      {shown.length === 0 && (
+        <Surface>
+          <EmptyState title="Tidak ada kursus atau kelas yang cocok" body="Ubah kata kunci atau status." />
+        </Surface>
+      )}
       <Stack spacing="lg">
-        {mine.map((c) => (
+        {shown.map(({ c, classes }) => (
           <Surface key={c.id}>
             <Group align="flex-start" spacing="lg">
               <Box sx={{ width: 200, flexShrink: 0 }}>
@@ -127,23 +208,53 @@ export default function VendorCourses() {
                     >
                       Lihat di katalog
                     </Button>
-                    <Button
-                      size="xs"
-                      leftIcon={<IconSquarePlus size={14} />}
-                      loading={create.isLoading && create.variables?.courseId === c.id}
-                      onClick={() =>
-                        create.mutate(
-                          { type: 'CLASS', courseId: c.id },
-                          { onSuccess: (id) => navigate(`/vendor/pengajuan/${id}/ubah`) },
-                        )
-                      }
-                    >
-                      Ajukan kelas baru
-                    </Button>
+                    {pendingByCourse[c.id] ? (
+                      <Group spacing={6} noWrap>
+                        <Badge color="yellow" variant="light" sx={{ textTransform: 'none' }}>
+                          Ada pengajuan kelas berjalan
+                        </Badge>
+                        <Button
+                          size="xs"
+                          variant="light"
+                          onClick={() => {
+                            const p = pendingByCourse[c.id];
+                            navigate(['DRAFT', 'REVISION'].includes(p.status) ? `/vendor/pengajuan/${p.id}/ubah` : `/vendor/pengajuan/${p.id}`);
+                          }}
+                        >
+                          Buka
+                        </Button>
+                      </Group>
+                    ) : (
+                      <Button
+                        size="xs"
+                        leftIcon={<IconSquarePlus size={14} />}
+                        loading={create.isLoading && create.variables?.courseId === c.id}
+                        disabled={!canStartNew}
+                        onClick={() =>
+                          create.mutate(
+                            { type: 'CLASS', courseId: c.id },
+                            { onSuccess: (id) => navigate(`/vendor/pengajuan/${id}/ubah`) },
+                          )
+                        }
+                      >
+                        Ajukan kelas baru
+                      </Button>
+                    )}
                   </Group>
                 </Group>
                 <Box mt="md">
-                  <CourseClassTable course={c} onEval={setEvalClass} onTravel={setTripClass} />
+                  {classes.length > 0 ? (
+                    <CourseClassTable course={c} classes={classes} onEval={setEvalClass} onTravel={setTripClass} />
+                  ) : (
+                    <Text size="sm" color="dimmed">
+                      {c.classes.length ? 'Tidak ada kelas yang cocok dengan saringan.' : 'Belum ada kelas.'}
+                    </Text>
+                  )}
+                  {filtered && classes.length < c.classes.length && classes.length > 0 && (
+                    <Text size="xs" color="dimmed" mt={4}>
+                      Menampilkan {classes.length} dari {c.classes.length} kelas.
+                    </Text>
+                  )}
                 </Box>
               </Box>
             </Group>

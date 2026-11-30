@@ -13,8 +13,8 @@ const COURSE_FORM = {
     ['Dasar pembuatan kursus', 'W', 'Alasan kursus ini dibutuhkan.', '', 'Hasil audit merekomendasikan peningkatan kompetensi petugas.'],
     ['Tujuan kursus', 'W', 'Yang bisa dilakukan peserta setelah selesai.', '', 'Peserta mampu menyimpan limbah B3 sesuai prosedur.'],
     ['Hasil yang diharapkan', 'W', 'Centang satu atau lebih: Keterampilan, Pengetahuan, Perilaku.', 'Minimal satu harus dicentang.', 'Pengetahuan dan Keterampilan'],
-    ['Deskripsi pembelajaran', 'W', 'Isi kursus, untuk siapa, dan cara belajarnya.', 'Tampil di halaman kursus peserta.', ''],
-    ['Outline kursus', 'W', 'Satu topik per baris.', 'Setiap baris tampil sebagai satu poin "Yang akan Anda pelajari".', 'Jenis limbah B3'],
+    ['Deskripsi pembelajaran', 'W', 'Isi kursus, untuk siapa, dan cara belajarnya. Bisa memakai tebal, miring, garis bawah, bullet, penomoran, dan tautan.', 'Tampil di halaman kursus peserta sesuai format yang dipilih.', ''],
+    ['Outline kursus', 'W', 'Satu topik per baris atau per poin bullet; bisa diberi format.', 'Setiap baris atau poin tampil sebagai satu poin "Yang akan Anda pelajari".', 'Jenis limbah B3'],
     ['Rumpun jabatan', 'W', 'Pilih rumpun jabatan yang cocok.', 'Menentukan kursus muncul di beranda siapa. Bila rumpun diganti, fungsi yang sudah dipilih dikosongkan.', 'Kepatuhan'],
     ['Fungsi jabatan', 'O', 'Pilih satu atau lebih fungsi.', 'Baru bisa diisi setelah rumpun dipilih.', 'Pengelolaan K3L'],
     ['Tingkat', 'O', 'Dasar, Menengah, atau Lanjutan.', '', 'Dasar'],
@@ -48,7 +48,7 @@ const CLASS_FORMS = [
   ] },
   { title: 'Isian: Peserta, akses, dan pembayaran', fields: [
     ['Target Wajib Kelas', 'K', 'Klik Atur target, lalu pilih individu, grup (unit kerja), atau jabatan.', 'Wajib untuk Corporate dan Group Wallet. Tidak bisa bersama Individual Wallet. Peserta di sini terdaftar otomatis saat kelas terbit dan tidak membayar.', '1 grup (31 orang)'],
-    ['Akses publik', 'W', 'Ya atau Tidak.', 'Ya: semua pegawai melihat kelas. Tidak: hanya peserta wajib yang melihat.', 'Ya'],
+    ['Akses publik', 'W', 'Ya atau Tidak.', 'Ya: semua pegawai bisa membeli dan mengikuti; pada Corporate/Group Wallet, pegawai di luar target perlu persetujuan (Corporate: Admin Corpu Pusat; Group: DH atau GH pemilik wallet). Tidak: hanya peserta yang ditugaskan yang melihat dan mengikuti.', 'Ya'],
     ['Persetujuan admin', 'A', 'Ya atau Tidak.', 'Ada target: otomatis Ya, untuk peserta di luar wajib kelas. Individual Wallet: otomatis Tidak.', 'Ya'],
     ['Peserta minimum', 'W', 'Jumlah paling sedikit supaya kelas berjalan.', 'Lebih dari 0, tidak boleh melebihi peserta maksimum, dan tidak boleh kurang dari jumlah peserta wajib.', '10'],
     ['Peserta maksimum', 'W', 'Jumlah kursi.', 'Tidak boleh kurang dari jumlah peserta wajib; naik otomatis bila target bertambah. Selebihnya menjadi kursi peserta di luar wajib kelas.', '40'],
@@ -56,19 +56,19 @@ const CLASS_FORMS = [
     ['Wallet pembayar', 'K', 'Pilih wallet yang menanggung kelas.', 'Wajib untuk Corporate dan Group Wallet. Saldo tersedia harus cukup untuk Harga Vendor, bila kurang kelas tidak bisa diterbitkan.', 'Corporate Wallet Pelindo Corpu 2026'],
   ] },
   { title: 'Isian: Harga', fields: [
-    ['Harga Subcon', 'K', 'Isi harga, margin (%), dan centang lumpsum bila perlu.', 'Wajib bila materi diserahkan ke Subcon dan kelas tanpa target. Ada target: otomatis Rp 0 dan terkunci.', 'Rp 5.000.000, margin 10%'],
-    ['Harga Vendor', 'A', 'Individual Wallet: otomatis. Corporate/Group Wallet: klik Atur harga Vendor, pilih Import RAB atau Manual.', 'Otomatis = harga Subcon + margin. Manual: pilih item, jumlah, pajak, dan Management Fee. Import: unggah RAB lalu isi total pembulatan. Tidak diperiksa saat kirim, tetapi nilai inilah yang ditahan dari wallet saat kelas terbit.', 'Rp 5.500.000'],
+    ['Harga Subcon', 'K', 'Isi harga, margin (%), dan jenis harga: Per peserta atau Lumpsum (total kelas).', 'Wajib bila materi diserahkan ke Subcon dan kelas tanpa target. Ada target: otomatis Rp 0 dan terkunci. Per peserta menampilkan perkiraan total untuk peserta maksimum.', 'Rp 500.000 per peserta, margin 10%'],
+    ['Harga Vendor', 'A', 'Otomatis dari Harga Subcon + margin, atau klik Isi dengan RAB (semua metode pembayaran). Corporate/Group Wallet: klik Atur harga Vendor.', 'RAB: Import (unggah RAB lalu isi total pembulatan, lumpsum) atau Manual (item, jumlah, pajak, Management Fee). Individual Wallet bisa kembali ke harga otomatis lewat Pakai otomatis.', ''],
     ['Harga katalog', 'W', 'Harga yang dibayar peserta. Isi 0 bila gratis.', 'Ada target: otomatis Rp 0 dan terkunci.', 'Rp 750.000'],
   ] },
   { title: 'Isian: Subcon, trainer, dan contact person', fields: [
     ['Nama Subcon', 'K', 'Pilih Subcon, atau Kerjakan sendiri.', 'Wajib bila materi diserahkan ke Subcon. Vendor hanya melihat Subcon miliknya yang aktif.', 'CV Mitra Materi Edukasi'],
-    ['Trainer', 'O', 'Pilih dari Direktori Trainer, boleh lebih dari satu.', 'Trainer nonaktif tidak bisa dipilih.', 'Rudi Santoso'],
-    ['Contact person', 'O', 'Pilih pegawai, atau isi nama, email, dan telepon pihak luar.', 'Pihak luar: email harus benar dan telepon 8 sampai 15 angka. Mengganti jenis mengosongkan isiannya.', ''],
+    ['Trainer', 'O', 'Pilih dari Manajemen Trainer, boleh lebih dari satu. Setiap trainer bertanda Internal atau Eksternal.', 'Trainer nonaktif tidak bisa dipilih.', 'Rudi Santoso'],
+    ['Contact person', 'O', 'Pilih pegawai, atau untuk pihak luar pilih dari daftar tersimpan (Kelola daftar) atau isi nama, email, dan telepon.', 'Pihak luar: email harus benar dan telepon 8 sampai 15 angka. Contact person pihak luar tersimpan otomatis ke daftar Vendor saat pengajuan dikirim.', ''],
   ] },
   { title: 'Isian: Evaluasi, sertifikat, dan tes', fields: [
     ['Level evaluasi', 'O', 'Tidak ada, atau Level 1 sampai 4.', 'Level 1: tanpa tes (terkunci). Level 2 dan 3: tes menyala dan boleh diubah. Level 4: pre-test dan post-test wajib (terkunci).', 'Level 2'],
     ['Tahapan dan Periode', 'K', 'Jumlah tahap dan jarak bulan antar tahap.', 'Wajib hanya untuk Level 3. Contoh 3 tahap, 2 bulan: dinilai bulan ke-2, 4, dan 6 setelah peserta selesai.', '3 tahap, 2 bulan'],
-    ['Pernyataan Evaluasi Level 3', 'K', 'Lima pernyataan bawaan terpasang; boleh diubah, ditambah, atau dihapus.', 'Hanya Level 3. Minimal satu dan tidak boleh kosong. Sama untuk semua tahap.', ''],
+    ['Pertanyaan Evaluasi Level 3', 'K', 'Lima soal Skala setuju bawaan terpasang (poin 5 sampai 1); boleh diubah, ditambah, atau dihapus. Tipe soal: Skala setuju, Pilihan ganda, Pilihan lebih dari satu, Essay, Unggah file. Tiap soal: centang Wajib diisi, poin per pilihan (essay/unggah: poin bila diisi), dan untuk pilihan lebih dari satu batas minimal dan maksimal dipilih.', 'Hanya Level 3. Minimal satu soal, pertanyaan tidak boleh kosong, soal pilihan minimal 2 pilihan, batas 1 ≤ minimal ≤ maksimal ≤ jumlah pilihan, dan total poin maksimal lebih dari 0. Skor = poin didapat ÷ poin maksimal × 100; soal tidak wajib yang kosong tetap dihitung ke poin maksimal.', ''],
     ['Sertifikat', 'W', 'Kehadiran, Kelulusan, atau keduanya.', 'Minimal satu. Memilih Kelulusan otomatis menyalakan post-test, dan tidak bisa bersama Level 1.', 'Kehadiran'],
     ['Template sertifikat', 'O', 'Pilih desain sertifikat.', 'Bila tidak dipilih, dipakai template aktif bawaan Corpu.', ''],
     ['Pre-test dan post-test', 'O', 'Nyalakan bila kelas memakai tes.', 'Terkunci pada Level 1 dan Level 4. Soalnya disusun di langkah Materi.', ''],
@@ -122,9 +122,12 @@ export const MATERIAL_FORMS = [
   { title: 'Isian: Pre-test, post-test, dan soal', fields: [
     ['Durasi (menit)', 'W', 'Waktu pengerjaan.', '1 sampai 240 menit.', '20'],
     ['Pertanyaan', 'W', 'Tulis pertanyaan.', 'Setiap tes minimal satu soal.', ''],
-    ['Jenis soal', 'W', 'Pilihan ganda, Essay, atau Unggah file.', 'Hanya pilihan ganda dinilai otomatis. Essay dan unggah file dihitung sudah dikerjakan; penilaiannya di luar sistem.', 'Pilihan ganda'],
-    ['Pilihan jawaban', 'K', 'Isi pilihan.', 'Pilihan ganda: minimal dua pilihan.', ''],
-    ['Jawaban benar', 'K', 'Klik lingkaran di pilihan yang benar.', 'Pilihan ganda: wajib ditandai.', ''],
+    ['Jenis soal', 'W', 'Pilihan ganda, Pilihan lebih dari satu, Essay, atau Unggah file.', 'Pre/post-test: nilai = poin didapat ÷ poin maksimal × 100. Kuis chapter tetap pilihan ganda dengan satu jawaban benar.', 'Pilihan ganda'],
+    ['Wajib diisi', 'O', 'Centang bila soal harus dijawab peserta.', 'Bawaannya wajib. Soal tidak wajib yang dikosongkan tetap dihitung ke poin maksimal.', 'Wajib'],
+    ['Pilihan dan poin', 'K', 'Isi pilihan dan poin tiap pilihan.', 'Minimal dua pilihan dan minimal satu pilihan berpoin; pilihan berpoin adalah jawaban benar. Pilihan lebih dari satu: poin yang dicentang dijumlahkan.', ''],
+    ['Minimal dan maksimal dipilih', 'K', 'Batas jumlah centang.', 'Pilihan lebih dari satu: 1 ≤ minimal ≤ maksimal ≤ jumlah pilihan.', '1 sampai 2'],
+    ['Poin essay dan unggah file', 'O', 'Poin bila diisi.', 'Diberikan otomatis bila peserta mengisi; isinya tidak dinilai sistem.', '0'],
+    ['Jawaban benar (kuis chapter)', 'K', 'Klik lingkaran di pilihan yang benar.', 'Hanya kuis chapter: wajib ditandai.', ''],
     ['Batas lulus dan kesempatan', 'A', 'Diambil dari pengaturan kelas.', 'Post-test bisa dikerjakan sampai 3 kali; nilai terbaik yang dipakai.', '70, 3 kali'],
   ] },
 ];
@@ -192,7 +195,7 @@ const CLASS_MORE = [
   ['Batas nilai lulus', 'Sertifikat Kelulusan, tetapi kosong atau di luar 1–100', 'Batas nilai lulus (1–100)'],
   ['Level evaluasi', 'Level 1 bersama Sertifikat Kelulusan', 'Level evaluasi 1 tanpa post-test, tidak bisa memakai Sertifikat Kelulusan'],
   ['Evaluasi Level 3', 'Tahapan atau periode kosong', 'Tahapan Evaluasi Level 3 / Periode Evaluasi Level 3'],
-  ['Pernyataan Evaluasi Level 3', 'Tidak ada, atau ada yang kosong', 'Pernyataan Evaluasi Level 3'],
+  ['Pertanyaan Evaluasi Level 3', 'Tidak ada soal, pertanyaan kosong, soal pilihan kurang dari 2 pilihan, batas pilihan salah, atau semua poin 0', 'Pertanyaan Evaluasi Level 3'],
   ['Email contact person', 'Pihak luar, format email salah', 'Email contact person tidak valid'],
   ['Telepon contact person', 'Pihak luar, bukan 8–15 angka', 'Nomor telepon contact person tidak valid'],
 ];
@@ -204,7 +207,7 @@ export const MATERIAL_CHECKS = { title: 'Validasi materi', rows: [
   ['Isi chapter', 'Nama, tipe, Learning Hours, atau isi sesuai tipe kosong', 'Nama chapter / Tipe chapter / Learning Hours / Berkas video / Isi artikel / Berkas dokumen / Tautan materi'],
   ['Kuis', 'Belum ada soal, atau soalnya belum lengkap', 'Minimal satu soal kuis / Soal kuis belum lengkap'],
   ['Pre-test dan post-test', 'Dinyalakan, tetapi tanpa soal, soal belum lengkap, atau tanpa durasi', 'Minimal satu soal / Ada soal yang belum lengkap / Durasi'],
-  ['Soal pilihan ganda', 'Pertanyaan kosong, kurang dari dua pilihan, atau jawaban benar belum ditandai', 'Ada soal yang belum lengkap'],
+  ['Soal pilihan', 'Pertanyaan kosong, kurang dari dua pilihan, tidak ada pilihan berpoin (pre/post-test), batas pilihan salah, atau jawaban benar kuis belum ditandai', 'Ada soal yang belum lengkap'],
 ] };
 const WALLET_CHECK = ['Saldo wallet', 'Saldo tersedia kurang dari total Harga Vendor semua kelas di wallet itu', 'Saldo tersedia "…" tidak cukup untuk Harga Vendor'];
 const publishChecks = (title) => ({ title, rows: [
@@ -308,7 +311,7 @@ export const materialTopic = (path, shotPath = '/vendor/tugas/materi/k87') => [
       ['Masih ada bagian belum lengkap', 'Tombol kirim/konfirmasi ditolak dan jumlah kekurangannya disebut.'],
       ['Sudah dikirim ke Vendor', 'Subcon tidak bisa mengubah sampai Vendor memutuskan. Vendor boleh langsung mengubah.'],
     ],
-    errors: [['Ukuran video maksimal 500 MB', 'Kompres video atau bagi menjadi beberapa chapter.'], ['Ada soal yang belum lengkap', 'Periksa pertanyaan, minimal dua pilihan, dan jawaban benar.'], ['Masih ada … isian materi yang belum lengkap', 'Buka bagian yang belum bertanda centang di daftar isi.']],
+    errors: [['Ukuran video maksimal 500 MB', 'Kompres video atau bagi menjadi beberapa chapter.'], ['Ada soal yang belum lengkap', 'Periksa pertanyaan, minimal dua pilihan, poin pilihan (pre/post-test) atau jawaban benar (kuis), dan batas pilihan.'], ['Masih ada … isian materi yang belum lengkap', 'Buka bagian yang belum bertanda centang di daftar isi.']],
   },
 ];
 

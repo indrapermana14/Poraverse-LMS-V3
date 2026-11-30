@@ -21,7 +21,8 @@ import {
   TextInput,
 } from '@mantine/core';
 import { IconFileText, IconPencil, IconPhotoPlus, IconTargetArrow, IconTrash, IconUpload, IconX } from '@tabler/icons-react';
-import { useAllSubcons, useLmsWallets, useScope } from '@/data/hooks';
+import { useAllSubcons, useLmsWallets, useScope, useVendorContacts } from '@/data/hooks';
+import ContactBookModal from './ContactBookModal';
 import { inScope } from '@/data/rules';
 import { uid } from '@/data/db';
 import { RESPONDENT_DIRECTORY } from '@/data/seedExtra';
@@ -313,7 +314,7 @@ export function TargetField({ value, onChange, error, compact = false, required 
   );
 }
 
-// ---- Harga Subcon: harga, margin (%), lumpsum. Total masuk ke Harga Vendor ----
+// ---- Harga Subcon: harga per peserta atau lumpsum (total kelas), margin (%). Total masuk ke Harga Vendor ----
 export function SubconPriceField({ cls, onChange, error, disabled, compact = false }) {
   const [open, setOpen] = useState(false);
   const [price, setPrice] = useState('');
@@ -326,7 +327,8 @@ export function SubconPriceField({ cls, onChange, error, disabled, compact = fal
     setLumpsum(!!cls.subconLumpsum);
     setOpen(true);
   };
-  const shown = cls.priceSubcon === '' || cls.priceSubcon === null || cls.priceSubcon === undefined ? null : `${formatRupiah(cls.priceSubcon)}${cls.subconLumpsum ? ' (lumpsum)' : ''}`;
+  const shown = cls.priceSubcon === '' || cls.priceSubcon === null || cls.priceSubcon === undefined ? null : `${formatRupiah(cls.priceSubcon)}${cls.subconLumpsum ? ' (lumpsum)' : ' / peserta'}`;
+  const seats = Number(cls.quota) || 0;
   return (
     <Box id="field-priceSubcon">
       {!compact && <FieldLabel required={!disabled}>Harga Subcon</FieldLabel>}
@@ -338,13 +340,31 @@ export function SubconPriceField({ cls, onChange, error, disabled, compact = fal
         <Stack spacing="md">
           <NumberInput label="Harga Subcon (Rp)" placeholder="Masukkan harga" hideControls min={0} parser={digits} formatter={rupiah} value={price === '' ? undefined : Number(price)} onChange={(v) => setPrice(v ?? '')} />
           <NumberInput label="Margin (%)" placeholder="Masukkan margin" hideControls min={0} max={100} precision={1} value={margin === '' ? undefined : Number(margin)} onChange={(v) => setMargin(v ?? '')} />
-          <Checkbox label="Tetapkan harga lumpsum" checked={lumpsum} onChange={(e) => setLumpsum(e.currentTarget.checked)} />
+          <Box>
+            <Text size="sm" weight={500} mb={4}>
+              Jenis harga
+            </Text>
+            <SegmentedControl
+              fullWidth
+              value={lumpsum ? 'lump' : 'per'}
+              onChange={(v) => setLumpsum(v === 'lump')}
+              data={[
+                { value: 'per', label: 'Per peserta' },
+                { value: 'lump', label: 'Lumpsum (total kelas)' },
+              ]}
+            />
+          </Box>
           <Box sx={(t) => ({ background: t.colors.gray[0], borderRadius: 8, padding: 12 })}>
             <Text size="sm" weight={600}>
-              Total harga: {total === null ? '-' : formatRupiah(total)}
+              {lumpsum ? 'Total harga kelas' : 'Total harga per peserta'}: {total === null ? '-' : formatRupiah(total)}
             </Text>
+            {!lumpsum && total !== null && seats > 0 && (
+              <Text size="sm">
+                Perkiraan untuk {seats} peserta maksimum: {formatRupiah(total * seats)}
+              </Text>
+            )}
             <Text size="xs" color="dimmed">
-              Total harga (harga Subcon + margin) masuk ke Harga Vendor. Harga Subcon hanya berisi nilai harga Subcon.
+              Total harga (harga Subcon + margin) masuk ke Harga Vendor{lumpsum ? '' : ' per peserta'}. Harga Subcon hanya berisi nilai harga Subcon.
             </Text>
           </Box>
         </Stack>
@@ -400,6 +420,12 @@ export function SubconSelect({ cls, onChange, vendorId, organizerType, compact =
 // ---- Contact person: pegawai internal atau pihak eksternal ----
 export function ContactPersonField({ cls, onChange, errors = {} }) {
   const kind = cls.contactKind || 'internal';
+  const scope = useScope();
+  const isVendor = scope.kind === 'vendor';
+  const contacts = useVendorContacts();
+  const [book, setBook] = useState(false);
+  const saved = contacts.data || [];
+  const picked = saved.find((c) => c.name === cls.contactPerson);
   return (
     <Box>
       <FieldLabel description="Opsional. Orang yang bisa dihubungi peserta tentang kelas ini.">Contact person</FieldLabel>
@@ -425,6 +451,30 @@ export function ContactPersonField({ cls, onChange, errors = {} }) {
           zIndex={MODAL_Z + 10}
         />
       ) : (
+        <>
+        {isVendor && (
+          <Group spacing="sm" mb="sm" align="flex-end" noWrap>
+            <Select
+              label="Pilih dari daftar"
+              placeholder={saved.length ? 'Pilih contact person tersimpan' : 'Belum ada yang tersimpan'}
+              data={saved.map((c) => ({ value: c.id, label: [c.name, c.email, c.phone].filter(Boolean).join(' · ') }))}
+              value={picked?.id || null}
+              onChange={(id) => {
+                const c = saved.find((x) => x.id === id);
+                onChange(c ? { contactPerson: c.name, contactEmail: c.email || '', contactPhone: c.phone || '' } : { contactPerson: '', contactEmail: '', contactPhone: '' });
+              }}
+              disabled={!saved.length}
+              searchable
+              clearable
+              withinPortal
+              zIndex={MODAL_Z + 10}
+              sx={{ flex: 1, flexGrow: '1 !important' }}
+            />
+            <Button variant="subtle" onClick={() => setBook(true)}>
+              Kelola daftar
+            </Button>
+          </Group>
+        )}
         <SimpleGrid cols={3} spacing="sm" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
           <TextInput placeholder="Nama" value={cls.contactPerson || ''} onChange={(e) => onChange({ contactPerson: e.currentTarget.value })} aria-label="Nama contact person" />
           <TextInput
@@ -444,6 +494,13 @@ export function ContactPersonField({ cls, onChange, errors = {} }) {
             aria-label="Telepon contact person"
           />
         </SimpleGrid>
+        {isVendor && (
+          <Text size="xs" color="dimmed" mt={4}>
+            Contact person baru tersimpan ke daftar Anda saat pengajuan dikirim.
+          </Text>
+        )}
+        <ContactBookModal opened={book} onClose={() => setBook(false)} zIndex={MODAL_Z + 20} />
+        </>
       )}
     </Box>
   );
