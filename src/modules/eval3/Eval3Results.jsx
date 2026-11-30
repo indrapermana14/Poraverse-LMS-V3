@@ -20,7 +20,7 @@ const COLUMNS = [
   ['supervisor', 'Atasan', (r) => r.supervisor?.name || null],
   ['stage', 'Tahap', (r) => r.stage],
   ['status', 'Status', (r) => STATUS_ORDER.indexOf(r.status)],
-  ['average', 'Rata-rata', (r) => r.average],
+  ['score', 'Skor', (r) => r.score],
 ];
 const tie = (x, y) => x.person.name.localeCompare(y.person.name, 'id') || x.stage - y.stage;
 
@@ -64,8 +64,8 @@ export default function Eval3Results({ classId, trainerId }) {
   const now = Math.min(page, pages);
   const download = () =>
     downloadXls(
-      ['Peserta', 'NIPP', 'Company', 'Unit', 'Atasan', 'Tahap', 'Status', 'Dibuka', 'Dinilai', 'Pre-test', 'Post-test', ...data.questions.map((x) => x.text), 'Rata-rata', ...(admin ? ['Catatan atasan'] : [])],
-      rows.map((r) => [r.person.name, r.person.nipp, entityName(r.person.entityId), r.person.org, r.sample ? 'Contoh' : r.supervisor?.name || 'Belum ada data', r.stage, EVAL3_STATUS[r.status].label, r.openAt || '-', r.at ? r.at.replace('T', ' ') : '-', r.preTest ?? '-', r.postTest ?? '-', ...data.questions.map((x) => r.answers?.[x.id] ?? '-'), r.average ?? '-', ...(admin ? [r.note || '-'] : [])]),
+      ['Peserta', 'NIPP', 'Company', 'Unit', 'Atasan', 'Tahap', 'Status', 'Dibuka', 'Dinilai', 'Pre-test', 'Post-test', ...data.questions.map((x) => x.text), 'Skor (0-100)', ...(admin ? ['Catatan atasan'] : [])],
+      rows.map((r) => [r.person.name, r.person.nipp, entityName(r.person.entityId), r.person.org, r.sample ? 'Contoh' : r.supervisor?.name || 'Belum ada data', r.stage, EVAL3_STATUS[r.status].label, r.openAt || '-', r.at ? r.at.replace('T', ' ') : '-', r.preTest ?? '-', r.postTest ?? '-', ...data.questions.map((x) => excelAnswer(x, r.answers?.[x.id])), r.score ?? '-', ...(admin ? [r.note || '-'] : [])]),
       `Evaluasi Level 3 ${data.name}`,
       `Evaluasi Level 3 - ${data.name}`,
     );
@@ -78,7 +78,7 @@ export default function Eval3Results({ classId, trainerId }) {
         <StatCard label="Peserta selesai kelas" value={s.people} color="blue" />
         <StatCard label="Sudah dinilai" value={s.rate === null ? '-' : `${s.rate}%`} foot={`${s.done} dari ${s.due} penilaian`} color="teal" />
         <StatCard label="Terlambat" value={s.late} foot={`${s.open} masih perlu dinilai`} color="red" />
-        <StatCard label="Rata-rata nilai" value={s.average ?? '-'} foot="skala 1 sampai 5" color="yellow" />
+        <StatCard label="Rata-rata nilai" value={s.average ?? '-'} foot="skor 0 sampai 100" color="yellow" />
       </SimpleGrid>
       {s.noSupervisor > 0 && (
         <Alert color="orange" radius="md">
@@ -101,7 +101,7 @@ export default function Eval3Results({ classId, trainerId }) {
                 </Group>
                 <Progress value={x.due ? (x.done / x.due) * 100 : 0} size="lg" radius="xl" color="teal" />
                 <Text size="xs" color="dimmed">
-                  Rata-rata {x.average ?? '-'}
+                  Rata-rata skor {x.average ?? '-'}
                 </Text>
               </Box>
             ))}
@@ -109,12 +109,15 @@ export default function Eval3Results({ classId, trainerId }) {
         </Surface>
         <Surface sx={{ overflowX: 'auto' }}>
           <Text weight={700} mb="sm">
-            Rata-rata per pernyataan
+            Hasil per soal
+          </Text>
+          <Text size="xs" color="dimmed" mb="xs">
+            Persen poin yang didapat dari poin maksimal soal, rata-rata semua penilaian terkirim.
           </Text>
           <Table verticalSpacing={8} horizontalSpacing={8} fontSize="sm" sx={{ minWidth: 380, '& td:not(:first-of-type)': { minWidth: '0 !important' } }}>
             <thead>
               <tr>
-                <th>Pernyataan</th>
+                <th>Soal</th>
                 {s.stages.map((x) => (
                   <th key={x.stage} style={{ width: 64 }}>
                     Tahap {x.stage}
@@ -124,7 +127,7 @@ export default function Eval3Results({ classId, trainerId }) {
               </tr>
             </thead>
             <tbody>
-              {data.questions.map((x) => (
+              {data.questions.filter((x) => x.maxPoints > 0).map((x) => (
                 <tr key={x.id}>
                   <td>{x.text}</td>
                   {x.byStage.map((v, i) => (
@@ -137,6 +140,35 @@ export default function Eval3Results({ classId, trainerId }) {
               ))}
             </tbody>
           </Table>
+          {!data.questions.some((x) => x.maxPoints > 0) && (
+            <Text size="sm" color="dimmed" mt="xs">
+              Belum ada soal berpoin di kelas ini.
+            </Text>
+          )}
+          {data.questions.filter((x) => x.type !== 'scale').map((x) => (
+            <Box key={x.id} mt="md">
+              <Text size="sm" weight={600}>
+                {x.text}
+              </Text>
+              {x.choices ? (
+                x.choices.map((c) => (
+                  <Group key={c.label} spacing="sm" noWrap mt={4}>
+                    <Text size="sm" sx={{ flex: 1, flexGrow: '1 !important' }}>
+                      {c.label}
+                    </Text>
+                    <Progress value={x.count ? (c.count / x.count) * 100 : 0} size="md" radius="xl" color="pelindo" sx={{ width: 120 }} />
+                    <Text size="sm" weight={700} sx={{ width: 32, textAlign: 'right' }}>
+                      {c.count}
+                    </Text>
+                  </Group>
+                ))
+              ) : (
+                <Text size="xs" color="dimmed">
+                  {x.type === 'essay' ? 'Essay' : 'Unggah file'} · {x.count} jawaban. Buka penilaian per peserta untuk membacanya.
+                </Text>
+              )}
+            </Box>
+          ))}
         </Surface>
       </Box>
       <Surface p={0} sx={{ overflow: 'hidden' }}>
@@ -208,7 +240,7 @@ export default function Eval3Results({ classId, trainerId }) {
                       {r.at ? formatDateTime(r.at) : r.openAt ? `dibuka ${formatDate(r.openAt)}` : ''}
                     </Text>
                   </td>
-                  <td>{r.average ?? '-'}</td>
+                  <td>{r.score ?? '-'}</td>
                   <td>
                     {r.status === 'DONE' && (
                       <Button size="xs" variant="light" onClick={() => setView(r)} aria-label={`Lihat jawaban ${r.person.name} tahap ${r.stage}`}>
@@ -241,4 +273,10 @@ export default function Eval3Results({ classId, trainerId }) {
       </Modal>
     </Stack>
   );
+}
+
+function excelAnswer(q, v) {
+  if (v === undefined || v === null || v === '') return '-';
+  if (Array.isArray(v)) return v.map((i) => q.options?.[i] || '-').join('; ');
+  return q.type === 'mc' ? q.options?.[v] || '-' : v;
 }

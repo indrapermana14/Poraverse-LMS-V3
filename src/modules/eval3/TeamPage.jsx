@@ -113,7 +113,7 @@ function EvalTab() {
                     )}
                     {r.status === 'DONE' && (
                       <Button size="sm" variant="default" onClick={() => setView(r)} aria-label={`Lihat penilaian ${r.person.name} tahap ${r.stage}`}>
-                        Lihat ({r.average})
+                        Lihat ({r.score ?? '-'})
                       </Button>
                     )}
                   </td>

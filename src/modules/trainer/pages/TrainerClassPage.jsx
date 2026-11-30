@@ -637,9 +637,9 @@ function ParticipantModal({ person: p, chapters, data, trainerId, onClose }) {
                         </Text>
                       </Box>
                       <Group spacing={8} noWrap>
-                        {r.average != null && (
+                        {r.score != null && (
                           <Text size="sm" weight={700}>
-                            {r.average} / 5
+                            {r.score} / 100
                           </Text>
                         )}
                         <Badge variant="light" color={r.color} sx={{ textTransform: 'none' }}>

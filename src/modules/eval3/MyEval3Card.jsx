@@ -36,8 +36,8 @@ export default function MyEval3Card() {
             </Group>
             {r.status === 'DONE' ? (
               <Group spacing="sm" noWrap mt="sm">
-                <Progress value={(r.average / 5) * 100} size="lg" radius="xl" color="teal" sx={{ flex: 1, flexGrow: '1 !important' }} />
-                <Text weight={700}>{r.average} / 5</Text>
+                <Progress value={r.score ?? 0} size="lg" radius="xl" color="teal" sx={{ flex: 1, flexGrow: '1 !important' }} />
+                <Text weight={700}>{r.score ?? '-'} / 100</Text>
               </Group>
             ) : (
               <Text size="xs" color="dimmed" mt="sm">

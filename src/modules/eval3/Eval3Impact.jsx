@@ -28,7 +28,7 @@ export default function Eval3Impact({ data, admin }) {
       )}
       <SimpleGrid cols={4} spacing="md" mb="lg" breakpoints={[{ maxWidth: 'md', cols: 2 }]}>
         <Tile label="Penilaian terisi" value={data.rate === null ? '-' : `${data.rate}%`} sub={`${data.done} dari ${data.due} · ${data.classes} kelas`} color="#0CA678" />
-        <Tile label="Rata-rata nilai" value={data.average ?? '-'} sub="dari 5" color="#0B5FA5" />
+        <Tile label="Rata-rata nilai" value={data.average ?? '-'} sub="skor 0–100" color="#0B5FA5" />
         <Tile label="Perubahan antar tahap" value={change === null ? '-' : `${change > 0 ? '+' : ''}${change}`} sub={change === null ? 'butuh dua tahap terisi' : `rata-rata ${data.changePeople} peserta, tahap pertama ke terakhir`} color={change < 0 ? '#E03131' : '#0CA678'} />
         <Tile label="Terlambat" value={data.late} sub={`${data.open} perlu dinilai · ${data.upcoming} akan datang`} color={data.late ? '#E03131' : '#101828'} />
       </SimpleGrid>
@@ -43,7 +43,7 @@ export default function Eval3Impact({ data, admin }) {
                 <Text size="sm" sx={{ width: 70, flexShrink: 0 }}>
                   Tahap {s.stage}
                 </Text>
-                <Progress value={((s.average || 0) / 5) * 100} size="xl" radius="xl" color="pelindo" sx={{ flex: 1, flexGrow: '1 !important' }} />
+                <Progress value={s.average || 0} size="xl" radius="xl" color="pelindo" sx={{ flex: 1, flexGrow: '1 !important' }} />
                 <Text size="sm" weight={700} sx={{ width: 110, textAlign: 'right', flexShrink: 0 }}>
                   {s.average ?? '-'} · {s.done}/{s.due}
                 </Text>
@@ -56,7 +56,7 @@ export default function Eval3Impact({ data, admin }) {
           <Stack spacing={10}>
             {data.questions.slice(0, 3).map((q) => (
               <Group key={q.text} spacing="sm" noWrap align="flex-start">
-                <Badge color={q.average < 3 ? 'red' : q.average < 4 ? 'yellow' : 'teal'} variant="light" sx={{ flexShrink: 0 }}>
+                <Badge color={q.average < 60 ? 'red' : q.average < 80 ? 'yellow' : 'teal'} variant="light" sx={{ flexShrink: 0 }}>
                   {q.average}
                 </Badge>
                 <Text size="sm">{q.text}</Text>

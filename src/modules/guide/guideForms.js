@@ -68,7 +68,7 @@ const CLASS_FORMS = [
   { title: 'Isian: Evaluasi, sertifikat, dan tes', fields: [
     ['Level evaluasi', 'O', 'Tidak ada, atau Level 1 sampai 4.', 'Level 1: tanpa tes (terkunci). Level 2 dan 3: tes menyala dan boleh diubah. Level 4: pre-test dan post-test wajib (terkunci).', 'Level 2'],
     ['Tahapan dan Periode', 'K', 'Jumlah tahap dan jarak bulan antar tahap.', 'Wajib hanya untuk Level 3. Contoh 3 tahap, 2 bulan: dinilai bulan ke-2, 4, dan 6 setelah peserta selesai.', '3 tahap, 2 bulan'],
-    ['Pernyataan Evaluasi Level 3', 'K', 'Lima pernyataan bawaan terpasang; boleh diubah, ditambah, atau dihapus.', 'Hanya Level 3. Minimal satu dan tidak boleh kosong. Sama untuk semua tahap.', ''],
+    ['Pertanyaan Evaluasi Level 3', 'K', 'Lima soal Skala setuju bawaan terpasang (poin 5 sampai 1); boleh diubah, ditambah, atau dihapus. Tipe soal: Skala setuju, Pilihan ganda, Pilihan lebih dari satu, Essay, Unggah file. Tiap soal: centang Wajib diisi, poin per pilihan (essay/unggah: poin bila diisi), dan untuk pilihan lebih dari satu batas minimal dan maksimal dipilih.', 'Hanya Level 3. Minimal satu soal, pertanyaan tidak boleh kosong, soal pilihan minimal 2 pilihan, batas 1 ≤ minimal ≤ maksimal ≤ jumlah pilihan, dan total poin maksimal lebih dari 0. Skor = poin didapat ÷ poin maksimal × 100; soal tidak wajib yang kosong tetap dihitung ke poin maksimal.', ''],
     ['Sertifikat', 'W', 'Kehadiran, Kelulusan, atau keduanya.', 'Minimal satu. Memilih Kelulusan otomatis menyalakan post-test, dan tidak bisa bersama Level 1.', 'Kehadiran'],
     ['Template sertifikat', 'O', 'Pilih desain sertifikat.', 'Bila tidak dipilih, dipakai template aktif bawaan Corpu.', ''],
     ['Pre-test dan post-test', 'O', 'Nyalakan bila kelas memakai tes.', 'Terkunci pada Level 1 dan Level 4. Soalnya disusun di langkah Materi.', ''],
@@ -192,7 +192,7 @@ const CLASS_MORE = [
   ['Batas nilai lulus', 'Sertifikat Kelulusan, tetapi kosong atau di luar 1–100', 'Batas nilai lulus (1–100)'],
   ['Level evaluasi', 'Level 1 bersama Sertifikat Kelulusan', 'Level evaluasi 1 tanpa post-test, tidak bisa memakai Sertifikat Kelulusan'],
   ['Evaluasi Level 3', 'Tahapan atau periode kosong', 'Tahapan Evaluasi Level 3 / Periode Evaluasi Level 3'],
-  ['Pernyataan Evaluasi Level 3', 'Tidak ada, atau ada yang kosong', 'Pernyataan Evaluasi Level 3'],
+  ['Pertanyaan Evaluasi Level 3', 'Tidak ada soal, pertanyaan kosong, soal pilihan kurang dari 2 pilihan, batas pilihan salah, atau semua poin 0', 'Pertanyaan Evaluasi Level 3'],
   ['Email contact person', 'Pihak luar, format email salah', 'Email contact person tidak valid'],
   ['Telepon contact person', 'Pihak luar, bukan 8–15 angka', 'Nomor telepon contact person tidak valid'],
 ];

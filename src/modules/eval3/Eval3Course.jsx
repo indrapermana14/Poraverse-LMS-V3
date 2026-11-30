@@ -38,7 +38,7 @@ export default function Eval3Course({ courseId, classId, onClass }) {
         <StatCard label="Peserta selesai kelas" value={s.people} foot={`dari ${classes.length} kelas`} color="blue" />
         <StatCard label="Sudah dinilai" value={s.rate === null ? '-' : `${s.rate}%`} foot={`${s.done} dari ${s.due} penilaian`} color="teal" />
         <StatCard label="Terlambat" value={s.late} foot={`${s.open} masih perlu dinilai`} color="red" />
-        <StatCard label="Rata-rata nilai" value={s.average ?? '-'} foot="semua penilaian, skala 1 sampai 5" color="yellow" />
+        <StatCard label="Rata-rata nilai" value={s.average ?? '-'} foot="semua penilaian, skor 0 sampai 100" color="yellow" />
       </SimpleGrid>
       <Surface p={0} sx={{ overflow: 'hidden' }}>
         <Box sx={{ overflowX: 'auto' }}>
@@ -51,7 +51,7 @@ export default function Eval3Course({ courseId, classId, onClass }) {
                 <th>Sudah dinilai</th>
                 <th>Terlambat</th>
                 <th>Tanpa atasan</th>
-                <th>Rata-rata</th>
+                <th>Rata-rata skor</th>
                 <th />
               </tr>
             </thead>

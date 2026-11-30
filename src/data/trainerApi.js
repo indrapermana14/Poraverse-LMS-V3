@@ -66,7 +66,7 @@ export async function getTrainerClass({ scope, trainerId, classId }) {
         chapterAt: e ? chapters.map((c) => e.progress?.chapters?.[c.id]?.at || null) : null,
         certs: (k.certificates || []).map((type) => ({ type, label: CERT_TYPES[type]?.label || type, issued: (p.certificates || []).includes(type) })),
         reminders: (e?.reminders || []).slice(-3).reverse(),
-        eval3: l3.filter((r) => r.enrollmentId === p.id).map((r) => ({ stage: r.stage, status: r.status, label: EVAL3_STATUS[r.status]?.label || r.status, color: EVAL3_STATUS[r.status]?.color || 'gray', openAt: r.openAt, at: r.at, average: r.average })),
+        eval3: l3.filter((r) => r.enrollmentId === p.id).map((r) => ({ stage: r.stage, status: r.status, label: EVAL3_STATUS[r.status]?.label || r.status, color: EVAL3_STATUS[r.status]?.color || 'gray', openAt: r.openAt, at: r.at, score: r.score })),
       };
     });
   chapters.forEach((c, i) => {

@@ -10,7 +10,7 @@
 // tb_lms_transaction. Di prototype, organisasi/rumpun/fungsi peserta diisi
 // contoh dari daftar nyata staging (ditandai "contoh").
 import dayjs from 'dayjs';
-import { average, eval3Rows, eval3Summary, evalQuestionsOf, sampleEval3Rows } from './eval3Data';
+import { average, eval3Rows, eval3Summary, evalQuestionsOf, maxPoints, pointsOf, sampleEval3Rows } from './eval3Data';
 import { loadDb } from './db';
 import { METHODS, descendantIds, entityName, inScope } from './rules';
 import { ORGANIZERS, RUMPUN_JABATAN, courseFunctions } from './orgData';
@@ -152,8 +152,9 @@ function impactSummary(db, rows, period) {
   const done = list.filter((r) => r.status === 'DONE');
   const questions = {};
   done.forEach((r) => evalQuestionsOf(db.classes.find((k) => k.id === r.classId)).forEach((q) => {
-    if (!r.answers[q.id]) return;
-    (questions[q.text] = questions[q.text] || []).push(r.answers[q.id]);
+    const max = maxPoints(q);
+    if (!max) return;
+    (questions[q.text] = questions[q.text] || []).push(Math.round((pointsOf(q, r.answers[q.id]) / max) * 100));
   }));
   const courses = [...new Set(list.map((r) => r.courseId))].map((id) => {
     const c = list.filter((r) => r.courseId === id);
@@ -162,7 +163,7 @@ function impactSummary(db, rows, period) {
   return {
     ...eval3Summary(list),
     classes: new Set(list.map((r) => r.classId)).size,
-    questions: Object.entries(questions).map(([text, v]) => ({ text, average: average(v), count: v.length })).sort((a, b) => a.average - b.average),
+    questions: Object.entries(questions).map(([text, v]) => ({ text, average: Math.round(average(v)), count: v.length })).sort((a, b) => a.average - b.average),
     courses: courses.sort((a, b) => (b.average ?? -1) - (a.average ?? -1)),
   };
 }

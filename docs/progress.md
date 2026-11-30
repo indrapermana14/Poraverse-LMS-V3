@@ -50,6 +50,22 @@ project: rebuild-lms-v2
 - Celah C-1 s.d. C-4 diperbaiki: [[2026-11-26-perbaikan-celah-notifikasi]]. Tab baru Tim Saya → Permintaan role (`TeamRoleTab.jsx`).
 - Dicek di browser (port sendiri): Atasan menerima, membuka, menyetujui dan menolak; Superadmin menerima setelah Atasan; Superadmin ditolak memutuskan langkah Atasan; alamat admin per entitas (e0, e1, e11, e3, e21); pembayaran CW/GW; Freeze otomatis; Tim Saya 375 px; build lolos. Belum commit.
 
+### 2026-11-30 — Soal Level 3: wajib, poin, batas pilihan; skor 0–100
+
+- Per soal: centang "Wajib diisi" (bawaan wajib), poin per pilihan (skala bawaan 5–1, pilihan ganda/lebih dari satu per opsi, essay/unggah poin bila diisi), batas minimal/maksimal dipilih untuk pilihan lebih dari satu (`Eval3QuestionsEditor.jsx`).
+- Nilai penilaian berganti dari rata-rata 1–5 menjadi skor 0–100 = poin didapat ÷ poin maksimal × 100 (`eval3Score`, `maxPoints`, `pointsOf` di `eval3Data.js`); soal tidak wajib yang kosong tetap dihitung ke poin maksimal. Pilihan user; [[2026-11-25-evaluasi-level-3]].
+- Baris penilaian memakai `score` (bukan `average`); ringkasan, Hasil per soal (persen poin per soal per tahap), Dashboard LMS, Perkembangan Saya, Tim Saya, Detail Peserta trainer, dan Excel ikut berganti ke skor.
+- Form atasan: tanda * / "(tidak wajib)", "Pilih x sampai y jawaban", centang dibatasi maksimal, penghitung hanya soal wajib; `saveEval3` hanya mewajibkan soal wajib.
+- Dicek: hitungan poin (contoh 18/20 = 90), editor, atasan mengirim tanpa soal tidak wajib, hasil Corpu. Belum dicek: tampilan ponsel. Belum commit.
+
+### 2026-11-30 — Tipe soal Evaluasi Level 3 seperti pre/post-test
+
+- User meminta form pertanyaan Level 3 disamakan dengan soal pre/post-test, termasuk pilihan tipe, plus jawaban lebih dari satu (checkbox). Keputusan: [[2026-11-25-evaluasi-level-3]] (pembaruan 2026-11-30).
+- `Eval3QuestionsEditor.jsx`: kartu "Soal n" + pilihan tipe (Skala setuju, Pilihan ganda, Pilihan lebih dari satu, Essay, Unggah file), opsi bisa ditambah/dihapus, tombol tambah per tipe. Validasi `missingEval3Question` (`eval3Data.js`, dipakai `rules.js`).
+- Form atasan (`Eval3FormPage.jsx`) menampilkan jawaban sesuai tipe; `saveEval3` menyimpan per tipe (`eval3Answered`). Rata-rata hanya dari soal skala (`eval3Average`, juga Dashboard LMS).
+- Hasil (`Eval3Results.jsx`, "Hasil per soal"): skala per tahap, pilihan dihitung per opsi, essay/unggah jumlah jawaban; isi per penilaian di `Eval3Answers.jsx`; Excel ikut.
+- Dicek di browser: editor (tambah tipe), atasan mengisi semua tipe dan mengirim, hasil di detail kelas trainer (Corpu). Pre/post-test tidak diubah (belum ada checkbox di sana). Belum commit.
+
 ### 2026-11-30 — Menu Ajukan kelas digabung ke Kursus Saya
 
 - User memilih menggabungkan: menu Vendor "Ajukan Baru" menjadi satu item "Ajukan Kursus Baru"; kelas baru diajukan dari Kursus Saya (`VendorCourses.jsx`). Alasan: dua jalan menuju form yang sama membingungkan.

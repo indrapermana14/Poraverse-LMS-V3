@@ -1,6 +1,7 @@
 import { ENTITIES } from './seed';
 import { TEMPLATE_CATEGORIES } from './seedExtra';
 import { emptyTarget, hasTarget, targetCount, vendorPriceEditable } from './classOptions';
+import { maxPoints, missingEval3Question } from './eval3Data';
 
 // Aturan bisnis murni (tanpa efek samping). Dipakai oleh api.js dan oleh layar.
 // Sumber aturan: docs/decisions/2026-11-12-flow-dan-layout-putaran-1.md
@@ -327,7 +328,7 @@ export function missingClassAttributes(cls, siblings = [cls], today = new Date()
     if (isBlank(cls.evalStages)) add('evalStages', 'Tahapan Evaluasi Level 3');
     if (isBlank(cls.evalPeriod)) add('evalPeriod', 'Periode Evaluasi Level 3');
     // null = memakai pernyataan bawaan.
-    if (cls.evalQuestions && (!cls.evalQuestions.length || cls.evalQuestions.some((q) => isBlank(q.text)))) add('evalQuestions', 'Pernyataan Evaluasi Level 3');
+    if (cls.evalQuestions && (!cls.evalQuestions.length || cls.evalQuestions.some((q) => missingEval3Question(q).length) || !cls.evalQuestions.some((q) => maxPoints(q) > 0))) add('evalQuestions', 'Pertanyaan Evaluasi Level 3');
   }
   if (cls.evaluationLevel === '1' && (cls.certificates || []).includes('completion')) {
     add('evaluationLevel', 'Level evaluasi 1 tanpa post-test, tidak bisa memakai Sertifikat Kelulusan');
