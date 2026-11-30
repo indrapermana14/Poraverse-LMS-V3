@@ -101,8 +101,8 @@ const FAQ = {
   vendor: [
     { name: 'Pengajuan kursus dan kelas', items: [
       ['Bagaimana mengajukan kursus baru?', 'Buka Ajukan Baru, Kursus baru, lalu isi empat langkah: kursus, kelas, materi, dan periksa.', 'v-kursus', '/vendor/ajukan/kursus'],
-      ['Bagaimana menambah kelas di kursus yang sudah ada?', 'Buka Ajukan Baru, Kelas di kursus terbit. Isian kelas terakhir disalin; cukup isi jadwal dan periksa sisanya.', 'v-kelas', '/vendor/ajukan/kelas'],
-      ['Kenapa tombolnya Buka, bukan Ajukan kelas baru?', 'Masih ada pengajuan kelas yang berjalan di kursus itu. Selesaikan dulu pengajuan tersebut.', 'v-kelas', '/vendor/ajukan/kelas'],
+      ['Bagaimana menambah kelas di kursus yang sudah ada?', 'Buka Kursus Saya, lalu klik Ajukan kelas baru pada kursusnya. Isian kelas terakhir disalin; cukup isi jadwal dan periksa sisanya.', 'v-kelas', '/vendor/kursus'],
+      ['Kenapa tombolnya Buka, bukan Ajukan kelas baru?', 'Masih ada pengajuan kelas yang berjalan di kursus itu. Selesaikan dulu pengajuan tersebut.', 'v-kelas', '/vendor/kursus'],
       ['Siapa yang memeriksa pengajuan saya?', 'Admin Corpu entitas tujuan, atau admin entitas di atasnya.', 'v-status', ''],
       ['Di mana melihat semua pengajuan?', 'Di menu Pengajuan Saya, dikelompokkan menurut tahapnya.', 'v-status', '/vendor/pengajuan'],
       ['Bagaimana menarik kembali pengajuan?', 'Di Pengajuan Saya, menu titik tiga, pilih Tarik kembali. Bisa selama Admin belum memutuskan.', 'v-status', '/vendor/pengajuan'],

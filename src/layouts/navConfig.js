@@ -55,14 +55,11 @@ export const ADMIN_NAV = {
       perm: 'course.manage',
     },
     {
-      label: 'Ajukan Baru',
+      label: 'Ajukan Kursus Baru',
       perm: 'course.submission',
-      description: 'Kursus atau kelas baru',
+      description: 'Kelas baru diajukan dari Kursus Saya',
       icon: IconFilePlus,
-      children: [
-        { label: 'Kursus baru', to: '/vendor/ajukan/kursus' },
-        { label: 'Kelas di kursus terbit', to: '/vendor/ajukan/kelas' },
-      ],
+      to: '/vendor/ajukan/kursus',
     },
     {
       label: 'Subcon Saya',

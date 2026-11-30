@@ -148,12 +148,12 @@ const VENDOR = [
     tips: ['Kelas yang sudah terbit tidak bisa diubah lagi. Periksa baik-baik sebelum mengirim.', 'Centang Berlaku selamanya bila kelas tidak punya tanggal selesai.'],
   },
   {
-    id: 'v-kelas', title: 'Mengajukan kelas di kursus terbit', path: '/vendor/ajukan/kelas',
+    id: 'v-kelas', title: 'Mengajukan kelas di kursus terbit', path: '/vendor/kursus',
     intro: 'Tidak perlu mengisi ulang kursus. Semua isian kelas terakhir disalin; cukup isi jadwal, lalu periksa isian lainnya.',
     flow: [['Vendor', 'Pilih kursus'], ['Vendor', 'Lengkapi kelas dan materi'], ['Vendor', 'Kirim'], ['Admin Corpu', 'Review kelas'], ['Sistem', 'Kelas terbit']],
-    shots: [{ title: 'Pilih kursus', path: '/vendor/ajukan/kelas', marks: [
-      ['Ajukan kelas baru', 'Ajukan kelas baru', 'Klik pada kursus yang ingin ditambah kelasnya.'],
-    ] }, { title: 'Isi kelas baru', path: '/vendor/ajukan/kelas', prep: ['Ajukan kelas baru'], marks: [
+    shots: [{ title: 'Kursus Saya', path: '/vendor/kursus', marks: [
+      ['Ajukan kelas baru', 'Ajukan kelas baru', 'Klik pada kursus yang ingin ditambah kelasnya. Bila masih ada pengajuan kelas berjalan, tombolnya menjadi Buka.'],
+    ] }, { title: 'Isi kelas baru', path: '/vendor/kursus', prep: ['Ajukan kelas baru'], marks: [
       ['Data kursus diwarisi', 'Data kursus', 'Sudah terisi dan tidak perlu diisi ulang.'],
       ['Nama kelas', 'Isian kelas', 'Lengkapi yang bertanda bintang merah.'],
       ['Kirim ke Admin Corpu', 'Kirim', 'Menolak bila masih ada isian wajib kosong; isian yang kurang disebut di sebelah kirinya.'],

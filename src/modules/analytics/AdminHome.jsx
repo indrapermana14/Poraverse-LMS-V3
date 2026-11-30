@@ -76,7 +76,7 @@ function VendorActions() {
       items={items}
       right={
         <Group spacing="sm">
-          <Button size="xs" variant="default" disabled={!canStartNew} title={!canStartNew ? FREEZE_HINT : undefined} leftIcon={<IconSquarePlus size={16} />} onClick={() => navigate('/vendor/ajukan/kelas')}>
+          <Button size="xs" variant="default" disabled={!canStartNew} title={!canStartNew ? FREEZE_HINT : undefined} leftIcon={<IconSquarePlus size={16} />} onClick={() => navigate('/vendor/kursus')}>
             Ajukan kelas baru
           </Button>
           <Button size="xs" disabled={!canStartNew} title={!canStartNew ? FREEZE_HINT : undefined} leftIcon={<IconFilePlus size={16} />} onClick={() => navigate('/vendor/ajukan/kursus')}>

@@ -50,6 +50,13 @@ project: rebuild-lms-v2
 - Celah C-1 s.d. C-4 diperbaiki: [[2026-11-26-perbaikan-celah-notifikasi]]. Tab baru Tim Saya → Permintaan role (`TeamRoleTab.jsx`).
 - Dicek di browser (port sendiri): Atasan menerima, membuka, menyetujui dan menolak; Superadmin menerima setelah Atasan; Superadmin ditolak memutuskan langkah Atasan; alamat admin per entitas (e0, e1, e11, e3, e21); pembayaran CW/GW; Freeze otomatis; Tim Saya 375 px; build lolos. Belum commit.
 
+### 2026-11-30 — Menu Ajukan kelas digabung ke Kursus Saya
+
+- User memilih menggabungkan: menu Vendor "Ajukan Baru" menjadi satu item "Ajukan Kursus Baru"; kelas baru diajukan dari Kursus Saya (`VendorCourses.jsx`). Alasan: dua jalan menuju form yang sama membingungkan.
+- Aturan halaman lama dipindah ke Kursus Saya: tombol nonaktif saat Vendor Freeze (`StartBlocked`), dan "Ada pengajuan kelas berjalan · Buka" bila kursus masih punya pengajuan kelas Draft/Review/Revisi. `NewClassStart.jsx` dihapus; `/vendor/ajukan/kelas` diarahkan ke `/vendor/kursus`; tombol Beranda Vendor dan Admin ikut diarahkan.
+- Panduan `v-kelas` dan FAQ disesuaikan, gambarnya diambil ulang.
+- Kursus Saya: cari nama kursus atau kelas, filter status (jadwal kelas: Akan datang/Berjalan/Selesai/Belajar mandiri; status materi; Ada pengajuan kelas berjalan). Kolom Status jadwal ditambahkan ke tabel kelas (`CourseClassTable`, juga tampil di Kursus Corpu). Belum commit.
+
 ### 2026-11-26 — Evaluasi Level 3 di Manajemen Trainer
 
 - Tab Evaluasi detail kursus trainer: pilihan "Level 1 · Penilaian peserta" / "Level 3 · Penilaian atasan" bila kelas memakai Level 3; Level 3 memakai `Eval3Results` (catatan atasan hanya Admin). Akses lewat trainer: `getTrainerClassEval3` (`trainerApi.js`), `classEval3View` dipisah dari `getClassEval3` (`eval3Api.js`) supaya Subcon juga bisa melihat.
