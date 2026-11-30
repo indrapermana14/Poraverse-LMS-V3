@@ -122,9 +122,12 @@ export const MATERIAL_FORMS = [
   { title: 'Isian: Pre-test, post-test, dan soal', fields: [
     ['Durasi (menit)', 'W', 'Waktu pengerjaan.', '1 sampai 240 menit.', '20'],
     ['Pertanyaan', 'W', 'Tulis pertanyaan.', 'Setiap tes minimal satu soal.', ''],
-    ['Jenis soal', 'W', 'Pilihan ganda, Essay, atau Unggah file.', 'Hanya pilihan ganda dinilai otomatis. Essay dan unggah file dihitung sudah dikerjakan; penilaiannya di luar sistem.', 'Pilihan ganda'],
-    ['Pilihan jawaban', 'K', 'Isi pilihan.', 'Pilihan ganda: minimal dua pilihan.', ''],
-    ['Jawaban benar', 'K', 'Klik lingkaran di pilihan yang benar.', 'Pilihan ganda: wajib ditandai.', ''],
+    ['Jenis soal', 'W', 'Pilihan ganda, Pilihan lebih dari satu, Essay, atau Unggah file.', 'Pre/post-test: nilai = poin didapat ÷ poin maksimal × 100. Kuis chapter tetap pilihan ganda dengan satu jawaban benar.', 'Pilihan ganda'],
+    ['Wajib diisi', 'O', 'Centang bila soal harus dijawab peserta.', 'Bawaannya wajib. Soal tidak wajib yang dikosongkan tetap dihitung ke poin maksimal.', 'Wajib'],
+    ['Pilihan dan poin', 'K', 'Isi pilihan dan poin tiap pilihan.', 'Minimal dua pilihan dan minimal satu pilihan berpoin; pilihan berpoin adalah jawaban benar. Pilihan lebih dari satu: poin yang dicentang dijumlahkan.', ''],
+    ['Minimal dan maksimal dipilih', 'K', 'Batas jumlah centang.', 'Pilihan lebih dari satu: 1 ≤ minimal ≤ maksimal ≤ jumlah pilihan.', '1 sampai 2'],
+    ['Poin essay dan unggah file', 'O', 'Poin bila diisi.', 'Diberikan otomatis bila peserta mengisi; isinya tidak dinilai sistem.', '0'],
+    ['Jawaban benar (kuis chapter)', 'K', 'Klik lingkaran di pilihan yang benar.', 'Hanya kuis chapter: wajib ditandai.', ''],
     ['Batas lulus dan kesempatan', 'A', 'Diambil dari pengaturan kelas.', 'Post-test bisa dikerjakan sampai 3 kali; nilai terbaik yang dipakai.', '70, 3 kali'],
   ] },
 ];
@@ -204,7 +207,7 @@ export const MATERIAL_CHECKS = { title: 'Validasi materi', rows: [
   ['Isi chapter', 'Nama, tipe, Learning Hours, atau isi sesuai tipe kosong', 'Nama chapter / Tipe chapter / Learning Hours / Berkas video / Isi artikel / Berkas dokumen / Tautan materi'],
   ['Kuis', 'Belum ada soal, atau soalnya belum lengkap', 'Minimal satu soal kuis / Soal kuis belum lengkap'],
   ['Pre-test dan post-test', 'Dinyalakan, tetapi tanpa soal, soal belum lengkap, atau tanpa durasi', 'Minimal satu soal / Ada soal yang belum lengkap / Durasi'],
-  ['Soal pilihan ganda', 'Pertanyaan kosong, kurang dari dua pilihan, atau jawaban benar belum ditandai', 'Ada soal yang belum lengkap'],
+  ['Soal pilihan', 'Pertanyaan kosong, kurang dari dua pilihan, tidak ada pilihan berpoin (pre/post-test), batas pilihan salah, atau jawaban benar kuis belum ditandai', 'Ada soal yang belum lengkap'],
 ] };
 const WALLET_CHECK = ['Saldo wallet', 'Saldo tersedia kurang dari total Harga Vendor semua kelas di wallet itu', 'Saldo tersedia "…" tidak cukup untuk Harga Vendor'];
 const publishChecks = (title) => ({ title, rows: [
@@ -308,7 +311,7 @@ export const materialTopic = (path, shotPath = '/vendor/tugas/materi/k87') => [
       ['Masih ada bagian belum lengkap', 'Tombol kirim/konfirmasi ditolak dan jumlah kekurangannya disebut.'],
       ['Sudah dikirim ke Vendor', 'Subcon tidak bisa mengubah sampai Vendor memutuskan. Vendor boleh langsung mengubah.'],
     ],
-    errors: [['Ukuran video maksimal 500 MB', 'Kompres video atau bagi menjadi beberapa chapter.'], ['Ada soal yang belum lengkap', 'Periksa pertanyaan, minimal dua pilihan, dan jawaban benar.'], ['Masih ada … isian materi yang belum lengkap', 'Buka bagian yang belum bertanda centang di daftar isi.']],
+    errors: [['Ukuran video maksimal 500 MB', 'Kompres video atau bagi menjadi beberapa chapter.'], ['Ada soal yang belum lengkap', 'Periksa pertanyaan, minimal dua pilihan, poin pilihan (pre/post-test) atau jawaban benar (kuis), dan batas pilihan.'], ['Masih ada … isian materi yang belum lengkap', 'Buka bagian yang belum bertanda centang di daftar isi.']],
   },
 ];
 

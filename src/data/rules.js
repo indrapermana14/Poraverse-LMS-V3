@@ -1,7 +1,7 @@
 import { ENTITIES } from './seed';
 import { TEMPLATE_CATEGORIES } from './seedExtra';
 import { emptyTarget, hasTarget, targetCount, vendorPriceEditable } from './classOptions';
-import { maxPoints, missingEval3Question } from './eval3Data';
+import { hasOptions, maxPoints, missingEval3Question, pointsOf } from './eval3Data';
 
 // Aturan bisnis murni (tanpa efek samping). Dipakai oleh api.js dan oleh layar.
 // Sumber aturan: docs/decisions/2026-11-12-flow-dan-layout-putaran-1.md
@@ -405,13 +405,21 @@ export function gradedTests(cls) {
   return list;
 }
 
-// Hanya soal pilihan ganda yang dinilai otomatis. Essay dan unggah file
-// dihitung "dikerjakan" sampai alur penilaian oleh trainer dibangun.
+// Soal pre/post-test berpoin seperti Evaluasi Level 3 (2026-11-30): nilai =
+// poin didapat ÷ poin maksimal × 100. Soal lama tanpa `points`: jawaban benar
+// (`answer`) bernilai 1 poin, essay/unggah 0 poin (dulu hanya "dikerjakan").
+export function testQuestion(q) {
+  const type = q.type || 'mc';
+  if (q.points !== undefined) return { ...q, type };
+  if (type === 'mc') return { ...q, type, points: (q.options || []).map((o, i) => (i === q.answer ? 1 : 0)) };
+  return { ...q, type, points: type === 'checkbox' ? (q.options || []).map(() => 0) : 0 };
+}
 export function scoreTest(test, answers) {
-  const graded = test.questions.filter((q) => (q.type || 'mc') === 'mc');
-  if (graded.length === 0) return 100;
-  const correct = graded.filter((q) => answers[q.id] === q.answer).length;
-  return Math.round((correct / graded.length) * 100);
+  const qs = test.questions.map(testQuestion);
+  const max = qs.reduce((s, q) => s + maxPoints(q), 0);
+  if (!max) return 100;
+  const got = qs.reduce((s, q) => s + pointsOf(q, answers[q.id]), 0);
+  return Math.round(Math.max(0, Math.min(100, (got / max) * 100)));
 }
 
 // Langkah ruang belajar, berurutan. status: 'done' | 'current' | 'locked'
@@ -515,10 +523,20 @@ export const CHAPTER_TYPES = {
 
 export const QUESTION_TYPES = {
   mc: 'Pilihan ganda',
+  checkbox: 'Pilihan lebih dari satu',
   essay: 'Essay',
   upload: 'Unggah file',
 };
 
+// Soal pre/post-test: poin menggantikan tanda jawaban benar.
+export function missingTestQuestion(q) {
+  const t = testQuestion(q);
+  const missing = missingEval3Question(t);
+  if (hasOptions(t.type) && missing.length === 0 && maxPoints(t) <= 0) missing.push('poin pada minimal satu pilihan');
+  return missing;
+}
+
+// Soal kuis chapter: pilihan ganda dengan satu jawaban benar.
 export function missingQuestion(q) {
   const missing = [];
   if (!q.text || !q.text.trim()) missing.push('pertanyaan');
@@ -553,7 +571,7 @@ export function missingTest(test) {
   const missing = [];
   if (!test) return missing;
   if (!(test.questions || []).length) missing.push('Minimal satu soal');
-  else if (test.questions.some((q) => missingQuestion(q).length)) missing.push('Ada soal yang belum lengkap');
+  else if (test.questions.some((q) => missingTestQuestion(q).length)) missing.push('Ada soal yang belum lengkap');
   if (!(Number(test.durationMinutes) > 0)) missing.push('Durasi');
   return missing;
 }

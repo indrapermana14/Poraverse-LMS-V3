@@ -50,6 +50,13 @@ project: rebuild-lms-v2
 - Celah C-1 s.d. C-4 diperbaiki: [[2026-11-26-perbaikan-celah-notifikasi]]. Tab baru Tim Saya → Permintaan role (`TeamRoleTab.jsx`).
 - Dicek di browser (port sendiri): Atasan menerima, membuka, menyetujui dan menolak; Superadmin menerima setelah Atasan; Superadmin ditolak memutuskan langkah Atasan; alamat admin per entitas (e0, e1, e11, e3, e21); pembayaran CW/GW; Freeze otomatis; Tim Saya 375 px; build lolos. Belum commit.
 
+### 2026-11-30 — Soal pre/post-test: wajib, poin, pilihan lebih dari satu
+
+- User meminta form pre/post-test sama dengan Level 3. `QuestionsEditor.jsx` punya mode `scoring` (dipakai `TestForm`): tipe Pilihan lebih dari satu, centang Wajib diisi, poin per pilihan (pengganti tanda jawaban benar; pilihan berpoin = benar), batas minimal/maksimal, poin essay/unggah bila diisi. Kuis chapter tidak berubah (tetap satu jawaban benar).
+- Nilai tes (`scoreTest`, `rules.js`) = poin didapat ÷ poin maksimal × 100; soal tidak wajib yang kosong tetap dihitung ke maksimal. `testQuestion` membaca soal lama: jawaban benar = 1 poin, essay/unggah 0 poin, jadi nilai tes lama tidak berubah. Validasi `missingTestQuestion`.
+- Peserta (`TestRunner`, `LearnerUI.jsx`): kotak centang dengan batas, tanda "(tidak wajib)", penghitung soal wajib. Ringkasan pengajuan menampilkan pilihan berpoin dan poin maksimal.
+- Dicek: hitungan (tes lama 100/0 tetap, contoh baru 60), editor pre-test, peserta mencentang maks 2. Belum dicek: tampilan ponsel, kirim tes sampai nilai tersimpan. Belum commit.
+
 ### 2026-11-30 — Soal Level 3: wajib, poin, batas pilihan; skor 0–100
 
 - Per soal: centang "Wajib diisi" (bawaan wajib), poin per pilihan (skala bawaan 5–1, pilihan ganda/lebih dari satu per opsi, essay/unggah poin bila diisi), batas minimal/maksimal dipilih untuk pilihan lebih dari satu (`Eval3QuestionsEditor.jsx`).

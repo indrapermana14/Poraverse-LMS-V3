@@ -27,7 +27,7 @@ const MATERIAL = [
   ['Jenis materi apa saja yang bisa dibuat?', 'Video (MP4, WEBM, MOV, maksimal 500 MB), Artikel, Dokumen (PDF, PPTX, DOCX), Link, dan Kuis.', 'f-materi', ''],
   ['Apa yang harus diisi di setiap chapter?', 'Nama, tipe, Learning Hours lebih dari 0 menit, dan isi sesuai tipenya. Ringkasan dan poin penting opsional.', 'f-materi', ''],
   ['Bagaimana soal dinilai?', 'Pilihan ganda dinilai otomatis. Essay dan unggah file hanya dihitung sudah dikerjakan; penilaiannya di luar sistem.', 'f-materi', ''],
-  ['Kenapa soal pilihan ganda dianggap belum lengkap?', 'Pertanyaan harus terisi, pilihan minimal dua, dan satu jawaban benar sudah ditandai.', 'f-materi', ''],
+  ['Kenapa soal pilihan ganda dianggap belum lengkap?', 'Pertanyaan harus terisi dan pilihan minimal dua. Di pre-test dan post-test minimal satu pilihan harus diberi poin; di kuis chapter satu jawaban benar harus ditandai.', 'f-materi', ''],
 ];
 const TRAINER = [
   ['Apa bedanya trainer internal dan eksternal?', 'Internal dipilih dari data pegawai, eksternal diisi sendiri. Keduanya langsung aktif dan tercatat milik Subcon yang dipilih.', '', ''],

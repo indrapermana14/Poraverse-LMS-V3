@@ -3,6 +3,7 @@ import {
   Badge,
   Box,
   Button,
+  Checkbox,
   Group,
   Paper,
   Progress,
@@ -15,7 +16,8 @@ import {
 import { IconCertificate, IconClock, IconStarFilled } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
-import { CERT_TYPES, METHODS, buildSteps, classTotalMinutes, enrollmentProgress } from '@/data/rules';
+import { CERT_TYPES, METHODS, buildSteps, classTotalMinutes, enrollmentProgress, testQuestion } from '@/data/rules';
+import { eval3Answered, isRequired, maxPoints, selectRange } from '@/data/eval3Data';
 import { formatDate, formatMinutes, rupiah } from '@/data/format';
 import { CoverArt } from '@/components/ui';
 
@@ -225,11 +227,26 @@ export function CertificateArt({ type, number, name, courseTitle, className, iss
 export function TestRunner({ test, onSubmit, loading, submitLabel = 'Kirim jawaban' }) {
   const [answers, setAnswers] = useState({});
   const [error, setError] = useState('');
-  const answered = Object.keys(answers).length;
+  const qs = test.questions.map(testQuestion);
+  const has = (q) => answers[q.id] !== undefined;
+  // Wajib harus terjawab sah; tidak wajib boleh kosong, tapi bila diisi harus sah (batas centang).
+  const bad = (q) => (isRequired(q) ? !eval3Answered(q, answers[q.id]) : has(q) && !eval3Answered(q, answers[q.id]));
+  const required = qs.filter(isRequired);
+  const answered = required.filter((q) => eval3Answered(q, answers[q.id])).length;
+  const setAnswer = (q, v) => {
+    setAnswers((a) => {
+      const next = { ...a };
+      if (v === undefined || v === '' || (Array.isArray(v) && !v.length) || (typeof v === 'string' && !v.trim())) delete next[q.id];
+      else next[q.id] = v;
+      return next;
+    });
+    setError('');
+  };
 
   const submit = () => {
-    if (answered < test.questions.length) {
-      setError(`Jawab semua soal terlebih dulu (${test.questions.length - answered} belum dijawab).`);
+    const wrong = qs.filter(bad);
+    if (wrong.length) {
+      setError(`Lengkapi jawaban terlebih dulu (${wrong.length} soal belum sesuai). Soal ${qs.indexOf(wrong[0]) + 1}, dst.`);
       return;
     }
     setError('');
@@ -238,12 +255,40 @@ export function TestRunner({ test, onSubmit, loading, submitLabel = 'Kirim jawab
 
   return (
     <Stack spacing="md">
-      {test.questions.map((q, i) => (
-        <Paper key={q.id} p="md" sx={{ border: '1px solid #E4E8EE', borderRadius: 12 }}>
+      {qs.map((q, i) => (
+        <Paper key={q.id} p="md" sx={{ border: `1px solid ${error && bad(q) ? '#FDA29B' : '#E4E8EE'}`, borderRadius: 12 }}>
           <Text weight={600} size="sm" mb="sm">
             {i + 1}. {q.text}
+            {!isRequired(q) && (
+              <Text component="span" size="xs" color="dimmed" weight={400}>
+                {' '}(tidak wajib)
+              </Text>
+            )}
           </Text>
-          {(q.type || 'mc') === 'mc' && (
+          {q.type === 'checkbox' && (
+            <>
+              <Text size="xs" color="dimmed" mt={-6} mb="xs">
+                {(({ min, max }) => (min === max ? `Pilih ${min} jawaban.` : `Pilih ${min} sampai ${max} jawaban.`))(selectRange(q))}
+              </Text>
+              <Stack spacing="xs">
+                {q.options.map((opt, j) =>
+                  opt && opt.trim() ? (
+                    <Checkbox
+                      key={j}
+                      label={opt}
+                      checked={(answers[q.id] || []).includes(j)}
+                      disabled={!(answers[q.id] || []).includes(j) && (answers[q.id] || []).length >= selectRange(q).max}
+                      onChange={(e) => {
+                        const cur = answers[q.id] || [];
+                        setAnswer(q, e.currentTarget.checked ? [...cur, j].sort((a, b) => a - b) : cur.filter((x) => x !== j));
+                      }}
+                    />
+                  ) : null,
+                )}
+              </Stack>
+            </>
+          )}
+          {q.type === 'mc' && (
             <Radio.Group
               value={answers[q.id] !== undefined ? String(answers[q.id]) : null}
               onChange={(v) => {
@@ -298,7 +343,7 @@ export function TestRunner({ test, onSubmit, loading, submitLabel = 'Kirim jawab
               </Text>
             </Group>
           )}
-          {q.type && q.type !== 'mc' && (
+          {(q.type === 'essay' || q.type === 'upload') && maxPoints(q) === 0 && (
             <Text size="xs" color="dimmed" mt={6}>
               Tidak dinilai otomatis; dihitung sudah dikerjakan.
             </Text>
@@ -307,7 +352,7 @@ export function TestRunner({ test, onSubmit, loading, submitLabel = 'Kirim jawab
       ))}
       <Group position="apart">
         <Text size="sm" color={error ? 'red' : 'dimmed'}>
-          {error || `${answered} dari ${test.questions.length} soal dijawab`}
+          {error || `${answered} dari ${required.length} soal wajib dijawab`}
         </Text>
         <Button onClick={submit} loading={loading}>
           {submitLabel}
