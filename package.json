@@ -1,9 +1,10 @@
 {
   "name": "redesign-lms-v2",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.10.0",
   "type": "module",
   "scripts": {
+    "changelog": "node scripts/changelog.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"

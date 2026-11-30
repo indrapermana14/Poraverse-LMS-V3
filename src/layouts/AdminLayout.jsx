@@ -24,7 +24,7 @@ import {
   IconCheck,
   IconChevronDown,
   IconChevronUp,
-  IconHelpCircle, IconTicket,
+  IconHelpCircle, IconHistory, IconTicket,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
   IconLogout,
@@ -45,6 +45,8 @@ import { USERS } from '@/data/seed';
 import { useAdminStats, usePermissions } from '@/data/hooks';
 import { initials } from '@/data/format';
 import HelpButton, { helpBase, openHelp } from '@/modules/guide/HelpButton';
+import ChangelogModal, { openChangelog } from '@/components/ChangelogModal';
+import { CURRENT_VERSION } from '@/data/changelog';
 import { guideLink } from '@/modules/guide/guideLink';
 import { ADMIN_FOOTER_LINK, ADMIN_NAV } from './navConfig';
 
@@ -307,6 +309,17 @@ function ProfileRow({ user, collapsed }) {
         <Divider />
         <UnstyledButton
           onClick={() => {
+            setOpened(false);
+            openChangelog();
+          }}
+          sx={(t) => ({ display: 'flex', gap: 10, padding: '12px 14px', width: '100%', '&:hover': { background: t.colors.gray[0] } })}
+        >
+          <IconHistory size={18} />
+          <Text size="sm">Riwayat Versi · {CURRENT_VERSION}</Text>
+        </UnstyledButton>
+        <Divider />
+        <UnstyledButton
+          onClick={() => {
             dispatch(setRole(null));
             navigate('/');
           }}
@@ -500,6 +513,7 @@ function TopBar({ role, collapsed, mobile, compact, onOpenMenu }) {
           </ActionIcon>
         </Tooltip>
         <HelpButton role={role} />
+        <ChangelogModal />
       </Group>
     </Box>
     </Box>

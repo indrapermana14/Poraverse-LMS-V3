@@ -30,6 +30,11 @@ harus tertulis di sana.
 4. Kalau ada modul yang selesai atau lingkup berubah, perbarui
    `docs/context.md` (terutama "Status prototype saat ini" dan
    "Belum diputuskan").
+5. Kalau ada perubahan yang terlihat pengguna, tambahkan versi baru di
+   paling atas `src/data/changelog.js` (MINOR untuk fitur/perubahan alur,
+   PATCH untuk perbaikan kecil), tulis perubahannya dalam bahasa pengguna,
+   lalu jalankan `npm run changelog` (menulis `CHANGELOG.md` dan versi di
+   `package.json`). Lihat [[2026-11-30-versioning]].
 
 **Aturan menulis catatan**
 
