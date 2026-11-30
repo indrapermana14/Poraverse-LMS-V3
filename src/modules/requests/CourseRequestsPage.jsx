@@ -2,6 +2,7 @@
 // meminta kursus ke Vendor; Vendor menerima (draft pengajuan otomatis terisi)
 // atau menolak dengan alasan. Sejak 2026-11-19 halamannya digabung ke Tugas Saya
 // (modules/tasks/TaskCenter.jsx); file ini menyimpan form, dialog, dan laci detail.
+import { RichTextView } from '@/components/RichText';
 import { useEffect, useState } from 'react';
 import { Badge, Box, Button, Drawer, Group, Modal, Select, SimpleGrid, Stack, Text, TextInput, Textarea, Timeline } from '@mantine/core';
 import { DatePicker } from '@mantine/dates';
@@ -137,8 +138,8 @@ export function DetailDrawer({ request: r, onClose, vendor, scope, onDecline, on
         {r.course && (
           <>
             <Field label="Fungsi jabatan">{courseFunctions({ ...r.course, classes: [] }).join(', ')}</Field>
-            <Field label="Deskripsi pembelajaran">{r.course.description}</Field>
-            <Field label="Outline kursus">{r.course.outline}</Field>
+            <Field label="Deskripsi pembelajaran"><RichTextView value={r.course.description} size="sm" /></Field>
+            <Field label="Outline kursus"><RichTextView value={r.course.outline} size="sm" /></Field>
             {r.classes.map((c, i) => (
               <Box key={c.key} p="md" sx={{ border: '1px solid #E4E8EE', borderRadius: 12 }}>
                 <Text weight={700} size="sm" mb="xs">

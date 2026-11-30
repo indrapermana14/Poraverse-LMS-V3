@@ -1,3 +1,4 @@
+import { richPlain } from '@/data/richText';
 import { useState } from 'react';
 import { ActionIcon, Avatar, Badge, Box, Button, Chip, Group, Modal, SegmentedControl, Pagination, Paper, Progress, SimpleGrid, Stack, Table, Tabs, Text, Textarea, ThemeIcon, UnstyledButton } from '@mantine/core';
 import { IconArrowLeft, IconBell, IconBook, IconCheck, IconChevronRight, IconClock, IconDownload, IconSend, IconStarFilled, IconUser, IconX } from '@tabler/icons-react';
@@ -93,8 +94,8 @@ export default function TrainerClassPage() {
           {course.title}
         </Text>
         {course.description && (
-          <Text size="sm" color="dimmed" mt={4} sx={{ lineHeight: 1.7 }}>
-            {course.description}
+          <Text size="sm" color="dimmed" mt={4} sx={{ lineHeight: 1.7 }} lineClamp={3}>
+            {richPlain(course.description)}
           </Text>
         )}
         <Text size="sm" mt="sm">

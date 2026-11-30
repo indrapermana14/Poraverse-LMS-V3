@@ -1,3 +1,4 @@
+import { RichTextView } from '@/components/RichText';
 import { Accordion, Badge, Box, Divider, Group, Image, List, SimpleGrid, Stack, Text } from '@mantine/core';
 import { useAllSubcons, useCertTemplates, useLmsWallets, useTrainers } from '@/data/hooks';
 import { CLASS_CATEGORIES, CLASS_TYPES, DIFFICULTIES, PAYMENT_METHODS, hasTarget, labelOf, targetCount } from '@/data/classOptions';
@@ -49,10 +50,10 @@ export function CourseSummary({ course, classes = course.classes, extra, compact
           <Field label="Dasar pembuatan kursus">{course.fundamental}</Field>
           <Field label="Tujuan kursus">{course.objective}</Field>
           <Field label="Deskripsi pembelajaran" span>
-            {course.description}
+            <RichTextView value={course.description} size="sm" />
           </Field>
           <Field label="Outline kursus" span>
-            {course.outline}
+            <RichTextView value={course.outline} size="sm" />
           </Field>
           {course.procurementNote && (
             <Field label="Catatan pengadaan" span>

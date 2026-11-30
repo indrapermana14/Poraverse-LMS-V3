@@ -18,6 +18,7 @@ import { CATEGORIES, COVERS, LEVELS } from '@/data/seed';
 import { courseFunctions, functionsOf } from '@/data/orgData';
 import { missingCourseFields } from '@/data/rules';
 import ShownIn from '@/components/ShownIn';
+import { RichTextField } from '@/components/RichText';
 import RevisionNotes from '@/components/RevisionNotes';
 import { CoverArt, SectionLabel, Surface } from '@/components/ui';
 
@@ -120,26 +121,22 @@ export default function CourseForm({ value, onChange, notes, showErrors, classes
               </Text>
             )}
           </Box>
-          <Textarea
+          <RichTextField
             id="field-description"
             label="Deskripsi pembelajaran"
             description="Tampil di halaman kursus untuk peserta."
             placeholder="Ceritakan isi kursus, untuk siapa, dan cara belajarnya."
-            autosize
-            minRows={4}
             value={value.description}
-            onChange={setInput('description')}
+            onChange={(v) => onChange({ ...value, description: v })}
             error={err('description')}
           />
-          <Textarea
+          <RichTextField
             id="field-outline"
             label="Outline kursus"
-            description="Satu topik per baris."
-            placeholder={'Jenis dan ciri limbah B3\nPenyimpanan sementara\nPencatatan dan pelaporan'}
-            autosize
-            minRows={4}
+            description="Satu topik per baris atau per poin bullet."
+            placeholder="Contoh: Jenis dan ciri limbah B3"
             value={value.outline}
-            onChange={setInput('outline')}
+            onChange={(v) => onChange({ ...value, outline: v })}
             error={err('outline')}
           />
         </Stack>

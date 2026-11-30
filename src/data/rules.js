@@ -2,6 +2,7 @@ import { ENTITIES } from './seed';
 import { TEMPLATE_CATEGORIES } from './seedExtra';
 import { emptyTarget, hasTarget, targetCount, vendorPriceEditable } from './classOptions';
 import { hasOptions, maxPoints, missingEval3Question, pointsOf } from './eval3Data';
+import { richPlain } from './richText';
 
 // Aturan bisnis murni (tanpa efek samping). Dipakai oleh api.js dan oleh layar.
 // Sumber aturan: docs/decisions/2026-11-12-flow-dan-layout-putaran-1.md
@@ -193,8 +194,8 @@ export function missingCourseFields(course) {
   if (!o.skill && !o.knowledge && !o.behaviour) {
     missing.push({ field: 'outcomes', label: 'Hasil yang diharapkan' });
   }
-  if (isBlank(course.description)) missing.push({ field: 'description', label: 'Deskripsi pembelajaran' });
-  if (isBlank(course.outline)) missing.push({ field: 'outline', label: 'Outline kursus' });
+  if (isBlank(richPlain(course.description))) missing.push({ field: 'description', label: 'Deskripsi pembelajaran' });
+  if (isBlank(richPlain(course.outline))) missing.push({ field: 'outline', label: 'Outline kursus' });
   return missing;
 }
 
