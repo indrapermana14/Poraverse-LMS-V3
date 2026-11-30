@@ -314,7 +314,7 @@ export default function ClassEditor({
               label={
                 <>
                   Akses publik
-                  <Hint>Jika Anda memilih Ya, maka seluruh pekerja dapat mengakses kelas ini.</Hint>
+                  <Hint>Ya: seluruh pegawai dapat membeli dan mengikuti kelas ini. Tidak: hanya peserta yang ditugaskan.</Hint>
                 </>
               }
               withAsterisk
@@ -322,7 +322,11 @@ export default function ClassEditor({
               data={YES_NO}
               value={yn(value.isPublic)}
               onChange={(v) => patch({ isPublic: v === 'yes' ? true : v === 'no' ? false : null })}
-              description={target ? 'Ya: semua pegawai bisa mengajukan ikut. Tidak: hanya peserta wajib yang melihat kelas ini.' : null}
+              description={
+                ['CW', 'GW'].includes(value.paymentMethod)
+                  ? `Ya: semua pegawai bisa ikut; pegawai di luar target perlu persetujuan ${value.paymentMethod === 'CW' ? 'Admin Corpu Pusat' : 'DH atau GH pemilik wallet'}. Tidak: hanya peserta yang ditugaskan yang bisa melihat dan mengikuti.`
+                  : 'Ya: semua pegawai bisa membeli dan mengikuti kelas ini. Tidak: hanya peserta yang ditugaskan yang bisa melihat dan mengikuti.'
+              }
               error={err('isPublic')}
               inputWrapperOrder={['label', 'input', 'description', 'error']}
               withinPortal

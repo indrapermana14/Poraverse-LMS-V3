@@ -192,6 +192,11 @@ export default function Approvals() {
                             Di luar wajib kelas
                           </Text>
                         )}
+                        {e.approval && (
+                          <Text size="xs" color="dimmed">
+                            Penyetuju: {e.approval.label}
+                          </Text>
+                        )}
                         {e.paidWith && e.pricePaid > 0 && (
                           <Text size="xs" color="dimmed">
                             Dikembalikan bila ditolak

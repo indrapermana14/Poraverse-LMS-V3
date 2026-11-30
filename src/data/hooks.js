@@ -238,7 +238,7 @@ export const useCompleteChapter = () => useApiMutation(api.completeChapter);
 export const useSubmitPostTest = () => useApiMutation(api.submitPostTest);
 export const useSubmitEvaluation = () => useApiMutation(api.submitEvaluation);
 export const useDecideEnrollment = () =>
-  useUserMutation(api.decideEnrollment, {
+  useScoped(api.decideEnrollment, {
     success: (_, v) => (v.approve ? 'Pendaftaran disetujui' : 'Pendaftaran ditolak. Peserta sudah diberi tahu beserta alasannya.'),
   });
 export const useDecideTopup = () =>

@@ -9,7 +9,7 @@ import { TARGET_GROUPS, TARGET_POSITIONS, isTargeted, labelOf, targetCount } fro
 import { MIN_REASON, getNotifications as readNotifications, notify } from './notify';
 import { ensureReminders } from './reminders';
 import { autoEnrollTargets } from './targets';
-import { ADMIN_TITLE, CORPORATE_ENTITY_ID, cancelClassWalletRequest, chargeClassWallet, txStatus, walletAvailable } from './opsApi';
+import { ADMIN_TITLE, CORPORATE_ENTITY_ID, approvalSteps, cancelClassWalletRequest, chargeClassWallet, paymentNotice, txStatus, walletAvailable } from './opsApi';
 import {
   STATUS,
   isVendorRequest,
@@ -144,6 +144,17 @@ function outsideSeats(db, k) {
   return Math.max(0, (Number(k.quota) || 0) - target - used);
 }
 const classOpenTo = (k, person) => k.isPublic !== false || isTargeted(k, person);
+// Penyetuju pegawai di luar wajib kelas (2026-11-30), mengikuti aturan wallet:
+// Corporate Wallet → Admin Corpu Pusat; Group Wallet → salah satu approver GH/DH
+// pemilik wallet (tanpa approver → Admin Wallet). Kelas lain → Admin entitas kursus.
+function enrollApproval(db, k) {
+  if (!['CW', 'GW'].includes(k.paymentMethod)) return null;
+  const w = (db.lmsWallets || []).find((x) => x.id === k.walletId) || { type: k.paymentMethod, entityId: k.paymentMethod === 'CW' ? CORPORATE_ENTITY_ID : null, admins: [] };
+  const step = approvalSteps(w)[0];
+  const notice = paymentNotice(w, step);
+  const entityId = step === 'CORPU' ? CORPORATE_ENTITY_ID : w.entityId || courseEntity(db, k.courseId);
+  return { step, label: notice.approvers, entityId, to: step === 'CORPU' ? notice.to : `admin:${entityId}` };
+}
 function learnerCourse(db, course, person) {
   const full = courseWithClasses(db, course);
   return {
@@ -1033,6 +1044,7 @@ export async function enroll({ classId, payWith, userId = learner().id }) {
       courseId: cls.courseId,
       classId,
       status: outside ? 'PENDING_APPROVAL' : 'ONGOING',
+      ...(outside && enrollApproval(db, cls) ? { approval: (({ to, ...a }) => a)(enrollApproval(db, cls)) } : {}),
       paidWith: companyPaid ? cls.paymentMethod : cls.price > 0 ? payWith : null,
       pricePaid: companyPaid ? 0 : cls.price,
       assigned,
@@ -1046,7 +1058,10 @@ export async function enroll({ classId, payWith, userId = learner().id }) {
     const title = course?.title || '';
     // Peserta wajib yang mendaftar lagi setelah ditolak atasan: izin diminta ulang.
     if (!outside && requestTravel(db, enrollment, cls)) return clone(enrollment);
-    if (outside) notify(db, { category: 'KURSUS', to: `admin:${course?.entityId}`, title: 'Pendaftaran menunggu persetujuan', subject: `${person.name || ''} · ${title}`, link: '/crpu/persetujuan#pendaftaran' });
+    if (outside) {
+      const route = enrollApproval(db, cls);
+      notify(db, { category: 'KURSUS', to: route?.to || `admin:${course?.entityId}`, title: 'Pendaftaran menunggu persetujuan', subject: `${person.name || ''} · ${title}${route ? ` · ${route.label}` : ''}`, link: '/crpu/persetujuan#pendaftaran' });
+    }
     else notify(db, { category: 'KURSUS', to: userId, title: enrollment.pricePaid ? 'Pembelian kursus berhasil' : 'Pendaftaran kursus berhasil', subject: title, link: `/belajar/kelas/${enrollment.id}` });
     return clone(enrollment);
   });
@@ -1253,10 +1268,10 @@ export async function getApprovals({ scope } = {}) {
   const admin = scope?.kind === 'admin';
   return clone({
     enrollments: db.enrollments
-      .filter((e) => e.status === 'PENDING_APPROVAL' && (!admin || inScope(scope, courseEntity(db, e.courseId))))
+      .filter((e) => e.status === 'PENDING_APPROVAL' && (!admin || inScope(scope, e.approval?.entityId || courseEntity(db, e.courseId))))
       .map((e) => {
         const full = enrichEnrollment(db, e);
-        return { ...full, user: personById(e.userId), payer: full.cls && payerOf(db, full.cls), outsideTarget: !e.assigned && targetCount(full.cls?.target) > 0 };
+        return { ...full, user: personById(e.userId), payer: full.cls && payerOf(db, full.cls), outsideTarget: !e.assigned && targetCount(full.cls?.target) > 0, approval: e.approval || null };
       }),
     topups: db.topups.filter((t) => t.status === 'PENDING' && (!admin || inScope(scope, personById(t.userId).entityId))),
     trainers: db.trainers.filter((t) => t.status === 'PENDING' && trainerVisible(db, t, scope)),
@@ -1264,11 +1279,14 @@ export async function getApprovals({ scope } = {}) {
   });
 }
 
-export async function decideEnrollment({ id, approve, reason = '', by = null }) {
+export async function decideEnrollment({ id, approve, reason = '', by = null, scope = null }) {
   await wait();
   return mutate((db) => {
     const enr = db.enrollments.find((e) => e.id === id);
     if (!enr || enr.status !== 'PENDING_APPROVAL') fail('Pendaftaran tidak menunggu persetujuan.');
+    if (enr.approval?.step === 'CORPU' && scope?.kind === 'admin' && !isPusatRole(scope.role)) fail('Pendaftaran kelas Corporate Wallet hanya bisa diputuskan Admin Corpu Pusat.');
+    // GH/DH bukan akun login di prototype; Admin memutuskan atas nama approver.
+    if (enr.approval && ['ANY', 'GH', 'DH'].includes(enr.approval.step)) by = `${by || 'Admin'} atas nama ${enr.approval.label}`;
     if (approve) {
       enr.status = 'ONGOING';
       requestTravel(db, enr, db.classes.find((k) => k.id === enr.classId));
