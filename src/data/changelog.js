@@ -1,0 +1,147 @@
+// Riwayat versi prototype. Sumber satu-satunya: tampil di menu "Riwayat Versi"
+// dan ditulis ke CHANGELOG.md lewat `npm run changelog`.
+// Aturan nomor (MAJOR.MINOR.PATCH): MINOR naik untuk update berisi fitur atau
+// perubahan alur; PATCH naik untuk perbaikan kecil (teks, tampilan, bug).
+// Versi terbaru selalu di paling atas. Tipe: baru | ubah | perbaikan.
+export const CHANGELOG = [
+  {
+    version: '1.10.0',
+    date: '2026-11-30',
+    title: 'Catatan uji Vendor, soal berpoin, dan Kursus Saya',
+    changes: [
+      { type: 'baru', text: 'Deskripsi dan outline kursus memakai text editor: tebal, miring, garis bawah, coret, bullet, penomoran, dan tautan. Format ikut tampil di halaman kursus peserta.' },
+      { type: 'baru', text: 'Harga Subcon bisa dipilih Per peserta atau Lumpsum (total kelas), dengan perkiraan total untuk peserta maksimum.' },
+      { type: 'baru', text: 'Harga Vendor bisa diisi lewat RAB (import atau tabel item) di semua metode pembayaran; Individual Wallet bisa kembali ke harga otomatis.' },
+      { type: 'baru', text: 'Daftar contact person milik Vendor: contact person pihak luar tersimpan otomatis saat pengajuan dikirim, lalu tinggal dipilih. Bisa dikelola lewat "Kelola daftar".' },
+      { type: 'baru', text: 'Soal Evaluasi Level 3 punya tipe (Skala setuju, Pilihan ganda, Pilihan lebih dari satu, Essay, Unggah file), centang Wajib diisi, poin per jawaban, dan batas minimal–maksimal pilihan.' },
+      { type: 'ubah', text: 'Nilai Evaluasi Level 3 menjadi skor 0–100 (poin didapat ÷ poin maksimal × 100), menggantikan rata-rata 1–5 di semua tampilan.' },
+      { type: 'baru', text: 'Soal pre-test dan post-test memakai bentuk yang sama: pilihan lebih dari satu, wajib diisi, dan poin per pilihan sebagai pengganti tanda jawaban benar. Nilai tes lama tidak berubah.' },
+      { type: 'ubah', text: 'Pegawai di luar target pada kelas Corporate Wallet disetujui Admin Corpu Pusat; pada Group Wallet disetujui DH atau GH pemilik wallet.' },
+      { type: 'ubah', text: 'Menu "Ajukan Baru → Kelas di kursus terbit" digabung ke Kursus Saya; Kursus Saya mendapat pencarian nama kursus/kelas, filter status, dan kolom Status jadwal.' },
+      { type: 'ubah', text: 'Pemilih trainer di form kelas menandai setiap trainer Internal atau Eksternal; keterangan Akses publik diperjelas.' },
+      { type: 'baru', text: 'Menu Riwayat Versi berisi daftar perubahan setiap update.' },
+    ],
+  },
+  {
+    version: '1.9.0',
+    date: '2026-11-26',
+    title: 'Manajemen Trainer, Portofolio Subcon, dan bantuan',
+    changes: [
+      { type: 'baru', text: 'Manajemen Trainer seperti prototype acuan: daftar kartu, tambah trainer internal/eksternal, profil dan riwayat mengajar, detail kursus, chapter, dan peserta trainer.' },
+      { type: 'baru', text: 'Detail Peserta trainer: progres chapter, status kelas bertahap, informasi atasan, pembayaran, sertifikat, dan kirim notifikasi ke peserta.' },
+      { type: 'baru', text: 'Hasil Evaluasi Level 3 tampil di detail kursus trainer.' },
+      { type: 'baru', text: 'Portofolio Subcon: usulan kursus ke Vendor, kelas portofolio, dan pengajuan dari portofolio.' },
+      { type: 'baru', text: 'Tiket bantuan, Dashboard Tiket, Kelola Tutorial, dan Kelola Tanya Jawab.' },
+      { type: 'ubah', text: 'Trainer milik Subcon dengan akses per peran; verifikasi Corpu untuk trainer eksternal dihapus.' },
+      { type: 'perbaikan', text: 'Celah notifikasi ditutup dan matriks hak akses serta notifikasi didokumentasikan.' },
+    ],
+  },
+  {
+    version: '1.8.0',
+    date: '2026-11-25',
+    title: 'Evaluasi Level 3, SPPD, rekomendasi, dan Panduan',
+    changes: [
+      { type: 'baru', text: 'Evaluasi Level 3: form atasan, hasil per kelas, ringkasan per kursus, dan dashboard Admin/Vendor.' },
+      { type: 'baru', text: 'SPPD: izin atasan, surat perjalanan dinas, berita acara, serta tab SPPD dan Bawahan di Tim Saya.' },
+      { type: 'baru', text: 'Atur Rekomendasi untuk kurasi beranda peserta, dan "Tampil untuk siapa" dengan pratinjau baris beranda.' },
+      { type: 'baru', text: 'Panduan per peran sampai isian form bergambar, serta tanya jawab di ikon (?).' },
+      { type: 'baru', text: 'Notifikasi per kategori dengan penghitung, status dibaca, dan grafik.' },
+      { type: 'ubah', text: 'Kursus buatan Admin dengan penyelenggara Vendor dikirim sebagai permintaan; kelas bisa berlaku selamanya; kelas baru menyalin isian kelas terakhir.' },
+      { type: 'ubah', text: 'Aturan Corporate/Group Wallet, Individual Wallet tanpa persetujuan, penolakan pendaftaran, dan peserta wajib terdaftar saat kelas terbit.' },
+      { type: 'perbaikan', text: 'Konfirmasi sebelum membayar kursus, uji kuota habis, dan tampilan ponsel.' },
+    ],
+  },
+  {
+    version: '1.7.0',
+    date: '2026-11-20',
+    title: 'Laporan dan perbaikan tampilan',
+    changes: [
+      { type: 'baru', text: 'Laporan: tab Kursus dan kelas, Wallet, serta detail kelas per pegawai.' },
+      { type: 'ubah', text: 'Isian periode kelas memakai pemilih rentang tanggal.' },
+      { type: 'perbaikan', text: 'Perbaikan tampilan di semua halaman.' },
+    ],
+  },
+  {
+    version: '1.6.0',
+    date: '2026-11-19',
+    title: 'Fase 3 dan 4: Dashboard LMS, permintaan kursus, Master Vendor',
+    changes: [
+      { type: 'baru', text: 'Dashboard LMS dengan filter periode, entitas, pegawai, kursus, dan perbandingan periode.' },
+      { type: 'baru', text: 'Permintaan kursus dari Admin ke Vendor dan menu Tugas Saya untuk Vendor, Admin Corpu, dan Superadmin.' },
+      { type: 'baru', text: 'Master Vendor: tipe, masa berlaku, status Aktif/Freeze/Nonaktif; Vendor bisa mengerjakan materi sendiri.' },
+      { type: 'baru', text: 'Perkembangan Saya: dashboard, tab Sertifikat, riwayat kursus, dan Individual Wallet dengan peringatan saldo hangus.' },
+      { type: 'ubah', text: 'Batch sama dengan kelas (form satu halaman); Superadmin mendapat akses penuh LMS.' },
+      { type: 'ubah', text: 'Hanya data nyata yang dipakai: kategori = rumpun jabatan, filter fungsi/organisasi, minat dari aspirasi.' },
+    ],
+  },
+  {
+    version: '1.5.0',
+    date: '2026-11-18',
+    title: 'Fase 1 dan 2: Superadmin dan pengalaman peserta',
+    changes: [
+      { type: 'baru', text: 'Superadmin dan User & Role Management: Master Role, permintaan role, undangan, pendaftaran, arsip.' },
+      { type: 'baru', text: 'Beranda peserta baru: Kursus Pilihan, baris kursus, lanjutan belajar; Jelajah dengan dropdown dan Kursus saya; versi ponsel.' },
+      { type: 'baru', text: 'Beranda personal (minat, jabatan, jabatan berikutnya) dan ruang belajar dengan kursus lanjutan dan terkait.' },
+      { type: 'ubah', text: 'Pilihan batch saat mendaftar dan kepemilikan kursus otomatis untuk peserta target; Assessment dan leaderboard dihapus.' },
+    ],
+  },
+  {
+    version: '1.4.0',
+    date: '2026-11-17',
+    title: 'Wallet, analytics, unduhan, dan tanda tangan',
+    changes: [
+      { type: 'baru', text: 'Manajemen Wallet (wallet pembayar kelas), Learning Analytics, Download Management, dan Manajemen Tanda Tangan dengan PIN.' },
+      { type: 'ubah', text: 'Pembayaran Corporate Wallet disetujui Admin Corpu Pusat; Group Wallet cukup satu approver GH atau DH sebelum saldo dipotong.' },
+    ],
+  },
+  {
+    version: '1.3.0',
+    date: '2026-11-16',
+    title: 'Sertifikat, trainer, assessment, dan atribut kelas',
+    changes: [
+      { type: 'baru', text: 'Modul Sertifikat (terbit lintas kanal, editor template berbasis komponen), Trainer, dan Assessment untuk semua peran.' },
+      { type: 'baru', text: 'Beranda peserta dengan kategori dan halaman Usulan Kursus.' },
+      { type: 'baru', text: 'Seluruh atribut kelas LMS lama beserta validasinya, banyak batch per pengajuan, dan Harga Vendor lewat RAB untuk Corporate/Group Wallet.' },
+      { type: 'ubah', text: 'Chapter video memakai unggah berkas; level evaluasi 2 dan 3 bisa memilih pre-test/post-test.' },
+      { type: 'perbaikan', text: 'Tata letak admin responsif, sidebar ciut, dan tab bar yang bisa digeser.' },
+    ],
+  },
+  {
+    version: '1.2.0',
+    date: '2026-11-13',
+    title: 'Putaran 3: Corpu Pusat/Entitas dan admin penuh',
+    changes: [
+      { type: 'baru', text: 'Corpu Pusat dan Entitas dengan cakupan hirarki entitas untuk admin, Vendor, dan Subcon.' },
+      { type: 'baru', text: 'Admin bisa membuat, mengubah, dan mengarsipkan kursus dan kelas, serta mengelola Vendor, Subcon, trainer, dan peserta.' },
+      { type: 'baru', text: 'Vendor menyusun chapter dan tes di pengajuan (tetap disetujui Corpu).' },
+    ],
+  },
+  {
+    version: '1.1.0',
+    date: '2026-11-13',
+    title: 'Putaran 2: Subcon, review materi, trainer',
+    changes: [
+      { type: 'baru', text: 'Subcon: Tugas Saya, penyusun chapter, pre-test, dan post-test, lalu kirim ke Vendor.' },
+      { type: 'baru', text: 'Vendor: Review Materi (ubah langsung dan konfirmasi), atau menyusun materi tanpa Subcon.' },
+      { type: 'baru', text: 'Trainer internal/eksternal dan Direktori Trainer.' },
+    ],
+  },
+  {
+    version: '1.0.0',
+    date: '2026-11-12',
+    title: 'Putaran 1: pengajuan, review, dan jalur peserta',
+    changes: [
+      { type: 'baru', text: 'Vendor mengajukan kursus dalam 3 langkah dan kelas baru dalam 1 layar, dengan status dan revisi yang terlihat.' },
+      { type: 'baru', text: 'Admin Corpu: antrean review, "Setujui dan terbitkan", catatan per bagian, dan tolak.' },
+      { type: 'baru', text: 'Peserta: jelajah, daftar/bayar dengan wallet, ruang belajar, tes, penilaian, dan sertifikat.' },
+    ],
+  },
+];
+
+export const CURRENT_VERSION = CHANGELOG[0].version;
+
+export const CHANGE_TYPES = {
+  baru: { label: 'Baru', color: 'teal' },
+  ubah: { label: 'Perubahan', color: 'blue' },
+  perbaikan: { label: 'Perbaikan', color: 'orange' },
+};

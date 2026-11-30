@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
 import { useMediaQuery } from '@mantine/hooks';
 import { ActionIcon, Avatar, Box, Container, Group, Menu, Text, UnstyledButton } from '@mantine/core';
-import { IconBook, IconClock, IconHeart, IconHelpCircle, IconTicket, IconLogout, IconShieldLock } from '@tabler/icons-react';
+import { IconBook, IconClock, IconHeart, IconHelpCircle, IconHistory, IconTicket, IconLogout, IconShieldLock } from '@tabler/icons-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { setRole } from '@/app/sessionSlice';
 import HelpButton, { openHelp } from '@/modules/guide/HelpButton';
+import ChangelogModal, { openChangelog } from '@/components/ChangelogModal';
+import { CURRENT_VERSION } from '@/data/changelog';
 import { guideLink } from '@/modules/guide/guideLink';
 import AppsPopover from '@/components/AppsPopover';
 import ErrorBoundary from '@/components/ErrorBoundary';
@@ -144,6 +146,7 @@ export default function LearnerLayout() {
               <IconBook size={20} />
             </ActionIcon>
             <HelpButton role={role} />
+            <ChangelogModal />
             <NotificationBell />
             <Box sx={{ [PHONE]: { display: 'none' } }}>
               <AppsPopover />
@@ -171,6 +174,9 @@ export default function LearnerLayout() {
                 </Menu.Item>
                 <Menu.Item icon={<IconHelpCircle size={16} />} onClick={openHelp}>
                   Tanya jawab
+                </Menu.Item>
+                <Menu.Item icon={<IconHistory size={16} />} onClick={openChangelog}>
+                  Riwayat Versi · {CURRENT_VERSION}
                 </Menu.Item>
                 <Menu.Item icon={<IconTicket size={16} />} onClick={() => navigate('/belajar/tiket')}>
                   Submit Ticket

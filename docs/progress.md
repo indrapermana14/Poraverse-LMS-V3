@@ -19,7 +19,8 @@ project: rebuild-lms-v2
   - status `UNDER_REVIEW` vs `READY_PUBLISH`.
 - **Prototype tayang:** https://poraverse-lms-v3.vercel.app (deploy otomatis dari `main`).
 - **Figma:** file "Portaverse LMS – Redesign UI": fondasi, 11 komponen, layar 01–06. Ikon SVG ada di `design/icons/`. Layar 07–10 tertunda karena batas Figma MCP Starter.
-- **Terakhir diperbarui:** 2026-11-19
+- **Versi prototype:** lihat `CHANGELOG.md` / menu Riwayat Versi ([[2026-11-30-versioning]]).
+- **Terakhir diperbarui:** 2026-11-30
 
 ## Log
 
@@ -49,6 +50,11 @@ project: rebuild-lms-v2
 - `docs/teknis/07-rbac-dan-notifikasi.md`: matriks izin per peran, menu, aturan akses; 68 event notifikasi, 20 pengingat, usulan kanal push/email (belum diputuskan).
 - Celah C-1 s.d. C-4 diperbaiki: [[2026-11-26-perbaikan-celah-notifikasi]]. Tab baru Tim Saya → Permintaan role (`TeamRoleTab.jsx`).
 - Dicek di browser (port sendiri): Atasan menerima, membuka, menyetujui dan menolak; Superadmin menerima setelah Atasan; Superadmin ditolak memutuskan langkah Atasan; alamat admin per entitas (e0, e1, e11, e3, e21); pembayaran CW/GW; Freeze otomatis; Tim Saya 375 px; build lolos. Belum commit.
+
+### 2026-11-30 — Versioning dan Riwayat Versi
+
+- Keputusan: [[2026-11-30-versioning]]. Versi sekarang 1.10.0; riwayat 1.0.0–1.10.0 disusun dari log ini (satu versi per tanggal/putaran).
+- `src/data/changelog.js` (sumber), `ChangelogModal.jsx` (menu "Riwayat Versi" di admin dan peserta), `npm run changelog` → `CHANGELOG.md` + versi `package.json`/`package-lock.json`. Aturan tambah versi masuk `CLAUDE.md`.
 
 ### 2026-11-30 — Catatan uji Vendor: text editor, harga per peserta, RAB, contact person
 
