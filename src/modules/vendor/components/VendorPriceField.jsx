@@ -134,10 +134,16 @@ export default function VendorPriceField({ cls, onChange, enabled, compact = fal
     setOpen(false);
   };
 
+  // RAB bisa dipakai di semua metode pembayaran (2026-11-30). Individual Wallet:
+  // otomatis dari Subcon + margin sampai Vendor memilih mengisi lewat RAB.
+  const rab = ['import', 'manual'].includes(cls.vendorPriceMode);
+  const editable = enabled || rab;
   const shown =
     cls.priceVendor !== '' && cls.priceVendor !== null && cls.priceVendor !== undefined && Number(cls.priceVendor) > 0
-      ? `${rp(cls.priceVendor)}${cls.vendorLumpsum ? ' (lumpsum)' : ''}`
+      ? `${rp(cls.priceVendor)}${cls.vendorLumpsum || (!editable && cls.subconLumpsum) ? ' (lumpsum)' : editable ? '' : ' / peserta'}`
       : null;
+  // Kembali ke harga otomatis (hanya untuk metode selain Corporate/Group Wallet).
+  const clearRab = () => onChange({ vendorPriceMode: '', vendorPriceItems: [], vendorMgmtFee: 0, vendorLumpsum: false, vendorPriceFile: null, priceVendor: '' });
 
   return (
     <Box id="field-priceVendor">
@@ -146,18 +152,34 @@ export default function VendorPriceField({ cls, onChange, enabled, compact = fal
           Harga Vendor
         </Text>
       )}
-      {enabled ? (
-        <Button variant="default" size={compact ? 'xs' : 'sm'} onClick={start} rightIcon={<IconPencil size={14} />}>
-          {shown || 'Atur harga Vendor'}
-        </Button>
+      {editable ? (
+        <Group spacing={6} noWrap>
+          <Button variant="default" size={compact ? 'xs' : 'sm'} onClick={start} rightIcon={<IconPencil size={14} />}>
+            {shown || 'Atur harga Vendor'}
+          </Button>
+          {rab && !enabled && (
+            <Button variant="subtle" size="xs" onClick={clearRab}>
+              Pakai otomatis
+            </Button>
+          )}
+        </Group>
       ) : (
-        <Text size="sm" color="dimmed" mt={compact ? 0 : 8}>
-          {cls.priceVendor ? rp(cls.priceVendor) : '-'}
-        </Text>
+        <Group spacing={8} noWrap mt={compact ? 0 : 4}>
+          <Text size="sm" color="dimmed">
+            {shown || '-'}
+          </Text>
+          <Button variant="light" size="xs" onClick={start} leftIcon={<IconFileSpreadsheet size={14} />}>
+            Isi dengan RAB
+          </Button>
+        </Group>
       )}
       {!compact && (
         <Text size="xs" color="dimmed" mt={4}>
-          {enabled ? 'Diisi lewat import RAB atau tabel item (Corporate/Group Wallet).' : 'Otomatis dari harga Subcon + margin. Bisa diisi bila metode pembayaran Corporate/Group Wallet.'}
+          {enabled
+            ? 'Diisi lewat import RAB atau tabel item (Corporate/Group Wallet).'
+            : rab
+              ? 'Diisi lewat RAB. Pilih "Pakai otomatis" untuk kembali ke harga Subcon + margin.'
+              : 'Otomatis dari harga Subcon + margin, atau isi lewat RAB (import atau tabel item).'}
         </Text>
       )}
 

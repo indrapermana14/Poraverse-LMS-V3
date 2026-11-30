@@ -266,8 +266,8 @@ export function applyClassRules(cls) {
     next.price = 0;
   }
   // Harga Vendor: diisi sendiri (import RAB / tabel item) bila Corporate atau
-  // Group Wallet; selain itu otomatis dari harga Subcon + margin.
-  if (!vendorPriceEditable(next)) {
+  // Group Wallet, atau bila Vendor memilih RAB; selain itu otomatis dari harga Subcon + margin.
+  if (!vendorPriceEditable(next) && !['import', 'manual'].includes(next.vendorPriceMode)) {
     const base = Number(next.priceSubcon) || 0;
     const margin = Number(next.subconMargin) || 0;
     next.priceVendor = base ? Math.round(base * (1 + margin / 100)) : '';

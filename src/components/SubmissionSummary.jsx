@@ -105,7 +105,7 @@ export function ClassSummary({ cls, vendorId = null }) {
       </Field>
       <Field label="Harga katalog">{cls.price !== '' && cls.price !== null ? rupiah(cls.price) : ''}</Field>
       <Field label="Harga Subcon / Vendor">
-        {[cls.priceSubcon !== '' && cls.priceSubcon != null ? `${rupiah(cls.priceSubcon)}${cls.subconLumpsum ? ' (lumpsum)' : ''}` : null, cls.priceVendor ? rupiah(cls.priceVendor) : null]
+        {[cls.priceSubcon !== '' && cls.priceSubcon != null ? `${rupiah(cls.priceSubcon)}${cls.subconLumpsum ? ' (lumpsum)' : ' / peserta'}` : null, cls.priceVendor ? rupiah(cls.priceVendor) : null]
           .filter(Boolean)
           .join(' / ') || '-'}
       </Field>
