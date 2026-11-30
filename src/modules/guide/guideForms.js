@@ -13,8 +13,8 @@ const COURSE_FORM = {
     ['Dasar pembuatan kursus', 'W', 'Alasan kursus ini dibutuhkan.', '', 'Hasil audit merekomendasikan peningkatan kompetensi petugas.'],
     ['Tujuan kursus', 'W', 'Yang bisa dilakukan peserta setelah selesai.', '', 'Peserta mampu menyimpan limbah B3 sesuai prosedur.'],
     ['Hasil yang diharapkan', 'W', 'Centang satu atau lebih: Keterampilan, Pengetahuan, Perilaku.', 'Minimal satu harus dicentang.', 'Pengetahuan dan Keterampilan'],
-    ['Deskripsi pembelajaran', 'W', 'Isi kursus, untuk siapa, dan cara belajarnya.', 'Tampil di halaman kursus peserta.', ''],
-    ['Outline kursus', 'W', 'Satu topik per baris.', 'Setiap baris tampil sebagai satu poin "Yang akan Anda pelajari".', 'Jenis limbah B3'],
+    ['Deskripsi pembelajaran', 'W', 'Isi kursus, untuk siapa, dan cara belajarnya. Bisa memakai tebal, miring, garis bawah, bullet, penomoran, dan tautan.', 'Tampil di halaman kursus peserta sesuai format yang dipilih.', ''],
+    ['Outline kursus', 'W', 'Satu topik per baris atau per poin bullet; bisa diberi format.', 'Setiap baris atau poin tampil sebagai satu poin "Yang akan Anda pelajari".', 'Jenis limbah B3'],
     ['Rumpun jabatan', 'W', 'Pilih rumpun jabatan yang cocok.', 'Menentukan kursus muncul di beranda siapa. Bila rumpun diganti, fungsi yang sudah dipilih dikosongkan.', 'Kepatuhan'],
     ['Fungsi jabatan', 'O', 'Pilih satu atau lebih fungsi.', 'Baru bisa diisi setelah rumpun dipilih.', 'Pengelolaan K3L'],
     ['Tingkat', 'O', 'Dasar, Menengah, atau Lanjutan.', '', 'Dasar'],
@@ -48,7 +48,7 @@ const CLASS_FORMS = [
   ] },
   { title: 'Isian: Peserta, akses, dan pembayaran', fields: [
     ['Target Wajib Kelas', 'K', 'Klik Atur target, lalu pilih individu, grup (unit kerja), atau jabatan.', 'Wajib untuk Corporate dan Group Wallet. Tidak bisa bersama Individual Wallet. Peserta di sini terdaftar otomatis saat kelas terbit dan tidak membayar.', '1 grup (31 orang)'],
-    ['Akses publik', 'W', 'Ya atau Tidak.', 'Ya: semua pegawai melihat kelas. Tidak: hanya peserta wajib yang melihat.', 'Ya'],
+    ['Akses publik', 'W', 'Ya atau Tidak.', 'Ya: semua pegawai bisa membeli dan mengikuti; pada Corporate/Group Wallet, pegawai di luar target perlu persetujuan (Corporate: Admin Corpu Pusat; Group: DH atau GH pemilik wallet). Tidak: hanya peserta yang ditugaskan yang melihat dan mengikuti.', 'Ya'],
     ['Persetujuan admin', 'A', 'Ya atau Tidak.', 'Ada target: otomatis Ya, untuk peserta di luar wajib kelas. Individual Wallet: otomatis Tidak.', 'Ya'],
     ['Peserta minimum', 'W', 'Jumlah paling sedikit supaya kelas berjalan.', 'Lebih dari 0, tidak boleh melebihi peserta maksimum, dan tidak boleh kurang dari jumlah peserta wajib.', '10'],
     ['Peserta maksimum', 'W', 'Jumlah kursi.', 'Tidak boleh kurang dari jumlah peserta wajib; naik otomatis bila target bertambah. Selebihnya menjadi kursi peserta di luar wajib kelas.', '40'],
@@ -56,14 +56,14 @@ const CLASS_FORMS = [
     ['Wallet pembayar', 'K', 'Pilih wallet yang menanggung kelas.', 'Wajib untuk Corporate dan Group Wallet. Saldo tersedia harus cukup untuk Harga Vendor, bila kurang kelas tidak bisa diterbitkan.', 'Corporate Wallet Pelindo Corpu 2026'],
   ] },
   { title: 'Isian: Harga', fields: [
-    ['Harga Subcon', 'K', 'Isi harga, margin (%), dan centang lumpsum bila perlu.', 'Wajib bila materi diserahkan ke Subcon dan kelas tanpa target. Ada target: otomatis Rp 0 dan terkunci.', 'Rp 5.000.000, margin 10%'],
-    ['Harga Vendor', 'A', 'Individual Wallet: otomatis. Corporate/Group Wallet: klik Atur harga Vendor, pilih Import RAB atau Manual.', 'Otomatis = harga Subcon + margin. Manual: pilih item, jumlah, pajak, dan Management Fee. Import: unggah RAB lalu isi total pembulatan. Tidak diperiksa saat kirim, tetapi nilai inilah yang ditahan dari wallet saat kelas terbit.', 'Rp 5.500.000'],
+    ['Harga Subcon', 'K', 'Isi harga, margin (%), dan jenis harga: Per peserta atau Lumpsum (total kelas).', 'Wajib bila materi diserahkan ke Subcon dan kelas tanpa target. Ada target: otomatis Rp 0 dan terkunci. Per peserta menampilkan perkiraan total untuk peserta maksimum.', 'Rp 500.000 per peserta, margin 10%'],
+    ['Harga Vendor', 'A', 'Otomatis dari Harga Subcon + margin, atau klik Isi dengan RAB (semua metode pembayaran). Corporate/Group Wallet: klik Atur harga Vendor.', 'RAB: Import (unggah RAB lalu isi total pembulatan, lumpsum) atau Manual (item, jumlah, pajak, Management Fee). Individual Wallet bisa kembali ke harga otomatis lewat Pakai otomatis.', ''],
     ['Harga katalog', 'W', 'Harga yang dibayar peserta. Isi 0 bila gratis.', 'Ada target: otomatis Rp 0 dan terkunci.', 'Rp 750.000'],
   ] },
   { title: 'Isian: Subcon, trainer, dan contact person', fields: [
     ['Nama Subcon', 'K', 'Pilih Subcon, atau Kerjakan sendiri.', 'Wajib bila materi diserahkan ke Subcon. Vendor hanya melihat Subcon miliknya yang aktif.', 'CV Mitra Materi Edukasi'],
-    ['Trainer', 'O', 'Pilih dari Direktori Trainer, boleh lebih dari satu.', 'Trainer nonaktif tidak bisa dipilih.', 'Rudi Santoso'],
-    ['Contact person', 'O', 'Pilih pegawai, atau isi nama, email, dan telepon pihak luar.', 'Pihak luar: email harus benar dan telepon 8 sampai 15 angka. Mengganti jenis mengosongkan isiannya.', ''],
+    ['Trainer', 'O', 'Pilih dari Manajemen Trainer, boleh lebih dari satu. Setiap trainer bertanda Internal atau Eksternal.', 'Trainer nonaktif tidak bisa dipilih.', 'Rudi Santoso'],
+    ['Contact person', 'O', 'Pilih pegawai, atau untuk pihak luar pilih dari daftar tersimpan (Kelola daftar) atau isi nama, email, dan telepon.', 'Pihak luar: email harus benar dan telepon 8 sampai 15 angka. Contact person pihak luar tersimpan otomatis ke daftar Vendor saat pengajuan dikirim.', ''],
   ] },
   { title: 'Isian: Evaluasi, sertifikat, dan tes', fields: [
     ['Level evaluasi', 'O', 'Tidak ada, atau Level 1 sampai 4.', 'Level 1: tanpa tes (terkunci). Level 2 dan 3: tes menyala dan boleh diubah. Level 4: pre-test dan post-test wajib (terkunci).', 'Level 2'],

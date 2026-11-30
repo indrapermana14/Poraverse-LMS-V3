@@ -406,7 +406,7 @@ export default function ClassEditor({
           <TrainerPicker
             value={classTrainerIds(value)}
             onChange={(ids) => patch({ trainerIds: ids })}
-            description="Opsional. Pilih dari Direktori Trainer, bisa lebih dari satu; trainer eksternal muncul setelah diverifikasi Corpu."
+            description="Opsional. Pilih dari Manajemen Trainer, bisa lebih dari satu; tiap trainer bertanda Internal atau Eksternal."
           />
           <ContactPersonField cls={value} onChange={(p) => patch(p)} errors={{ contactEmail: err('contactEmail'), contactPhone: err('contactPhone') }} />
         </Stack>

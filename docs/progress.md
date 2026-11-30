@@ -50,6 +50,15 @@ project: rebuild-lms-v2
 - Celah C-1 s.d. C-4 diperbaiki: [[2026-11-26-perbaikan-celah-notifikasi]]. Tab baru Tim Saya → Permintaan role (`TeamRoleTab.jsx`).
 - Dicek di browser (port sendiri): Atasan menerima, membuka, menyetujui dan menolak; Superadmin menerima setelah Atasan; Superadmin ditolak memutuskan langkah Atasan; alamat admin per entitas (e0, e1, e11, e3, e21); pembayaran CW/GW; Freeze otomatis; Tim Saya 375 px; build lolos. Belum commit.
 
+### 2026-11-30 — Catatan uji Vendor: text editor, harga per peserta, RAB, contact person
+
+- Keputusan lengkap: [[2026-11-30-catatan-uji-vendor]].
+- Deskripsi dan outline kursus memakai text editor tiptap (`RichText.jsx`); tampilan peserta, ringkasan pengajuan, dan permintaan kursus merender formatnya. Library baru tiptap 2.10.3 (disetujui user).
+- Harga Subcon: Per peserta / Lumpsum (total kelas). Harga Vendor: "Isi dengan RAB" di semua metode pembayaran, "Pakai otomatis" untuk kembali.
+- Master contact person milik Vendor (`contactApi.js`, `ContactBookModal.jsx`), tersimpan otomatis saat pengajuan dikirim.
+- Pegawai di luar target di kelas CW/GW: penyetuju ikut aturan wallet (CW Admin Corpu Pusat, GW GH/DH). Tag Internal/Eksternal di pemilih trainer. Keterangan Akses publik diperjelas.
+- Dicek di browser: editor menyimpan HTML dan kosong = '' (validasi wajib), dialog Harga Subcon, tombol RAB di Individual Wallet, tambah/pilih/hapus contact person (bug isian dialog diperbaiki), tag trainer, halaman kursus peserta dengan teks lama, rute persetujuan CW (Pusat, Entitas ditolak) dan GW (atas nama approver GH). Data uji dikembalikan. Belum dicek: ponsel, simpan RAB di Individual Wallet sampai terbit. Belum commit.
+
 ### 2026-11-30 — Soal pre/post-test: wajib, poin, pilihan lebih dari satu
 
 - User meminta form pre/post-test sama dengan Level 3. `QuestionsEditor.jsx` punya mode `scoring` (dipakai `TestForm`): tipe Pilihan lebih dari satu, centang Wajib diisi, poin per pilihan (pengganti tanda jawaban benar; pilihan berpoin = benar), batas minimal/maksimal, poin essay/unggah bila diisi. Kuis chapter tidak berubah (tetap satu jawaban benar).

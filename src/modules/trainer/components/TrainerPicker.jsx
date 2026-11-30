@@ -5,6 +5,13 @@ import { canAssignTrainer } from '@/data/rules';
 import { useTrainers } from '@/data/hooks';
 import { formatMinutes, initials } from '@/data/format';
 
+const kindLabel = (t) => (t.kind === 'internal' ? 'Internal' : 'Eksternal');
+// Tag jenis trainer, dipakai di daftar pilihan dan kartu trainer terpilih.
+const KindBadge = ({ trainer }) => (
+  <Badge size="xs" variant="outline" color={trainer.kind === 'internal' ? 'blue' : 'orange'} sx={{ textTransform: 'none', flexShrink: 0 }}>
+    {kindLabel(trainer)}
+  </Badge>
+);
 const topSkills = (t) => [...(t.skills || [])].sort((a, b) => b.rate - a.rate).slice(0, 3);
 
 const Item = forwardRef(({ label, trainer, ...others }, ref) => (
@@ -14,12 +21,12 @@ const Item = forwardRef(({ label, trainer, ...others }, ref) => (
         {initials(trainer.name)}
       </Avatar>
       <Box sx={{ minWidth: 0 }}>
-        <Text size="sm" weight={600} lineClamp={1}>
-          {trainer.name}{' '}
-          <Text component="span" size="xs" color="dimmed" weight={400}>
-            · {trainer.kind === 'internal' ? 'Internal' : 'Eksternal'}
+        <Group spacing={6} noWrap>
+          <Text size="sm" weight={600} lineClamp={1}>
+            {trainer.name}
           </Text>
-        </Text>
+          <KindBadge trainer={trainer} />
+        </Group>
         <Text size="xs" color="dimmed" lineClamp={1}>
           {topSkills(trainer)
             .map((s) => `${s.category} ${s.rate}/10`)
@@ -30,8 +37,7 @@ const Item = forwardRef(({ label, trainer, ...others }, ref) => (
   </div>
 ));
 
-// Pilih satu atau lebih trainer untuk kelas. Hanya trainer aktif dan trainer
-// eksternal yang sudah diverifikasi Corpu yang bisa dipilih.
+// Pilih satu atau lebih trainer (internal/eksternal, bertag) untuk kelas. Hanya trainer aktif yang bisa dipilih.
 export default function TrainerPicker({ value = [], onChange, label = 'Trainer', description, disabled }) {
   const trainers = useTrainers();
   const list = (trainers.data || []).filter((t) => canAssignTrainer(t) || value.includes(t.id));
@@ -41,7 +47,7 @@ export default function TrainerPicker({ value = [], onChange, label = 'Trainer',
     <Box>
       <MultiSelect
         label={label}
-        description={description || 'Bisa lebih dari satu. Trainer eksternal muncul setelah diverifikasi Corpu.'}
+        description={description || 'Bisa lebih dari satu, trainer internal maupun eksternal.'}
         placeholder={value.length ? '' : 'Cari nama atau keahlian trainer'}
         searchable
         clearable
@@ -49,7 +55,7 @@ export default function TrainerPicker({ value = [], onChange, label = 'Trainer',
         nothingFound="Trainer tidak ditemukan"
         itemComponent={Item}
         filter={(q, selected, item) => !selected && `${item.trainer.name} ${item.trainer.expertise} ${(item.trainer.skills || []).map((s) => s.category).join(' ')}`.toLowerCase().includes(q.toLowerCase().trim())}
-        data={list.map((t) => ({ value: t.id, label: t.name, trainer: t }))}
+        data={list.map((t) => ({ value: t.id, label: `${t.name} · ${kindLabel(t)}`, trainer: t }))}
         value={value}
         onChange={onChange}
         withinPortal
@@ -63,9 +69,12 @@ export default function TrainerPicker({ value = [], onChange, label = 'Trainer',
                   {initials(t.name)}
                 </Avatar>
                 <Box sx={{ minWidth: 0, flex: 1, flexGrow: '1 !important' }}>
-                  <Text size="sm" weight={600} lineClamp={1}>
-                    {t.name}
-                  </Text>
+                  <Group spacing={6} noWrap>
+                    <Text size="sm" weight={600} lineClamp={1}>
+                      {t.name}
+                    </Text>
+                    <KindBadge trainer={t} />
+                  </Group>
                   <Group spacing={8}>
                     <Group spacing={2}>
                       <IconStarFilled size={12} style={{ color: "#F79009" }} />

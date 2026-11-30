@@ -145,6 +145,7 @@ Versi teks ada di `docs/Docs-LMS-Old/File MD/`; versi gambar di subfolder
 - **Frontend:** React 18, Vite, Mantine v5, Redux Toolkit, React Query
 - **Kanvas sertifikat:** konva + react-konva (disetujui 2026-11-16, [[2026-11-16-sertifikat-trainer-assessment]])
 - **Isian periode:** daterangepicker 4.0.2 (disetujui 2026-11-20, [[2026-11-20-plugin-daterangepicker]])
+- **Text editor deskripsi/outline kursus:** tiptap 2.10.3 (disetujui 2026-11-30, [[2026-11-30-catatan-uji-vendor]])
 - **Gaya visual sisi peserta:** mengambil pola dari platform kursus dan
   streaming modern (Coursera, Udemy, Netflix): katalog berbasis kartu,
   baris rekomendasi, "lanjutkan belajar", progres yang jelas. Pola
@@ -201,6 +202,7 @@ lihat [[2026-11-12-flow-dan-layout-putaran-1]] dan
 Tanyakan dulu sebelum mengasumsikan salah satu dari ini:
 
 - ~~SPPD: kota kantor, penerbit, penandatangan, arti "BA"~~ → TMS + koreksi Admin; Vendor mengajukan, Admin Corpu menerbitkan; tanda tangan lewat PEO; BA = berita acara per kelas; biaya tetap bila ditolak ([[2026-11-25-keputusan-sppd-lanjutan]])
+- Fitur peserta unlimited (kuota tanpa batas) seperti LMS lama: dicatat dulu, belum dibuat ([[2026-11-30-catatan-uji-vendor]])
 - Server email untuk notifikasi tiket (prototype: Menunggu integrasi)
 - SPPD: mekanisme integrasi PEO (termasuk nomor surat) dan Pelindo Travel
 - Mekanisme kirim sertifikat Portaverse ke SAP (belum ada, masih diajukan ke pihak terkait; prototype: "Menunggu integrasi")
