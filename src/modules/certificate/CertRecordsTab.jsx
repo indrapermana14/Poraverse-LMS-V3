@@ -20,7 +20,7 @@ import {
   UnstyledButton,
 } from '@mantine/core';
 import { DatePicker, DateRangePicker } from '@mantine/dates';
-import { IconAlertTriangle, IconCalendarDue, IconCertificate, IconCircleCheck, IconFileSpreadsheet, IconPlus, IconSearch, IconShieldCheck, IconX } from '@tabler/icons-react';
+import { IconAlertTriangle, IconCalendarDue, IconChevronDown, IconChevronUp, IconCertificate, IconCircleCheck, IconFileSpreadsheet, IconPlus, IconSearch, IconShieldCheck, IconX } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { ENTITIES, PEOPLE, USERS } from '@/data/seed';
 import { CERT_CHANNELS, TEMPLATE_CATEGORIES } from '@/data/seedExtra';
@@ -28,6 +28,7 @@ import { useCertRecords, useCertTemplates, useExpiryRecap, useIssueCertificates,
 import { formatDate, toDate, toDateString } from '@/data/format';
 import { EmptyState, PageLoader } from '@/components/ui';
 import CertificateStage, { sampleVars } from './certRender';
+import CertAnalytics from './CertAnalytics';
 import { CertDetailModal, ChannelBadge, DownloadCertButton, RecordStatusBadge, lastSyncText } from './CertDialogs';
 
 // Lebar minimum supaya kolom tidak terhimpit; pembungkus menggulir ke samping.
@@ -82,11 +83,15 @@ export default function CertRecordsTab() {
   const [channel, setChannel] = useState('ALL');
   const [entity, setEntity] = useState('ALL');
   const [range, setRange] = useState([null, null]);
+  // Periode sertifikat: sertifikat yang masa berlakunya bersinggungan dengan periode; bawaan tahun ini.
+  const yearRange = () => [dayjs().startOf('year').toDate(), dayjs().endOf('year').toDate()];
+  const [valid, setValid] = useState(yearRange);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState('8');
   const [detail, setDetail] = useState(null);
   const [issueOpen, setIssueOpen] = useState(false);
   const [recapOpen, setRecapOpen] = useState(false);
+  const [showCharts, setShowCharts] = useState(true);
 
   const rows = data?.rows || [];
   const filtered = useMemo(() => {
@@ -101,9 +106,13 @@ export default function CertRecordsTab() {
       const to = toDateString(range[1]);
       if (from && (r.issuedAt || '') < from) return false;
       if (to && (r.issuedAt || '') > to) return false;
+      const vFrom = toDateString(valid[0]);
+      const vTo = toDateString(valid[1]);
+      if (vTo && r.issuedAt && r.issuedAt > vTo) return false;
+      if (vFrom && r.expiresAt && r.expiresAt < vFrom) return false;
       return true;
     });
-  }, [rows, q, status, channel, entity, range]);
+  }, [rows, q, status, channel, entity, range, valid]);
 
   if (isLoading) return <PageLoader />;
 
@@ -111,25 +120,21 @@ export default function CertRecordsTab() {
   const per = Number(perPage);
   const pages = Math.max(1, Math.ceil(filtered.length / per));
   const shown = filtered.slice((Math.min(page, pages) - 1) * per, Math.min(page, pages) * per);
-  const filtersOn = q || status !== 'ALL' || channel !== 'ALL' || entity !== 'ALL' || range[0] || range[1];
+  const validDefault = toDateString(valid[0]) === toDateString(yearRange()[0]) && toDateString(valid[1]) === toDateString(yearRange()[1]);
+  const filtersOn = q || status !== 'ALL' || channel !== 'ALL' || entity !== 'ALL' || range[0] || range[1] || !validDefault;
   const reset = () => {
     setQ('');
     setStatus('ALL');
     setChannel('ALL');
     setEntity('ALL');
     setRange([null, null]);
+    setValid(yearRange());
     setPage(1);
   };
   const decemberYear = dayjs().year();
 
   return (
     <Stack spacing="md">
-      <SimpleGrid cols={admin ? 4 : 3} spacing="md" breakpoints={[{ maxWidth: 'md', cols: 2 }]}>
-        <Stat icon={IconCertificate} label="Total sertifikat" value={rows.length} color="pelindo" active={status === 'ALL'} onClick={() => setStatus('ALL')} />
-        <Stat icon={IconCircleCheck} label="Diterbitkan (aktif)" value={count((r) => r.status === 'ACTIVE' || r.status === 'EXPIRING')} color="teal" active={status === 'ACTIVE'} onClick={() => setStatus('ACTIVE')} />
-        <Stat icon={IconAlertTriangle} label="Kadaluarsa" value={count((r) => r.status === 'EXPIRED')} color="red" active={status === 'EXPIRED'} onClick={() => setStatus('EXPIRED')} />
-        {admin && <Stat icon={IconShieldCheck} label="Menunggu persetujuan" value={count((r) => r.verification === 'PENDING')} color="yellow" active={status === 'PENDING'} onClick={() => setStatus('PENDING')} />}
-      </SimpleGrid>
 
       {admin && (recap.data || []).length > 0 && (
         <Alert color="yellow" radius="md" icon={<IconCalendarDue size={20} />} title={`Rekap kadaluarsa Desember ${decemberYear}`}>
@@ -194,6 +199,24 @@ export default function CertRecordsTab() {
             </>
           )}
           <DateRangePicker
+            placeholder="Periode sertifikat: semua"
+            label="Periode sertifikat"
+            description="Sertifikat yang berlaku dalam periode ini"
+            locale="id"
+            inputFormat="D MMM YYYY"
+            labelSeparator="–"
+            value={valid}
+            onChange={(v) => {
+              setValid(v);
+              setPage(1);
+            }}
+            clearable
+            allowSingleDateInRange
+            sx={{ width: 250, maxWidth: '100%' }}
+          />
+          <DateRangePicker
+            label="Periode terbit"
+            description="Tanggal sertifikat diterbitkan"
             placeholder="Periode terbit: semua"
             locale="id"
             inputFormat="D MMM YYYY"
@@ -228,6 +251,31 @@ export default function CertRecordsTab() {
         </Group>
       </Paper>
 
+      <SimpleGrid cols={admin ? 4 : 3} spacing="md" breakpoints={[{ maxWidth: 'md', cols: 2 }]}>
+        <Stat icon={IconCertificate} label="Total sertifikat" value={rows.length} color="pelindo" active={status === 'ALL'} onClick={() => setStatus('ALL')} />
+        <Stat icon={IconCircleCheck} label="Diterbitkan (aktif)" value={count((r) => r.status === 'ACTIVE' || r.status === 'EXPIRING')} color="teal" active={status === 'ACTIVE'} onClick={() => setStatus('ACTIVE')} />
+        <Stat icon={IconAlertTriangle} label="Kadaluarsa" value={count((r) => r.status === 'EXPIRED')} color="red" active={status === 'EXPIRED'} onClick={() => setStatus('EXPIRED')} />
+        {admin && <Stat icon={IconShieldCheck} label="Menunggu persetujuan" value={count((r) => r.verification === 'PENDING')} color="yellow" active={status === 'PENDING'} onClick={() => setStatus('PENDING')} />}
+      </SimpleGrid>
+
+      <Group position="apart" mt={4}>
+        <Box>
+          <Text weight={700} size="lg">
+            Analitik sertifikat
+          </Text>
+          <Text size="xs" color="dimmed">
+            Mengikuti filter di atas · berlaku {valid[0] && valid[1] ? `${formatDate(toDateString(valid[0]))} – ${formatDate(toDateString(valid[1]))}` : 'semua periode'}
+          </Text>
+        </Box>
+        <Button variant="subtle" size="xs" leftIcon={showCharts ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />} onClick={() => setShowCharts((v) => !v)}>
+          {showCharts ? 'Sembunyikan grafik' : 'Tampilkan grafik'}
+        </Button>
+      </Group>
+      {showCharts && <CertAnalytics rows={filtered} />}
+
+      <Text weight={700} size="lg" mt={4}>
+        Daftar sertifikat
+      </Text>
       <Paper sx={{ border: '1px solid #E4E8EE', borderRadius: 16, overflow: 'hidden' }}>
         {shown.length === 0 ? (
           <EmptyState title="Tidak ada sertifikat" body={filtersOn ? 'Coba ubah atau hapus filter.' : 'Sertifikat akan muncul setelah peserta menyelesaikan kelas.'} />

@@ -3,6 +3,22 @@
 Dibuat otomatis dari `src/data/changelog.js` (`npm run changelog`); jangan diubah manual.
 Nomor versi: MINOR naik untuk fitur atau perubahan alur, PATCH naik untuk perbaikan kecil.
 
+## 1.11.0 — 1 Desember 2026
+
+**Analitik sertifikat**
+
+### Baru
+
+- Halaman Semua sertifikat langsung menampilkan bagian Analitik sertifikat di atas daftar (bisa disembunyikan): sertifikat kadaluarsa per tahun, dan sertifikat terbit per bulan.
+- Sebaran sertifikat per entitas, organisasi, rumpun jabatan, fungsi jabatan, sumber sertifikat (LMS, SAP, unggahan pegawai), jenis sertifikat, dan kursus terbanyak.
+- Filter Periode sertifikat: menampilkan sertifikat yang berlaku dalam periode, bawaannya tahun berjalan. Filter Periode terbit tetap ada.
+- Klik batang grafik untuk melihat daftar pegawai, entitas/organisasi, kursus atau kelas, periode, dan status sertifikatnya.
+- Semua angka analitik mengikuti filter pencarian, status, kanal, entitas, periode sertifikat, dan periode terbit.
+
+### Perubahan
+
+- Kartu Total sertifikat, Diterbitkan, Kadaluarsa, dan Menunggu persetujuan dipindah ke bawah filter.
+
 ## 1.10.0 — 30 November 2026
 
 **Catatan uji Vendor, soal berpoin, dan Kursus Saya**

@@ -5,6 +5,19 @@
 // Versi terbaru selalu di paling atas. Tipe: baru | ubah | perbaikan.
 export const CHANGELOG = [
   {
+    version: '1.11.0',
+    date: '2026-12-01',
+    title: 'Analitik sertifikat',
+    changes: [
+      { type: 'baru', text: 'Halaman Semua sertifikat langsung menampilkan bagian Analitik sertifikat di atas daftar (bisa disembunyikan): sertifikat kadaluarsa per tahun, dan sertifikat terbit per bulan.' },
+      { type: 'baru', text: 'Sebaran sertifikat per entitas, organisasi, rumpun jabatan, fungsi jabatan, sumber sertifikat (LMS, SAP, unggahan pegawai), jenis sertifikat, dan kursus terbanyak.' },
+      { type: 'ubah', text: 'Kartu Total sertifikat, Diterbitkan, Kadaluarsa, dan Menunggu persetujuan dipindah ke bawah filter.' },
+      { type: 'baru', text: 'Filter Periode sertifikat: menampilkan sertifikat yang berlaku dalam periode, bawaannya tahun berjalan. Filter Periode terbit tetap ada.' },
+      { type: 'baru', text: 'Klik batang grafik untuk melihat daftar pegawai, entitas/organisasi, kursus atau kelas, periode, dan status sertifikatnya.' },
+      { type: 'baru', text: 'Semua angka analitik mengikuti filter pencarian, status, kanal, entitas, periode sertifikat, dan periode terbit.' },
+    ],
+  },
+  {
     version: '1.10.0',
     date: '2026-11-30',
     title: 'Catatan uji Vendor, soal berpoin, dan Kursus Saya',
