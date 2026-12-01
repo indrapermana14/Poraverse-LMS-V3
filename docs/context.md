@@ -169,6 +169,7 @@ lihat [[2026-11-12-flow-dan-layout-putaran-1]] dan
 | Usulan kursus: halaman Usulan peserta (status, dukungan), Admin Corpu memutuskan | Selesai (2026-11-16) |
 | Corpu: atur kurasi beranda (Atur Rekomendasi), tanpa banner | Selesai (2026-11-25, [[2026-11-25-atur-rekomendasi]]) |
 | Sertifikat: terbit lintas kanal, sinkronisasi, rekap Desember, template kanvas, verifikasi unggahan pegawai (semua POV) | Selesai (2026-11-16) |
+| Sertifikat: analitik (kadaluarsa per tahun, terbit per bulan, sebaran entitas/organisasi/jabatan/sumber/jenis/kursus) | Selesai (2026-12-01) |
 | Trainer: profil, keahlian 1–10, riwayat mengajar; banyak trainer per kelas | Selesai (2026-11-16) |
 | Assessment: builder 4 langkah, hasil dan analisis, pengisian peserta/Vendor/Subcon | Selesai (2026-11-16) |
 | Subcon: Tugas Saya, penyusun chapter/pre-test/post-test, kirim ke Vendor | Selesai (putaran 2) |

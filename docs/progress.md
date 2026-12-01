@@ -20,7 +20,7 @@ project: rebuild-lms-v2
 - **Prototype tayang:** https://poraverse-lms-v3.vercel.app (deploy otomatis dari `main`).
 - **Figma:** file "Portaverse LMS – Redesign UI": fondasi, 11 komponen, layar 01–06. Ikon SVG ada di `design/icons/`. Layar 07–10 tertunda karena batas Figma MCP Starter.
 - **Versi prototype:** lihat `CHANGELOG.md` / menu Riwayat Versi ([[2026-11-30-versioning]]).
-- **Terakhir diperbarui:** 2026-11-30
+- **Terakhir diperbarui:** 2026-12-01
 
 ## Log
 
@@ -50,6 +50,18 @@ project: rebuild-lms-v2
 - `docs/teknis/07-rbac-dan-notifikasi.md`: matriks izin per peran, menu, aturan akses; 68 event notifikasi, 20 pengingat, usulan kanal push/email (belum diputuskan).
 - Celah C-1 s.d. C-4 diperbaiki: [[2026-11-26-perbaikan-celah-notifikasi]]. Tab baru Tim Saya → Permintaan role (`TeamRoleTab.jsx`).
 - Dicek di browser (port sendiri): Atasan menerima, membuka, menyetujui dan menolak; Superadmin menerima setelah Atasan; Superadmin ditolak memutuskan langkah Atasan; alamat admin per entitas (e0, e1, e11, e3, e21); pembayaran CW/GW; Freeze otomatis; Tim Saya 375 px; build lolos. Belum commit.
+
+### 2026-12-01 — Analitik di Semua sertifikat (versi 1.11.0)
+
+- Permintaan user: analitik di halaman Semua sertifikat (jabatan, organisasi, entitas, kadaluarsa per tahun, dan lainnya).
+- Bagian "Analitik sertifikat" tampil langsung di atas "Daftar sertifikat" di `CertRecordsTab.jsx`, dengan tombol Sembunyikan/Tampilkan grafik (awalnya tombol Daftar/Analitik; diganti karena user tidak menemukan grafiknya); tampilan `CertAnalytics.jsx`, perhitungan `certAnalytics(rows)` di `src/data/certAnalytics.js` dari baris yang sudah difilter.
+- Isi (counter ringkasan Analitik dihapus atas permintaan user karena angkanya bisa berbeda dari kartu atas yang tidak ikut filter): kadaluarsa per tahun (sudah lewat / tahun ini / berikutnya), terbit per bulan (12 bulan), sebaran per entitas, organisasi, rumpun, fungsi, sumber, jenis, dan kursus terbanyak (lebih dari 8 digabung "Lainnya").
+- Organisasi, rumpun, fungsi jabatan memakai data contoh per NIPP (`employeeDims`, sama dengan Dashboard LMS); diberi catatan di layar. "Sumber jabatan" ditafsirkan sebagai rumpun dan fungsi jabatan.
+- Kartu Total/Diterbitkan/Kadaluarsa/Menunggu persetujuan dipindah ke bawah filter, di atas Analitik (permintaan user).
+- Filter Periode sertifikat (user memilih "berlaku dalam periode"): sertifikat dengan terbit ≤ akhir periode dan berakhir ≥ awal periode (seumur hidup selalu masuk); bawaan 1 Jan–31 Des tahun berjalan; Hapus filter mengembalikan ke tahun ini. Periode terbit tetap terpisah.
+- Klik batang grafik (`DetailModal` di `CertAnalytics.jsx`) menampilkan daftar pegawai, entitas · organisasi · fungsi, kursus/kelas, sumber, periode, status. Kolom pertama tabel perlu `td:first-of-type:not(#x)` untuk mengalahkan min-width 200px di `src/app/theme.js`.
+- Dicek tambahan: bawaan 2026 → 19 sertifikat (1 berakhir 2025 tersaring), klik Entitas PT Pelabuhan Indonesia → 7 sertifikat/3 pegawai, klik tahun 2030 → 6.
+- Dicek: Admin Corpu Pusat, jumlah cocok (14 bermasa berlaku + 6 seumur hidup = 20), filter Kadaluarsa → 2, tampilan ponsel (label di atas batang). Belum commit.
 
 ### 2026-11-30 — Versioning dan Riwayat Versi
 
