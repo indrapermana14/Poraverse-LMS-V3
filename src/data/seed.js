@@ -2058,6 +2058,7 @@ export function upgradeDb(db) {
   // Setelah oneClassPerBatch: kelas k44-past dan k44-sby sudah ada.
   if (seedTrainerSamples(db)) changed = true;
   if (seedChapterTypeSamples(db)) changed = true;
+  if (seedPendingCertSamples(db)) changed = true;
   if (backfillNotifications(db)) changed = true;
   return changed;
 }
@@ -2571,4 +2572,22 @@ export function buildSeed() {
   };
   upgradeDb(db);
   return db;
+}
+
+// Contoh sertifikat unggahan pegawai yang menunggu persetujuan Admin (permintaan user
+// 2026-12-01): data karangan prototype, dari pegawai yang sudah ada di data contoh.
+const PENDING_CERTS = [
+  { id: 'cr-pend1', ownerId: 'u-peserta', name: 'Dewi Anggraini', nipp: '118734', entityId: 'e0', title: 'Manajemen Risiko Operasional Pelabuhan', kind: 'Pelatihan', issuer: 'Lembaga Sertifikasi Profesi Kepelabuhanan', issuedAt: '2026-11-14', expiresAt: '2029-11-14', number: 'LSPK/MR/2026/0412', fileName: 'sertifikat-manajemen-risiko.pdf', claimedMinutes: 960, submittedAt: '2026-11-28T09:12:00' },
+  { id: 'cr-pend2', ownerId: 'p1', name: 'Andi Saputra', nipp: '115320', entityId: 'e1', title: 'Operator Crane Jembatan (Overhead Crane)', kind: 'Uji kompetensi', issuer: 'BNSP', issuedAt: '2026-10-25', expiresAt: '2029-10-25', number: 'BNSP/OC/2026/1180', fileName: 'kompetensi-overhead-crane.pdf', claimedMinutes: 1440, submittedAt: '2026-11-26T14:40:00' },
+  { id: 'cr-pend3', ownerId: 'x2', name: 'Siti Rahmawati', nipp: '108841', entityId: 'e4', title: 'Seminar Keselamatan Navigasi Alur Pelayaran', kind: 'Kehadiran', issuer: 'Kementerian Perhubungan', issuedAt: '2026-11-20', expiresAt: null, number: '-', fileName: 'seminar-navigasi.jpg', claimedMinutes: 240, submittedAt: '2026-11-29T08:05:00' },
+  { id: 'cr-pend4', ownerId: 'x6', name: 'Dedi Kurniawan', nipp: '109577', entityId: 'e21', title: 'Ahli K3 Umum (perpanjangan)', kind: 'Uji kompetensi', issuer: 'Kemnaker', issuedAt: '2026-11-10', expiresAt: '2029-11-10', number: 'KEMNAKER/K3U/2026/2231', fileName: 'perpanjangan-ahli-k3.pdf', claimedMinutes: 2400, submittedAt: '2026-11-30T16:20:00' },
+];
+function seedPendingCertSamples(db) {
+  if (db.sampleFlags?.certPendingV1) return false;
+  db.sampleFlags = { ...(db.sampleFlags || {}), certPendingV1: true };
+  db.certRecords = db.certRecords || [];
+  PENDING_CERTS.filter((c) => !db.certRecords.some((r) => r.id === c.id)).forEach((c) =>
+    db.certRecords.unshift({ ...c, className: '', source: 'EKSTERNAL', templateId: null, verification: 'PENDING', learningMinutes: null, learningHours: null }),
+  );
+  return true;
 }
