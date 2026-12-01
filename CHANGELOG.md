@@ -3,6 +3,22 @@
 Dibuat otomatis dari `src/data/changelog.js` (`npm run changelog`); jangan diubah manual.
 Nomor versi: MINOR naik untuk fitur atau perubahan alur, PATCH naik untuk perbaikan kecil.
 
+## 1.12.0 — 1 Desember 2026
+
+**Unduh daftar sertifikat**
+
+### Baru
+
+- Tombol "Unduh Excel" di Daftar sertifikat: mengunduh semua sertifikat yang sedang tersaring (bukan hanya halaman yang tampil) lengkap dengan entitas, organisasi, rumpun dan fungsi jabatan, kursus/kelas, jenis, sumber, penerbit, nomor, tanggal terbit, masa berlaku, dan status.
+
+## 1.11.1 — 1 Desember 2026
+
+**Contoh sertifikat menunggu persetujuan**
+
+### Perbaikan
+
+- Data contoh: 4 sertifikat unggahan pegawai berstatus Menunggu persetujuan, tampil di Semua sertifikat dan halaman Persetujuan untuk dicoba disetujui atau ditolak.
+
 ## 1.11.0 — 1 Desember 2026
 
 **Analitik sertifikat**

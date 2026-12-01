@@ -5,6 +5,22 @@
 // Versi terbaru selalu di paling atas. Tipe: baru | ubah | perbaikan.
 export const CHANGELOG = [
   {
+    version: '1.12.0',
+    date: '2026-12-01',
+    title: 'Unduh daftar sertifikat',
+    changes: [
+      { type: 'baru', text: 'Tombol "Unduh Excel" di Daftar sertifikat: mengunduh semua sertifikat yang sedang tersaring (bukan hanya halaman yang tampil) lengkap dengan entitas, organisasi, rumpun dan fungsi jabatan, kursus/kelas, jenis, sumber, penerbit, nomor, tanggal terbit, masa berlaku, dan status.' },
+    ],
+  },
+  {
+    version: '1.11.1',
+    date: '2026-12-01',
+    title: 'Contoh sertifikat menunggu persetujuan',
+    changes: [
+      { type: 'perbaikan', text: 'Data contoh: 4 sertifikat unggahan pegawai berstatus Menunggu persetujuan, tampil di Semua sertifikat dan halaman Persetujuan untuk dicoba disetujui atau ditolak.' },
+    ],
+  },
+  {
     version: '1.11.0',
     date: '2026-12-01',
     title: 'Analitik sertifikat',

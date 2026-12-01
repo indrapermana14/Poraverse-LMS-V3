@@ -51,6 +51,16 @@ project: rebuild-lms-v2
 - Celah C-1 s.d. C-4 diperbaiki: [[2026-11-26-perbaikan-celah-notifikasi]]. Tab baru Tim Saya → Permintaan role (`TeamRoleTab.jsx`).
 - Dicek di browser (port sendiri): Atasan menerima, membuka, menyetujui dan menolak; Superadmin menerima setelah Atasan; Superadmin ditolak memutuskan langkah Atasan; alamat admin per entitas (e0, e1, e11, e3, e21); pembayaran CW/GW; Freeze otomatis; Tim Saya 375 px; build lolos. Belum commit.
 
+### 2026-12-01 — Unduh Daftar sertifikat (versi 1.12.0)
+
+- Tombol "Unduh Excel (n)" di judul Daftar sertifikat (`downloadList` di `CertRecordsTab.jsx`, memakai `downloadXls`). Isi = semua baris tersaring; kolom organisasi/rumpun/fungsi dari `employeeDims` (data contoh).
+- Dicek: berkas `daftar-sertifikat-YYYY-MM-DD.xls` berisi judul, 16 kolom, dan jumlah baris sesuai filter. Belum commit.
+
+### 2026-12-01 — Contoh sertifikat menunggu persetujuan (versi 1.11.1)
+
+- Permintaan user: data contoh berstatus Menunggu persetujuan. `seedPendingCertSamples` (`seed.js`, flag `certPendingV1`) menambah 4 sertifikat unggahan pegawai (`cr-pend1`–`cr-pend4`: Dewi Anggraini, Andi Saputra, Siti Rahmawati, Dedi Kurniawan) dengan verifikasi PENDING, berkas, klaim LH, dan waktu kirim. Data karangan prototype dari pegawai yang sudah ada.
+- Dicek: kartu Menunggu persetujuan = 4, daftar menampilkan keempatnya, halaman Persetujuan memuat keempatnya. Belum commit.
+
 ### 2026-12-01 — Analitik di Semua sertifikat (versi 1.11.0)
 
 - Permintaan user: analitik di halaman Semua sertifikat (jabatan, organisasi, entitas, kadaluarsa per tahun, dan lainnya).
