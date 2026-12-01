@@ -20,7 +20,7 @@ import {
   UnstyledButton,
 } from '@mantine/core';
 import { DatePicker, DateRangePicker } from '@mantine/dates';
-import { IconAlertTriangle, IconCalendarDue, IconChevronDown, IconChevronUp, IconCertificate, IconCircleCheck, IconFileSpreadsheet, IconPlus, IconSearch, IconShieldCheck, IconX } from '@tabler/icons-react';
+import { IconAlertTriangle, IconCalendarDue, IconDownload, IconChevronDown, IconChevronUp, IconCertificate, IconCircleCheck, IconFileSpreadsheet, IconPlus, IconSearch, IconShieldCheck, IconX } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { ENTITIES, PEOPLE, USERS } from '@/data/seed';
 import { CERT_CHANNELS, TEMPLATE_CATEGORIES } from '@/data/seedExtra';
@@ -29,7 +29,10 @@ import { formatDate, toDate, toDateString } from '@/data/format';
 import { EmptyState, PageLoader } from '@/components/ui';
 import CertificateStage, { sampleVars } from './certRender';
 import CertAnalytics from './CertAnalytics';
-import { CertDetailModal, ChannelBadge, DownloadCertButton, RecordStatusBadge, lastSyncText } from './CertDialogs';
+import { CertDetailModal, ChannelBadge, DownloadCertButton, RecordStatusBadge, VERIFICATION, lastSyncText } from './CertDialogs';
+import { downloadXls } from '@/components/download';
+import { employeeDims } from '@/data/dashboardApi';
+import { CERT_RECORD_STATUS } from '@/data/rules';
 
 // Lebar minimum supaya kolom tidak terhimpit; pembungkus menggulir ke samping.
 const tableSx = {
@@ -73,6 +76,20 @@ function downloadCsv(rows, name) {
 
 // Daftar sertifikat lintas kanal (Admin), sertifikat kelas milik Vendor, atau
 // kelas mitra Subcon.
+// Unduh daftar sertifikat yang sedang tersaring (semua halaman, bukan hanya yang tampil).
+function downloadList(list) {
+  const statusText = (r) => (r.verification && r.verification !== 'VERIFIED' ? VERIFICATION[r.verification]?.label : CERT_RECORD_STATUS[r.status || 'ACTIVE']?.label) || '-';
+  downloadXls(
+    ['No', 'Nama', 'NIPP', 'Entitas', 'Organisasi', 'Rumpun jabatan', 'Fungsi jabatan', 'Kursus atau pelatihan', 'Kelas', 'Jenis sertifikat', 'Sumber', 'Penerbit', 'Nomor sertifikat', 'Tanggal terbit', 'Berlaku sampai', 'Status'],
+    list.map((r, i) => {
+      const d = employeeDims(r.nipp);
+      return [i + 1, r.name, r.nipp, r.entityName, d.org, d.rumpun, d.fungsi, r.title, r.className || '-', r.kind, CERT_CHANNELS[r.source]?.label || r.source, r.issuer || r.penyelenggara || '-', r.number || '-', r.issuedAt || '-', r.expiresAt || 'Seumur hidup', statusText(r)];
+    }),
+    `daftar-sertifikat-${dayjs().format('YYYY-MM-DD')}`,
+    `Daftar sertifikat · diunduh ${dayjs().format('D MMM YYYY')} · ${list.length} sertifikat`,
+  );
+}
+
 export default function CertRecordsTab() {
   const scope = useScope();
   const admin = scope.kind === 'admin';
@@ -273,9 +290,14 @@ export default function CertRecordsTab() {
       </Group>
       {showCharts && <CertAnalytics rows={filtered} />}
 
-      <Text weight={700} size="lg" mt={4}>
-        Daftar sertifikat
-      </Text>
+      <Group position="apart" mt={4}>
+        <Text weight={700} size="lg">
+          Daftar sertifikat
+        </Text>
+        <Button variant="default" leftIcon={<IconDownload size={16} />} disabled={!filtered.length} onClick={() => downloadList(filtered)}>
+          Unduh Excel ({filtered.length})
+        </Button>
+      </Group>
       <Paper sx={{ border: '1px solid #E4E8EE', borderRadius: 16, overflow: 'hidden' }}>
         {shown.length === 0 ? (
           <EmptyState title="Tidak ada sertifikat" body={filtersOn ? 'Coba ubah atau hapus filter.' : 'Sertifikat akan muncul setelah peserta menyelesaikan kelas.'} />
