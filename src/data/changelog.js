@@ -5,6 +5,18 @@
 // Versi terbaru selalu di paling atas. Tipe: baru | ubah | perbaikan.
 export const CHANGELOG = [
   {
+    version: '1.19.0',
+    date: '2026-12-03',
+    title: 'Pengajuan kursus dan kelas dari portofolio Subcon',
+    changes: [
+      { type: 'ubah', text: 'Portofolio Subcon kini punya dua tab: Kursus terbit dan Pengajuan. Subcon bisa mengajukan kursus baru beserta minimal satu kelas, atau kelas baru untuk kursus terbit miliknya (tombol "Ajukan kelas baru" di setiap kursus). Data kursus diwariskan, tidak perlu diisi ulang.' },
+      { type: 'baru', text: 'Form pengajuan Subcon satu halaman dengan draft tersimpan otomatis, jumlah isian wajib yang belum lengkap, dan status yang selalu terlihat: Draft, Di Vendor, Perlu perbaikan, Di Admin Corpu, Terbit.' },
+      { type: 'ubah', text: 'Vendor menerima pengajuan Subcon di Tugas Saya. "Proses jadi pengajuan" membuat draft berisi kursus, kelas, Harga Subcon, dan Subcon sebagai penyusun materi; Vendor melengkapi harga, jadwal, dan pembayaran lalu mengirim ke Admin Corpu. "Kembalikan ke Subcon" meminta perbaikan dengan catatan.' },
+      { type: 'ubah', text: 'Kelas portofolio lepas dan tab Usulan kursus diganti alur pengajuan baru. Data lama dipindah menjadi draft pengajuan. Tombol "Dari portofolio Subcon" di langkah Kelas dan jadwal dihapus.' },
+      { type: 'perbaikan', text: 'Saringan Dashboard LMS tidak lagi menimpa bilah atas saat halaman digulir.' },
+    ],
+  },
+  {
     version: '1.18.0',
     date: '2026-12-03',
     title: 'Aturan kelas per metode pembayaran, Fundamental per kelas, rekomendasi dari aspirasi',

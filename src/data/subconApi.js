@@ -1,11 +1,11 @@
-// Portofolio Subcon: usulan kursus ke Vendor induk, kelas portofolio yang diisi
-// sendiri (seperti LMS lama), dan kursus terbit yang materinya disusun Subcon.
+// Portofolio Subcon: kursus terbit yang materinya disusun Subcon, dan pengajuan
+// kursus baru atau kelas baru ke Vendor induk.
 import dayjs from 'dayjs';
 import { loadDb, mutate, uid } from './db';
 import { MIN_REASON, notify } from './notify';
-import { assertVendorCanStartNew, emptyClass, entityName, inScope } from './rules';
+import { entityName, inScope } from './rules';
 import { USERS } from './seed';
-import { REQUEST_STAGE, canSeeRequest, createSubmission, requestLink } from './api';
+import { canSeeRequest, requestLink } from './api';
 
 const wait = () => new Promise((r) => setTimeout(r, 100));
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -37,23 +37,62 @@ export function portfolioProblems(v) {
   const p = {};
   const len = (x) => (x || '').trim().length;
   if (len(v.className) < PORTFOLIO_LIMIT.name[0] || len(v.className) > PORTFOLIO_LIMIT.name[1]) p.className = 'Nama kelas 5 sampai 120 karakter.';
-  if (len(v.description) < PORTFOLIO_LIMIT.description[0]) p.description = 'Deskripsi minimal 20 karakter.';
-  if (len(v.description) > PORTFOLIO_LIMIT.description[1]) p.description = 'Deskripsi maksimal 2.000 karakter.';
+  if (len(v.description) < PORTFOLIO_LIMIT.description[0]) p.description = 'Deskripsi kelas minimal 20 karakter.';
+  if (len(v.description) > PORTFOLIO_LIMIT.description[1]) p.description = 'Deskripsi kelas maksimal 2.000 karakter.';
   if (len(v.info) > PORTFOLIO_LIMIT.text) p.info = 'Maksimal 1.000 karakter.';
   if (len(v.goal) > PORTFOLIO_LIMIT.text) p.goal = 'Maksimal 1.000 karakter.';
   const price = Number(v.price);
-  if (v.price === '' || v.price === null || !Number.isInteger(price) || price < 0 || price > PORTFOLIO_LIMIT.price) p.price = 'Isi Harga Subcon dalam rupiah, 0 atau lebih.';
+  if (v.price === '' || v.price === null || v.price === undefined || !Number.isInteger(price) || price < 0 || price > PORTFOLIO_LIMIT.price) p.price = 'Isi Harga Subcon dalam rupiah, 0 atau lebih.';
   return p;
 }
-export function proposalProblems(v) {
-  const p = {};
-  if ((v.title || '').trim().length < 5) p.title = 'Judul kursus minimal 5 huruf.';
-  if (!v.category) p.category = 'Pilih rumpun jabatan.';
-  if ((v.need || '').trim().length < 10) p.need = 'Tuliskan kebutuhan dan alasan, minimal 10 huruf.';
-  if ((v.objective || '').trim().length < 10) p.objective = 'Tuliskan tujuan kursus, minimal 10 huruf.';
-  if (v.expectedDate && v.expectedDate < dayjs().format('YYYY-MM-DD')) p.expectedDate = 'Perkiraan jadwal tidak boleh sebelum hari ini.';
-  return p;
+// Pengajuan Subcon (catatan user 2026-12-03): kursus baru dengan minimal satu
+// kelas, atau kelas baru untuk kursus terbit milik Subcon. Dikirim ke Vendor
+// induk, Vendor memproses menjadi pengajuan, lalu Admin Corpu mereview.
+export const SUBCON_KIND = { COURSE: 'Kursus baru', CLASS: 'Kelas baru' };
+export function subconRequestProblems(v) {
+  const course = {};
+  const len = (x) => (x || '').trim().length;
+  if (v.kind === 'CLASS') {
+    if (!v.courseId) course.courseId = 'Pilih kursus terbit milik Anda.';
+  } else {
+    if (len(v.title) < 5 || len(v.title) > 150) course.title = 'Judul kursus 5 sampai 150 karakter.';
+    if (!v.category) course.category = 'Pilih rumpun jabatan.';
+    if (len(v.description) < 20) course.description = 'Deskripsi kursus minimal 20 karakter.';
+    if (len(v.objective) < 10) course.objective = 'Tujuan kursus minimal 10 karakter.';
+  }
+  const classes = (v.classes || []).map(portfolioProblems);
+  const noClass = !(v.classes || []).length;
+  const count = Object.keys(course).length + classes.reduce((n, c) => n + Object.keys(c).length, 0) + (noClass ? 1 : 0);
+  return { course, classes, noClass, count };
 }
+
+// Kursus terbit dengan kelas yang materinya disusun Subcon ini.
+function ownCourses(db, s) {
+  const byCourse = new Map();
+  db.classes.filter((k) => k.subconId === s.id && !k.archived).forEach((k) => {
+    const c = db.courses.find((x) => x.id === k.courseId);
+    if (!c || c.status !== 'PUBLISHED' || c.archived) return;
+    const ratings = db.enrollments.filter((e) => e.classId === k.id && e.progress?.evaluation?.rating).map((e) => e.progress.evaluation.rating);
+    const row = byCourse.get(c.id) || { id: c.id, title: c.title, category: c.category, cover: c.cover, organizer: c.vendorName, vendorId: c.vendorId, entityId: c.entityId, entityName: entityName(c.entityId), fromProposal: (db.courseRequests || []).some((r) => r.fromSubcon?.id === s.id && r.kind !== 'CLASS' && db.submissions.find((x) => x.id === r.submissionId)?.courseId === c.id), classes: [] };
+    row.classes.push({ id: k.id, name: k.name, batch: k.batch, method: k.method, startDate: k.startDate, endDate: k.endDate, noEndDate: !!k.noEndDate, participants: Number(k.seatsTaken) || 0, contentStatus: k.contentStatus, rating: ratings.length ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10 : null, ratingCount: ratings.length });
+    byCourse.set(c.id, row);
+  });
+  return [...byCourse.values()].sort((a, b) => a.title.localeCompare(b.title, 'id'));
+}
+
+// Status dari sudut pandang Subcon: tahap, menunggu siapa, langkah berikutnya.
+export const SUBCON_STAGE = {
+  DRAFT: { label: 'Draft', color: 'gray', waiting: 'Anda', next: 'Lengkapi isian lalu ajukan ke Vendor.' },
+  SENT: { label: 'Di Vendor', color: 'yellow', waiting: 'Vendor', next: 'Vendor memproses atau mengembalikan pengajuan Anda.' },
+  DECLINED: { label: 'Perlu perbaikan', color: 'orange', waiting: 'Anda', next: 'Perbaiki sesuai catatan Vendor lalu ajukan lagi, atau batalkan.' },
+  DRAFTING: { label: 'Di Vendor', color: 'blue', waiting: 'Vendor', next: 'Vendor melengkapi harga, jadwal, dan pembayaran lalu mengirim ke Admin Corpu.' },
+  IN_REVIEW: { label: 'Di Admin Corpu', color: 'violet', waiting: 'Admin Corpu', next: 'Admin Corpu mereview pengajuan.' },
+  REVISION: { label: 'Direvisi Vendor', color: 'orange', waiting: 'Vendor', next: 'Vendor memperbaiki pengajuan sesuai catatan Admin Corpu.' },
+  FULFILLED: { label: 'Terbit', color: 'teal', waiting: 'Tidak ada', next: 'Kelas sudah tampil di katalog dan masuk Kursus terbit.' },
+  SUB_REJECTED: { label: 'Ditolak Admin Corpu', color: 'red', waiting: 'Tidak ada', next: 'Buat pengajuan baru bila masih dibutuhkan.' },
+  CANCELLED: { label: 'Dibatalkan', color: 'gray', waiting: 'Tidak ada', next: 'Pengajuan ditutup.' },
+};
+export const OPEN_STAGES = ['DRAFT', 'SENT', 'DECLINED', 'DRAFTING', 'IN_REVIEW', 'REVISION'];
 
 export async function getSubconPortfolio({ scope, subconId }) {
   await wait();
@@ -61,120 +100,71 @@ export async function getSubconPortfolio({ scope, subconId }) {
   const s = subconOf(db, subconId || scope?.subconId);
   if (!canView(db, scope, s)) fail('Portofolio Subcon tidak ditemukan atau di luar cakupan Anda.');
   const v = vendorOf(db, s.vendorId);
-  // Kursus terbit dengan kelas yang materinya disusun Subcon ini.
-  const byCourse = new Map();
-  db.classes.filter((k) => k.subconId === s.id && !k.archived).forEach((k) => {
-    const c = db.courses.find((x) => x.id === k.courseId);
-    if (!c || c.status !== 'PUBLISHED' || c.archived) return;
-    const ratings = db.enrollments.filter((e) => e.classId === k.id && e.progress?.evaluation?.rating).map((e) => e.progress.evaluation.rating);
-    const row = byCourse.get(c.id) || { id: c.id, title: c.title, category: c.category, cover: c.cover, organizer: c.vendorName, entityName: entityName(c.entityId), fromProposal: (db.courseRequests || []).some((r) => r.fromSubcon?.id === s.id && db.submissions.find((x) => x.id === r.submissionId)?.courseId === c.id), classes: [] };
-    row.classes.push({ id: k.id, name: k.name, batch: k.batch, method: k.method, startDate: k.startDate, endDate: k.endDate, noEndDate: !!k.noEndDate, participants: Number(k.seatsTaken) || 0, contentStatus: k.contentStatus, rating: ratings.length ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10 : null, ratingCount: ratings.length });
-    byCourse.set(c.id, row);
-  });
   const requests = scope?.kind === 'subcon' ? (db.courseRequests || []).filter((r) => canSeeRequest(scope, r)).map((r) => {
     const sub = r.submissionId ? db.submissions.find((x) => x.id === r.submissionId) : null;
     const stage = r.status !== 'ACCEPTED' ? r.status : !sub ? 'DRAFTING' : { DRAFT: 'DRAFTING', IN_REVIEW: 'IN_REVIEW', REVISION: 'REVISION', PUBLISHED: 'FULFILLED', REJECTED: 'SUB_REJECTED', CANCELLED: 'CANCELLED' }[sub.status] || 'DRAFTING';
-    return { ...r, stage, stageInfo: REQUEST_STAGE[stage] || REQUEST_STAGE.CANCELLED };
-  }).sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : [];
+    return { kind: 'COURSE', subconClasses: [], ...r, stage, stageInfo: SUBCON_STAGE[stage] || SUBCON_STAGE.CANCELLED };
+  }).sort((a, b) => (b.updatedAt || b.createdAt).localeCompare(a.updatedAt || a.createdAt)) : [];
   return clone({
     subcon: { id: s.id, name: s.name, status: s.status, field: s.field, pic: s.pic, vendorId: s.vendorId, vendorName: v?.name || '-', vendorStatus: v?.status || null },
-    courses: [...byCourse.values()].sort((a, b) => a.title.localeCompare(b.title, 'id')),
-    items: (db.subconPortfolios || []).filter((x) => x.subconId === s.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+    courses: ownCourses(db, s),
     requests,
   });
 }
 
-// ---- Kelas portofolio (diisi Subcon) ----
-export async function savePortfolioItem({ scope, id = null, values }) {
+const cleanClass = (x) => ({ id: x.id || uid('pf'), className: (x.className || '').trim(), description: (x.description || '').trim(), info: (x.info || '').trim(), goal: (x.goal || '').trim(), price: x.price === '' || x.price === null || x.price === undefined ? '' : Number(x.price), image: x.image || null });
+
+// Simpan draft (otomatis) atau ajukan ke Vendor (submit). Tanpa id: draft baru.
+export async function saveSubconRequest({ scope, id = null, values, submit = false, by = null }) {
   await wait();
-  const p = portfolioProblems(values);
-  if (Object.keys(p).length) fail(Object.values(p)[0]);
+  if (submit) {
+    const p = subconRequestProblems(values);
+    if (p.count) fail(p.noClass ? 'Tambahkan minimal satu kelas.' : `Masih ada ${p.count} isian yang perlu dilengkapi.`);
+  }
   return mutate((db) => {
     const s = ownSubcon(db, scope);
-    if (s.status !== 'ACTIVE') fail('Subcon tidak aktif dan belum bisa mengubah portofolio.');
-    const clean = { className: values.className.trim(), description: values.description.trim(), info: (values.info || '').trim(), goal: (values.goal || '').trim(), price: Number(values.price), image: values.image || null };
-    db.subconPortfolios = db.subconPortfolios || [];
-    if (id) {
-      const x = db.subconPortfolios.find((y) => y.id === id && y.subconId === s.id);
-      if (!x) fail('Kelas portofolio tidak ditemukan.');
-      Object.assign(x, clean, { updatedAt: now() });
-      return x.id;
-    }
-    const x = { id: uid('pf'), subconId: s.id, ...clean, createdAt: now(), updatedAt: now() };
-    db.subconPortfolios.unshift(x);
-    return x.id;
-  });
-}
-export async function deletePortfolioItem({ scope, id }) {
-  await wait();
-  return mutate((db) => {
-    const s = ownSubcon(db, scope);
-    const before = (db.subconPortfolios || []).length;
-    db.subconPortfolios = (db.subconPortfolios || []).filter((y) => !(y.id === id && y.subconId === s.id));
-    if (db.subconPortfolios.length === before) fail('Kelas portofolio tidak ditemukan.');
-  });
-}
-
-// Isian batch dari satu kelas portofolio; Subcon pemiliknya menjadi penyusun materi.
-export const portfolioClass = (x, batch) => ({ ...emptyClass(batch), name: x.className, description: x.description, specificInfo: x.info, specificGoal: x.goal, priceSubcon: String(x.price), materialMode: 'subcon', subconId: x.subconId, fromPortfolio: x.id });
-
-// Kelas portofolio semua Subcon aktif milik satu Vendor (dipilih di langkah Kelas dan jadwal).
-export async function getVendorPortfolioItems({ scope, vendorId }) {
-  await wait();
-  const db = loadDb();
-  const v = vendorOf(db, vendorId);
-  const ok = scope?.kind === 'vendor' ? vendorId === scope.vendorId : scope?.kind === 'admin' && v && inScope(scope, v.entityId);
-  if (!ok) fail('Vendor di luar cakupan Anda.');
-  const subs = (db.subcons || []).filter((s) => s.vendorId === vendorId && s.status === 'ACTIVE');
-  return clone((db.subconPortfolios || []).filter((x) => subs.some((s) => s.id === x.subconId)).map((x) => ({ ...x, subconName: subs.find((s) => s.id === x.subconId).name })).sort((a, b) => a.subconName.localeCompare(b.subconName, 'id') || b.updatedAt.localeCompare(a.updatedAt)));
-}
-
-// Vendor: kelas portofolio terpilih menjadi draft pengajuan, satu kelas = satu batch.
-export async function createSubmissionFromPortfolio({ scope, subconId, ids, by = null }) {
-  await wait();
-  const db = loadDb();
-  const s = subconOf(db, subconId);
-  if (scope?.kind !== 'vendor' || !s || s.vendorId !== scope.vendorId) fail('Subcon ini bukan milik Vendor Anda.');
-  if (s.status !== 'ACTIVE') fail('Subcon tidak aktif. Aktifkan kembali sebelum memakai portofolionya.');
-  const picked = (ids || []).map((id) => (db.subconPortfolios || []).find((x) => x.id === id && x.subconId === s.id));
-  if (!picked.length) fail('Pilih minimal satu kelas portofolio.');
-  if (picked.some((x) => !x)) fail('Ada kelas portofolio yang sudah dihapus. Muat ulang halaman.');
-  assertVendorCanStartNew(vendorOf(db, scope.vendorId), 'mengajukan kursus baru');
-  const classes = picked.map((x, i) => portfolioClass(x, i + 1));
-  const id = await createSubmission({ type: 'COURSE', actor: 'vendor', vendorId: scope.vendorId, prefill: { description: picked[0].description }, prefillClasses: classes, by });
-  mutate((d) => {
-    const sub = d.submissions.find((x) => x.id === id);
-    sub.history.push({ at: now(), actor: 'Vendor', by, action: `Dibuat dari portofolio ${s.name}`, note: picked.map((x) => x.className).join(', ') });
-    notify(d, { category: 'PENGAJUAN', to: `subcon:${s.id}`, title: 'Kelas portofolio Anda dipakai untuk pengajuan kursus', subject: picked.map((x) => x.className).join(', '), from: vendorOf(d, scope.vendorId)?.name, link: '/subcon/portofolio?tab=kelas' });
-  });
-  return id;
-}
-
-// ---- Usulan kursus Subcon ke Vendor induk ----
-export async function saveProposal({ scope, id = null, values, by = null }) {
-  await wait();
-  const p = proposalProblems(values);
-  if (Object.keys(p).length) fail(Object.values(p)[0]);
-  return mutate((db) => {
-    const s = ownSubcon(db, scope);
-    if (s.status !== 'ACTIVE') fail('Subcon tidak aktif dan belum bisa mengusulkan kursus.');
+    if (s.status !== 'ACTIVE') fail('Subcon tidak aktif dan belum bisa mengajukan.');
     const v = vendorOf(db, s.vendorId);
-    if (v?.status !== 'ACTIVE') fail('Vendor induk Anda sedang tidak aktif, jadi belum bisa menerima usulan.');
-    const clean = { title: values.title.trim(), category: values.category, need: values.need.trim(), objective: values.objective.trim(), targetNote: (values.targetNote || '').trim(), expectedDate: values.expectedDate || null };
+    if (submit && v?.status !== 'ACTIVE') fail('Vendor induk Anda sedang tidak aktif, jadi belum bisa menerima pengajuan.');
     db.courseRequests = db.courseRequests || [];
     let r;
     if (id) {
       r = db.courseRequests.find((x) => x.id === id && x.fromSubcon?.id === s.id);
-      if (!r) fail('Usulan tidak ditemukan.');
-      if (r.status !== 'DECLINED') fail('Hanya usulan yang ditolak yang bisa diubah dan dikirim lagi.');
-      Object.assign(r, clean, { status: 'SENT', declineReason: '', decidedAt: null });
-      r.history.push({ at: now(), actor: 'Subcon', action: 'Usulan diperbaiki dan dikirim lagi', note: '' });
+      if (!r) fail('Pengajuan tidak ditemukan.');
+      if (!['DRAFT', 'DECLINED'].includes(r.status)) fail('Pengajuan ini sedang diproses dan tidak bisa diubah.');
     } else {
-      r = { id: uid('rq'), ...clean, vendorId: v.id, vendorName: v.name, requesterRole: 'subcon', requesterName: by || USERS.subcon.name, fromSubcon: { id: s.id, name: s.name }, entityId: v.entityId, status: 'SENT', declineReason: '', submissionId: null, createdAt: now(), history: [{ at: now(), actor: 'Subcon', action: `Usulan dikirim ke ${v.name}`, note: '' }] };
+      r = { id: uid('rq'), kind: values.kind === 'CLASS' ? 'CLASS' : 'COURSE', vendorId: v?.id, vendorName: v?.name || '-', requesterRole: 'subcon', requesterName: by || USERS.subcon.name, fromSubcon: { id: s.id, name: s.name }, entityId: v?.entityId, status: 'DRAFT', declineReason: '', submissionId: null, createdAt: now(), history: [{ at: now(), actor: 'Subcon', action: 'Draft dibuat', note: '' }] };
       db.courseRequests.unshift(r);
     }
-    notify(db, { category: 'PENGAJUAN', to: `vendor:${v.id}`, title: id ? 'Usulan kursus Subcon dikirim lagi' : 'Usulan kursus baru dari Subcon', subject: r.title, from: s.name, link: `/vendor/tugas?permintaan=${r.id}` });
+    const kind = r.kind;
+    let fields;
+    if (kind === 'CLASS') {
+      const c = values.courseId ? ownCourses(db, s).find((x) => x.id === values.courseId && x.vendorId === s.vendorId) : null;
+      if (values.courseId && !c) fail('Kursus ini bukan kursus terbit milik Anda bersama Vendor induk.');
+      fields = { courseId: c?.id || null, title: c?.title || '', category: c?.category || '', description: '', objective: '', entityId: c?.entityId || v?.entityId };
+    } else {
+      fields = { courseId: null, title: (values.title || '').trim(), category: values.category || '', description: (values.description || '').trim(), objective: (values.objective || '').trim() };
+    }
+    Object.assign(r, fields, { subconClasses: (values.classes || []).map(cleanClass), updatedAt: now() });
+    if (submit) {
+      const again = r.status === 'DECLINED';
+      r.status = 'SENT';
+      r.declineReason = '';
+      r.decidedAt = null;
+      r.history.push({ at: now(), actor: 'Subcon', action: again ? 'Diperbaiki dan diajukan lagi ke Vendor' : `Diajukan ke ${r.vendorName}`, note: `${SUBCON_KIND[kind]} · ${r.subconClasses.length} kelas` });
+      notify(db, { category: 'PENGAJUAN', to: `vendor:${r.vendorId}`, title: again ? 'Pengajuan Subcon diajukan lagi' : `Pengajuan ${SUBCON_KIND[kind].toLowerCase()} dari Subcon`, subject: r.title, from: s.name, link: `/vendor/tugas?permintaan=${r.id}` });
+    }
     return r.id;
+  });
+}
+export async function deleteSubconRequest({ scope, id }) {
+  await wait();
+  return mutate((db) => {
+    const s = ownSubcon(db, scope);
+    const r = (db.courseRequests || []).find((x) => x.id === id && x.fromSubcon?.id === s.id);
+    if (!r) fail('Pengajuan tidak ditemukan.');
+    if (r.status !== 'DRAFT') fail('Hanya draft yang bisa dihapus. Pengajuan yang sudah dikirim bisa dibatalkan.');
+    db.courseRequests = db.courseRequests.filter((x) => x.id !== id);
   });
 }
 export async function cancelProposal({ scope, id, reason = '' }) {
@@ -183,11 +173,11 @@ export async function cancelProposal({ scope, id, reason = '' }) {
   return mutate((db) => {
     const s = ownSubcon(db, scope);
     const r = (db.courseRequests || []).find((x) => x.id === id && x.fromSubcon?.id === s.id);
-    if (!r) fail('Usulan tidak ditemukan.');
-    if (!['SENT', 'DECLINED'].includes(r.status)) fail('Usulan yang sudah diterima Vendor tidak bisa dibatalkan.');
+    if (!r) fail('Pengajuan tidak ditemukan.');
+    if (!['SENT', 'DECLINED'].includes(r.status)) fail('Pengajuan yang sudah diproses Vendor tidak bisa dibatalkan.');
     r.status = 'CANCELLED';
-    r.history.push({ at: now(), actor: 'Subcon', action: 'Usulan dibatalkan', note: reason.trim() });
-    notify(db, { category: 'PENGAJUAN', to: `vendor:${r.vendorId}`, title: 'Usulan kursus dibatalkan Subcon', subject: r.title, reason: reason.trim(), from: s.name, link: `/vendor/tugas?permintaan=${r.id}` });
+    r.history.push({ at: now(), actor: 'Subcon', action: 'Pengajuan dibatalkan', note: reason.trim() });
+    notify(db, { category: 'PENGAJUAN', to: `vendor:${r.vendorId}`, title: 'Pengajuan Subcon dibatalkan', subject: r.title, reason: reason.trim(), from: s.name, link: `/vendor/tugas?permintaan=${r.id}` });
   });
 }
 export { requestLink };

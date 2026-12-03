@@ -57,15 +57,9 @@ const useScoped = (fn, opts) => {
   const scope = useScope();
   return useUserMutation((v) => fn({ scope, ...v }), opts);
 };
-export const useSavePortfolioItem = () => useScoped(api.savePortfolioItem, { success: (_, v) => (v.id ? 'Kelas portofolio disimpan' : 'Kelas portofolio ditambahkan') });
-export const useDeletePortfolioItem = () => useScoped(api.deletePortfolioItem, { success: 'Kelas portofolio dihapus' });
-export const useSaveProposal = () => useScoped(api.saveProposal, { success: (_, v) => (v.id ? 'Usulan dikirim lagi ke Vendor' : 'Usulan dikirim ke Vendor') });
-export const useCancelProposal = () => useScoped(api.cancelProposal, { success: 'Usulan dibatalkan' });
-export const useVendorPortfolioItems = (vendorId, enabled) => {
-  const scope = useScope();
-  return useQuery(k('vendorPortfolio', vendorId, scope.role), () => api.getVendorPortfolioItems({ scope, vendorId }), { enabled: !!vendorId && enabled, retry: false });
-};
-export const useSubmissionFromPortfolio = () => useScoped(api.createSubmissionFromPortfolio, { success: 'Draft pengajuan dibuat dari portofolio' });
+export const useSaveSubconRequest = () => useScoped(api.saveSubconRequest, { success: (_, v) => (v.submit ? 'Pengajuan dikirim ke Vendor' : v.silent ? null : 'Draft tersimpan') });
+export const useDeleteSubconRequest = () => useScoped(api.deleteSubconRequest, { success: 'Draft dihapus' });
+export const useCancelProposal = () => useScoped(api.cancelProposal, { success: 'Pengajuan dibatalkan' });
 
 // ---------- Perjalanan dinas ----------
 export const useTeamTravel = () => {

@@ -20,7 +20,7 @@ project: rebuild-lms-v2
 - **Prototype tayang:** https://poraverse-lms-v3.vercel.app (deploy otomatis dari `main`).
 - **Figma:** file "Portaverse LMS – Redesign UI": fondasi, 11 komponen, layar 01–06. Ikon SVG ada di `design/icons/`. Layar 07–10 tertunda karena batas Figma MCP Starter.
 - **Versi prototype:** lihat `CHANGELOG.md` / menu Riwayat Versi ([[2026-11-30-versioning]]).
-- **Terakhir diperbarui:** 2026-12-03 (aturan kelas per metode pembayaran, versi 1.18.0)
+- **Terakhir diperbarui:** 2026-12-03 (pengajuan dari portofolio Subcon, versi 1.19.0)
 
 ## Log
 
@@ -44,6 +44,14 @@ project: rebuild-lms-v2
 - hal yang perlu ditanyakan ke tim/klien
 
 -->
+
+### 2026-12-03 — Pengajuan dari portofolio Subcon, filter Dashboard (versi 1.19.0)
+
+- Keputusan: [[2026-12-03-pengajuan-portofolio-subcon]]. Subcon mengajukan kursus baru (min. 1 kelas) atau kelas baru untuk kursus terbitnya; Vendor memproses atau mengembalikan; Admin Corpu mereview. Tab Usulan dan kelas portofolio lepas diganti; data lama jadi draft.
+- Form Subcon satu halaman (`SubconRequestForm.jsx`), simpan otomatis 800 ms, jumlah isian kurang, status selalu terlihat.
+- Perbaikan: saringan Dashboard LMS sticky `top: 106` di bawah bilah atas (`DashboardPage.jsx`), sebelumnya menimpa header.
+- Dicek di browser: Subcon buat draft kursus baru → isi → ajukan; Vendor "Proses jadi pengajuan" → draft PGJ berisi kursus, kelas, Harga Subcon, Subcon penyusun; kelas baru: kembalikan → perbaiki → ajukan → proses jadi pengajuan CLASS batch 2 (lewat API di konsol); draft tidak terlihat Vendor; tombol "Ajukan kelas baru" dari kursus terbit. Vendor v1 sempat diaktifkan sementara di data lokal untuk uji, lalu dikembalikan Freeze. Build lolos.
+- Belum: Vendor contoh v1 berstatus Freeze (kontrak habis 21 Nov 2026), jadi di data contoh tombol Ajukan/Proses nonaktif; gambar kelas Subcon belum ikut ke draft Vendor; alur Admin Corpu setelah dikirim tidak diuji ulang (memakai alur review yang sama).
 
 ### 2026-12-03 — Aturan kelas per metode pembayaran, Fundamental per kelas, rekomendasi aspirasi (versi 1.18.0)
 

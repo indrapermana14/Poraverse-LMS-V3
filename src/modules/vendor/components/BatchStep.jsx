@@ -2,13 +2,9 @@
 // kelas. Daftar kartu batch di atas, lalu satu form berisi seluruh isian batch
 // yang dipilih, dengan navigasi bagian dan jumlah isian yang kurang.
 // Menggantikan tiga sub-langkah lama (Batch dan kelas → Detail → Atribut).
-import { useState } from 'react';
-import { ActionIcon, Badge, Box, Button, Checkbox, Group, Menu, Modal, Paper, Select, SimpleGrid, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core';
-import { IconCopy, IconDots, IconFolders, IconPlus, IconTrash } from '@tabler/icons-react';
-import { formatDateRange, rupiah as idr } from '@/data/format';
-import { useVendorPortfolioItems } from '@/data/hooks';
-import { portfolioClass } from '@/data/subconApi';
-import { EmptyState } from '@/components/ui';
+import { ActionIcon, Badge, Box, Button, Group, Menu, Paper, SimpleGrid, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core';
+import { IconCopy, IconDots, IconPlus, IconTrash } from '@tabler/icons-react';
+import { formatDateRange } from '@/data/format';
 import { METHODS, emptyClass, missingClassAttributes, missingClassDetail, missingClassFields, missingRequestClass, renumberBatches } from '@/data/rules';
 import { Surface } from '@/components/ui';
 import ClassEditor from './ClassEditor';
@@ -140,64 +136,6 @@ function SectionNav({ missing, sections }) {
   );
 }
 
-// Batch yang belum disentuh sama sekali diganti, bukan ditambah di belakangnya.
-const untouched = (c) => !c.name && !c.method && !c.startDate && !c.description && !c.specificInfo && !(c.images || []).length;
-
-function PortfolioPicker({ vendorId, onClose, onAdd }) {
-  const { data, isLoading, error } = useVendorPortfolioItems(vendorId, true);
-  const [subcon, setSubcon] = useState(null);
-  const [picked, setPicked] = useState([]);
-  const list = (data || []).filter((x) => !subcon || x.subconId === subcon);
-  const subcons = [...new Map((data || []).map((x) => [x.subconId, x.subconName])).entries()].map(([value, label]) => ({ value, label }));
-  return (
-    <Modal opened onClose={onClose} centered size={760} title={<Text weight={700}>Ambil dari portofolio Subcon</Text>}>
-      <Text size="sm" color="dimmed" mb="md">
-        Setiap kelas menjadi satu batch. Nama, deskripsi, keterangan, tujuan, dan Harga Subcon terisi, dan Subcon pemiliknya menjadi penyusun materi. Gambar, jadwal, dan isian lain tetap Anda lengkapi.
-      </Text>
-      {isLoading ? (
-        <Text size="sm">Memuat…</Text>
-      ) : error ? (
-        <Text color="red">{error.userMessage}</Text>
-      ) : !data.length ? (
-        <EmptyState icon={<IconFolders size={26} />} title="Belum ada kelas portofolio" body="Subcon aktif Anda belum menambahkan kelas di menu Portofolio mereka." />
-      ) : (
-        <>
-          {subcons.length > 1 && <Select mb="sm" placeholder="Semua Subcon" aria-label="Saring Subcon" clearable data={subcons} value={subcon} onChange={setSubcon} withinPortal />}
-          <Stack spacing="xs">
-            {list.map((x) => (
-              <Paper key={x.id} withBorder p="sm" radius="md" sx={{ borderColor: picked.includes(x.id) ? '#0B5FA5' : undefined }}>
-                <Checkbox
-                  checked={picked.includes(x.id)}
-                  onChange={(e) => setPicked(e.currentTarget.checked ? [...picked, x.id] : picked.filter((y) => y !== x.id))}
-                  label={
-                    <Box>
-                      <Text weight={700}>{x.className}</Text>
-                      <Text size="xs" color="dimmed">
-                        {x.subconName} · {idr(x.price)} per kelas
-                      </Text>
-                      <Text size="sm" lineClamp={2}>
-                        {x.description}
-                      </Text>
-                    </Box>
-                  }
-                />
-              </Paper>
-            ))}
-          </Stack>
-        </>
-      )}
-      <Group position="right" mt="lg">
-        <Button variant="default" onClick={onClose}>
-          Batal
-        </Button>
-        <Button disabled={!picked.length} onClick={() => onAdd(data.filter((x) => picked.includes(x.id)))}>
-          Tambah {picked.length || ''} batch
-        </Button>
-      </Group>
-    </Modal>
-  );
-}
-
 export default function BatchStep({ classes, onChange, selected, onSelect, showErrors, notes, vendorId, organizerType, request = false }) {
   const idx = Math.min(selected, Math.max(classes.length - 1, 0));
   const cls = classes[idx];
@@ -212,14 +150,6 @@ export default function BatchStep({ classes, onChange, selected, onSelect, showE
   const copy = (i) => set([...classes.slice(0, i + 1), copyOf(classes[i], i + 2), ...classes.slice(i + 1)], i + 1);
   const remove = (i) => set(classes.filter((_, j) => j !== i), Math.max(0, i - 1));
   const missingOf = (c) => batchMissing(c, classes, request);
-  const [picking, setPicking] = useState(false);
-  // Hanya pengajuan berpenyelenggara Vendor yang memakai Subcon.
-  const canPick = !request && !!vendorId && organizerType !== 'corpu';
-  const addFromPortfolio = (items) => {
-    const keep = classes.length === 1 && untouched(classes[0]) ? [] : classes;
-    set([...keep, ...items.map((x, i) => portfolioClass(x, keep.length + i + 1))], keep.length);
-    setPicking(false);
-  };
 
   return (
     <Stack spacing="lg">
@@ -231,16 +161,9 @@ export default function BatchStep({ classes, onChange, selected, onSelect, showE
               Satu batch adalah satu kelas dengan jadwalnya sendiri. Pilih batch untuk mengisi detailnya. Batch baru menyalin isian batch sebelumnya, kecuali nama dan tanggal.
             </Text>
           </Box>
-          <Group spacing="sm">
-            {canPick && (
-              <Button variant="default" leftIcon={<IconFolders size={16} />} onClick={() => setPicking(true)}>
-                Dari portofolio Subcon
-              </Button>
-            )}
-            <Button leftIcon={<IconPlus size={16} />} onClick={add}>
-              Tambah batch
-            </Button>
-          </Group>
+          <Button leftIcon={<IconPlus size={16} />} onClick={add}>
+            Tambah batch
+          </Button>
         </Group>
         {classes.length ? (
           <SimpleGrid cols={4} spacing="sm" breakpoints={[{ maxWidth: 'lg', cols: 3 }, { maxWidth: 'md', cols: 2 }, { maxWidth: 'xs', cols: 1 }]}>
@@ -292,7 +215,6 @@ export default function BatchStep({ classes, onChange, selected, onSelect, showE
           </Box>
         </Box>
       )}
-      {picking && <PortfolioPicker vendorId={vendorId} onClose={() => setPicking(false)} onAdd={addFromPortfolio} />}
     </Stack>
   );
 }

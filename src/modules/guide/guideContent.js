@@ -205,7 +205,7 @@ const VENDOR = [
     flow: [['Vendor', 'Tambah trainer dan pilih Subcon-nya'], ['Vendor', 'Pilih di kelas'], ['Vendor', 'Buka detail kelas dari profil trainer']],
     shots: [
       { title: 'Subcon', path: '/vendor/subcon', marks: [['Tambah Subcon', 'Tambah Subcon', 'Isi nama dan kontak. Subcon bisa langsung diberi tugas.'], ['Cari nama atau PIC', 'Cari', 'Cari Subcon yang sudah ada.']] },
-      { title: 'Portofolio Subcon', path: '/vendor/subcon', prep: ['CV Mitra Materi Edukasi', 'Lihat portofolio', 'Kelas Portofolio'], marks: [['Kelas Portofolio', 'Kelas Portofolio', 'Kelas yang ditawarkan Subcon.'], ['Buat pengajuan', 'Buat pengajuan', 'Centang kelas dulu; setiap kelas menjadi satu batch.']] },
+      { title: 'Portofolio Subcon', path: '/vendor/subcon', prep: ['CV Mitra Materi Edukasi', 'Lihat portofolio'], marks: [['Kursus terbit', 'Kursus terbit', 'Kursus dan kelas yang materinya disusun Subcon. Pengajuan Subcon masuk ke Tugas Saya.']] },
       { title: 'Trainer', path: '/vendor/trainer', marks: [['Tambah Trainer', 'Tambah Trainer', 'Pilih Internal (pegawai) atau Eksternal. Langsung bisa ditugaskan.'], ['Semua Subcon', 'Subcon', 'Trainer milik Subcon Anda.']] },
     ],
   },
@@ -221,14 +221,14 @@ const VENDOR = [
 
 const SUBCON = [
   {
-    id: 's-portofolio', title: 'Portofolio dan usulan kursus', path: '/subcon/portofolio',
-    intro: 'Rekam jejak kursus yang materinya Anda susun, kelas yang Anda tawarkan ke Vendor, dan usulan kursus baru.',
-    flow: [['Subcon', 'Ajukan kursus baru'], ['Vendor', 'Terima atau tolak'], ['Vendor', 'Lengkapi pengajuan'], ['Admin', 'Review dan terbitkan'], ['Sistem', 'Masuk portofolio']],
+    id: 's-portofolio', title: 'Portofolio dan pengajuan', path: '/subcon/portofolio',
+    intro: 'Rekam jejak kursus yang materinya Anda susun, serta pengajuan kursus baru (minimal satu kelas) atau kelas baru untuk kursus terbit Anda.',
+    flow: [['Subcon', 'Ajukan kursus atau kelas baru'], ['Vendor', 'Proses atau kembalikan'], ['Vendor', 'Lengkapi harga, jadwal, pembayaran'], ['Admin', 'Review dan terbitkan'], ['Sistem', 'Masuk portofolio']],
     shots: [
-      { title: 'Kursus Saya', path: '/subcon/portofolio', marks: [['Kursus terbit', 'Ringkasan', 'Kursus dan kelas yang materinya Anda susun.'], ['Kelas Portofolio', 'Kelas Portofolio', 'Kelas yang Anda tawarkan ke Vendor.'], ['Usulan Kursus', 'Usulan', 'Usulan dan tahapnya.']] },
-      { title: 'Usulan kursus', path: '/subcon/portofolio?tab=usulan', marks: [['Ajukan kursus baru', 'Ajukan', 'Usulan dikirim ke Vendor induk.']] },
+      { title: 'Kursus terbit', path: '/subcon/portofolio', marks: [['Kursus terbit', 'Ringkasan', 'Kursus dan kelas yang materinya Anda susun.'], ['Ajukan kelas baru', 'Kelas baru', 'Ajukan kelas tambahan untuk kursus ini.']] },
+      { title: 'Pengajuan', path: '/subcon/portofolio?tab=pengajuan', marks: [['Ajukan kursus baru', 'Kursus baru', 'Data kursus dan minimal satu kelas.'], ['Ajukan kelas baru', 'Kelas baru', 'Pilih kursus terbit Anda, lalu isi kelasnya.']] },
     ],
-    tips: ['Kursus dari usulan Anda bertanda "Dari usulan Anda" setelah terbit.', 'Vendor dapat memakai kelas portofolio Anda untuk membuat pengajuan; Anda diberi tahu lewat lonceng.'],
+    tips: ['Draft tersimpan otomatis; lanjutkan kapan saja dari tab Pengajuan.', 'Bila Vendor mengembalikan pengajuan, baca catatannya, perbaiki, lalu ajukan lagi.', 'Kursus dari pengajuan Anda bertanda "Dari pengajuan Anda" setelah terbit.'],
   },
   {
     id: 's-tugas', title: 'Melihat tugas Anda', path: '/subcon',

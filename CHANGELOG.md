@@ -3,6 +3,24 @@
 Dibuat otomatis dari `src/data/changelog.js` (`npm run changelog`); jangan diubah manual.
 Nomor versi: MINOR naik untuk fitur atau perubahan alur, PATCH naik untuk perbaikan kecil.
 
+## 1.19.0 — 3 Desember 2026
+
+**Pengajuan kursus dan kelas dari portofolio Subcon**
+
+### Baru
+
+- Form pengajuan Subcon satu halaman dengan draft tersimpan otomatis, jumlah isian wajib yang belum lengkap, dan status yang selalu terlihat: Draft, Di Vendor, Perlu perbaikan, Di Admin Corpu, Terbit.
+
+### Perubahan
+
+- Portofolio Subcon kini punya dua tab: Kursus terbit dan Pengajuan. Subcon bisa mengajukan kursus baru beserta minimal satu kelas, atau kelas baru untuk kursus terbit miliknya (tombol "Ajukan kelas baru" di setiap kursus). Data kursus diwariskan, tidak perlu diisi ulang.
+- Vendor menerima pengajuan Subcon di Tugas Saya. "Proses jadi pengajuan" membuat draft berisi kursus, kelas, Harga Subcon, dan Subcon sebagai penyusun materi; Vendor melengkapi harga, jadwal, dan pembayaran lalu mengirim ke Admin Corpu. "Kembalikan ke Subcon" meminta perbaikan dengan catatan.
+- Kelas portofolio lepas dan tab Usulan kursus diganti alur pengajuan baru. Data lama dipindah menjadi draft pengajuan. Tombol "Dari portofolio Subcon" di langkah Kelas dan jadwal dihapus.
+
+### Perbaikan
+
+- Saringan Dashboard LMS tidak lagi menimpa bilah atas saat halaman digulir.
+
 ## 1.18.0 — 3 Desember 2026
 
 **Aturan kelas per metode pembayaran, Fundamental per kelas, rekomendasi dari aspirasi**

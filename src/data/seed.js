@@ -2094,8 +2094,48 @@ export function upgradeDb(db) {
   if (seedTrainerSamples(db)) changed = true;
   if (seedChapterTypeSamples(db)) changed = true;
   if (seedPendingCertSamples(db)) changed = true;
+  if (migrateSubconRequests(db)) changed = true;
   if (backfillNotifications(db)) changed = true;
   return changed;
+}
+
+// Portofolio Subcon alur baru (catatan user 2026-12-03): kelas portofolio lepas
+// dan usulan yang belum diterima dipindah menjadi draft pengajuan, ditambah dua
+// contoh pengajuan s1 yang menunggu Vendor (kursus baru dan kelas baru).
+function migrateSubconRequests(db) {
+  if (db.sampleFlags?.subconRequestsV1) return false;
+  db.sampleFlags = { ...(db.sampleFlags || {}), subconRequestsV1: true };
+  const at = new Date().toISOString().slice(0, 19);
+  const subconOf = (id) => (db.subcons || []).find((x) => x.id === id);
+  const vendorOf = (id) => (db.vendors || []).find((x) => x.id === id);
+  const base = (s, extra) => {
+    const v = vendorOf(s.vendorId);
+    return { vendorId: v?.id, vendorName: v?.name || '-', requesterRole: 'subcon', requesterName: USERS.subcon.name, fromSubcon: { id: s.id, name: s.name }, entityId: v?.entityId, declineReason: '', submissionId: null, createdAt: at, updatedAt: at, ...extra };
+  };
+  db.courseRequests = db.courseRequests || [];
+  (db.subconPortfolios || []).forEach((x) => {
+    const s = subconOf(x.subconId);
+    if (!s) return;
+    db.courseRequests.unshift(base(s, { id: `rq-pf-${x.id}`, kind: 'COURSE', status: 'DRAFT', title: x.className, category: '', description: x.description, objective: x.goal || '', courseId: null, subconClasses: [{ id: x.id, className: x.className, description: x.description, info: x.info || '', goal: x.goal || '', price: x.price, image: x.image || null }], history: [{ at, actor: 'Sistem', action: 'Dipindah dari kelas portofolio menjadi draft pengajuan', note: '' }] }));
+  });
+  delete db.subconPortfolios;
+  db.courseRequests.filter((r) => r.fromSubcon && !r.kind).forEach((r) => {
+    r.kind = 'COURSE';
+    r.subconClasses = [];
+    r.description = r.description || r.need || '';
+    if (['SENT', 'DECLINED'].includes(r.status)) {
+      r.status = 'DRAFT';
+      r.history = [...(r.history || []), { at, actor: 'Sistem', action: 'Dipindah menjadi draft pengajuan. Tambahkan minimal satu kelas lalu ajukan lagi.', note: '' }];
+    }
+  });
+  const s1 = subconOf('s1');
+  if (s1) {
+    const sample = (i, name, desc, price) => ({ id: `pf-sc-${i}`, className: name, description: desc, info: '', goal: '', price, image: null });
+    db.courseRequests.unshift(base(s1, { id: 'rq-sc-1', kind: 'COURSE', status: 'SENT', courseId: null, title: 'Keselamatan Kerja Bongkar Muat Curah Kering', category: (db.courses || []).find((c) => c.status === 'PUBLISHED')?.category || '', description: 'Kursus praktik keselamatan kerja untuk operator dan pengawas bongkar muat curah kering di terminal.', objective: 'Peserta mampu mengenali bahaya dan menerapkan prosedur aman saat bongkar muat curah kering.', subconClasses: [sample(1, 'Kelas praktik — Tanjung Perak', 'Praktik langsung di dermaga curah kering dengan simulasi kondisi darurat dan penggunaan alat pelindung diri.', 3500000), sample(2, 'Kelas daring — Seluruh entitas', 'Kelas daring berisi studi kasus kecelakaan kerja, prosedur aman, dan kuis pemahaman untuk pengawas lapangan.', 1500000)], history: [{ at, actor: 'Subcon', action: `Diajukan ke ${vendorOf(s1.vendorId)?.name || 'Vendor'}`, note: 'Kursus baru · 2 kelas' }] }));
+    const own = (db.classes || []).filter((k) => k.subconId === 's1' && !k.archived).map((k) => (db.courses || []).find((c) => c.id === k.courseId)).find((c) => c && c.status === 'PUBLISHED' && !c.archived && c.vendorId === s1.vendorId);
+    if (own) db.courseRequests.unshift(base(s1, { id: 'rq-sc-2', kind: 'CLASS', status: 'SENT', courseId: own.id, title: own.title, category: own.category, description: '', objective: '', entityId: own.entityId, subconClasses: [sample(3, 'Kelas akhir pekan — Makassar', 'Kelas tatap muka di akhir pekan untuk peserta wilayah timur dengan jadwal yang tidak mengganggu operasional.', 2500000)], history: [{ at, actor: 'Subcon', action: `Diajukan ke ${vendorOf(s1.vendorId)?.name || 'Vendor'}`, note: 'Kelas baru · 1 kelas' }] }));
+  }
+  return true;
 }
 
 // Tanda tangan contoh lama memakai huruf 56 px sehingga nama panjang terpotong.

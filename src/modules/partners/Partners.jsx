@@ -59,7 +59,7 @@ function Validity({ v, compact }) {
 
 function PortfolioDrawer({ subconId, mode, onClose }) {
   const { data, isLoading, error } = useSubconPortfolio(subconId);
-  const [tab, setTab] = useState(mode === 'vendor' ? 'kelas' : 'kursus');
+  const [tab, setTab] = useState('kursus');
   return (
     <Drawer opened onClose={onClose} position="right" size="min(1040px, 100vw)" padding="lg" title={<Text weight={700}>Portofolio {data?.subcon.name || ''}</Text>} styles={{ drawer: { overflowY: 'auto' } }}>
       {isLoading ? <PageLoader /> : error ? <Text color="red">{error.userMessage}</Text> : <PortfolioView data={data} mode={mode} tab={tab} onTab={setTab} />}

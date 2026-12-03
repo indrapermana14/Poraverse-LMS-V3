@@ -146,7 +146,7 @@ const VENDOR_RECEIVE = {
   title: 'Menerima kursus',
   desc: 'Menanggapi permintaan kursus dari Admin Corpu.',
   steps: [
-    { path: '/vendor/tugas', target: { prefix: 'Permintaan kursus perlu tindakan' }, title: 'Permintaan masuk', body: 'Permintaan kursus dari Admin Corpu (dan usulan dari Subcon Anda) masuk ke **Tugas Saya**.' },
+    { path: '/vendor/tugas', target: { prefix: 'Permintaan kursus perlu tindakan' }, title: 'Permintaan masuk', body: 'Permintaan kursus dari Admin Corpu dan pengajuan dari Subcon Anda masuk ke **Tugas Saya**.' },
     { path: '/vendor/tugas', target: { text: 'Lanjutkan pengajuan', sel: 'button, a' }, title: 'Terima dan lengkapi', body: 'Terima dengan melengkapi pengajuan yang sudah terisi dari permintaan, atau tolak dengan alasan.' },
     { path: '/vendor/pengajuan', target: { text: 'Permintaan dari Admin Corpu' }, title: 'Status permintaan', body: 'Permintaan yang sedang berjalan juga terlihat di **Pengajuan Saya**, lengkap dengan tahapnya.' },
   ],
@@ -183,32 +183,30 @@ const SUBCON_MATERIAL = {
 const SUBCON_CLASS = {
   id: 'kelas',
   title: 'Mengajukan kelas',
-  desc: 'Menambah kelas portofolio yang bisa dipilih Vendor untuk pengajuan.',
+  desc: 'Mengajukan kelas baru untuk kursus terbit milik Anda.',
   steps: [
-    { path: '/subcon/portofolio?tab=kelas', target: { prefix: 'Kelas Portofolio', sel: '[role=tab]' }, title: 'Kelas portofolio', body: 'Kelas yang Anda tawarkan ke Vendor: nama, gambar, deskripsi, tujuan, dan harga Subcon.' },
-    { path: '/subcon/portofolio?tab=kelas', target: { text: 'Tambah kelas', sel: 'button' }, title: 'Tambah kelas', body: 'Klik untuk menambah kelas. Vendor memilihnya di langkah **Kelas dan jadwal** saat mengajukan kursus.' },
+    { path: '/subcon/portofolio?tab=kursus', target: { text: 'Ajukan kelas baru', sel: 'button' }, title: 'Ajukan kelas baru', body: 'Klik di kursus terbit Anda. Data kursus diwariskan; cukup isi kelasnya lalu ajukan ke Vendor.' },
   ],
 };
 
 const SUBCON_COURSE = {
   id: 'kursus',
   title: 'Mengajukan kursus',
-  desc: 'Mengusulkan kursus baru ke Vendor induk.',
+  desc: 'Mengajukan kursus baru beserta kelasnya ke Vendor induk.',
   steps: [
-    { path: '/subcon/portofolio?tab=usulan', target: { prefix: 'Usulan Kursus', sel: '[role=tab]' }, title: 'Usulan kursus', body: 'Usulan kursus dikirim ke Vendor induk Anda. Statusnya terlihat di sini.' },
-    { path: '/subcon/portofolio?tab=usulan', target: { text: 'Ajukan kursus baru', sel: 'button' }, title: 'Ajukan kursus baru', body: 'Isi usulan lalu kirim. Bila diterima, Vendor membuat pengajuan dan Anda otomatis menjadi penyusun materinya.' },
+    { path: '/subcon/portofolio?tab=pengajuan', target: { prefix: 'Pengajuan', sel: '[role=tab]' }, title: 'Pengajuan', body: 'Semua pengajuan Anda: tahap sekarang, menunggu siapa, dan langkah berikutnya.' },
+    { path: '/subcon/portofolio?tab=pengajuan', target: { text: 'Ajukan kursus baru', sel: 'button' }, title: 'Ajukan kursus baru', body: 'Isi data kursus dan minimal satu kelas. Draft tersimpan otomatis. Setelah diajukan, Vendor memproses lalu Admin Corpu mereview.' },
   ],
 };
 
 const SUBCON_PORTFOLIO = {
   id: 'portofolio',
   title: 'Portofolio',
-  desc: 'Kursus terbit, kelas portofolio, dan usulan Anda.',
+  desc: 'Kursus terbit dan pengajuan Anda.',
   steps: [
-    { path: '/subcon/portofolio', target: { text: 'Portofolio' }, title: 'Portofolio', body: 'Ringkasan karya Anda: kursus terbit, kelas portofolio, dan usulan berjalan.' },
-    { path: '/subcon/portofolio', target: { prefix: 'Kursus Saya', sel: '[role=tab]' }, title: 'Kursus Saya', body: 'Kursus terbit yang materinya Anda susun otomatis masuk portofolio.' },
-    { path: '/subcon/portofolio', target: { prefix: 'Kelas Portofolio', sel: '[role=tab]' }, title: 'Kelas portofolio', body: 'Kelas yang Anda tawarkan ke Vendor.' },
-    { path: '/subcon/portofolio', target: { prefix: 'Usulan Kursus', sel: '[role=tab]' }, title: 'Usulan kursus', body: 'Usulan kursus ke Vendor induk beserta statusnya.' },
+    { path: '/subcon/portofolio', target: { text: 'Portofolio' }, title: 'Portofolio', body: 'Ringkasan karya Anda: kursus terbit dan pengajuan berjalan.' },
+    { path: '/subcon/portofolio', target: { prefix: 'Kursus terbit', sel: '[role=tab]' }, title: 'Kursus terbit', body: 'Kursus terbit yang materinya Anda susun otomatis masuk portofolio.' },
+    { path: '/subcon/portofolio', target: { prefix: 'Pengajuan', sel: '[role=tab]' }, title: 'Pengajuan', body: 'Pengajuan kursus baru dan kelas baru ke Vendor induk beserta statusnya.' },
   ],
 };
 

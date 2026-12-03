@@ -188,6 +188,7 @@ lihat [[2026-11-12-flow-dan-layout-putaran-1]] dan
 | SPPD: izin atasan, surat perjalanan dinas, tab SPPD dan Bawahan di Tim Saya | Selesai (2026-11-25, [[2026-11-25-sppd-dan-tim-saya]]) |
 | Tiket bantuan, Dashboard Tiket, Kelola Tutorial, Kelola Tanya Jawab | Selesai (2026-11-26, [[2026-11-26-tiket-tutorial-tanya-jawab]]) |
 | Portofolio Subcon: usulan kursus ke Vendor, kelas portofolio, pengajuan dari portofolio | Selesai (2026-11-26, [[2026-11-26-portofolio-subcon]]) |
+| Portofolio Subcon: pengajuan kursus baru (min. 1 kelas) atau kelas baru untuk kursus terbit, lewat Vendor lalu Admin Corpu (menggantikan usulan dan kelas lepas) | Selesai (2026-12-03, [[2026-12-03-pengajuan-portofolio-subcon]]) |
 | Manajemen Trainer seperti acuan: trainer milik Subcon, akses per role, tanpa verifikasi, detail kelas/peserta/chapter dari riwayat mengajar | Selesai (2026-11-26, [[2026-11-26-manajemen-trainer-acuan]]) |
 | BAST, pengadaan, Qubisa | Belum |
 | Catatan user Fase 1: Superadmin, User & Role Management (Master Role, request role, undangan, signup, arsip), sinkronisasi hanya SAP, Assessment dan leaderboard dihapus, wallet pakai entitas | Selesai (2026-11-18, [[2026-11-18-catatan-user-dan-fase-1]]) |

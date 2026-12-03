@@ -81,7 +81,7 @@ function requestItem(r, role) {
     kind: 'permintaan',
     group,
     title: r.title,
-    sub: role === 'vendor' ? (r.fromSubcon ? `Usulan Subcon ${r.fromSubcon.name}` : `Dari ${r.requesterName || 'Admin Corpu'} · ${entityName(r.entityId)}`) : `Ke ${r.vendorName} · ${entityName(r.entityId)}`,
+    sub: role === 'vendor' ? (r.fromSubcon ? `${r.kind === 'CLASS' ? 'Kelas baru' : 'Kursus baru'} dari Subcon ${r.fromSubcon.name}` : `Dari ${r.requesterName || 'Admin Corpu'} · ${entityName(r.entityId)}`) : `Ke ${r.vendorName} · ${entityName(r.entityId)}`,
     entityId: r.entityId,
     status: r.stageInfo,
     due: r.expectedDate && group !== 'selesai' ? { date: r.expectedDate, label: 'Dibutuhkan' } : null,
@@ -244,7 +244,7 @@ function TaskRow({ item, K, onOpen, onDecline }) {
                 onDecline();
               }}
             >
-              Tolak
+              {item.request?.fromSubcon ? 'Kembalikan' : 'Tolak'}
             </Button>
           )}
           <Button

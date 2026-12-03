@@ -51,6 +51,7 @@ import CourseDetail from '@/modules/learner/pages/CourseDetail';
 import Classroom from '@/modules/learner/pages/Classroom';
 import SubconTasks from '@/modules/subcon/pages/SubconTasks';
 import SubconPortfolio from '@/modules/subcon/pages/SubconPortfolio';
+import SubconRequestForm from '@/modules/subcon/pages/SubconRequestForm';
 import ContentEditor from '@/modules/content/ContentEditor';
 import TaskCenter from '@/modules/tasks/TaskCenter';
 
@@ -219,6 +220,7 @@ export default function App() {
         >
           <Route index element={<SubconTasks />} />
           <Route path="portofolio" element={<SubconPortfolio />} />
+          <Route path="portofolio/pengajuan/:id" element={<SubconRequestForm />} />
           <Route path="tiket" element={<SubmitTicketPage />} />
           <Route path="notifikasi" element={<NotificationPage />} />
           <Route path="materi/:classId" element={<ContentEditor role="subcon" />} />

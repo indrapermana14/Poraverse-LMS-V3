@@ -336,7 +336,7 @@ export async function createSubmission({ type, courseId = null, actor = 'vendor'
       req.decidedAt = now();
       req.history = [...(req.history || []), { at: now(), actor: 'Vendor', action: 'Permintaan diterima, draft pengajuan dibuat', note: id }];
       sub.requestId = req.id;
-      notify(db, { category: 'PENGAJUAN', to: requesterId(req), title: req.fromSubcon ? 'Usulan kursus diterima Vendor' : 'Permintaan kursus diterima Vendor', subject: req.title, from: req.vendorName, link: requestLink(req) });
+      notify(db, { category: 'PENGAJUAN', to: requesterId(req), title: req.fromSubcon ? 'Pengajuan Anda diproses Vendor' : 'Permintaan kursus diterima Vendor', subject: req.title, from: req.vendorName, link: requestLink(req) });
     }
     return id;
   });
@@ -441,9 +441,9 @@ export async function deleteDraft(id) {
 // Penerima: Vendor (semua PIC-nya) atau satu admin yang mengajukan.
 // Usulan Subcon: kabar ke akun Subcon. Permintaan Admin: ke admin pengaju.
 const requesterId = (r) => (r.fromSubcon ? `subcon:${r.fromSubcon.id}` : (USERS[r.requesterRole] || Object.values(USERS).find((u) => u.name === r.requesterName) || USERS.crpu).id);
-export const requestLink = (r) => (r.fromSubcon ? `/subcon/portofolio?tab=usulan&usulan=${r.id}` : `/crpu/tugas?permintaan=${r.id}`);
+export const requestLink = (r) => (r.fromSubcon ? `/subcon/portofolio?tab=pengajuan&pengajuan=${r.id}` : `/crpu/tugas?permintaan=${r.id}`);
 function notifyRequester(db, r, reason, from) {
-  notify(db, { category: 'PENGAJUAN', to: requesterId(r), title: r.fromSubcon ? 'Usulan kursus ditolak Vendor' : 'Permintaan kursus ditolak Vendor', subject: r.title, reason, from, link: requestLink(r) });
+  notify(db, { category: 'PENGAJUAN', to: requesterId(r), title: r.fromSubcon ? 'Pengajuan Anda perlu perbaikan' : 'Permintaan kursus ditolak Vendor', subject: r.title, reason, from, link: requestLink(r) });
 }
 // Vendor menarik kembali, membatalkan, atau mengembalikan permintaan ke Admin.
 export async function exitSubmission({ scope, id, action, reason = '' }) {
@@ -678,7 +678,7 @@ export async function reviewDecision({ id, action, notes = [], reason = '', revi
       });
       // Pengajuan dari permintaan Admin: pengaju permintaan ikut diberi tahu.
       const req = (db.courseRequests || []).find((x) => x.id === sub.requestId);
-      if (req) notify(db, { category: 'PENGAJUAN', to: requesterId(req), title: req.fromSubcon ? 'Pengajuan dari usulan Anda ditolak Admin Corpu' : 'Pengajuan dari permintaan Anda ditolak', subject: req.title, reason: reason.trim(), from: reviewer, link: req.fromSubcon ? requestLink(req) : `/crpu/review/${sub.id}` });
+      if (req) notify(db, { category: 'PENGAJUAN', to: requesterId(req), title: req.fromSubcon ? 'Pengajuan Anda ditolak Admin Corpu' : 'Pengajuan dari permintaan Anda ditolak', subject: req.title, reason: reason.trim(), from: reviewer, link: req.fromSubcon ? requestLink(req) : `/crpu/review/${sub.id}` });
     } else if (action === 'publish') {
       // Kelas Fundamental dipilih saat terbit (catatan user 2026-12-03). Dicek
       // lebih dulu supaya terbit tidak setengah jadi bila isiannya salah.
@@ -699,7 +699,7 @@ export async function reviewDecision({ id, action, notes = [], reason = '', revi
       sub.history.push({ at: now(), actor: 'Admin Corpu', by, action: 'Disetujui dan diterbitkan', note: '' });
       notify(db, { category: 'PENGAJUAN', to: `vendor:${sub.vendorId}`, title: 'Pengajuan disetujui dan terbit', subject: submissionTitle(sub, db.courses), from: by || reviewer, link: `/vendor/pengajuan/${sub.id}` });
       const from = (db.courseRequests || []).find((x) => x.id === sub.requestId);
-      if (from) notify(db, { category: 'PENGAJUAN', to: requesterId(from), title: from.fromSubcon ? 'Kursus dari usulan Anda terbit dan masuk portofolio' : 'Kursus dari permintaan Anda terbit', subject: from.title, from: sub.vendorName, link: from.fromSubcon ? '/subcon/portofolio' : `/crpu/kursus/${sub.courseId}` });
+      if (from) notify(db, { category: 'PENGAJUAN', to: requesterId(from), title: from.fromSubcon ? 'Pengajuan Anda terbit dan masuk portofolio' : 'Kursus dari permintaan Anda terbit', subject: from.title, from: sub.vendorName, link: from.fromSubcon ? '/subcon/portofolio' : `/crpu/kursus/${sub.courseId}` });
     } else {
       fail('Aksi tidak dikenal.');
     }
@@ -863,7 +863,7 @@ function requestView(db, r) {
 
 // Usulan Subcon baru terlihat Admin setelah Vendor menerimanya.
 export const canSeeRequest = (scope, r) =>
-  scope?.kind === 'vendor' ? r.vendorId === scope.vendorId : scope?.kind === 'subcon' ? r.fromSubcon?.id === scope.subconId : scope?.kind === 'admin' ? inScope(scope, r.entityId) && (!r.fromSubcon || r.status === 'ACCEPTED') : false;
+  scope?.kind === 'vendor' ? r.vendorId === scope.vendorId && r.status !== 'DRAFT' : scope?.kind === 'subcon' ? r.fromSubcon?.id === scope.subconId : scope?.kind === 'admin' ? inScope(scope, r.entityId) && (!r.fromSubcon || r.status === 'ACCEPTED') : false;
 
 export async function getCourseRequests({ scope } = {}) {
   await wait();
@@ -1002,10 +1002,25 @@ export async function respondCourseRequest({ scope, id, accept, reason = '', by 
       r.status = 'DECLINED';
       r.declineReason = reason.trim();
       r.decidedAt = now();
-      r.history.push({ at: now(), actor: 'Vendor', action: r.fromSubcon ? 'Usulan ditolak' : 'Permintaan ditolak', note: reason.trim() });
+      r.history.push({ at: now(), actor: 'Vendor', action: r.fromSubcon ? 'Dikembalikan ke Subcon untuk diperbaiki' : 'Permintaan ditolak', note: reason.trim() });
       notifyRequester(db, r, reason.trim(), r.vendorName);
       return null;
     });
+  }
+  // Pengajuan Subcon: kelas-kelasnya menjadi batch draft, Subcon penyusun materi.
+  if (r0.fromSubcon && r0.kind) {
+    const fromSubcon = (x, base) => ({ ...base, key: uid('dk'), name: x.className, description: x.description, specificInfo: x.info, specificGoal: x.goal, priceSubcon: String(x.price), materialMode: 'subcon', subconId: r0.fromSubcon.id, chapters: [], preTest: null, postTest: null, fromPortfolio: x.id });
+    const items = r0.subconClasses || [];
+    if (r0.kind === 'CLASS') {
+      const subId = await createSubmission({ type: 'CLASS', courseId: r0.courseId, actor: 'vendor', vendorId: r0.vendorId, requestId: id, by });
+      mutate((db) => {
+        const sub = db.submissions.find((x) => x.id === subId);
+        const base = sub.classes[0];
+        sub.classes = items.map((x, i) => fromSubcon(x, { ...base, batch: base.batch + i }));
+      });
+      return subId;
+    }
+    return createSubmission({ type: 'COURSE', actor: 'vendor', vendorId: r0.vendorId, prefill: { title: r0.title, category: r0.category, description: r0.description, objective: r0.objective }, prefillClasses: items.map((x, i) => fromSubcon(x, emptyClass(i + 1))), requestId: id, by });
   }
   const subId = await createSubmission({
     type: 'COURSE',
