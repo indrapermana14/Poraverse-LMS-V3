@@ -1,4 +1,4 @@
-// Individual Wallet peserta di Dashboard Perkembangan Saya (catatan user
+// Individual Wallet peserta di Dashboard Pengembangan Saya (catatan user
 // 2026-11-19). Sumber produk: saldo tb_employee.learning_wallet, status beku
 // tb_employee.learning_wallet_is_freeze, riwayat tb_lms_transaction
 // (addition/reduction + kursus/kelas). Aturan masa berlaku (catatan user

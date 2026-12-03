@@ -19,7 +19,7 @@ export function compressImage(file, { maxWidth = 1200, maxHeight = 400, maxBytes
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve({ dataUrl: canvas.toDataURL('image/jpeg', quality), name: file.name, width: canvas.width, height: canvas.height });
+        resolve({ dataUrl: canvas.toDataURL('image/jpeg', quality), name: file.name, width: canvas.width, height: canvas.height, naturalWidth: img.width, naturalHeight: img.height });
       };
       img.src = reader.result;
     };

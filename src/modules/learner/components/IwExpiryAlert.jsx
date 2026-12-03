@@ -1,6 +1,6 @@
 // Peringatan saldo Individual Wallet yang akan hangus (catatan user
 // 2026-11-19): tampil bila saldo masih ada dan masa berlaku sudah masuk
-// 2 bulan terakhir. Dipakai di beranda dan Dashboard Perkembangan Saya.
+// 2 bulan terakhir. Dipakai di beranda dan Dashboard Pengembangan Saya.
 import { Alert, Button, Group, Text } from '@mantine/core';
 import { IconHourglassLow } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';

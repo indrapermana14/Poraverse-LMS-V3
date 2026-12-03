@@ -69,7 +69,7 @@ export const ADMIN_NAV = {
       perm: 'partner.subcon',
     },
     {
-      label: 'Manajemen Trainer',
+      label: 'Trainer',
       description: 'Pengajar internal dan eksternal',
       icon: IconUsersGroup,
       to: '/vendor/trainer',
@@ -107,7 +107,7 @@ export const ADMIN_NAV = {
       perm: 'content.material',
     },
     {
-      label: 'Manajemen Trainer',
+      label: 'Trainer',
       description: 'Pengajar internal dan eksternal',
       icon: IconUsersGroup,
       to: '/subcon/trainer',
@@ -166,7 +166,7 @@ export const ADMIN_NAV = {
       ],
     },
     {
-      label: 'Manajemen Trainer',
+      label: 'Trainer',
       description: 'Pengajar internal dan eksternal',
       icon: IconUsersGroup,
       to: '/crpu/trainer',
@@ -273,8 +273,8 @@ export const ADMIN_FOOTER_LINK = {
 // Usulan dan Asesmen dihapus.
 export const LEARNER_NAV = [
   { label: 'Beranda', to: '/belajar', exact: true, perm: 'learn.explore', icon: IconHome },
-  // Catatan user 2026-11-18 (putaran 2): Sertifikat digabung ke Perkembangan Saya.
-  { label: 'Perkembangan Saya', to: '/belajar/perkembangan', perm: 'learn.certificate', icon: IconTrendingUp },
+  // Catatan user 2026-11-18 (putaran 2): Sertifikat digabung ke Pengembangan Saya.
+  { label: 'Pengembangan Saya', to: '/belajar/perkembangan', perm: 'learn.certificate', icon: IconTrendingUp },
 ];
 
 export const TEAM_NAV = [{ label: 'Tim Saya', to: '/tim', icon: IconUserCheck }];

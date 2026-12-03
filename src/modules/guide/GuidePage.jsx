@@ -1,6 +1,7 @@
 // Panduan LMS berbentuk halaman dokumentasi: bilah cari, daftar artikel di kiri,
 // isi di tengah, dan "Di halaman ini" di kanan. Dibuka di tab baru dari ikon buku.
 // Isi di guideContent.js, gambar di public/panduan (scripts/panduan-gambar.mjs).
+import { withTutorial } from '@/modules/tour/tours';
 import { useEffect, useRef, useState } from 'react';
 import { Accordion, ActionIcon, Affix, Anchor, Badge, Box, Breadcrumbs, Button, Drawer, Group, Image, Kbd, Modal, SegmentedControl, SimpleGrid, Stack, Table, Text, TextInput, Transition, UnstyledButton } from '@mantine/core';
 import { useWindowScroll } from '@mantine/hooks';
@@ -398,7 +399,7 @@ function Article({ topic, topics, group, related, prev, next, href }) {
         <Text size="lg" mb="md" sx={{ color: '#475467' }}>
           {topic.intro}
         </Text>
-        <Button component="a" href={topic.path} target="_blank" rel="noreferrer" variant="light" rightIcon={<IconExternalLink size={16} />}>
+        <Button component="a" href={withTutorial(topic.path, topic.id)} target="_blank" rel="noreferrer" variant="light" rightIcon={<IconExternalLink size={16} />}>
           Coba langsung di aplikasi
         </Button>
         <Box component="section" id="alur" sx={SECTION}>

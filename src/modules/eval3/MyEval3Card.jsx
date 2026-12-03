@@ -1,4 +1,4 @@
-// Penilaian atasan di Perkembangan Saya: status dan rata-rata saja.
+// Penilaian atasan di Pengembangan Saya: status dan rata-rata saja.
 import { Badge, Box, Group, Progress, SimpleGrid, Text } from '@mantine/core';
 import { useMyEval3 } from '@/data/hooks';
 import { EVAL3_STATUS } from '@/data/eval3Data';

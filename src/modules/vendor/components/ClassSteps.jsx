@@ -632,7 +632,7 @@ function ClassCard({ cls, index, classes, onEdit, showErrors }) {
     labelOf(CLASS_CATEGORIES, cls.category),
     METHODS[cls.method]?.label,
     cls.startDate ? `${formatDateRange(cls.startDate, cls.endDate)}${cls.startTime ? ` · ${cls.startTime}–${cls.endTime || '?'}` : ''}` : null,
-    cls.quota ? `${cls.minParticipants || '?'}–${cls.quota} peserta` : null,
+    cls.unlimitedQuota ? 'Tanpa batas peserta' : cls.quota ? `${cls.minParticipants || '?'}–${cls.quota} peserta` : null,
     hasTarget(cls) ? `Target: ${targetCount(cls.target)} orang` : null,
     PAYMENT_METHODS[cls.paymentMethod]?.label,
     cls.price !== '' && cls.price !== undefined ? (Number(cls.price) ? `Rp ${rupiah(cls.price)}` : 'Gratis') : null,

@@ -276,7 +276,7 @@ export async function getLetter({ user, id }) {
   return clone({ ...r, mateName: mate?.person.name || null });
 }
 
-// Tab Bawahan. LH dan sertifikat dihitung pemanggil dari sumber yang sama dengan Perkembangan Saya.
+// Tab Bawahan. LH dan sertifikat dihitung pemanggil dari sumber yang sama dengan Pengembangan Saya.
 export async function getTeamMembers({ userId }) {
   await wait();
   const db = loadDb();
@@ -284,7 +284,7 @@ export async function getTeamMembers({ userId }) {
   const trips = travelRows(db);
   return clone(
     subordinateIds(userId).map((id) => {
-      const enr = db.enrollments.filter((e) => e.userId === id && e.status !== 'REJECTED');
+      const enr = db.enrollments.filter((e) => e.userId === id && !['REJECTED', 'CANCELLED'].includes(e.status));
       const classOf = (e) => db.classes.find((k) => k.id === e.classId);
       return {
         id,

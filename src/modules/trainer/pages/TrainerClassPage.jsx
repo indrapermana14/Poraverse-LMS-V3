@@ -65,7 +65,7 @@ export default function TrainerClassPage() {
         </Button>
         <Text color="dimmed">|</Text>
         <Box sx={{ minWidth: 0, '@media (max-width: 768px)': { display: 'none' } }}>
-          <Crumbs items={[['LMS', null], ['Manajemen Trainer', `${root}/trainer`], ['Trainer Profile', `${root}/trainer/${id}`], ['Detail Kursus', null]]} />
+          <Crumbs items={[['LMS', null], ['Trainer', `${root}/trainer`], ['Trainer Profile', `${root}/trainer/${id}`], ['Detail Kursus', null]]} />
         </Box>
       </Group>
       <Surface mb="lg">

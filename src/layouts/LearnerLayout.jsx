@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { useMediaQuery } from '@mantine/hooks';
 import { ActionIcon, Avatar, Box, Container, Group, Menu, Text, UnstyledButton } from '@mantine/core';
-import { IconBook, IconClock, IconHeart, IconHelpCircle, IconHistory, IconTicket, IconLogout, IconShieldLock } from '@tabler/icons-react';
+import { IconBook, IconClock, IconHeart, IconHelpCircle, IconHistory, IconRoute, IconTicket, IconLogout, IconShieldLock } from '@tabler/icons-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { setRole } from '@/app/sessionSlice';
 import HelpButton, { openHelp } from '@/modules/guide/HelpButton';
 import ChangelogModal, { openChangelog } from '@/components/ChangelogModal';
+import { openTourChooser } from '@/modules/tour/TourHost';
 import { CURRENT_VERSION } from '@/data/changelog';
 import { guideLink } from '@/modules/guide/guideLink';
 import AppsPopover from '@/components/AppsPopover';
@@ -174,6 +175,9 @@ export default function LearnerLayout() {
                 </Menu.Item>
                 <Menu.Item icon={<IconHelpCircle size={16} />} onClick={openHelp}>
                   Tanya jawab
+                </Menu.Item>
+                <Menu.Item icon={<IconRoute size={16} />} onClick={openTourChooser}>
+                  Tutorial singkat
                 </Menu.Item>
                 <Menu.Item icon={<IconHistory size={16} />} onClick={openChangelog}>
                   Riwayat Versi · {CURRENT_VERSION}

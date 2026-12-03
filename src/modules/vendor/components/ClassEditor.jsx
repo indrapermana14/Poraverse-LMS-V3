@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import {
   ActionIcon,
   Box,
@@ -31,6 +32,9 @@ import {
   missingClassAttributes,
   missingClassDetail,
   missingClassFields,
+  paymentPatch,
+  salesCloseApplies,
+  unlimitedAllowed,
 } from '@/data/rules';
 import {
   CLASS_CATEGORIES,
@@ -47,6 +51,7 @@ import {
   vendorPriceEditable,
   targetCount,
 } from '@/data/classOptions';
+import { useScope } from '@/data/hooks';
 import { toDate, toDateString } from '@/data/format';
 import { CITIES, isOffline } from '@/data/travelData';
 import Eval3QuestionsEditor from '@/modules/eval3/Eval3QuestionsEditor';
@@ -100,8 +105,14 @@ export default function ClassEditor({
   requireDetail = true,
   request = false, // permintaan Admin ke Vendor: bagian Vendor disembunyikan
 }) {
+  const scope = useScope();
   const change = (next) => onChange(applyClassRules(next));
   const patch = (p) => change({ ...value, ...p });
+  // Draft lama kelas CW bertarget: peserta minimum disesuaikan ke 1 (catatan user 2026-12-03).
+  const staleMin = value.paymentMethod === 'CW' && hasTarget(value) && Number(value.minParticipants) !== 1;
+  useEffect(() => {
+    if (staleMin) change(value);
+  }, [staleMin]); // eslint-disable-line react-hooks/exhaustive-deps
   const all = siblings.length ? siblings.map((c) => (c.key === value.key ? value : c)) : [value];
   const missing = showErrors
     ? [...missingClassFields(value), ...(requireDetail ? [...missingClassDetail(value), ...missingClassAttributes(value, all)] : [])]
@@ -112,7 +123,8 @@ export default function ClassEditor({
       .map((m) => m.label)
       .join('; ') || null;
   const setInput = (field) => (e) => patch({ [field]: e.currentTarget.value });
-  const target = hasTarget(value);
+  // Kelas penugasan = Corporate Wallet: hanya peserta wajib, harga dikunci.
+  const cw = value.paymentMethod === 'CW';
   const needsLocation = value.method === 'olv' || value.method === 'off';
   const wantsCompletion = value.certificates?.includes('completion');
   const levelLocksTests = evalLocksTests(value.evaluationLevel);
@@ -307,7 +319,7 @@ export default function ClassEditor({
         {/* ---- Peserta, akses, pembayaran ---- */}
         <SectionLabel mt="xl" id="sec-peserta">Peserta, akses, dan pembayaran</SectionLabel>
         <Stack spacing="md">
-          <TargetField value={value.target} onChange={(t) => patch({ target: t, ...(targetCount(t) > Number(value.quota || 0) ? { quota: targetCount(t) } : {}) })} error={err('target')} required={vendorPriceEditable(value)} />
+          <TargetField value={value.target} onChange={(t) => patch({ target: t, ...(targetCount(t) > Number(value.quota || 0) ? { quota: targetCount(t) } : {}) })} error={err('target')} required={cw} />
           <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
             <Select
               id="field-isPublic"
@@ -323,8 +335,8 @@ export default function ClassEditor({
               value={yn(value.isPublic)}
               onChange={(v) => patch({ isPublic: v === 'yes' ? true : v === 'no' ? false : null })}
               description={
-                ['CW', 'GW'].includes(value.paymentMethod)
-                  ? `Ya: semua pegawai bisa ikut; pegawai di luar target perlu persetujuan ${value.paymentMethod === 'CW' ? 'Admin Corpu Pusat' : 'DH atau GH pemilik wallet'}. Tidak: hanya peserta yang ditugaskan yang bisa melihat dan mengikuti.`
+                cw
+                  ? 'Ya: semua pegawai bisa melihat kelas penugasan ini sebagai inspirasi, tetapi hanya peserta wajib yang ikut. Tidak: hanya peserta wajib yang bisa melihatnya.'
                   : 'Ya: semua pegawai bisa membeli dan mengikuti kelas ini. Tidak: hanya peserta yang ditugaskan yang bisa melihat dan mengikuti.'
               }
               error={err('isPublic')}
@@ -343,15 +355,47 @@ export default function ClassEditor({
               data={YES_NO}
               value={yn(!!value.needApproval)}
               onChange={(v) => patch({ needApproval: v === 'yes' })}
-              disabled={target || value.paymentMethod === 'IW'}
-              description={target ? 'Otomatis Ya untuk peserta di luar wajib kelas.' : value.paymentMethod === 'IW' ? 'Otomatis Tidak: Individual Wallet tidak perlu persetujuan selama saldo cukup.' : null}
+              disabled
+              description={cw ? 'Otomatis Tidak: kelas penugasan hanya untuk peserta wajib, yang terdaftar otomatis.' : value.paymentMethod === 'GW' ? 'Otomatis Ya: disetujui approver GH/DH Group Wallet, lalu Admin Corpu.' : value.paymentMethod === 'IW' ? 'Otomatis Tidak: Individual Wallet tidak perlu persetujuan selama saldo cukup.' : 'Mengikuti metode pembayaran.'}
               inputWrapperOrder={['label', 'input', 'description', 'error']}
               withinPortal
               zIndex={400}
             />
-            <NumberInput id="field-minParticipants" label="Peserta minimum" withAsterisk placeholder="Contoh: 10" min={1} hideControls value={value.minParticipants === '' || value.minParticipants == null ? undefined : Number(value.minParticipants)} onChange={(v) => patch({ minParticipants: v ?? '' })} error={err('minParticipants')} />
-            <NumberInput id="field-quota" label="Peserta maksimum" withAsterisk description={hasTarget(value) ? `Minimal ${targetCount(value.target)} (peserta wajib). Selebihnya kursi untuk peserta di luar wajib kelas.` : 'Jumlah kursi yang dibuka untuk peserta.'} placeholder="Contoh: 40" min={1} hideControls value={value.quota === '' || value.quota == null ? undefined : Number(value.quota)} onChange={(v) => patch({ quota: v ?? '' })} error={err('quota')} inputWrapperOrder={['label', 'input', 'description', 'error']} />
+            <NumberInput id="field-minParticipants" label="Peserta minimum" withAsterisk placeholder="Contoh: 10" min={1} hideControls disabled={cw && hasTarget(value)} description={cw && hasTarget(value) ? 'Otomatis 1 karena ada Target Wajib Kelas.' : undefined} inputWrapperOrder={['label', 'input', 'description', 'error']} value={value.minParticipants === '' || value.minParticipants == null ? undefined : Number(value.minParticipants)} onChange={(v) => patch({ minParticipants: v ?? '' })} error={err('minParticipants')} />
+            <Stack spacing={8}>
+            <NumberInput id="field-quota" label="Peserta maksimum" withAsterisk={!value.unlimitedQuota} disabled={(cw && hasTarget(value)) || value.unlimitedQuota} description={cw && hasTarget(value) ? 'Sama dengan jumlah peserta wajib; kelas penugasan tidak dijual ke pegawai lain.' : value.unlimitedQuota ? 'Tanpa batas peserta.' : 'Jumlah kursi yang dibuka untuk peserta.'} placeholder="Contoh: 40" min={1} hideControls value={value.quota === '' || value.quota == null ? undefined : Number(value.quota)} onChange={(v) => patch({ quota: v ?? '' })} error={err('quota')} inputWrapperOrder={['label', 'input', 'description', 'error']} />
+            {unlimitedAllowed(value) && (
+              <Checkbox
+                id="field-unlimitedQuota"
+                label="Tanpa batas maksimum peserta"
+                description="Kursi tidak dibatasi. Peserta minimum tetap berlaku."
+                checked={!!value.unlimitedQuota}
+                onChange={(e) => patch({ unlimitedQuota: e.currentTarget.checked })}
+                error={err('unlimitedQuota')}
+              />
+            )}
+            </Stack>
           </SimpleGrid>
+          {salesCloseApplies(value) && (
+            <DatePicker
+              id="field-salesCloseDate"
+              label="Penjualan ditutup"
+              withAsterisk
+              placeholder="Pilih tanggal"
+              locale="id"
+              inputFormat="D MMMM YYYY"
+              minDate={today()}
+              maxDate={toDate(value.startDate) ? new Date(toDate(value.startDate).getTime() - 86400000) : undefined}
+              value={toDate(value.salesCloseDate)}
+              onChange={(d) => patch({ salesCloseDate: toDateString(d) })}
+              description={value.paymentMethod === 'IW' ? 'Penjualan dibuka sejak kelas terbit sampai tanggal ini (bawaan 7 hari sebelum mulai). Pada H-1 sebelum mulai, bila pendaftar kurang dari peserta minimum, kelas batal otomatis dan saldo peserta dikembalikan.' : 'Penjualan dibuka sejak kelas terbit sampai tanggal ini (bawaan 7 hari sebelum mulai).'}
+              inputWrapperOrder={['label', 'input', 'description', 'error']}
+              error={err('salesCloseDate')}
+              sx={{ maxWidth: 420 }}
+              withinPortal
+              zIndex={400}
+            />
+          )}
           <Select
             id="field-paymentMethod"
             label="Metode pembayaran"
@@ -359,8 +403,8 @@ export default function ClassEditor({
             placeholder="Pilih metode pembayaran"
             data={Object.entries(PAYMENT_METHODS).map(([v, p]) => ({ value: v, label: p.label }))}
             value={value.paymentMethod || null}
-            onChange={(v) => patch({ paymentMethod: v || '' })}
-            description={value.paymentMethod ? PAYMENT_METHODS[value.paymentMethod].hint : 'Individual Wallet tidak bisa dipakai bila ada Target Wajib Kelas.'}
+            onChange={(v) => patch(paymentPatch(value, v))}
+            description={value.paymentMethod ? PAYMENT_METHODS[value.paymentMethod].hint : 'Corporate Wallet wajib mengisi Target Wajib Kelas; Individual dan Group Wallet boleh tanpa target.'}
             error={err('paymentMethod')}
             sx={{ maxWidth: 420 }}
             withinPortal
@@ -368,7 +412,7 @@ export default function ClassEditor({
           />
           {['CW', 'GW'].includes(value.paymentMethod) && (
             <Box sx={{ maxWidth: 420 }}>
-              <WalletPicker cls={value} onChange={(p) => patch(p)} error={err('walletId')} />
+              <WalletPicker cls={value} onChange={(p) => patch(p)} error={err('walletId')} payerEntityId={request && scope.kind === 'admin' ? scope.entityId : value.payerEntityId || null} lockPayer={!request && !!value.payerEntityId} />
             </Box>
           )}
         </Stack>
@@ -378,17 +422,17 @@ export default function ClassEditor({
         {/* ---- Harga ---- */}
         <SectionLabel mt="xl" id="sec-harga">Harga</SectionLabel>
         <SimpleGrid cols={3} spacing="md" breakpoints={[{ maxWidth: 'lg', cols: 1 }]}>
-          <SubconPriceField cls={value} onChange={(p) => patch(p)} disabled={target} error={err('priceSubcon')} />
+          <SubconPriceField cls={value} onChange={(p) => patch(p)} disabled={cw} error={err('priceSubcon')} />
           <VendorPriceField cls={value} enabled={vendorPriceEditable(value)} onChange={(p) => patch(p)} />
           <NumberInput
             id="field-price"
             label="Harga katalog"
             withAsterisk
-            description={target ? 'Otomatis Rp 0 karena ada Target Wajib Kelas.' : 'Harga yang dibayar peserta. Isi 0 bila gratis.'}
+            description={cw ? 'Otomatis Rp 0: kelas Corporate Wallet tidak dijual.' : 'Harga yang dibayar peserta. Isi 0 bila gratis.'}
             placeholder="Rp 0"
             min={0}
             hideControls
-            disabled={target}
+            disabled={cw}
             parser={rupiahParser}
             formatter={rupiahFormatter}
             value={value.price === '' || value.price == null ? undefined : Number(value.price)}
@@ -406,7 +450,7 @@ export default function ClassEditor({
           <TrainerPicker
             value={classTrainerIds(value)}
             onChange={(ids) => patch({ trainerIds: ids })}
-            description="Opsional. Pilih dari Manajemen Trainer, bisa lebih dari satu; tiap trainer bertanda Internal atau Eksternal."
+            description="Opsional. Pilih dari menu Trainer, bisa lebih dari satu; tiap trainer bertanda Internal atau Eksternal."
           />
           <ContactPersonField cls={value} onChange={(p) => patch(p)} errors={{ contactEmail: err('contactEmail'), contactPhone: err('contactPhone') }} />
         </Stack>

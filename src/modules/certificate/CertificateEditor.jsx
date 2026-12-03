@@ -74,6 +74,7 @@ import {
   IconQrcode,
   IconRotate,
   IconRuler2,
+  IconShieldCheck,
   IconSignature,
   IconSquare,
   IconStack2,
@@ -105,7 +106,7 @@ import {
   uid,
   validityText,
 } from '@/data/certDesign';
-import { Background, ElementBody, sampleVars } from './certRender';
+import { Background, ElementBody, sampleVars, useFontsReady } from './certRender';
 
 const BLUE = '#016DB2';
 const MAX_UPLOAD = 5 * 1024 * 1024;
@@ -115,7 +116,14 @@ const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
 const SIDES = ['middle-left', 'middle-right'];
 const ALL_ANCHORS = [...CORNERS, 'top-center', 'bottom-center', ...SIDES];
 
+// Mode terbatas (Admin Corpu Entitas dan Vendor, UAT sertifikat 1 Des 2026): hanya
+// logo, penandatangan, dan footer yang boleh diubah; elemen lain mengikuti desain
+// resmi Admin Corpu Pusat dan terkunci.
+const EDITABLE_SLOTS = ['signer_heading', 'signer', 'signature', 'footer', 'social'];
+export const isEditableInRestricted = (el) => el.type === 'logo' || EDITABLE_SLOTS.includes(el.slot);
+
 const ICONS = {
+  shield: IconShieldCheck,
   photo: IconPhoto,
   award: IconAward,
   type: IconTypography,
@@ -201,8 +209,13 @@ function readFile(file, onDone, onError) {
 
 // ======================================================================
 
-export default function CertificateEditor({ template, onChange, onError = () => {}, onNotify = () => {}, onEditSigner }) {
-  const design = template.design;
+export default function CertificateEditor({ template, onChange, onError = () => {}, onNotify = () => {}, onEditSigner, restricted = false }) {
+  // Mode terbatas: elemen di luar logo/penandatangan/footer dianggap terkunci.
+  const fixed = useCallback((el) => restricted && !isEditableInRestricted(el), [restricted]);
+  const design = useMemo(
+    () => (restricted ? { ...template.design, elements: template.design.elements.map((e) => (fixed(e) && !e.locked ? { ...e, locked: true } : e)) } : template.design),
+    [template.design, restricted, fixed],
+  );
   const { w: pw, h: ph } = pageSize(template.orientation, template.size);
 
   const [selectedIds, setSelectedIds] = useState([]);
@@ -238,6 +251,15 @@ export default function CertificateEditor({ template, onChange, onError = () => 
   const uploadTarget = useRef(null);
   const lastPatch = useRef({ key: '', t: 0 });
   const gestureRef = useRef(false);
+
+  // Ukur ulang teks setelah huruf web siap (lihat useFontsReady).
+  const fontsReady = useFontsReady();
+  useEffect(() => {
+    const st = stageRef.current;
+    if (!fontsReady || !st) return;
+    st.find('Text').forEach((t) => t._setTextData?.());
+    st.batchDraw();
+  }, [fontsReady]);
 
   const ctx = useMemo(() => sampleVars(template), [template]);
   const els = design.elements;
@@ -341,12 +363,14 @@ export default function CertificateEditor({ template, onChange, onError = () => 
     setSelectedIds([el.id]);
     setTab('props');
   };
-  const removeEls = (ids) => {
+  const removeEls = (all) => {
+    const ids = all.filter((id) => !fixed(find(id) || {}));
     if (!ids.length) return;
     commit({ ...designRef.current, elements: designRef.current.elements.filter((e) => !ids.includes(e.id)) });
     setSelectedIds((s) => s.filter((id) => !ids.includes(id)));
   };
   const duplicateEls = (ids) => {
+    if (restricted) return;
     const copies = designRef.current.elements
       .filter((e) => ids.includes(e.id))
       .map((src) => ({ ...src, id: uid(), slot: undefined, name: `${src.name} (Salinan)`, x: src.x + 20, y: src.y + 20, locked: false }));
@@ -630,7 +654,7 @@ export default function CertificateEditor({ template, onChange, onError = () => 
   };
 
   const resetDesign = () => {
-    const d = createDefaultDesign({ orientation: template.orientation, size: template.size, category: template.category, signer: template.signer });
+    const d = createDefaultDesign({ orientation: template.orientation, size: template.size, category: template.category, signer: template.signer, official: true });
     commit(d);
     setSelectedIds([]);
     setConfirmReset(false);
@@ -668,6 +692,8 @@ export default function CertificateEditor({ template, onChange, onError = () => 
     applyBgPreset,
     clearBackground,
     onEditSigner,
+    restricted,
+    fixed,
   };
 
   return (
@@ -714,7 +740,7 @@ export default function CertificateEditor({ template, onChange, onError = () => 
           <IconEye size={17} />
         </TB>
         <Sep />
-        <Button
+        {!restricted && <Button
           size="xs"
           variant="default"
           leftIcon={<IconWallpaper size={16} />}
@@ -724,7 +750,7 @@ export default function CertificateEditor({ template, onChange, onError = () => 
           }}
         >
           Background
-        </Button>
+        </Button>}
         <Button size="xs" leftIcon={<IconDownload size={16} />} onClick={() => setExporting(true)} loading={exporting}>
           Unduh PNG
         </Button>
@@ -732,9 +758,11 @@ export default function CertificateEditor({ template, onChange, onError = () => 
         <Text size="xs" color="dimmed" sx={{ '@media (max-width: 1400px)': { display: 'none' } }}>
           Klik 2× teks untuk edit • Shift+klik atau seret area kosong = pilih banyak • Ctrl+D = duplikat • Del = hapus
         </Text>
-        <TB label="Reset ke susunan default" onClick={() => setConfirmReset(true)}>
-          <IconRotate size={17} />
-        </TB>
+        {!restricted && (
+          <TB label="Reset ke susunan default" onClick={() => setConfirmReset(true)}>
+            <IconRotate size={17} />
+          </TB>
+        )}
       </Group>
 
       <Box
@@ -1024,11 +1052,14 @@ const GroupTitle = ({ children }) => (
 );
 
 function Palette({ api }) {
-  const { design, pw, ph, addElement } = api;
+  const { design, pw, ph, addElement, restricted } = api;
+  const groups = restricted
+    ? PALETTE.map((g) => ({ ...g, items: g.items.filter((it) => isEditableInRestricted(it.make(pw, ph))) })).filter((g) => g.items.length)
+    : PALETTE;
   return (
     <ScrollArea sx={{ borderRight: '1px solid #E4E8EE', height: '100%', '@media (max-width: 760px)': { height: 300, borderRight: 0, borderBottom: '1px solid #E4E8EE' } }}>
       <Stack spacing="md" p="sm">
-        <Box>
+        {!restricted && <Box>
           <GroupTitle>Background</GroupTitle>
           <Stack spacing={8}>
             <BgDropzone api={api} />
@@ -1049,8 +1080,8 @@ function Palette({ api }) {
             </Text>
             <BgPresetGrid api={api} />
           </Stack>
-        </Box>
-        {PALETTE.map((g) => (
+        </Box>}
+        {groups.map((g) => (
           <Box key={g.group}>
             <GroupTitle>{g.group}</GroupTitle>
             <Stack spacing={4}>
@@ -1132,7 +1163,18 @@ function MultiPanel({ count, onAlign, onDuplicate, onDelete }) {
 }
 
 function PropsPanel({ api }) {
-  const { selected: el, pw, ph, patch, duplicateEl, removeEl, reorder, requestUpload, template, ctx, onEditSigner } = api;
+  const { selected: el, pw, ph, patch, duplicateEl, removeEl, reorder, requestUpload, template, ctx, onEditSigner, restricted, fixed } = api;
+  if (fixed(el)) {
+    return (
+      <Stack spacing="sm">
+        <Text weight={700}>{el.name}</Text>
+        <Group spacing={8} noWrap align="flex-start" sx={{ background: '#F1F5F9', borderRadius: 8, padding: '10px 12px' }}>
+          <IconLock size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+          <Text size="sm">Bagian ini mengikuti desain resmi Admin Corpu Pusat dan tidak bisa diubah. Anda dapat mengubah logo, penandatangan, dan footer.</Text>
+        </Group>
+      </Stack>
+    );
+  }
   const isTextual = ['text', 'signer', 'social'].includes(el.type);
   const hasImage = ['logo', 'image'].includes(el.type);
   const p = (partial, key) => patch(el.id, partial, key);
@@ -1146,12 +1188,16 @@ function PropsPanel({ api }) {
         styles={{ input: { fontWeight: 700, fontSize: 16, height: 30 } }}
       />
       <Group spacing={4}>
-        <TB size={30} label="Duplikat (Ctrl+D)" onClick={() => duplicateEl(el.id)}>
-          <IconCopy size={15} />
-        </TB>
-        <TB size={30} label={el.locked ? 'Buka kunci' : 'Kunci'} active={!!el.locked} onClick={() => p({ locked: !el.locked })}>
-          {el.locked ? <IconLock size={15} /> : <IconLockOpen size={15} />}
-        </TB>
+        {!restricted && (
+          <>
+            <TB size={30} label="Duplikat (Ctrl+D)" onClick={() => duplicateEl(el.id)}>
+              <IconCopy size={15} />
+            </TB>
+            <TB size={30} label={el.locked ? 'Buka kunci' : 'Kunci'} active={!!el.locked} onClick={() => p({ locked: !el.locked })}>
+              {el.locked ? <IconLock size={15} /> : <IconLockOpen size={15} />}
+            </TB>
+          </>
+        )}
         <TB size={30} label={el.hidden ? 'Tampilkan' : 'Sembunyikan'} onClick={() => p({ hidden: !el.hidden })}>
           {el.hidden ? <IconEyeOff size={15} /> : <IconEye size={15} />}
         </TB>
@@ -1167,9 +1213,11 @@ function PropsPanel({ api }) {
         <TB size={30} label="Ke paling belakang" onClick={() => reorder(el.id, 'back')}>
           <IconChevronsDown size={15} />
         </TB>
-        <TB size={30} label="Hapus (Del)" danger onClick={() => removeEl(el.id)}>
-          <IconTrash size={15} />
-        </TB>
+        {!restricted && (
+          <TB size={30} label="Hapus (Del)" danger onClick={() => removeEl(el.id)}>
+            <IconTrash size={15} />
+          </TB>
+        )}
       </Group>
 
       <Section title="Posisi & ukuran">
@@ -1406,7 +1454,7 @@ function PropsPanel({ api }) {
 }
 
 function LayersPanel({ api }) {
-  const { design, selectedIds, select, patch, reorder } = api;
+  const { design, selectedIds, select, patch, reorder, fixed, restricted } = api;
   if (!design.elements.length) {
     return (
       <Text size="sm" color="dimmed" align="center" py="xl">
@@ -1447,10 +1495,20 @@ function LayersPanel({ api }) {
           <Text size="xs" weight={600} lineClamp={1} sx={{ flex: 1, flexGrow: '1 !important' }}>
             {el.name}
           </Text>
-          {mini(el.hidden ? 'Tampilkan' : 'Sembunyikan', () => patch(el.id, { hidden: !el.hidden }), el.hidden ? IconEyeOff : IconEye)}
-          {mini(el.locked ? 'Buka kunci' : 'Kunci', () => patch(el.id, { locked: !el.locked }), el.locked ? IconLock : IconLockOpen)}
-          {mini('Naik', () => reorder(el.id, 'up'), IconArrowUp)}
-          {mini('Turun', () => reorder(el.id, 'down'), IconArrowDown)}
+          {fixed(el) ? (
+            <Tooltip label="Mengikuti desain resmi" withinPortal>
+              <Box sx={{ display: 'flex', color: '#94A3B8', padding: 4 }}>
+                <IconLock size={14} />
+              </Box>
+            </Tooltip>
+          ) : (
+            <>
+              {mini(el.hidden ? 'Tampilkan' : 'Sembunyikan', () => patch(el.id, { hidden: !el.hidden }), el.hidden ? IconEyeOff : IconEye)}
+              {!restricted && mini(el.locked ? 'Buka kunci' : 'Kunci', () => patch(el.id, { locked: !el.locked }), el.locked ? IconLock : IconLockOpen)}
+              {!restricted && mini('Naik', () => reorder(el.id, 'up'), IconArrowUp)}
+              {!restricted && mini('Turun', () => reorder(el.id, 'down'), IconArrowDown)}
+            </>
+          )}
         </Group>
       ))}
     </Stack>
@@ -1458,7 +1516,14 @@ function LayersPanel({ api }) {
 }
 
 function PagePanel({ api }) {
-  const { design, pw, ph, commit, template, clearBackground } = api;
+  const { design, pw, ph, commit, template, clearBackground, restricted } = api;
+  if (restricted) {
+    return (
+      <Text size="sm" color="dimmed">
+        Background dan ukuran halaman mengikuti desain resmi Admin Corpu Pusat.
+      </Text>
+    );
+  }
   return (
     <Stack spacing="sm">
       <Section title="Background halaman">

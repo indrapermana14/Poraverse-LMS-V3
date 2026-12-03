@@ -38,7 +38,7 @@ export default function Explore() {
     { value: 'mine', label: 'Kursus saya', group: 'Katalog' },
     ...CURATED_TABS.flatMap((t) => t.subs.map((s) => ({ value: `pilihan:${s.value}`, label: s.label, group: `Pilihan · ${t.label}` }))),
   ];
-  const mine = enr.data.filter((e) => e.status !== 'REJECTED' && (!myStatus || e.status === myStatus));
+  const mine = enr.data.filter((e) => !['REJECTED', 'CANCELLED'].includes(e.status) && (!myStatus || e.status === myStatus));
   const enrStatus = enrollmentStatusByCourse(enr.data);
   const picked = pilihan ? catalog.data[pilihan] || [] : [];
 

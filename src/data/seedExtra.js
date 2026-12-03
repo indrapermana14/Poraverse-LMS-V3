@@ -130,6 +130,9 @@ export const CERT_CHANNELS = {
   LMS: { label: 'LMS Portaverse', note: 'Internal', color: 'pelindo' },
   SAP: { label: 'SAP', note: 'Kepegawaian', color: 'grape' },
   EKSTERNAL: { label: 'Unggahan pegawai', note: 'Luar LMS', color: 'gray' },
+  // UAT sertifikat: sertifikat keahlian (BNSP/LSP) dari kelas Portaverse yang dibiayai
+  // kantor, diunggah peserta, Vendor, atau Admin Corpu.
+  KEAHLIAN: { label: 'Sertifikat keahlian', note: 'BNSP/LSP', color: 'orange' },
 };
 
 const rec = (id, p) => ({
@@ -445,8 +448,8 @@ export function buildAssessmentResponses(assessments) {
 }
 
 // Desain awal template baru: sertifikat standar PMLI (format komponen).
-export function defaultDesign({ orientation = 'LANDSCAPE', size = 'A4', category = 'kehadiran', signer = {}, bgPreset } = {}) {
-  return createDefaultDesign({ orientation, size, category, signer, bgPreset });
+export function defaultDesign({ orientation = 'LANDSCAPE', size = 'A4', category = 'kehadiran', signer = {}, bgPreset, official = false } = {}) {
+  return createDefaultDesign({ orientation, size, category, signer, bgPreset, official });
 }
 
 // ---------- Manajemen Wallet (wadah Corporate/Group) ----------

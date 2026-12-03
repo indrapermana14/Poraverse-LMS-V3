@@ -21,12 +21,13 @@ import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-
 import {
   useAdminCourse,
   useCreateSubmission,
+  useCuration,
   useCurrentUser,
   useSetArchived,
   useUpdateClass,
   useUpdateCourse,
 } from '@/data/hooks';
-import { CONTENT_STATUS, ENROLLMENT_STATUS, METHODS, STATUS, missingCourseFields } from '@/data/rules';
+import { CONTENT_STATUS, ENROLLMENT_STATUS, METHODS, STATUS, missingCourseFields, seatsText } from '@/data/rules';
 import { formatDateRange, formatDateTime, formatLH, rupiah } from '@/data/format';
 import CourseFacts, { PublishStatus, hoursText, outcomeText, periodText } from '@/components/CourseFacts';
 import { ClassSummary, CourseSummary } from '@/components/SubmissionSummary';
@@ -38,6 +39,8 @@ import { isEval3Class } from '@/data/eval3Data';
 import { isOffline } from '@/data/travelData';
 import ClassTravel from '@/modules/travel/ClassTravel';
 import Eval3Course from '@/modules/eval3/Eval3Course';
+import { ItemModal } from './Recommendations';
+import { CURATION_LISTS } from '@/data/curationApi';
 import CourseForm from '@/modules/vendor/components/CourseForm';
 import ContentTable from '@/modules/content/ContentTable';
 
@@ -209,6 +212,8 @@ export default function AdminCourseDetail() {
   const [editCourse, setEditCourse] = useState(false);
   const [walletClass, setWalletClass] = useState(null);
   const [viewClass, setViewClass] = useState(null);
+  const [fundClass, setFundClass] = useState(null);
+  const { data: curation } = useCuration();
   const [confirm, setConfirm] = useState(null); // {kind, id, archived, name}
   const [classFilter, setClassFilter] = useState(null);
   const tab = params.get('tab') || 'kelas';
@@ -356,6 +361,11 @@ export default function AdminCourseDetail() {
                       Batch {k.batch} · {METHODS[k.method]?.label}
                       {k.archived ? ' · diarsipkan' : ''}
                     </Text>
+                    {(curation?.lists.fundamental || []).some((r) => r.classId === k.id && r.status !== 'ENDED') && (
+                      <Badge mt={4} size="xs" color="teal" variant="light" sx={{ textTransform: 'none' }}>
+                        Fundamental
+                      </Badge>
+                    )}
                   </td>
                   <td>
                     <PublishStatus archived={k.archived} facts={k.facts} />
@@ -365,7 +375,13 @@ export default function AdminCourseDetail() {
                   </td>
                   <td>{hoursText(k.facts)}</td>
                   <td>
-                    {k.seatsTaken}/{k.quota}
+                    {k.salesResult?.result === 'CANCELLED' ? (
+                      <Badge size="xs" color="gray" variant="light" sx={{ textTransform: 'none' }} title={k.salesResult.reason}>
+                        Dibatalkan otomatis
+                      </Badge>
+                    ) : (
+                      seatsText(k)
+                    )}
                   </td>
                   <td>{rupiah(k.price)}</td>
                   <td>
@@ -386,6 +402,11 @@ export default function AdminCourseDetail() {
                       <Button size="xs" variant="light" onClick={() => setViewClass(k)}>
                         Detail
                       </Button>
+                      {course.status === 'PUBLISHED' && !k.archived && !(curation?.lists.fundamental || []).some((r) => r.classId === k.id && r.status !== 'ENDED') && (
+                        <Button size="xs" variant="default" onClick={() => setFundClass({ courseId: course.id, classId: k.id, note: 'Pelatihan dasar untuk seluruh pekerja' })}>
+                          Jadikan Fundamental
+                        </Button>
+                      )}
                       {k.walletPayment?.status === 'REJECTED' && (
                         <Button size="xs" variant="default" onClick={() => setWalletClass(k)}>
                           Ganti wallet
@@ -406,6 +427,17 @@ export default function AdminCourseDetail() {
             </tbody>
           </Table>
         </Surface>
+      )}
+
+      {fundClass && (
+        <ItemModal
+          list={CURATION_LISTS.find((l) => l.key === 'fundamental')}
+          value={fundClass}
+          courses={[{ value: course.id, label: course.title }]}
+          classes={activeClasses.map((x) => ({ value: x.id, label: x.name, courseId: course.id }))}
+          lockCourse
+          onClose={() => setFundClass(null)}
+        />
       )}
 
       {tab === 'evaluasi' && evalClasses.length > 0 && <Eval3Course courseId={course.id} classId={params.get('kelas')} onClass={(v) => setParams(v ? { tab: 'evaluasi', kelas: v } : { tab: 'evaluasi' })} />}

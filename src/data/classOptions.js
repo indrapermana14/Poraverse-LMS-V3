@@ -3,10 +3,8 @@
 import { COMPETENCIES, RUMPUN_JABATAN, RUMPUN_NAMES } from './orgData';
 
 export const CLASS_CATEGORIES = [
-  { value: 'seminar', label: 'Seminar' },
   { value: 'pelatihan', label: 'Pelatihan' },
   { value: 'workshop', label: 'Workshop' },
-  { value: 'penjenjangan', label: 'Penjenjangan' },
   { value: 'sertifikasi', label: 'Sertifikasi' },
 ];
 
@@ -23,8 +21,8 @@ export const DIFFICULTIES = [
 
 export const PAYMENT_METHODS = {
   IW: { label: 'Individual Wallet', hint: 'Dibayar peserta dari wallet pribadinya. Langsung terdaftar selama saldonya cukup, tanpa persetujuan admin.' },
-  CW: { label: 'Corporate Wallet', hint: 'Semua peserta ditanggung perusahaan induk, PT Pelabuhan Indonesia (Persero). Wajib ada Target Wajib Kelas.' },
-  GW: { label: 'Group Wallet', hint: 'Semua peserta ditanggung anak perusahaan atau Regional pemilik wallet. Wajib ada Target Wajib Kelas.' },
+  CW: { label: 'Corporate Wallet', hint: 'Kelas penugasan yang ditanggung perusahaan induk, PT Pelabuhan Indonesia (Persero). Wajib ada Target Wajib Kelas; harga Subcon dan katalog Rp 0.' },
+  GW: { label: 'Group Wallet', hint: 'Ditanggung anak perusahaan atau Regional pemilik wallet. Target Wajib Kelas tidak wajib; pendaftaran disetujui approver GH/DH lalu Admin Corpu.' },
 };
 
 export const EVAL_LEVELS = [

@@ -2,7 +2,7 @@ import { RichTextView } from '@/components/RichText';
 import { Accordion, Badge, Box, Divider, Group, Image, List, SimpleGrid, Stack, Text } from '@mantine/core';
 import { useAllSubcons, useCertTemplates, useLmsWallets, useTrainers } from '@/data/hooks';
 import { CLASS_CATEGORIES, CLASS_TYPES, DIFFICULTIES, PAYMENT_METHODS, hasTarget, labelOf, targetCount } from '@/data/classOptions';
-import { CERT_TYPES, CHAPTER_TYPES, METHODS, QUESTION_TYPES, classDisplayName, classTrainerIds, draftContent, resolveTemplate, testQuestion } from '@/data/rules';
+import { CERT_TYPES, CHAPTER_TYPES, METHODS, QUESTION_TYPES, classDisplayName, classTrainerIds, draftContent, quotaText, resolveTemplate, testQuestion } from '@/data/rules';
 import { evalQuestionsOf, isRequired, maxPoints, optionPoints } from '@/data/eval3Data';
 import { courseFunctions } from '@/data/orgData';
 import ShownIn from './ShownIn';
@@ -97,7 +97,7 @@ export function ClassSummary({ cls, vendorId = null }) {
       </Field>
       {['off', 'hyb'].includes(cls.method) && <Field label="Kota pelaksanaan">{cls.city}</Field>}
       <Field label="Lokasi atau tautan">{cls.method === 'osl' || cls.method === 'hyb' ? 'Tidak perlu' : cls.location}</Field>
-      <Field label="Peserta">{cls.quota !== '' && cls.quota !== null ? `${cls.minParticipants || '?'}–${cls.quota} orang` : ''}</Field>
+      <Field label="Peserta">{cls.unlimitedQuota || (cls.quota !== '' && cls.quota !== null) ? quotaText(cls) : ''}</Field>
       <Field label="Target Wajib Kelas">{hasTarget(cls) ? `${targetCount(cls.target)} orang` : 'Tidak ada'}</Field>
       <Field label="Akses publik">{cls.isPublic === true ? 'Ya' : cls.isPublic === false ? 'Tidak' : ''}</Field>
       <Field label="Metode pembayaran">

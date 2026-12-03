@@ -46,26 +46,33 @@ export const walletAvailable = (w) => w.balance - walletHeld(w);
 
 // Langkah persetujuan pembayaran kelas:
 // - Corporate Wallet: disetujui Admin Corpu Pusat saja (tanpa GH/DH).
-// - Group Wallet: cukup salah satu approver (GH atau DH); tanpa approver → Admin Wallet.
+// - Group Wallet Kantor Pusat (entitas PT Pelabuhan Indonesia): langsung Admin Wallet
+//   Corpu Pusat, tanpa GH/DH (MOM rapat 2026-12-01).
+// - Group Wallet anak usaha: cukup salah satu approver (GH atau DH); tanpa approver → Admin Wallet.
+const HO_ENTITY_ID = 'e0';
+export const isHoGroupWallet = (w) => w?.type === 'GW' && w.entityId === HO_ENTITY_ID;
+// Langkah yang hanya bisa diputuskan Admin Corpu Pusat.
+export const PUSAT_STEPS = ['CORPU', 'HO'];
 export function approvalSteps(w) {
   if (w.type === 'CW') return ['CORPU'];
+  if (isHoGroupWallet(w)) return ['HO'];
   const has = (r) => (w.admins || []).some((a) => a.role === r);
   return has('GH') || has('DH') ? ['ANY'] : ['ADMIN'];
 }
-const STEP_LABEL = { GH: 'Approver GH', DH: 'Approver DH', ANY: 'Approver GH atau DH', ADMIN: 'Admin Wallet', CORPU: 'Admin Corpu Pusat' };
+const STEP_LABEL = { GH: 'Approver GH', DH: 'Approver DH', ANY: 'Approver GH atau DH', ADMIN: 'Admin Wallet', CORPU: 'Admin Corpu Pusat', HO: 'Admin Wallet Corpu Pusat' };
 const stepPeople = (w, step) =>
-  step === 'CORPU'
-    ? [{ name: `Admin Corpu Pusat · ${entityName('e0')}`, role: 'CORPU' }]
+  PUSAT_STEPS.includes(step)
+    ? [{ name: `${STEP_LABEL[step]} · ${entityName('e0')}`, role: step }]
     : (w.admins || []).filter((a) => (step === 'ANY' ? ['GH', 'DH'].includes(a.role) : a.role === step)).map((a) => ({ ...a, name: walletAdminLabel(a) }));
 // Siapa yang dikabari pembayaran kelas menunggu: CW → Admin Corpu Pusat; GW →
 // admin pemilik wallet, dengan nama approver GH/DH yang harus memutuskan.
 // Prototype: GH/DH bukan akun login, Admin memutuskan atas namanya.
 export function paymentNotice(w, step = approvalSteps(w)[0]) {
-  const names = ['CORPU', 'ADMIN'].includes(step) ? [] : stepPeople(w, step).map((a) => a.name);
-  return { to: step === 'CORPU' ? 'admin:e0' : `admin:${w.entityId}`, approvers: names.length ? `${STEP_LABEL[step]}: ${names.join(', ')}` : STEP_LABEL[step] };
+  const names = [...PUSAT_STEPS, 'ADMIN'].includes(step) ? [] : stepPeople(w, step).map((a) => a.name);
+  return { to: PUSAT_STEPS.includes(step) ? 'admin:e0' : `admin:${w.entityId}`, approvers: names.length ? `${STEP_LABEL[step]}: ${names.join(', ')}` : STEP_LABEL[step] };
 }
 // Langkah Corpu Pusat hanya bisa diputuskan oleh Admin Corpu Pusat (bukan Entitas).
-const canDecideStep = (scope, step) => isAdmin(scope) && (step !== 'CORPU' || isPusatRole(scope.role));
+const canDecideStep = (scope, step) => isAdmin(scope) && (!PUSAT_STEPS.includes(step) || isPusatRole(scope.role));
 function nextStep(w, t) {
   const steps = t.steps || approvalSteps(w);
   return steps[(t.approvals || []).length] || null;

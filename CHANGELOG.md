@@ -3,6 +3,99 @@
 Dibuat otomatis dari `src/data/changelog.js` (`npm run changelog`); jangan diubah manual.
 Nomor versi: MINOR naik untuk fitur atau perubahan alur, PATCH naik untuk perbaikan kecil.
 
+## 1.18.0 — 3 Desember 2026
+
+**Aturan kelas per metode pembayaran, Fundamental per kelas, rekomendasi dari aspirasi**
+
+### Baru
+
+- Fundamental diatur per kelas: centang "Jadikan kelas Fundamental" di dialog Setujui dan terbitkan, atau tombol "Jadikan Fundamental" di detail kursus. Atur Rekomendasi meminta pilihan kelas untuk daftar Fundamental.
+
+### Perubahan
+
+- Isian kelas mengikuti metode pembayaran. Corporate Wallet: Target Wajib Kelas wajib, harga Subcon dan katalog terkunci Rp 0, Harga Vendor tetap diisi. Individual dan Group Wallet: Target Wajib Kelas tidak wajib, harga Subcon, Vendor, dan katalog wajib diisi. Aturan lama "ada target berarti tidak bisa Individual Wallet" dihapus.
+- Pendaftaran kelas Group Wallet disetujui dua tahap: approver GH/DH pemilik wallet, lalu Admin Corpu entitas kursus. Tombol peserta menjadi "Ajukan pendaftaran", dan halaman Persetujuan menampilkan tahap ke berapa serta tahap yang sudah disetujui.
+- Pembatalan otomatis hanya untuk kelas Individual Wallet dan dicek H-1 sebelum kelas mulai (bukan saat penjualan ditutup). Tanggal penutupan penjualan tetap diatur Vendor. Kelas Group dan Corporate Wallet tidak dibatalkan otomatis.
+- Isian Gambar kelas menyebutkan ukuran yang disarankan (1600 × 800 piksel, rasio 2:1, minimal 800 × 400) dan memberi peringatan bila gambar terlalu kecil, terlalu tinggi, atau terlalu lebar sehingga akan terpotong. Pratinjau gambar memakai rasio kartu kursus.
+- Kelas Corporate Wallet dengan Target Wajib Kelas: peserta minimum otomatis 1 (sebelumnya sama dengan jumlah peserta wajib); peserta maksimum tetap sama dengan jumlah peserta wajib.
+- Kotak centang "Tanpa batas maksimum peserta" ada di bawah Peserta maksimum dan berlaku untuk semua kelas Individual Wallet (sebelumnya hanya Belajar mandiri gratis). Hanya peserta maksimum yang dihapus; peserta minimum, tanggal tutup penjualan, dan pembatalan H-1 tetap berlaku.
+- Rekomendasi peserta kini mendahulukan kursus sesuai aspirasi karier dari profil Talent (ECA/SUCA/MACA dan rumpun yang diminati), lalu kursus rumpun sama dengan fungsi berbeda.
+
+## 1.17.0 — 2 Desember 2026
+
+**Tindak lanjut rapat review 1 Desember (gelombang 3)**
+
+### Baru
+
+- Kelas punya isian "Penjualan ditutup" (bawaan 7 hari sebelum mulai). Penjualan dibuka sejak kelas terbit sampai tanggal itu. Bila pendaftar kurang dari peserta minimum, kelas batal otomatis: pendaftaran dibatalkan, saldo Individual Wallet dikembalikan, dan peserta, Vendor, serta Admin Corpu mendapat notifikasi.
+- Pilihan "Tanpa batas peserta" untuk kelas Belajar mandiri (OSL) yang gratis dengan Individual Wallet: tanpa peserta minimum, maksimum, dan tanggal tutup penjualan.
+
+### Perubahan
+
+- Detail kursus peserta menampilkan "Dijual sampai … · butuh minimal N peserta, saat ini M". Kelas yang ditutup atau dibatalkan tidak bisa didaftari, ditandai "Penjualan ditutup" atau "Dibatalkan", dan peserta yang terdampak melihat keterangan pengembalian saldo.
+- Daftar kelas Vendor dan detail kursus Admin menandai kelas yang "Dibatalkan otomatis". Kelas tanpa batas peserta tidak dihitung dalam keterisian kursi di Dashboard LMS.
+
+## 1.16.0 — 2 Desember 2026
+
+**Tindak lanjut rapat review 1 Desember (gelombang 2)**
+
+### Baru
+
+- Pengembangan Saya punya tab "Kursus untuk Anda": daftar Wajib (Penugasan, Sesuai jabatan, PICA) dan Fundamental, lengkap dengan status belajar dan batas waktu.
+
+### Perubahan
+
+- Beranda peserta: baris "Wajib untuk Anda" diganti kartu pengingat jumlah kursus wajib dan fundamental yang belum selesai. Baris "Untuk jabatan Anda" diganti "Rekomendasi untuk rumpun Anda" (rumpun sama, fungsi berbeda).
+- Kursus Wajib sesuai jabatan (rumpun dan fungsi sama) dan Rekomendasi rumpun kini dihitung otomatis. Daftar manual Kemampuan saat ini, Kompetensi Anda, dan Kemampuan masa depan dihapus dari Atur Rekomendasi; Penugasan, PICA, dan Fundamental tetap diatur Admin Corpu.
+- Kursus penugasan (kelas dengan Target Wajib Kelas) tidak bisa dibeli atau diikuti pegawai lain. Bila akses publik Ya, pegawai lain hanya melihatnya dengan tanda "Khusus peserta penugasan"; tombol "Ajukan ikut" dihapus. Peserta minimum dan maksimum otomatis sama dengan jumlah peserta wajib, tanpa persetujuan admin.
+
+## 1.15.0 — 2 Desember 2026
+
+**Tindak lanjut rapat review 1 Desember (gelombang 1)**
+
+### Perubahan
+
+- Nama menu "Manajemen Trainer" menjadi "Trainer", dan "Perkembangan Saya" menjadi "Pengembangan Saya" (termasuk panduan dan tanya jawab).
+- Kategori kelas tinggal tiga: Pelatihan, Sertifikasi, Workshop. Kelas lama berkategori Seminar menjadi Workshop, Penjenjangan menjadi Pelatihan. Metode kelas diberi keterangan "Belajar mandiri (OSL)" dan "Online tatap maya (live)".
+- Pembayaran kelas dari Group Wallet Kantor Pusat (PT Pelabuhan Indonesia) langsung diputuskan Admin Wallet Corpu Pusat, tanpa GH/DH. Group Wallet anak usaha tetap cukup satu approver GH atau DH.
+- Permintaan kursus Admin ke Vendor: wallet pembayar hanya bisa dipilih dari wallet entitas peminta (terpilih otomatis bila hanya satu), sehingga tagihan masuk ke entitas yang meminta. Target Wajib Kelas tetap boleh dari entitas lain. Detail permintaan menampilkan "Tagihan ke", dan Vendor tidak bisa mengganti wallet itu.
+
+## 1.14.0 — 2 Desember 2026
+
+**Tindak lanjut UAT Manajemen Sertifikat**
+
+### Baru
+
+- Unduh Excel kini bisa memilih kolom: No, Nama, NIPP, Jabatan, Unit kerja, Entitas, Status pekerja, Nama sertifikat, Tanggal terbit, Tanggal berakhir, Status sertifikat, Sumber.
+- "Unggah sertifikat" untuk sertifikat keahlian (BNSP/LSP) hasil kelas Portaverse: pilih kelas (dan peserta untuk Vendor/Admin), unggah berkas, lalu nama, nomor, dan tanggal terisi otomatis dari berkas untuk diperiksa. Masa berlaku 3 atau 5 tahun dengan tanggal berakhir dihitung otomatis. Nama yang berbeda dengan peserta diberi peringatan. Unggahan peserta disetujui Admin Corpu; unggahan Vendor/Admin langsung tercatat. Tidak menambah Learning Hour.
+- Desain resmi template baru memakai huruf modern (Plus Jakarta Sans) dan pernyataan keabsahan: "Dokumen digital ini merupakan sertifikat yang valid dan terverifikasi, dikeluarkan oleh [penyelenggara]". Masa aktif template ditandai opsional.
+
+### Perubahan
+
+- Halaman Sertifikat (Admin Corpu, Vendor, Subcon) dibuka di Ringkasan: kartu Total dan Segera kadaluarsa (klik untuk rincian per sertifikat dan per status pekerja), analitik, dan rekap kadaluarsa Desember. Semua sertifikat, Template, dan Sertifikat saya dibuka dari kartu "Buka"; tab di atas dihapus.
+- Semua sertifikat: pencarian diganti dua isian, Nama karyawan dan Nama kursus atau sertifikat. Pegawai yang sudah pensiun atau resign diberi tanda.
+- "Tambah sertifikat luar LMS" menjadi "Tambah sertifikat", khusus pelatihan mandiri di luar Portaverse; LH dihitung di tahun sertifikat terbit.
+- Template sertifikat: Admin Corpu Entitas dan Vendor hanya bisa mengubah logo, penandatangan, dan footer; bagian lain terkunci mengikuti desain resmi. Admin Corpu Pusat tetap bisa mengubah semua, dengan pengingat bahwa perubahan hanya berlaku untuk sertifikat baru.
+
+## 1.13.0 — 2 Desember 2026
+
+**Tutorial singkat per peran**
+
+### Baru
+
+- Tutorial singkat langkah demi langkah di layar untuk setiap peran: menyorot tombol, atau seluruh kartu/bagian (judul beserta isinya), berpindah halaman sendiri, dengan tombol Kembali, Lanjut, dan Selesai.
+- Peserta: membeli kursus, melanjutkan kursus, pengembangan diri. Atasan: ditambah Tim Saya. Admin Corpu Pusat dan Entitas: pembuatan kursus, persetujuan, laporan. Vendor: pengajuan kursus, menerima kursus, persetujuan, laporan. Subcon: mengisi materi, mengajukan kelas, mengajukan kursus, portofolio.
+- Tutorial muncul otomatis sekali saat peran pertama kali dibuka, dan bisa dibuka lagi dari menu profil "Tutorial singkat".
+- Tombol "Coba langsung di aplikasi" di Panduan membuka aplikasi di tab baru dan langsung menjalankan tutorial yang sesuai topiknya; topik tanpa tutorial khusus membuka daftar tutorial.
+
+## 1.12.1 — 1 Desember 2026
+
+**Periode sertifikat: tanggal terbit sampai tanggal berakhir**
+
+### Perubahan
+
+- Filter Periode sertifikat menjadi satu rentang tanggal: tanggal awal membatasi tanggal terbit, tanggal akhir membatasi tanggal berakhir. Bawaannya kosong (semua sertifikat). Bila tanggal akhir diisi, sertifikat seumur hidup tidak ikut. Menggantikan filter "berlaku dalam periode" dan filter Periode terbit terpisah.
+
 ## 1.12.0 — 1 Desember 2026
 
 **Unduh daftar sertifikat**

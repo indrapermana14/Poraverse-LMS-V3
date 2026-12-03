@@ -10,7 +10,7 @@ import { isOffline } from '@/data/travelData';
 import ClassTravel from '@/modules/travel/ClassTravel';
 import { isEval3Class } from '@/data/eval3Data';
 import Eval3Results from '@/modules/eval3/Eval3Results';
-import { CONTENT_STATUS, METHODS } from '@/data/rules';
+import { CONTENT_STATUS, METHODS, seatsText } from '@/data/rules';
 import { formatDateRange, formatMinutes, rupiah } from '@/data/format';
 import { CoverArt, EmptyState, PageHeader, PageLoader, Surface } from '@/components/ui';
 
@@ -79,13 +79,17 @@ export function CourseClassTable({ course, classes = course.classes, onEval, onT
             <td>{METHODS[k.method]?.label}</td>
             <td>{formatDateRange(k.startDate, k.endDate)}</td>
             <td>
-              <Badge size="sm" color={CLASS_PHASE[classPhase(k)].color} variant="light" sx={{ textTransform: 'none' }}>
-                {CLASS_PHASE[classPhase(k)].label}
-              </Badge>
+              {k.salesResult?.result === 'CANCELLED' ? (
+                <Badge size="sm" color="gray" variant="light" sx={{ textTransform: 'none' }} title={k.salesResult.reason}>
+                  Dibatalkan otomatis
+                </Badge>
+              ) : (
+                <Badge size="sm" color={CLASS_PHASE[classPhase(k)].color} variant="light" sx={{ textTransform: 'none' }}>
+                  {CLASS_PHASE[classPhase(k)].label}
+                </Badge>
+              )}
             </td>
-            <td>
-              {k.seatsTaken}/{k.quota}
-            </td>
+            <td>{seatsText(k)}</td>
             <td>{rupiah(k.price)}</td>
             <td>{k.contentStatus === 'READY' ? formatMinutes(k.chapters.reduce((s, c) => s + (Number(c.minutes) || 0), 0)) : '-'}</td>
             <td>

@@ -59,7 +59,7 @@ export default function TrainerForm() {
       <Surface>
         <EmptyState
           title={!canManageTrainer(scope) ? 'Anda hanya bisa melihat data trainer' : kind === 'internal' && !emp ? 'Pilih pegawai dari daftar dulu' : 'Trainer tidak ditemukan'}
-          action={<Button onClick={() => navigate(`${root}/trainer`)}>Kembali ke Manajemen Trainer</Button>}
+          action={<Button onClick={() => navigate(`${root}/trainer`)}>Kembali ke daftar trainer</Button>}
         />
       </Surface>
     );
@@ -126,7 +126,7 @@ export default function TrainerForm() {
   return (
     <>
       <Button variant="subtle" leftIcon={<IconArrowLeft size={16} />} px={0} mb="sm" onClick={back}>
-        {editing ? 'Profil trainer' : 'Manajemen Trainer'}
+        {editing ? 'Profil trainer' : 'Daftar trainer'}
       </Button>
       <PageHeader title={title} subtitle={kind === 'internal' ? 'Data pegawai diambil dari Employee Directory; lengkapi kontak dan keahliannya.' : 'Trainer dari luar Pelindo Group.'} />
       <Surface sx={{ maxWidth: 860 }}>

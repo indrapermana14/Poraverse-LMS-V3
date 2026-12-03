@@ -12,7 +12,7 @@ const BAR = '#2F6FB2';
 const BAR_PAST = '#E5484D';
 const BAR_NOW = '#F2A93B';
 
-function Panel({ title, desc, children }) {
+export function Panel({ title, desc, children }) {
   return (
     <Paper p="md" sx={card}>
       <Text weight={700}>{title}</Text>
@@ -28,7 +28,7 @@ function Panel({ title, desc, children }) {
 }
 
 // Batang horizontal: label, panjang sebanding jumlah, angka dan persen di kanan.
-function HBars({ data, total, onOpen }) {
+export function HBars({ data, total, onOpen }) {
   if (!data.length) return <Empty />;
   const max = Math.max(...data.map((d) => d.value), 1);
   return (
@@ -101,7 +101,7 @@ function VBars({ data, colorOf = () => BAR, height = 150, unit = 'sertifikat', o
 }
 
 // Daftar pegawai dan kursus/kelas di balik satu batang grafik.
-function DetailModal({ detail, onClose }) {
+export function DetailModal({ detail, onClose }) {
   const rows = [...(detail?.rows || [])].sort((a, b) => a.name.localeCompare(b.name, 'id'));
   return (
     <Modal

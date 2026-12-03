@@ -13,7 +13,7 @@ import { CATEGORIES } from '@/data/seed';
 import { useCancelCourseRequest, useCreateCourseRequest, usePartners, useReopenRequest, useRespondCourseRequest } from '@/data/hooks';
 import { CLASS_CATEGORIES, CLASS_TYPES, DIFFICULTIES, PAYMENT_METHODS, hasTarget, labelOf, targetCount } from '@/data/classOptions';
 import { courseFunctions } from '@/data/orgData';
-import { METHODS, classDisplayName } from '@/data/rules';
+import { METHODS, classDisplayName, quotaText } from '@/data/rules';
 import { formatDate, formatDateRange, formatDateTime } from '@/data/format';
 import { FREEZE_HINT, useCanStartNew } from '@/components/VendorAccess';
 
@@ -150,10 +150,11 @@ export function DetailDrawer({ request: r, onClose, vendor, scope, onDecline, on
                   <Field label="Metode">{METHODS[c.method]?.label}</Field>
                   <Field label="Kategori dan tipe">{[labelOf(CLASS_CATEGORIES, c.category), labelOf(CLASS_TYPES, c.classType)].filter(Boolean).join(' · ')}</Field>
                   <Field label="Tingkat kesulitan">{labelOf(DIFFICULTIES, c.difficulty)}</Field>
-                  <Field label="Peserta">{`${c.minParticipants}–${c.quota} orang`}</Field>
+                  <Field label="Peserta">{quotaText(c)}</Field>
                   <Field label="Target Wajib Kelas">{hasTarget(c) ? `${targetCount(c.target)} orang` : 'Tidak ada'}</Field>
                   <Field label="Akses publik">{c.isPublic ? 'Ya' : 'Tidak'}</Field>
                   <Field label="Metode pembayaran">{PAYMENT_METHODS[c.paymentMethod]?.label}</Field>
+                  {c.payerLabel && <Field label="Tagihan ke">{c.payerLabel}</Field>}
                   {c.location && <Field label="Lokasi atau tautan">{c.location}</Field>}
                 </SimpleGrid>
                 <Box mt="sm">

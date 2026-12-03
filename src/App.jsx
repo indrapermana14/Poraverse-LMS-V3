@@ -8,6 +8,7 @@ import TravelBAPage from './modules/travel/TravelBAPage';
 import { useQueryClient } from '@tanstack/react-query';
 import TeamPage from './modules/eval3/TeamPage';
 import Eval3FormPage from './modules/eval3/Eval3FormPage';
+import TourHost from './modules/tour/TourHost';
 import { Container } from '@mantine/core';
 import { useEffect, useMemo } from 'react';
 import { SpotlightProvider } from '@mantine/spotlight';
@@ -330,6 +331,7 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <TourHost />
     </SpotlightProvider>
   );
 }

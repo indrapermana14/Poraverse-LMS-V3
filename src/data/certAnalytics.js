@@ -3,7 +3,7 @@
 // Organisasi, rumpun, dan fungsi jabatan: data contoh per NIPP seperti Dashboard LMS
 // (di produk dari data pegawai, tb_employee).
 import dayjs from 'dayjs';
-import { employeeDims } from './dashboardApi';
+import { employeeDims, employeeProfile } from './dashboardApi';
 import { CERT_CHANNELS } from './seedExtra';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -64,5 +64,15 @@ export function certAnalytics(rows, today = dayjs()) {
     byChannel: tally(withDims, (r) => CERT_CHANNELS[r.source]?.label || r.source),
     byKind: tally(withDims, (r) => r.kind),
     byCourse: tally(withDims, (r) => r.title, 6),
+  };
+}
+
+// Rincian kartu Total / Segera kadaluarsa di Ringkasan (UAT sertifikat): per nama
+// sertifikat atau pelatihan, lalu per status pekerja (data contoh per NIPP).
+export function certBreakdown(rows) {
+  const withDims = rows.map((r) => ({ ...r, ...employeeDims(r.nipp), ...employeeProfile(r.nipp) }));
+  return {
+    byCourse: tally(withDims, (r) => r.title, 10),
+    byWorkerStatus: tally(withDims, (r) => r.workerStatus),
   };
 }

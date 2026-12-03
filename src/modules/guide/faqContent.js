@@ -35,10 +35,10 @@ const TRAINER = [
 ];
 const CLASS_FORM = [
   ['Isian apa saja yang wajib saat membuat kursus?', 'Nama, dasar pembuatan, tujuan, hasil yang diharapkan (minimal satu), deskripsi, outline, dan rumpun jabatan, ditambah isian kelas dan materi. Daftar lengkapnya ada di Panduan.', 'f-kursus', ''],
-  ['Apa beda Individual, Corporate, dan Group Wallet?', 'Individual dibayar peserta sendiri. Corporate ditanggung PT Pelabuhan Indonesia (Persero). Group ditanggung anak perusahaan atau Regional. Corporate dan Group wajib mengisi Target Wajib Kelas.', 'f-kelas', ''],
+  ['Apa beda Individual, Corporate, dan Group Wallet?', 'Individual dibayar peserta sendiri. Corporate ditanggung PT Pelabuhan Indonesia (Persero). Group ditanggung anak perusahaan atau Regional dan pendaftarannya disetujui GH/DH lalu Admin Corpu. Hanya Corporate yang wajib mengisi Target Wajib Kelas.', 'f-kelas', ''],
   ['Kenapa harga katalog terkunci Rp 0?', 'Kelas punya Target Wajib Kelas. Biayanya ditanggung wallet perusahaan, jadi peserta tidak membayar.', 'f-kelas', ''],
-  ['Kenapa Individual Wallet tidak bisa dipilih?', 'Kelas sudah punya Target Wajib Kelas. Kosongkan target, atau pilih Corporate/Group Wallet.', 'f-kelas', ''],
-  ['Berapa peserta minimum dan maksimum?', 'Minimum tidak boleh lebih besar dari maksimum. Keduanya tidak boleh kurang dari jumlah peserta wajib. Kursi sisanya untuk peserta di luar wajib kelas.', 'f-kelas', ''],
+  ['Kenapa harga Subcon dan katalog terkunci Rp 0?', 'Kelas memakai Corporate Wallet (kelas penugasan yang tidak dijual). Pilih Individual atau Group Wallet bila kelas dijual.', 'f-kelas', ''],
+  ['Berapa peserta minimum dan maksimum?', 'Minimum tidak boleh lebih besar dari maksimum. Kelas dengan Target Wajib Kelas (kelas penugasan): keduanya otomatis sama dengan jumlah peserta wajib.', 'f-kelas', ''],
   ['Apa arti Akses publik?', 'Ya: semua pegawai melihat kelas. Tidak: hanya peserta wajib yang melihat.', 'f-kelas', ''],
   ['Kapan lokasi atau tautan wajib diisi?', 'Saat metode Tatap muka atau Online tatap maya. Untuk Belajar mandiri dan Hybrid isian itu terkunci.', 'f-kelas', ''],
   ['Apa itu Berlaku selamanya?', 'Kelas tanpa tanggal selesai. Peserta bisa belajar kapan saja sejak tanggal mulai, dan kelas tidak bisa memakai BAST.', 'f-kelas', ''],
@@ -53,7 +53,7 @@ const FAQ = {
     { name: 'Kursus dan pendaftaran', items: [
       ['Bagaimana cara mendaftar kursus?', 'Buka Jelajah, pilih kursus, pilih batch, lalu klik tombol daftar di kanan halaman.', 'p-daftar', '/belajar/jelajah'],
       ['Kenapa saya sudah terdaftar tanpa mendaftar?', 'Anda termasuk Target Wajib Kelas. Peserta wajib terdaftar otomatis saat kelas terbit dan tidak membayar.', 'p-daftar', ''],
-      ['Kenapa pendaftaran saya menunggu persetujuan?', 'Kelas dibayar Corporate/Group Wallet dan Anda di luar peserta wajibnya. Admin perlu menyetujui dulu.', 'p-daftar', ''],
+      ['Kenapa pendaftaran saya menunggu persetujuan?', 'Kelas dibayar Group Wallet. Pendaftaran disetujui dua tahap: approver GH/DH pemilik wallet, lalu Admin Corpu.', 'p-daftar', ''],
       ['Apakah membayar sendiri perlu persetujuan?', 'Tidak. Kelas Individual Wallet langsung terdaftar selama saldo cukup dan kuota masih ada.', 'p-daftar', ''],
       ['Apakah saldo langsung terpotong saat klik Daftar dan bayar?', 'Tidak. Muncul konfirmasi harga dan sisa saldo dulu. Saldo dipotong setelah Anda klik Ya, bayar.', 'p-daftar', ''],
       ['Pendaftaran saya ditolak, apa yang terjadi?', 'Alasannya masuk ke notifikasi, kursi dan uang dikembalikan, dan Anda boleh mendaftar lagi.', 'p-daftar', ''],
@@ -71,7 +71,7 @@ const FAQ = {
     ] },
     { name: 'Sertifikat dan Learning Hour', items: [
       ['Kapan Learning Hour bertambah?', 'Saat chapter ditandai selesai, dan saat sertifikat luar LMS disetujui Admin.', 'p-sertifikat', '/belajar/perkembangan'],
-      ['Bagaimana menambah sertifikat dari luar LMS?', 'Buka Perkembangan Saya, bagian Sertifikat, klik Tambah sertifikat luar LMS, isi formulir, dan unggah berkas.', 'p-sertifikat', '/belajar/perkembangan?tab=sertifikat'],
+      ['Bagaimana menambah sertifikat dari luar LMS?', 'Buka Pengembangan Saya, bagian Sertifikat, klik Tambah sertifikat luar LMS, isi formulir, dan unggah berkas.', 'p-sertifikat', '/belajar/perkembangan?tab=sertifikat'],
       ['Kenapa LH dari sertifikat saya belum bertambah?', 'Admin belum menyetujuinya. LH ditambahkan setelah disetujui, dan Admin boleh mengoreksi menitnya.', 'p-sertifikat', ''],
       ['Learning Hour diisi dalam apa?', 'Menit, 1 sampai 30.000. Contoh: 2 jam ditulis 120.', 'p-sertifikat', ''],
       ['Sertifikat tahun lalu menambah LH tahun ini?', 'Tidak. LH dihitung pada tahun terbit sertifikat.', 'p-sertifikat', ''],
@@ -84,7 +84,7 @@ const FAQ = {
       ['Atasan menolak, apakah saya bisa mendaftar lagi?', 'Bisa. Izin akan diminta ulang ke atasan.', 'p-sppd', ''],
     ] },
     { name: 'Penilaian atasan', items: [
-      ['Di mana melihat penilaian atasan saya?', 'Di Perkembangan Saya, bagian Penilaian atasan. Yang tampil rata-ratanya.', 'p-beranda', '/belajar/perkembangan'],
+      ['Di mana melihat penilaian atasan saya?', 'Di Pengembangan Saya, bagian Penilaian atasan. Yang tampil rata-ratanya.', 'p-beranda', '/belajar/perkembangan'],
       ['Kapan atasan menilai saya?', 'Pada tahap yang diatur kelas, setelah Anda menyelesaikannya. Hanya kelas dengan Evaluasi Level 3.', 'p-beranda', ''],
     ] },
     { name: 'Wallet', items: [
@@ -194,9 +194,9 @@ const FAQ = {
       ['Apa yang terjadi saat saya klik Setujui dan terbitkan?', 'Kelas langsung tampil, peserta wajib terdaftar otomatis, dan saldo wallet pembayar ditahan.', 'a-review', ''],
       ['Kenapa kursus gagal diterbitkan?', 'Saldo tersedia wallet kurang dari Harga Vendor, atau wallet pembayarnya nonaktif.', 'a-review', ''],
       ['Apa beda Minta revisi dan Tolak?', 'Revisi mengembalikan ke Vendor untuk diperbaiki, wajib satu catatan. Tolak menutup pengajuan, wajib alasan minimal 10 huruf.', 'a-review', ''],
-      ['Siapa yang menyetujui pembayaran kelas?', 'Corporate Wallet: Admin Corpu Pusat. Group Wallet: cukup satu approver, GH atau DH.', 'a-setuju', '/crpu/persetujuan'],
+      ['Siapa yang menyetujui pembayaran kelas?', 'Corporate Wallet dan Group Wallet Kantor Pusat: Admin Corpu Pusat. Group Wallet anak usaha: cukup satu approver, GH atau DH.', 'a-setuju', '/crpu/persetujuan'],
       ['Pembayaran wallet ditolak, bagaimana pesertanya?', 'Peserta wajib tetap terdaftar dan tidak membayar. Ganti wallet di detail kursus.', 'a-setuju', '/crpu/kursus'],
-      ['Pendaftaran mana yang perlu saya setujui?', 'Hanya peserta di luar wajib kelas pada kelas Corporate/Group Wallet. Individual Wallet langsung terdaftar.', 'a-setuju', '/crpu/persetujuan'],
+      ['Pendaftaran mana yang perlu saya setujui?', 'Pembayaran kelas dari wallet, sertifikat luar LMS, dan top up. Kelas penugasan tidak menerima peserta di luar target; yang tersisa hanya pengajuan lama. Individual Wallet langsung terdaftar.', 'a-setuju', '/crpu/persetujuan'],
       ['Bolehkah mengoreksi LH sertifikat pegawai?', 'Boleh. Ubah menitnya saat menyetujui, 1 sampai 30.000 menit.', 'a-setuju', '/crpu/persetujuan'],
     ] },
     { name: 'Membuat dan mengelola kursus', items: [

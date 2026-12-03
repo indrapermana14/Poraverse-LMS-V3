@@ -9,15 +9,20 @@ import { descendantIds, entityName, inScope } from './rules';
 import { RUMPUN_NAMES, functionsOf } from './orgData';
 import { ADMIN_TITLE } from './opsApi';
 
+// MOM rapat 2026-12-01: Wajib sesuai jabatan (rumpun + fungsi sama) dan
+// Rekomendasi (rumpun sama, fungsi beda) dihitung otomatis di getHomeCatalog,
+// jadi daftar manual Kemampuan saat ini, Kompetensi Anda, dan Kemampuan masa
+// depan dihapus. Yang tetap diatur manual: Pilihan Pelindo, Penugasan, PICA,
+// Fundamental.
 export const CURATION_LISTS = [
   { key: 'highlight', label: 'Pilihan Pelindo', group: 'Umum' },
   { key: 'assignment', label: 'Penugasan', group: 'Wajib', due: true },
   { key: 'pica', label: 'PICA', group: 'Wajib', due: true },
-  { key: 'current', label: 'Kemampuan saat ini', group: 'Wajib', due: true },
-  { key: 'fundamental', label: 'Fundamental', group: 'Fundamental' },
-  { key: 'competency', label: 'Kompetensi Anda', group: 'Rekomendasi' },
-  { key: 'future', label: 'Kemampuan masa depan', group: 'Rekomendasi' },
+  // Fundamental diatur per kelas (catatan user 2026-12-03), saat atau setelah terbit.
+  { key: 'fundamental', label: 'Fundamental', group: 'Fundamental', due: true, perClass: true },
 ];
+// Daftar wajib yang dihitung "belum selesai" di beranda dan Pengembangan Saya.
+export const MANDATORY_KEYS = ['assignment', 'pica', 'mandatory'];
 export const CURATION_MAX = 8;
 
 const wait = () => new Promise((r) => setTimeout(r, 120));
@@ -30,8 +35,9 @@ const fail = (message) => {
 const listOf = (key) => CURATION_LISTS.find((l) => l.key === key) || fail('Daftar tidak ditemukan.');
 const ended = (r, today) => !!r.until && r.until < today;
 
-export function curationStatus(r, course, today = todayIso()) {
+export function curationStatus(r, course, today = todayIso(), cls = null) {
   if (!course || course.status !== 'PUBLISHED' || course.archived) return 'UNAVAILABLE';
+  if (r.classId && (!cls || cls.archived)) return 'UNAVAILABLE';
   if (ended(r, today)) return 'ENDED';
   return r.from && r.from > today ? 'SCHEDULED' : 'ACTIVE';
 }
@@ -50,11 +56,12 @@ function matches(r, person) {
 // makin ke bawah; kursus yang sama hanya sekali.
 export function curatedFor(db, key, person, today = todayIso()) {
   const seen = new Set();
+  const classOf = (r) => (r.classId ? (db.classes || []).find((k) => k.id === r.classId) : null);
   return (db.curation?.[key] || [])
-    .filter((r) => matches(r, person) && curationStatus(r, db.courses.find((c) => c.id === r.courseId), today) === 'ACTIVE')
+    .filter((r) => matches(r, person) && curationStatus(r, db.courses.find((c) => c.id === r.courseId), today, classOf(r)) === 'ACTIVE')
     .sort((a, b) => descendantIds(b.ownerEntityId).length - descendantIds(a.ownerEntityId).length)
     .filter((r) => !seen.has(r.courseId) && seen.add(r.courseId))
-    .map((r) => ({ courseId: r.courseId, due: r.due || null, note: [r.note, r.due && `batas ${fmt(r.due)}`].filter(Boolean).join(' · ') }));
+    .map((r) => ({ courseId: r.courseId, classId: r.classId || null, due: r.due || null, note: [classOf(r) && `Kelas ${classOf(r).name}`, r.note, r.due && `batas ${fmt(r.due)}`].filter(Boolean).join(' · ') }));
 }
 
 function assertAdmin(scope) {
@@ -84,7 +91,8 @@ export async function getCuration({ scope } = {}) {
         .sort((a, b) => descendantIds(b.ownerEntityId).length - descendantIds(a.ownerEntityId).length || a.ownerEntityId.localeCompare(b.ownerEntityId))
         .map((r) => {
           const course = db.courses.find((c) => c.id === r.courseId);
-          return { ...r, title: course?.title || 'Kursus dihapus', ownerName: entityName(r.ownerEntityId), status: curationStatus(r, course), editable: inScope(scope, r.ownerEntityId) };
+          const cls = r.classId ? db.classes.find((k) => k.id === r.classId) : null;
+          return { ...r, title: course?.title || 'Kursus dihapus', className: cls?.name || null, ownerName: entityName(r.ownerEntityId), status: curationStatus(r, course, todayIso(), cls), editable: inScope(scope, r.ownerEntityId) };
         }),
     ]),
   );
@@ -92,38 +100,44 @@ export async function getCuration({ scope } = {}) {
     lists,
     log: (db.curationLog || []).filter((l) => visible(l.ownerEntityId)),
     courses: db.courses.filter((c) => c.status === 'PUBLISHED' && !c.archived).map((c) => ({ value: c.id, label: c.title })),
+    classes: db.classes.filter((k) => !k.archived).map((k) => ({ value: k.id, label: k.name, courseId: k.courseId })),
   });
+}
+
+// Dipakai juga saat "Setujui dan terbitkan" (api.reviewDecision) di mutate yang sama.
+export function upsertCurationRow(db, scope, key, id, data) {
+  const list = listOf(key);
+  const row = id ? ownRow(db, scope, key, id) : null;
+  const owner = row?.ownerEntityId || scope.entityId;
+  const { courseId, classId = null, note = '', entityIds = [], rumpun = [], functions = [], from, until = null, due = null } = data;
+  const course = db.courses.find((c) => c.id === courseId);
+  if (!course || course.status !== 'PUBLISHED' || course.archived) fail('Pilih kursus yang sudah terbit.');
+  const cls = classId ? db.classes.find((k) => k.id === classId && k.courseId === courseId && !k.archived) : null;
+  if (list.perClass && !cls) fail('Pilih kelas dari kursus tersebut.');
+  if (!note.trim()) fail('Tuliskan alasan yang tampil ke peserta.');
+  if (!from) fail('Isi tanggal mulai tampil.');
+  if (until && until < from) fail('Tanggal selesai harus sesudah tanggal mulai.');
+  if (list.due && !due) fail('Isi batas waktu untuk daftar Wajib.');
+  if (due && due < from) fail('Batas waktu harus sesudah tanggal mulai.');
+  if (entityIds.some((e) => !descendantIds(owner).includes(e))) fail('Sasaran entitas di luar cakupan daftar ini.');
+  if (rumpun.some((r) => !RUMPUN_NAMES.includes(r)) || functions.some((f) => !(rumpun.length ? rumpun : RUMPUN_NAMES).some((r) => functionsOf(r).includes(f)))) fail('Fungsi jabatan harus dari rumpun yang dipilih.');
+  const others = (db.curation[key] || []).filter((r) => r.id !== id && r.ownerEntityId === owner && !ended(r, todayIso()));
+  if (others.some((r) => (list.perClass ? r.classId === classId : r.courseId === courseId))) fail(list.perClass ? `Kelas ${cls.name} sudah ada di daftar.` : 'Kursus ini sudah ada di daftar.');
+  if (others.length >= CURATION_MAX && !(until && until < todayIso())) fail(`Daftar sudah berisi ${CURATION_MAX} ${list.perClass ? 'kelas' : 'kursus'}. Hapus salah satu dulu.`);
+  const value = { courseId, ...(list.perClass ? { classId } : {}), note: note.trim(), entityIds, rumpun, functions, from, until, due: list.due ? due : null };
+  if (row) Object.assign(row, value);
+  else db.curation[key] = [...(db.curation[key] || []), { id: uid('cur'), ownerEntityId: owner, ...value }];
+  // Peserta yang termasuk sasaran diberi tahu; prototype hanya punya data jabatan satu peserta.
+  const me = { ...RESPONDENT_DIRECTORY.find((p) => p.id === 'u-peserta'), rumpun: POSITION.rumpun, fungsi: POSITION.fungsi };
+  if (!row && curatedFor(db, key, me).some((r) => r.courseId === courseId)) notify(db, { category: 'KURSUS', to: me.id, title: list.due ? 'Kursus wajib baru untuk Anda' : `Kursus baru di ${list.label}`, subject: course.title, link: `/belajar/kursus/${courseId}` });
+  log(db, scope, key, owner, `${course.title}${cls ? ` · ${cls.name}` : ''} ${row ? 'diubah' : 'ditambahkan'}`);
+  return true;
 }
 
 export async function saveCurationItem({ scope, key, id, data }) {
   await wait();
   assertAdmin(scope);
-  const list = listOf(key);
-  return mutate((db) => {
-    const row = id ? ownRow(db, scope, key, id) : null;
-    const owner = row?.ownerEntityId || scope.entityId;
-    const { courseId, note = '', entityIds = [], rumpun = [], functions = [], from, until = null, due = null } = data;
-    const course = db.courses.find((c) => c.id === courseId);
-    if (!course || course.status !== 'PUBLISHED' || course.archived) fail('Pilih kursus yang sudah terbit.');
-    if (!note.trim()) fail('Tuliskan alasan yang tampil ke peserta.');
-    if (!from) fail('Isi tanggal mulai tampil.');
-    if (until && until < from) fail('Tanggal selesai harus sesudah tanggal mulai.');
-    if (list.due && !due) fail('Isi batas waktu untuk daftar Wajib.');
-    if (due && due < from) fail('Batas waktu harus sesudah tanggal mulai.');
-    if (entityIds.some((e) => !descendantIds(owner).includes(e))) fail('Sasaran entitas di luar cakupan daftar ini.');
-    if (rumpun.some((r) => !RUMPUN_NAMES.includes(r)) || functions.some((f) => !(rumpun.length ? rumpun : RUMPUN_NAMES).some((r) => functionsOf(r).includes(f)))) fail('Fungsi jabatan harus dari rumpun yang dipilih.');
-    const others = (db.curation[key] || []).filter((r) => r.id !== id && r.ownerEntityId === owner && !ended(r, todayIso()));
-    if (others.some((r) => r.courseId === courseId)) fail('Kursus ini sudah ada di daftar.');
-    if (others.length >= CURATION_MAX && !(until && until < todayIso())) fail(`Daftar sudah berisi ${CURATION_MAX} kursus. Hapus salah satu dulu.`);
-    const value = { courseId, note: note.trim(), entityIds, rumpun, functions, from, until, due: list.due ? due : null };
-    if (row) Object.assign(row, value);
-    else db.curation[key] = [...(db.curation[key] || []), { id: uid('cur'), ownerEntityId: owner, ...value }];
-    // Peserta yang termasuk sasaran diberi tahu; prototype hanya punya data jabatan satu peserta.
-    const me = { ...RESPONDENT_DIRECTORY.find((p) => p.id === 'u-peserta'), rumpun: POSITION.rumpun, fungsi: POSITION.fungsi };
-    if (!row && curatedFor(db, key, me).some((r) => r.courseId === courseId)) notify(db, { category: 'KURSUS', to: me.id, title: list.due ? 'Kursus wajib baru untuk Anda' : `Kursus baru di ${list.label}`, subject: course.title, link: `/belajar/kursus/${courseId}` });
-    log(db, scope, key, owner, `${course.title} ${row ? 'diubah' : 'ditambahkan'}`);
-    return true;
-  });
+  return mutate((db) => upsertCurationRow(db, scope, key, id, data));
 }
 
 export async function removeCurationItem({ scope, key, id }) {

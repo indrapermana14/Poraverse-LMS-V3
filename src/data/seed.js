@@ -19,6 +19,7 @@ import { seedTravel, seedVendorTravel } from './travelData';
 import { ensureVersions } from './templateVersions';
 import { applyIwRollover, ensureIwPolicy } from './iwPolicy';
 import { applyVendorExpiry } from './vendorMaster';
+import { applySalesClose, seedSalesSample } from './salesClose';
 import { COMPETENCIES, LEGACY_CATEGORY, LEGACY_COMPETENCY, LEGACY_JOB_FAMILY, LEGACY_JOB_FUNCTION, ORGANIZERS, RUMPUN_NAMES, functionsOf } from './orgData';
 // Data contoh prototype. Semua nama orang dan perusahaan fiktif.
 
@@ -1647,6 +1648,15 @@ function normalizeCuration(db) {
       changed = true;
     }),
   );
+  // Fundamental per kelas (catatan user 2026-12-03): baris lama dipasang ke
+  // kelas aktif pertama kursusnya.
+  (db.curation?.fundamental || []).forEach((r) => {
+    if (r.classId) return;
+    const k = (db.classes || []).filter((x) => x.courseId === r.courseId && !x.archived).sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''))[0];
+    if (!k) return;
+    r.classId = k.id;
+    changed = true;
+  });
   return changed;
 }
 
@@ -1943,6 +1953,26 @@ function migrateWalletActors(db) {
   return changed;
 }
 
+// MOM rapat 2026-12-01: kategori kelas tinggal Pelatihan, Sertifikasi, Workshop.
+// Data lama: Seminar → Workshop, Penjenjangan → Pelatihan.
+const MERGED_CATEGORY = { seminar: 'workshop', penjenjangan: 'pelatihan' };
+function mergeClassCategories(db) {
+  let changed = false;
+  const fix = (c) => {
+    if (c && MERGED_CATEGORY[c.category]) {
+      c.category = MERGED_CATEGORY[c.category];
+      changed = true;
+    }
+  };
+  (db.classes || []).forEach(fix);
+  (db.submissions || []).forEach((s) => (s.classes || []).forEach(fix));
+  (db.courseRequests || []).forEach((r) => {
+    fix(r.class);
+    (r.classes || []).forEach(fix);
+  });
+  return changed;
+}
+
 export function upgradeDb(db) {
   let changed = false;
   if (!db.certTemplates) {
@@ -1952,6 +1982,7 @@ export function upgradeDb(db) {
     changed = true;
   }
   if (normalizeAll(db)) changed = true;
+  if (mergeClassCategories(db)) changed = true;
   // Desain template format lama → format komponen (versi 2), termasuk salinan
   // versi yang dipakai sertifikat terbit. Id elemen dipertahankan.
   (db.certTemplates || []).forEach((t) => {
@@ -2049,6 +2080,10 @@ export function upgradeDb(db) {
   if (normalizeCuration(db)) changed = true;
   if (applyVendorExpiry(db)) changed = true;
   if (seedVendorSelfTask(db)) changed = true;
+  // Penutupan penjualan kelas: batal otomatis bila peserta kurang (MOM rapat 2026-12-01).
+  // Setelah seedVendorSelfTask supaya semua kelas contoh mendapat tanggal tutup.
+  if (seedSalesSample(db)) changed = true;
+  if (applySalesClose(db)) changed = true;
   if (fitSampleSignatures(db)) changed = true;
   if (alignSampleTargets(db)) changed = true;
   // Setelah kelas contoh ditandai dibayar Corporate/Group Wallet.
@@ -2258,7 +2293,7 @@ function upgradeTrainersV2(db) {
   return true;
 }
 
-// Data contoh Manajemen Trainer: kontak, jabatan, pemilik Subcon, dan beberapa
+// Data contoh Trainer: kontak, jabatan, pemilik Subcon, dan beberapa
 // trainer tambahan supaya profil dan riwayat mengajar tidak kosong.
 const TRAINER_FILL = {
   t1: { position: 'Manajer Operasi Terminal', email: 'rudi.santoso@pelindo.co.id', phone: '0812-5510-7233', subconId: 's2' },

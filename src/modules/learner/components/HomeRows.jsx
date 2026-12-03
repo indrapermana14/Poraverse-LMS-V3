@@ -150,7 +150,7 @@ export function RelatedCourses({ course, title = 'Lanjutkan ke kursus berikutnya
   const courses = useLearnerCourses();
   const enr = useMyEnrollments();
   if (!course || courses.isLoading || enr.isLoading) return null;
-  const taken = new Set(enr.data.filter((e) => e.status !== 'REJECTED').map((e) => e.courseId));
+  const taken = new Set(enr.data.filter((e) => !['REJECTED', 'CANCELLED'].includes(e.status)).map((e) => e.courseId));
   const items = relatedCourses(course, courses.data, taken).slice(0, 8);
   return (
     <CourseRow

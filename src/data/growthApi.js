@@ -74,6 +74,8 @@ const ASPIRATION = {
   jobfams: ['Operasi Terminal'],
   positions: [{ type: 'ECA', title: 'Supervisor Pelayanan Terminal Peti Kemas', rumpun: 'Operasi Terminal' }, { type: 'SUCA', title: 'Officer Manajemen Risiko', rumpun: 'Kepatuhan' }],
 };
+// Aspirasi karier dari profil TMS (talent-portaverse /my-profile/career-aspiration).
+export const aspirationOf = (userId) => (userId === USERS.atasan.id ? { jobfams: [], positions: [] } : ASPIRATION);
 export const aspirationRumpun = (a) => [...new Set([...(a?.jobfams || []), ...(a?.positions || []).map((p) => p.rumpun)])];
 
 function profileOf(db, userId) {
@@ -94,7 +96,7 @@ export async function getGrowthProfile(userId = learner().id) {
     positionHistory: POSITION_HISTORY,
     education: EDUCATION,
     competencyAssessments: [],
-    aspiration: ASPIRATION,
+    aspiration: aspirationOf(userId),
     kpis: KPIS,
   });
 }

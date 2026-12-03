@@ -82,7 +82,7 @@ export const useTeamMembers = () => {
     k('teamMembers', user?.id),
     async () => {
       const list = await api.getTeamMembers({ userId: user?.id });
-      // LH dan sertifikat memakai perhitungan yang sama dengan Perkembangan Saya.
+      // LH dan sertifikat memakai perhitungan yang sama dengan Pengembangan Saya.
       return Promise.all(
         list.map(async (m) => {
           const [ach, certs] = await Promise.all([api.getAchievements(m.id), api.getMyCertificates({ userId: m.id })]);
@@ -239,7 +239,7 @@ export const useSubmitPostTest = () => useApiMutation(api.submitPostTest);
 export const useSubmitEvaluation = () => useApiMutation(api.submitEvaluation);
 export const useDecideEnrollment = () =>
   useScoped(api.decideEnrollment, {
-    success: (_, v) => (v.approve ? 'Pendaftaran disetujui' : 'Pendaftaran ditolak. Peserta sudah diberi tahu beserta alasannya.'),
+    success: (r, v) => (r === 'NEXT' ? 'Tahap 1 disetujui, diteruskan ke Admin Corpu' : v.approve ? 'Pendaftaran disetujui' : 'Pendaftaran ditolak. Peserta sudah diberi tahu beserta alasannya.'),
   });
 export const useDecideTopup = () =>
   useApiMutation(api.decideTopup, {
@@ -360,8 +360,16 @@ export const useCertRecord = (id) => useQuery(k('certRecord', id), () => api.get
 export const useSyncCertificates = () => useApiMutation(api.syncCertificates);
 export const useIssueCertificates = () => useApiMutation(api.issueCertificates, { success: (n) => `${n} sertifikat diterbitkan` });
 export const useAddExternalCertificate = () => useApiMutation(api.addExternalCertificate);
+// self = unggah untuk diri sendiri (peserta, atau Admin di "Sertifikat saya").
+export const useUploadTargets = (enabled = true, self = false) => {
+  const scope = useScope();
+  const user = useCurrentUser();
+  const sc = self ? { kind: 'peserta' } : scope;
+  return useQuery(k('uploadTargets', scope.role, user?.id, self), () => api.getUploadTargets({ scope: sc, userId: user?.id }), { enabled: enabled && !!user });
+};
+export const useUploadCompetencyCertificate = () => useApiMutation(api.uploadCompetencyCertificate, { success: 'Sertifikat keahlian disimpan' });
 export const useVerifyExternalCertificate = () =>
-  useUserMutation(api.verifyExternalCertificate, { success: (_, v) => (v.approve ? 'Sertifikat disetujui dan LH ditambahkan' : 'Sertifikat ditolak. Pegawai sudah diberi tahu.') });
+  useUserMutation(api.verifyExternalCertificate, { success: (_, v) => (v.approve ? (v.keahlian ? 'Sertifikat keahlian disetujui' : 'Sertifikat disetujui dan LH ditambahkan') : 'Sertifikat ditolak. Pegawai sudah diberi tahu.') });
 export const useExpiryRecap = (opts = {}) => {
   const scope = useScope();
   return useQuery(k('expiryRecap', scope.role, opts.year, opts.month), () => api.getExpiryRecap({ scope, ...opts }));

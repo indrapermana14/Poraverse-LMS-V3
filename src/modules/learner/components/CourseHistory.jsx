@@ -1,4 +1,4 @@
-// Riwayat kursus detail di Dashboard Perkembangan Saya (catatan user
+// Riwayat kursus detail di Dashboard Pengembangan Saya (catatan user
 // 2026-11-19): asal kursus (undangan Target Wajib Kelas dari Admin Corpu atau
 // Vendor, penugasan, daftar sendiri) dan status waktu (segera dimulai,
 // berlangsung, dikerjakan, selesai, terlewat, dan lainnya).

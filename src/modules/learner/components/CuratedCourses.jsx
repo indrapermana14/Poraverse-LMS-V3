@@ -2,6 +2,7 @@ import { useState } from 'react';
 import dayjs from 'dayjs';
 import { Box, Group, Select } from '@mantine/core';
 import { useHomeCatalog } from '@/data/hooks';
+import { MANDATORY_KEYS } from '@/data/curationApi';
 import { EmptyState } from '@/components/ui';
 import { CourseRow } from './HomeRows';
 
@@ -24,22 +25,19 @@ export const CURATED_TABS = [
     label: 'Wajib',
     subs: [
       { value: 'assignment', label: 'Penugasan', desc: 'Kelas target wajib Anda dan kursus yang ditugaskan Admin Corpu. Perhatikan batas waktunya.' },
+      { value: 'mandatory', label: 'Sesuai jabatan', desc: 'Kursus dengan rumpun dan fungsi jabatan yang sama dengan posisi Anda. Dihitung otomatis.' },
       { value: 'pica', label: 'PICA', desc: 'Kursus PICA (Problem Identification and Corrective Action) yang dipilih Admin Corpu.' },
-      { value: 'current', label: 'Kemampuan saat ini', desc: 'Kursus wajib untuk jabatan Anda sekarang, dipilih Admin Corpu.' },
     ],
   },
   {
     value: 'fundamental',
     label: 'Fundamental',
-    subs: [{ value: 'fundamental', label: 'Fundamental', desc: 'Kursus dasar yang harus diselesaikan semua pekerja sesuai bidangnya.' }],
+    subs: [{ value: 'fundamental', label: 'Fundamental', desc: 'Pelatihan dasar untuk seluruh pekerja (K3, regulasi, onboarding, tematik), ditetapkan Admin Corpu per periode.' }],
   },
   {
     value: 'rekomendasi',
     label: 'Rekomendasi',
-    subs: [
-      { value: 'competency', label: 'Kompetensi Anda', desc: 'Kursus kompetensi yang dipilih Admin Corpu untuk Anda.' },
-      { value: 'future', label: 'Kemampuan masa depan', desc: 'Kursus persiapan ke depan yang dipilih Admin Corpu.' },
-    ],
+    subs: [{ value: 'recommended', label: 'Rekomendasi', desc: 'Kursus sesuai aspirasi karier Anda di profil Talent, lalu kursus di rumpun jabatan Anda dengan fungsi yang berbeda. Dihitung otomatis.' }],
   },
 ];
 
@@ -53,7 +51,7 @@ export const ENR_BADGE = {
 export function enrollmentStatusByCourse(enrollments = []) {
   const out = {};
   enrollments
-    .filter((e) => e.status !== 'REJECTED')
+    .filter((e) => !['REJECTED', 'CANCELLED'].includes(e.status))
     .forEach((e) => {
       // Satu kursus bisa punya beberapa batch; status "selesai" menang.
       if (out[e.courseId] !== 'COMPLETED') out[e.courseId] = e.status;
@@ -73,7 +71,7 @@ export default function CuratedCourses({ enrollments = [] }) {
 
   // Jumlah kursus wajib yang belum selesai, ditandai di pilihan Wajib.
   const mandatoryOpen = new Set(
-    ['assignment', 'pica', 'current']
+    MANDATORY_KEYS
       .flatMap((k) => data?.[k] || [])
       .map((r) => r.course.id)
       .filter((id) => enrStatus[id] !== 'COMPLETED'),

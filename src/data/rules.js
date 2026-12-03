@@ -69,8 +69,8 @@ export const SUBMISSION_TYPES = {
 };
 
 export const METHODS = {
-  osl: { label: 'Belajar mandiri', hint: 'Online, waktu belajar bebas' },
-  olv: { label: 'Online tatap maya', hint: 'Online, terjadwal bersama trainer' },
+  osl: { label: 'Belajar mandiri (OSL)', hint: 'Online self learning, waktu belajar bebas' },
+  olv: { label: 'Online tatap maya (live)', hint: 'Online virtual, terjadwal bersama trainer' },
   off: { label: 'Tatap muka', hint: 'Di lokasi pelatihan' },
   hyb: { label: 'Hybrid', hint: 'Gabungan online dan tatap muka' },
 };
@@ -94,7 +94,47 @@ export const ENROLLMENT_STATUS = {
   ONGOING: { label: 'Sedang berjalan', color: 'blue' },
   COMPLETED: { label: 'Selesai', color: 'teal' },
   REJECTED: { label: 'Pendaftaran ditolak', color: 'red' },
+  CANCELLED: { label: 'Kelas dibatalkan', color: 'gray' },
 };
+// Pendaftaran yang tidak lagi berlaku (ditolak, atau kelasnya batal otomatis).
+export const ENDED_ENROLLMENT = ['REJECTED', 'CANCELLED'];
+export const enrollmentActive = (e) => !ENDED_ENROLLMENT.includes(e?.status);
+
+// ---- Kuota tanpa batas dan periode penjualan (MOM rapat 2026-12-01) ----
+// Tanpa batas peserta (catatan user 2026-12-03, mengganti aturan OSL gratis
+// MOM 1 Des): hanya Individual Wallet, hanya peserta maksimum yang dihapus.
+// Peserta minimum tetap, begitu juga tanggal tutup penjualan dan batal H-1.
+export const unlimitedAllowed = (cls) => cls?.paymentMethod === 'IW';
+export const classFull = (k) => !k.unlimitedQuota && (Number(k.seatsTaken) || 0) >= (Number(k.quota) || 0);
+export const seatsText = (k) => `${Number(k.seatsTaken) || 0}/${k.unlimitedQuota ? 'tanpa batas' : k.quota}`;
+export const quotaText = (k) => (k.unlimitedQuota ? `Minimal ${k.minParticipants || '?'} orang, tanpa batas maksimum` : `${k.minParticipants || '?'}–${k.quota || '?'} orang`);
+// Penjualan dibuka sejak terbit dan ditutup di salesCloseDate. Tanggal tutup
+// berlaku untuk kelas yang dijual (bukan Corporate Wallet), berkuota, dan
+// punya tanggal selesai.
+export const SALES_CLOSE_DAYS = 7;
+export const salesCloseApplies = (cls) => !!cls?.startDate && cls.paymentMethod !== 'CW' && !cls.noEndDate;
+const isoDate = (d) => {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+const addDays = (iso, n) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return isoDate(new Date(y, m - 1, d + n));
+};
+export const todayIso = () => isoDate(new Date());
+export function defaultSalesClose(startDate, today = todayIso()) {
+  if (!startDate) return '';
+  const week = addDays(startDate, -SALES_CLOSE_DAYS);
+  if (week >= today) return week;
+  const dayBefore = addDays(startDate, -1);
+  return dayBefore >= today ? dayBefore : today;
+}
+// Status penjualan untuk peserta: OPEN, CLOSED (lewat tanggal tutup), CANCELLED.
+export function salesState(k, today = todayIso()) {
+  if (k.salesResult?.result === 'CANCELLED') return 'CANCELLED';
+  if (k.salesCloseDate && k.salesCloseDate < today) return 'CLOSED';
+  return 'OPEN';
+}
 
 export function emptyCourse() {
   return {
@@ -122,6 +162,8 @@ export function emptyClass(batch = 1) {
     startDate: null,
     endDate: null,
     noEndDate: false,
+    unlimitedQuota: false,
+    salesCloseDate: '',
     location: '',
     city: '',
     quota: '',
@@ -210,7 +252,7 @@ export function missingClassFields(cls) {
   if ((cls.method === 'olv' || cls.method === 'off') && isBlank(cls.location)) {
     missing.push({ field: 'location', label: 'Lokasi atau tautan pembelajaran' });
   }
-  if (isBlank(cls.quota) || Number(cls.quota) <= 0) missing.push({ field: 'quota', label: 'Peserta maksimum' });
+  if (!cls.unlimitedQuota && (isBlank(cls.quota) || Number(cls.quota) <= 0)) missing.push({ field: 'quota', label: 'Peserta maksimum' });
   if (isBlank(cls.price) || Number(cls.price) < 0) missing.push({ field: 'price', label: 'Harga katalog (isi 0 bila gratis)' });
   if (!cls.certificates || cls.certificates.length === 0) {
     missing.push({ field: 'certificates', label: 'Jenis sertifikat' });
@@ -251,16 +293,30 @@ export const evalLocksTests = (level) => level === '1' || level === '4';
 // Saat level evaluasi diganti: Level 2/3 mulai dengan pre-test dan post-test Ya.
 export const evalLevelPatch = (level) => ({ evaluationLevel: level || '', ...(level === '2' || level === '3' ? { hasPreTest: true, hasPostTest: true } : {}) });
 
+// Saat metode pembayaran diganti: harga yang dikunci Rp 0 oleh Corporate Wallet
+// dikosongkan lagi supaya wajib diisi ulang untuk Individual/Group Wallet.
+export const paymentPatch = (cls, v) => ({ paymentMethod: v || '', ...(cls.paymentMethod === 'CW' && v !== 'CW' ? { priceSubcon: '', price: '' } : {}) });
+
 export function applyClassRules(cls) {
   const next = { ...cls };
   // Berlaku selamanya: tanpa tanggal/waktu selesai, jadi tidak bisa BAST.
   if (next.noEndDate) Object.assign(next, { endDate: null, endTime: '', needBast: false });
   if (next.method === 'osl' || next.method === 'hyb') next.location = '';
   if (!['off', 'hyb'].includes(next.method)) next.city = '';
-  if (hasTarget(next)) {
-    // Kelas bertarget tidak dijual (harga Subcon dan katalog 0); Harga Vendor
-    // diisi langsung. Peserta di luar wajib kelas selalu perlu persetujuan admin.
-    next.needApproval = true;
+  // Aturan mengikuti metode pembayaran (catatan user 2026-12-03):
+  // - CW = kursus penugasan (MOM rapat 2026-12-01): tidak dijual (harga Subcon
+  //   dan katalog 0), Harga Vendor diisi langsung, hanya peserta wajib yang ikut,
+  //   jadi kuota = jumlah peserta wajib, peserta minimum otomatis 1 (catatan
+  //   user 2026-12-03), tanpa persetujuan admin.
+  // - GW: persetujuan peserta dua tahap (GH/DH lalu Admin Corpu).
+  // - IW: tanpa persetujuan selama saldo cukup.
+  next.needApproval = next.paymentMethod === 'GW';
+  if (next.paymentMethod === 'CW') {
+    if (hasTarget(next)) {
+      const people = targetCount(next.target);
+      next.quota = people;
+      next.minParticipants = 1;
+    }
     next.priceSubcon = 0;
     next.subconLumpsum = false;
     next.price = 0;
@@ -287,9 +343,16 @@ export function applyClassRules(cls) {
     next.evalQuestions = null;
   }
   if (next.materialMode === 'self') next.subconId = '';
-  // Individual Wallet: cukup saldo, tanpa persetujuan admin.
-  if (next.paymentMethod === 'IW') next.needApproval = false;
-  if (!['CW', 'GW'].includes(next.paymentMethod)) next.walletId = '';
+  // Tanpa batas peserta: peserta maksimum tidak dipakai, minimum tetap.
+  if (next.unlimitedQuota && !unlimitedAllowed(next)) next.unlimitedQuota = false;
+  if (next.unlimitedQuota) next.quota = '';
+  // Tanggal tutup penjualan: bawaan 7 hari sebelum mulai; kosong bila tidak berlaku.
+  if (!salesCloseApplies(next)) next.salesCloseDate = '';
+  else if (isBlank(next.salesCloseDate) || next.salesCloseDate >= next.startDate) next.salesCloseDate = defaultSalesClose(next.startDate);
+  if (!['CW', 'GW'].includes(next.paymentMethod)) {
+    next.walletId = '';
+    next.payerLabel = '';
+  }
   return next;
 }
 
@@ -313,17 +376,21 @@ export function missingClassAttributes(cls, siblings = [cls], today = new Date()
   if (!isBlank(cls.startTime) && !isBlank(cls.endTime) && cls.startDate && cls.startDate === cls.endDate && cls.endTime <= cls.startTime) {
     add('endTime', 'Waktu selesai harus setelah waktu mulai');
   }
+  if (cls.unlimitedQuota && !unlimitedAllowed(cls)) add('unlimitedQuota', 'Tanpa batas peserta hanya untuk Individual Wallet');
   if (isBlank(cls.minParticipants) || Number(cls.minParticipants) <= 0) add('minParticipants', 'Peserta minimum');
   else {
-    if (!isBlank(cls.quota) && Number(cls.minParticipants) > Number(cls.quota)) add('minParticipants', 'Peserta minimum melebihi peserta maksimum');
-    if (Number(cls.minParticipants) < people) add('minParticipants', `Peserta minimum tidak boleh kurang dari Target Wajib Kelas (${people} orang)`);
+    if (!cls.unlimitedQuota && !isBlank(cls.quota) && Number(cls.minParticipants) > Number(cls.quota)) add('minParticipants', 'Peserta minimum melebihi peserta maksimum');
   }
   if (!isBlank(cls.quota) && Number(cls.quota) < people) add('quota', `Peserta maksimum tidak boleh kurang dari Target Wajib Kelas (${people} orang)`);
+  if (salesCloseApplies(cls)) {
+    if (isBlank(cls.salesCloseDate)) add('salesCloseDate', 'Tanggal penjualan ditutup');
+    else if (cls.salesCloseDate >= cls.startDate) add('salesCloseDate', 'Penjualan harus ditutup sebelum tanggal mulai kelas');
+    else if (cls.salesCloseDate < today) add('salesCloseDate', 'Tanggal penjualan ditutup tidak boleh sebelum hari ini');
+  }
   if (cls.isPublic === null || cls.isPublic === undefined || cls.isPublic === '') add('isPublic', 'Akses publik');
-  if (cls.materialMode === 'subcon' && !target && isBlank(cls.priceSubcon)) add('priceSubcon', 'Harga Subcon');
+  if (cls.materialMode === 'subcon' && cls.paymentMethod !== 'CW' && isBlank(cls.priceSubcon)) add('priceSubcon', 'Harga Subcon');
   if (isBlank(cls.paymentMethod)) add('paymentMethod', 'Metode pembayaran');
-  else if (cls.paymentMethod === 'IW' && target) add('paymentMethod', 'Kelas dengan Target Wajib Kelas tidak dapat memakai Individual Wallet');
-  else if (cls.paymentMethod !== 'IW' && !target) add('target', 'Corporate/Group Wallet wajib mengisi Target Wajib Kelas');
+  else if (cls.paymentMethod === 'CW' && !target) add('target', 'Corporate Wallet wajib mengisi Target Wajib Kelas');
   if (['CW', 'GW'].includes(cls.paymentMethod) && isBlank(cls.walletId)) add('walletId', 'Wallet pembayar');
   if (cls.evaluationLevel === '3') {
     if (isBlank(cls.evalStages)) add('evalStages', 'Tahapan Evaluasi Level 3');
@@ -355,6 +422,8 @@ const REQUEST_CLASS_KEYS = [
   'key', 'batch', 'name', 'images', 'category', 'classType', 'difficulty', 'description', 'specificInfo', 'specificGoal',
   'method', 'startDate', 'endDate', 'noEndDate', 'startTime', 'endTime', 'location', 'city',
   'target', 'isPublic', 'needApproval', 'minParticipants', 'quota', 'paymentMethod', 'walletId',
+  // Tagihan permintaan mengikuti entitas peminta (MOM rapat 2026-12-01).
+  'payerEntityId', 'payerLabel', 'unlimitedQuota', 'salesCloseDate',
 ];
 // Isian Vendor dikosongkan, supaya sisa isian dari sebelum penyelenggara diganti tidak ikut terkirim.
 export const requestClass = (cls) =>

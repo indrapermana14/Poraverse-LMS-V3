@@ -84,7 +84,7 @@ const TRAVEL_RULES = [
   ['Atasan menolak', 'Kursi dilepas. Harga Vendor dihitung per kelas, jadi biayanya tidak berubah.'],
   ['Menerbitkan surat', 'Hanya Admin Corpu. Vendor mengisi dan mengajukan.'],
   ['Berita acara', 'Satu per kelas, berisi peserta dengan surat terbit. Dibuat Admin atau Vendor, bisa diperbarui bila ada surat baru.'],
-  ['Peserta di luar wajib kelas', 'Minta izin atasan setelah disetujui Admin.'],
+  ['Peserta di luar wajib kelas', 'Tidak bisa ikut kelas penugasan; pengajuan lama tetap minta izin atasan setelah disetujui Admin.'],
   ['Peserta membayar sendiri (Individual Wallet)', 'Tidak memakai izin perjalanan dinas.'],
   ['Data atasan belum ada', 'Tidak ada yang bisa mengizinkan. Data atasan diatur di TMS.'],
 ];
@@ -149,7 +149,7 @@ export const EXTRA = {
   'a-tiket': { table: TICKET_TABLE, rules: [...TICKET_RULES, ['Prioritas belum diisi', 'Target selesai memakai Sedang (3 hari kerja).'], ['Status Butuh Info', 'Waktunya tidak dihitung ke target selesai.']] },
   'a-bantuan': { rules: [['Artikel atau tanya jawab bawaan', 'Bisa diubah, disembunyikan, diurutkan, dan dikembalikan ke aslinya; tidak bisa dihapus.'], ['Isian form, aturan, dan validasi artikel bawaan', 'Terkunci karena mengikuti sistem.'], ['Draf', 'Tidak tampil ke pengguna sampai diterbitkan.']] },
   't-sppd': { process: TRAVEL_PROCESS, rules: TRAVEL_RULES, table: TRAVEL_TABLE, forms: [{ title: 'Form: Tolak perjalanan dinas', shot: { path: '/tim?tab=sppd', prep: ['Tolak Dewi'], role: 'atasan' }, fields: [['Alasan', 'W', 'Kenapa ditolak.', 'Minimal 10 huruf; dikirim ke bawahan, Admin, dan Vendor.', 'Bertugas pada tanggal kelas']] }], checks: [{ title: 'Validasi izin', rows: [['Alasan', 'Kurang dari 10 huruf', 'Tombol Tolak tidak bisa diklik'], ['Keputusan', 'Sudah diputuskan', 'Pengajuan ini sudah diputuskan.'], ['Keputusan', 'Kelas sudah dimulai', 'Kelas sudah dimulai, izin tidak bisa diputuskan lagi.']] }] },
-  't-bawahan': { rules: [['Data bawahan dan kota kantor', 'Berasal dari TMS. Di prototype memakai data contoh.'], ['LH, sertifikat, dan kursus', 'Angkanya sama dengan Perkembangan Saya milik bawahan.']] },
+  't-bawahan': { rules: [['Data bawahan dan kota kantor', 'Berasal dari TMS. Di prototype memakai data contoh.'], ['LH, sertifikat, dan kursus', 'Angkanya sama dengan Pengembangan Saya milik bawahan.']] },
   'a-sppd': { process: TRAVEL_PROCESS, rules: TRAVEL_RULES, table: TRAVEL_TABLE, forms: [LETTER({ path: '/crpu/kursus/c88?tab=perjalanan', prep: ['Terbitkan surat Rizky'] }), ...TRIP_FORMS({ path: '/crpu/kursus/c88?tab=perjalanan', prep: ['Atur perjalanan Rizky'], setup: "d.enrollments.find((e) => e.id === 'e-k89-p3').travel.letter = { number: 'SPPD/2026/0001', depart: '2027-01-18', back: '2027-01-21', purpose: 'Mengikuti Komunikasi Radio Operasional', cost: 'uks', costOwner: '', issuedAt: '2026-11-24T09:00:00', issuedBy: 'Bagus Prasetyo' }" })], checks: [...LETTER_CHECKS, TRIP_CHECKS] },
   'v-sppd': { process: TRAVEL_PROCESS, rules: TRAVEL_RULES, table: TRAVEL_TABLE, forms: [LETTER({ topic: 'a-sppd', n: 'isian-1' }), ...TRIP_FORMS({ topic: 'a-sppd', n: 'isian-2' })], checks: [...LETTER_CHECKS, TRIP_CHECKS] },
   'p-sppd': { rules: TRAVEL_RULES, table: TRAVEL_TABLE },
@@ -163,7 +163,7 @@ export const EXTRA = {
       ['Kelas', 'Kelas atau kursus diarsipkan', 'Kelas ini sudah tidak dibuka.'],
       ['Peserta', 'Sudah terdaftar', 'Anda sudah terdaftar di kelas ini.'],
       ['Kursi', 'Kuota penuh', 'Kuota kelas sudah penuh.'],
-      ['Kursi luar target', 'Kursi sisa habis', 'Kursi untuk peserta di luar wajib kelas sudah penuh.'],
+      ['Kelas penugasan', 'Anda bukan peserta wajib', 'Kelas ini khusus peserta penugasan (Target Wajib Kelas), jadi tidak bisa dibeli atau diikuti pegawai lain.'],
       ['Akses publik', 'Tidak publik dan Anda bukan peserta wajib', 'Kelas ini hanya untuk pegawai yang termasuk Target Wajib Kelas.'],
       ['Pembayaran', 'Saldo Individual Wallet kurang', 'Saldo wallet tidak cukup.'],
     ] }],
@@ -225,7 +225,7 @@ export const EXTRA = {
     forms: [
       { title: 'Form: Persetujuan sertifikat luar LMS', shot: { path: '/crpu/persetujuan?sertifikat=contoh', clip: 'Setujui dan tambahkan', setup: "d.certRecords.push({ ...d.certRecords[0], id: 'contoh', title: 'Sertifikasi K3 Umum', kind: 'Pelatihan', source: 'EKSTERNAL', templateId: null, number: '-', className: '', fileName: 'sertifikat-k3.pdf', claimedMinutes: 120, verification: 'PENDING', submittedAt: d.certRecords[0].issuedAt })" }, fields: [['Learning Hour disetujui (menit)', 'W', 'Terisi dari pengajuan, boleh dikoreksi.', '1 sampai 30.000 menit.', '120'], ['Catatan', 'K', 'Catatan untuk pegawai.', 'Wajib minimal 10 huruf bila ditolak.', '']] },
       { title: 'Form: Tolak pendaftaran', shot: { path: '/crpu/persetujuan', prep: ['Tolak', 'Tolak'] }, fields: [['Alasan penolakan', 'W', 'Kenapa ditolak.', 'Minimal 10 huruf, dikirim ke peserta. Kursi dan uang dikembalikan.', '']] },
-      { title: 'Form: Pembayaran kelas dari wallet', shot: { path: '/crpu/persetujuan', prep: ['Tolak'], setup: "d.lmsWallets.find((w) => w.id === 'wl2').transactions.push({ ...d.lmsWallets.find((w) => w.id === 'wl2').transactions[1], id: 'contoh', status: 'PENDING', steps: ['ANY'], approvals: [], approver: '' })" }, fields: [['Diputuskan oleh', 'W', 'Pilih approver.', 'Corporate Wallet: Admin Corpu Pusat. Group Wallet: satu GH atau DH.', ''], ['Alasan penolakan', 'K', 'Kenapa ditolak.', 'Wajib bila ditolak. Saldo yang ditahan dilepas; peserta wajib tetap terdaftar.', '']] },
+      { title: 'Form: Pembayaran kelas dari wallet', shot: { path: '/crpu/persetujuan', prep: ['Tolak'], setup: "d.lmsWallets.find((w) => w.id === 'wl2').transactions.push({ ...d.lmsWallets.find((w) => w.id === 'wl2').transactions[1], id: 'contoh', status: 'PENDING', steps: ['HO'], approvals: [], approver: '' })" }, fields: [['Diputuskan oleh', 'W', 'Pilih approver.', 'Corporate Wallet dan Group Wallet Kantor Pusat: Admin Corpu Pusat. Group Wallet anak usaha: satu GH atau DH.', ''], ['Alasan penolakan', 'K', 'Kenapa ditolak.', 'Wajib bila ditolak. Saldo yang ditahan dilepas; peserta wajib tetap terdaftar.', '']] },
       { title: 'Form: Top up', shot: { path: '/crpu/persetujuan', scroll: 'Permintaan top up wallet' }, fields: [['Setujui atau Tolak', 'W', 'Klik tombolnya.', 'Tidak meminta alasan. Saldo bertambah setelah disetujui.', '']] },
     ],
     checks: [{ title: 'Validasi persetujuan', rows: [['Sertifikat', 'Ditolak tanpa catatan 10 huruf', 'Tuliskan alasan penolakan, minimal 10 huruf.'], ['Sertifikat', 'Menit di luar 1–30.000', 'Isi Learning Hour yang disetujui, 1 sampai 30.000 menit.'], ['Sertifikat', 'Sudah diputuskan orang lain', 'Sertifikat ini sudah diputuskan.'], ['Pendaftaran', 'Alasan kurang dari 10 huruf', 'Tombol tolak tidak bisa diklik'], ['Pembayaran', 'Ditolak tanpa alasan', 'Isi alasan penolakan'], ['Pembayaran', 'Corporate Wallet, bukan Admin Pusat', 'Pembayaran dari Corporate Wallet hanya bisa diputuskan Admin Corpu Pusat.'], ['Trainer', 'Sudah diputuskan', 'Trainer ini tidak menunggu verifikasi.']] }],
@@ -281,7 +281,7 @@ export const EXTRA = {
   'a-eval3': { table: EVAL3_TABLE, faq: EVAL3_FAQ, rules: [['Kursus punya lebih dari satu kelas Level 3', 'Ringkasan semua kelas tampil dulu; klik satu kelas untuk peserta dan jawabannya.'], ['Peserta belum punya data atasan', 'Penilaian belum bisa diisi; jumlahnya ditampilkan. Data atasan diatur di TMS, bukan di LMS.'], ['Tahap dibuka', 'Atasan diberi tahu, lalu diingatkan setelah 14 hari dan saat terlambat.'], ['Unduh Excel', 'Mengikuti saringan. Admin mendapat catatan atasan.']] },
   'v-eval3': { table: EVAL3_TABLE, faq: EVAL3_FAQ, rules: [['Kelas Level 3', 'Tombol Hasil Evaluasi Level 3 muncul di daftar kelas.'], ['Catatan atasan', 'Hanya dilihat Admin Corpu.'], ['Unduh Excel', 'Mengikuti saringan, tanpa catatan atasan.']] },
   'x-sap': {
-    process: [['Superadmin', 'Klik Jalankan sinkronisasi', 'Sistem menarik sertifikat dari SAP', 'Selain Superadmin tidak bisa menjalankan'], ['Sistem', 'Menyimpan yang baru', 'Data yang sudah ada tidak digandakan', ''], ['Pegawai', 'Menerima notifikasi', 'Sertifikat terlihat di Perkembangan Saya', '']],
+    process: [['Superadmin', 'Klik Jalankan sinkronisasi', 'Sistem menarik sertifikat dari SAP', 'Selain Superadmin tidak bisa menjalankan'], ['Sistem', 'Menyimpan yang baru', 'Data yang sudah ada tidak digandakan', ''], ['Pegawai', 'Menerima notifikasi', 'Sertifikat terlihat di Pengembangan Saya', '']],
     checks: [{ title: 'Validasi sinkronisasi', rows: [['Jalankan', 'Bukan Superadmin', 'Sinkronisasi hanya bisa dijalankan Superadmin.']] }],
   },
 };

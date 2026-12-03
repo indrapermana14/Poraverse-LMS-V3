@@ -65,7 +65,7 @@ export default function Approvals() {
     <>
       <PageHeader
         title="Persetujuan Peserta"
-        subtitle="Pembayaran kelas dari wallet, sertifikat luar LMS, pendaftaran peserta di luar wajib kelas (CW/GW), dan top up wallet"
+        subtitle="Pembayaran kelas dari wallet, sertifikat luar LMS, pengajuan lama peserta di luar wajib kelas, dan top up wallet"
       />
       <RejectModal enr={rejecting} onClose={() => setRejecting(null)} />
       <CertDetailModal id={certId} onClose={() => setCertId(null)} canVerify />
@@ -75,7 +75,7 @@ export default function Approvals() {
             Sertifikat luar LMS
           </Text>
           <Text size="sm" color="dimmed" mb="sm">
-            Diajukan pegawai dari Sertifikat Saya. Learning Hour pegawai bertambah setelah disetujui.
+            Diajukan pegawai dari Sertifikat Saya: pelatihan mandiri (LH bertambah setelah disetujui) dan sertifikat keahlian hasil kelas Portaverse (tanpa tambahan LH).
           </Text>
           <Surface p={0} sx={{ overflowX: 'auto' }}>
             {data.certificates.length === 0 ? (
@@ -108,7 +108,7 @@ export default function Approvals() {
                           {r.kind} · {r.issuer} · terbit {formatDate(r.issuedAt)}
                         </Text>
                       </td>
-                      <td>{claimedMinutes(r) ? formatDetik(claimedMinutes(r) * 60) : '-'}</td>
+                      <td>{r.source === 'KEAHLIAN' ? 'Keahlian, tanpa LH' : claimedMinutes(r) ? formatDetik(claimedMinutes(r) * 60) : '-'}</td>
                       <td>
                         <Text size="sm" color="dimmed">
                           {r.submittedAt ? formatDateTime(r.submittedAt) : '-'}
@@ -131,7 +131,7 @@ export default function Approvals() {
             Pembayaran kelas dari wallet
           </Text>
           <Text size="sm" color="dimmed" mb="sm">
-            Harga Vendor kelas berbayar Corporate/Group Wallet ditahan dari saldo sampai approver menyetujui. Corporate Wallet diputuskan Admin Corpu Pusat; Group Wallet cukup satu approver (GH atau DH).
+            Harga Vendor kelas berbayar Corporate/Group Wallet ditahan dari saldo sampai approver menyetujui. Corporate Wallet dan Group Wallet Kantor Pusat diputuskan Admin Corpu Pusat; Group Wallet anak usaha cukup satu approver (GH atau DH).
           </Text>
           <Surface p={0} sx={{ overflowX: 'auto' }}>
             <WalletPaymentsTable />
@@ -194,7 +194,12 @@ export default function Approvals() {
                         )}
                         {e.approval && (
                           <Text size="xs" color="dimmed">
-                            Penyetuju: {e.approval.label}
+                            Penyetuju{e.approval.steps?.length > 1 ? ` tahap ${e.approval.steps.indexOf(e.approval.step) + 1} dari ${e.approval.steps.length}` : ''}: {e.approval.label}
+                            {(e.approval.approvals || []).map((a) => (
+                              <Text key={a.step} component="span" display="block" size="xs" color="teal">
+                                Disetujui {a.label}
+                              </Text>
+                            ))}
                           </Text>
                         )}
                         {e.paidWith && e.pricePaid > 0 && (

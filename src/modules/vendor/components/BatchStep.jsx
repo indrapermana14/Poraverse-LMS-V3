@@ -17,7 +17,7 @@ import ClassEditor from './ClassEditor';
 const SECTIONS = [
   { key: 'identitas', label: 'Identitas kelas', fields: ['name', 'images', 'category', 'classType', 'difficulty', 'specificInfo', 'specificGoal'] },
   { key: 'jadwal', label: 'Metode dan jadwal', fields: ['method', 'startDate', 'endDate', 'startTime', 'endTime', 'location', 'city'] },
-  { key: 'peserta', label: 'Peserta, akses, dan pembayaran', fields: ['quota', 'minParticipants', 'isPublic', 'target', 'paymentMethod', 'walletId'] },
+  { key: 'peserta', label: 'Peserta, akses, dan pembayaran', fields: ['quota', 'minParticipants', 'unlimitedQuota', 'salesCloseDate', 'isPublic', 'target', 'paymentMethod', 'walletId'] },
   { key: 'harga', label: 'Harga', fields: ['price', 'priceSubcon', 'priceVendor'] },
   { key: 'kontak', label: 'Subcon, trainer, dan contact person', fields: ['contactPerson', 'contactEmail', 'contactPhone'] },
   { key: 'evaluasi', label: 'Evaluasi, sertifikat, dan tes', fields: ['certificates', 'hasPostTest', 'passingGrade', 'evaluationLevel', 'evalStages', 'evalPeriod', 'evalQuestions'] },
@@ -84,7 +84,7 @@ function BatchCard({ request, cls, index, selected, missing, onSelect, onCopy, o
           {cls.startDate ? formatDateRange(cls.startDate, cls.endDate, !!cls.noEndDate) : 'Jadwal belum diisi'} · {METHODS[cls.method]?.label || 'Metode belum dipilih'}
         </Text>
         <Text size="xs" color="dimmed" lineClamp={1}>
-          {cls.quota ? `${cls.quota} kursi` : 'Kuota belum diisi'}
+          {cls.unlimitedQuota ? 'Tanpa batas peserta' : cls.quota ? `${cls.quota} kursi` : 'Kuota belum diisi'}
           {request ? '' : ` · ${rupiah(cls.price)}`}
         </Text>
         <Badge mt={8} size="sm" color={missing ? 'orange' : 'teal'} variant="light" sx={{ textTransform: 'none' }}>
