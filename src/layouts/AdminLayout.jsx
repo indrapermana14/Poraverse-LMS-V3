@@ -24,7 +24,7 @@ import {
   IconCheck,
   IconChevronDown,
   IconChevronUp,
-  IconHelpCircle, IconHistory, IconTicket,
+  IconHelpCircle, IconHistory, IconRoute, IconTicket,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
   IconLogout,
@@ -46,6 +46,7 @@ import { useAdminStats, usePermissions } from '@/data/hooks';
 import { initials } from '@/data/format';
 import HelpButton, { helpBase, openHelp } from '@/modules/guide/HelpButton';
 import ChangelogModal, { openChangelog } from '@/components/ChangelogModal';
+import { openTourChooser } from '@/modules/tour/TourHost';
 import { CURRENT_VERSION } from '@/data/changelog';
 import { guideLink } from '@/modules/guide/guideLink';
 import { ADMIN_FOOTER_LINK, ADMIN_NAV } from './navConfig';
@@ -283,6 +284,17 @@ function ProfileRow({ user, collapsed }) {
         >
           <IconBook size={18} />
           <Text size="sm">Panduan</Text>
+        </UnstyledButton>
+        <Divider />
+        <UnstyledButton
+          onClick={() => {
+            setOpened(false);
+            openTourChooser();
+          }}
+          sx={(t) => ({ display: 'flex', gap: 10, padding: '12px 14px', width: '100%', '&:hover': { background: t.colors.gray[0] } })}
+        >
+          <IconRoute size={18} />
+          <Text size="sm">Tutorial singkat</Text>
         </UnstyledButton>
         <Divider />
         <UnstyledButton
@@ -537,6 +549,12 @@ export default function AdminLayout({ role: areaRole }) {
     window.scrollTo(0, 0);
     setMenuOpen(false);
   }, [pathname]);
+  // Tutorial singkat dibuka dari menu profil di dalam drawer: tutup drawer supaya tidak menutupi sorotan.
+  useEffect(() => {
+    const close = () => setMenuOpen(false);
+    window.addEventListener('tutorial-singkat', close);
+    return () => window.removeEventListener('tutorial-singkat', close);
+  }, []);
 
   return (
     <Box sx={{ display: 'flex', gap: mobile ? 0 : 24, padding: mobile ? 10 : 18, minHeight: '100vh', background: ui.pageBg }}>

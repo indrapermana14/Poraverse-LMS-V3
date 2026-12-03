@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Badge, Box, Button, Group, Paper, Select, SimpleGrid, Stack, Text, TextInput, ThemeIcon, UnstyledButton } from '@mantine/core';
-import { IconAlertTriangle, IconCertificate, IconCircleCheck, IconClockExclamation, IconCloudUpload, IconSearch } from '@tabler/icons-react';
+import { IconAlertTriangle, IconCertificate, IconCircleCheck, IconCirclePlus, IconClockExclamation, IconCloudUpload, IconSearch } from '@tabler/icons-react';
 import { CERT_CHANNELS } from '@/data/seedExtra';
 import { useCurrentUser, useMyCertificates } from '@/data/hooks';
 import { formatDate } from '@/data/format';
 import { EmptyState, PageLoader } from '@/components/ui';
 import CertificateStage, { certVars, channelTemplate } from './certRender';
+import { UploadCertificateModal } from './CertUpload';
 import { AddExternalModal, CertDetailModal, ChannelBadge, RecordStatusBadge, hoursLabel } from './CertDialogs';
 
 // Portofolio sertifikat milik pengguna yang sedang masuk: dari LMS, sistem
@@ -78,6 +79,7 @@ export default function MyCertificates() {
     if (fromNotif) setDetail(fromNotif);
   }, [fromNotif]);
   const [addOpen, setAddOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
 
   const rows = useMemo(
     () =>
@@ -116,9 +118,14 @@ export default function MyCertificates() {
               withinPortal
             />
           </Group>
-          <Button leftIcon={<IconCloudUpload size={16} />} onClick={() => setAddOpen(true)}>
-            Tambah sertifikat luar LMS
-          </Button>
+          <Group spacing="xs" sx={{ '@media (max-width: 576px)': { width: '100%', '& > *': { flex: 1 } } }}>
+            <Button variant="default" leftIcon={<IconCloudUpload size={16} />} onClick={() => setUploadOpen(true)}>
+              Unggah sertifikat
+            </Button>
+            <Button leftIcon={<IconCirclePlus size={16} />} onClick={() => setAddOpen(true)}>
+              Tambah sertifikat
+            </Button>
+          </Group>
         </Group>
         <Text size="sm" color="dimmed" mt="sm">
           Menampilkan {rows.length} sertifikat · {STATS.find((x) => x.key === stat).label.toLowerCase()}
@@ -127,7 +134,7 @@ export default function MyCertificates() {
 
       {rows.length === 0 ? (
         <Paper sx={{ border: '1px solid #E4E8EE', borderRadius: 16 }}>
-          <EmptyState title="Belum ada sertifikat di sini" body="Selesaikan kelas, jalankan sinkronisasi, atau tambahkan sertifikat dari luar LMS." />
+          <EmptyState title="Belum ada sertifikat di sini" body="Selesaikan kelas, jalankan sinkronisasi, atau tambahkan sertifikat pelatihan mandiri." />
         </Paper>
       ) : (
         <SimpleGrid cols={3} spacing="lg" breakpoints={[{ maxWidth: 'lg', cols: 2 }, { maxWidth: 'sm', cols: 1 }]}>
@@ -174,6 +181,7 @@ export default function MyCertificates() {
 
       <CertDetailModal id={detail} onClose={() => setDetail(null)} />
       <AddExternalModal opened={addOpen} onClose={() => setAddOpen(false)} userId={user?.id} />
+      <UploadCertificateModal opened={uploadOpen} onClose={() => setUploadOpen(false)} selfOnly />
     </Stack>
   );
 }

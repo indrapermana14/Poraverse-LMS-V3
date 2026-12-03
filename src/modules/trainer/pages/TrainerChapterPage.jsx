@@ -81,7 +81,7 @@ export default function TrainerChapterPage() {
   const ext = (ch.fileName.split('.').pop() || 'pdf').toUpperCase();
 
   const crumbs = [
-    ['Manajemen Trainer', `${root}/trainer`],
+    ['Trainer', `${root}/trainer`],
     ['Trainer Profile', `${root}/trainer/${id}`],
     [data.course.title, base],
   ];

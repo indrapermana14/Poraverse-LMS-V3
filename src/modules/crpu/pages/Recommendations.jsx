@@ -24,7 +24,7 @@ const toDate = (s) => (s ? dayjs(s).toDate() : null);
 const fnOf = (rumpun) => (rumpun.length ? rumpun : RUMPUN_NAMES).flatMap((r) => functionsOf(r).map((f) => ({ value: f, label: f, group: r })));
 const treeOptions = (id) => entityTree(id).map((e) => ({ value: e.id, label: `${'— '.repeat(e.depth)}${e.name}` }));
 
-function ItemModal({ list, value, courses, onClose }) {
+export function ItemModal({ list, value, courses, classes = [], onClose, lockCourse = false }) {
   const scope = useScope();
   const save = useSaveCurationItem();
   const [f, setF] = useState(null);
@@ -34,9 +34,12 @@ function ItemModal({ list, value, courses, onClose }) {
   const date = (k, label, extra) => <DatePicker label={label} locale="id" inputFormat="D MMM YYYY" value={toDate(f[k])} onChange={(d) => set(k)(iso(d))} zIndex={400} withinPortal {...extra} />;
   const pick = { searchable: true, clearable: true, withinPortal: true, zIndex: 400 };
   return (
-    <Modal opened onClose={onClose} centered size={620} title={<Text weight={700}>{f.id ? 'Ubah' : 'Tambah'} kursus di {list.label}</Text>}>
+    <Modal opened onClose={onClose} centered size={620} title={<Text weight={700}>{f.id ? 'Ubah' : 'Tambah'} {list.perClass ? 'kelas' : 'kursus'} di {list.label}</Text>}>
       <Stack spacing="md">
-        <Select label="Kursus" withAsterisk placeholder="Cari kursus terbit" data={courses} value={f.courseId || null} onChange={set('courseId')} {...pick} />
+        <Select label="Kursus" withAsterisk placeholder="Cari kursus terbit" data={courses} value={f.courseId || null} onChange={(courseId) => setF((x) => ({ ...x, courseId, classId: null }))} disabled={lockCourse} {...pick} />
+        {list.perClass && (
+          <Select label="Kelas" withAsterisk description="Fundamental diatur per kelas." placeholder={f.courseId ? 'Pilih kelas' : 'Pilih kursus dulu'} data={classes.filter((k) => k.courseId === f.courseId)} value={f.classId || null} onChange={set('classId')} disabled={!f.courseId} {...pick} />
+        )}
         <TextInput label="Alasan yang tampil ke peserta" withAsterisk placeholder="Contoh: Pilihan Corpu bulan ini" value={f.note} onChange={(e) => set('note')(e.currentTarget.value)} />
         <Box>
           <SectionLabel>Sasaran (kosong berarti semua di {entityName(f.ownerEntityId || scope.entityId)} dan turunannya)</SectionLabel>
@@ -163,6 +166,9 @@ export default function Recommendations() {
               </Group>
             </Box>
           ))}
+          <Text size="xs" color="dimmed" mt="xs">
+            Kursus Wajib sesuai jabatan (rumpun dan fungsi sama) dan Rekomendasi (aspirasi karier dari profil Talent, lalu rumpun sama fungsi beda) dihitung otomatis, jadi tidak diatur di sini. Fundamental diatur per kelas.
+          </Text>
         </Surface>
         <Surface>
           <Group position="apart" mb="md">
@@ -173,7 +179,7 @@ export default function Recommendations() {
               </Text>
             </Box>
             <Button leftIcon={<IconPlus size={16} />} disabled={own >= CURATION_MAX} onClick={() => setItem({})}>
-              Tambah kursus
+              Tambah {list.perClass ? 'kelas' : 'kursus'}
             </Button>
           </Group>
           {rows.length === 0 ? (
@@ -183,7 +189,7 @@ export default function Recommendations() {
               <Table verticalSpacing={10} sx={{ minWidth: 980 }}>
                 <thead>
                   <tr>
-                    <th>Kursus</th>
+                    <th>{list.perClass ? 'Kursus dan kelas' : 'Kursus'}</th>
                     <th>Sasaran</th>
                     <th>Masa tampil</th>
                     {list.due && <th>Batas waktu</th>}
@@ -203,6 +209,11 @@ export default function Recommendations() {
                           <Text size="sm" weight={600}>
                             {i + 1}. {r.title}
                           </Text>
+                          {r.className && (
+                            <Text size="xs" weight={500}>
+                              Kelas {r.className}
+                            </Text>
+                          )}
                           <Text size="xs" color="dimmed">
                             {r.note}
                           </Text>
@@ -250,7 +261,7 @@ export default function Recommendations() {
         </Surface>
       </Box>
 
-      <ItemModal list={list} value={item} courses={data.courses} onClose={() => setItem(null)} />
+      <ItemModal list={list} value={item} courses={data.courses} classes={data.classes} onClose={() => setItem(null)} />
       <Modal opened={!!del} onClose={() => setDel(null)} centered title={<Text weight={700}>Hapus dari daftar?</Text>}>
         <Text size="sm">{del?.title} tidak lagi tampil di {list.label}. Kursusnya sendiri tidak terhapus.</Text>
         <Group position="right" mt="lg">

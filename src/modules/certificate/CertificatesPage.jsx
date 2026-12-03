@@ -1,8 +1,9 @@
-import { Box, Container, Text } from '@mantine/core';
-import { IconCertificate, IconLayoutGrid, IconUserCircle } from '@tabler/icons-react';
+import { Box, Button, Container, Text } from '@mantine/core';
+import { IconArrowLeft } from '@tabler/icons-react';
 import { useSearchParams } from 'react-router-dom';
 import { useScope } from '@/data/hooks';
-import { PageHeader, SegmentTabs } from '@/components/ui';
+import { PageHeader } from '@/components/ui';
+import CertOverview from './CertOverview';
 import CertRecordsTab from './CertRecordsTab';
 import TemplatesTab from './TemplatesTab';
 import MyCertificates from './MyCertificates';
@@ -12,28 +13,34 @@ const SUBTITLE = {
   vendor: 'Sertifikat peserta kelas Anda dan template sertifikat yang bisa dipakai',
   subcon: 'Sertifikat peserta di kelas yang materinya Anda susun',
 };
+const TITLES = { semua: 'Semua sertifikat', template: 'Template sertifikat', saya: 'Sertifikat saya' };
 
-// Halaman Sertifikat untuk Admin Corpu, Vendor, dan Subcon. Tab yang tampil
-// mengikuti peran: Subcon hanya melihat daftar, Vendor tanpa "Sertifikat Saya".
+// Halaman Sertifikat untuk Admin Corpu, Vendor, dan Subcon (UAT sertifikat):
+// halaman awal = Ringkasan (kartu dan analitik). Semua sertifikat, Template, dan
+// Sertifikat saya dibuka dari kartu "Buka" dan punya tombol kembali ke Ringkasan.
+// Subcon tanpa Template; hanya Admin yang punya Sertifikat saya.
 export function CertificatesPage() {
   const scope = useScope();
   const [params, setParams] = useSearchParams();
-  const tabs = [
-    { value: 'semua', label: 'Semua sertifikat', icon: <IconCertificate size={16} /> },
-    ...(scope.kind !== 'subcon' ? [{ value: 'template', label: 'Template', icon: <IconLayoutGrid size={16} /> }] : []),
-    ...(scope.kind === 'admin' ? [{ value: 'saya', label: 'Sertifikat saya', icon: <IconUserCircle size={16} /> }] : []),
-  ];
-  const tab = tabs.some((t) => t.value === params.get('tab')) ? params.get('tab') : 'semua';
+  const allowed = ['semua', ...(scope.kind !== 'subcon' ? ['template'] : []), ...(scope.kind === 'admin' ? ['saya'] : [])];
+  const tab = allowed.includes(params.get('tab')) ? params.get('tab') : 'ringkasan';
+  const open = (next, extra = {}) => {
+    setParams({ tab: next, ...extra });
+    window.scrollTo({ top: 0 });
+  };
 
   return (
     <>
-      <PageHeader title="Sertifikat" subtitle={SUBTITLE[scope.kind]} />
-      {tabs.length > 1 && (
-        <Box mb="lg">
-          <SegmentTabs value={tab} onChange={(v) => setParams({ tab: v }, { replace: true })} items={tabs} />
+      <PageHeader title={tab === 'ringkasan' ? 'Sertifikat' : TITLES[tab]} subtitle={tab === 'ringkasan' ? SUBTITLE[scope.kind] : undefined} />
+      {tab !== 'ringkasan' && (
+        <Box mb="md" mt={-8}>
+          <Button variant="subtle" size="xs" px={6} leftIcon={<IconArrowLeft size={14} />} onClick={() => setParams({}, { replace: false })}>
+            Ringkasan sertifikat
+          </Button>
         </Box>
       )}
-      {tab === 'semua' && <CertRecordsTab />}
+      {tab === 'ringkasan' && <CertOverview onOpen={open} />}
+      {tab === 'semua' && <CertRecordsTab initialStatus={params.get('status')} />}
       {tab === 'template' && <TemplatesTab />}
       {tab === 'saya' && <MyCertificates />}
     </>

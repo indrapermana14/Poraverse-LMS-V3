@@ -9,7 +9,7 @@ import { EmptyState, PageHeader, PageLoader, Surface } from '@/components/ui';
 import { Crumbs, PagerBar, TrainerCard } from '../components/TrainerBits';
 import EmployeePickerModal from '../components/EmployeePickerModal';
 
-// Manajemen Trainer untuk semua role yang punya akses; cakupan dan hak ubah
+// Trainer untuk semua role yang punya akses; cakupan dan hak ubah
 // mengikuti role ([[2026-11-26-manajemen-trainer-acuan]]).
 export default function Trainers() {
   const navigate = useNavigate();
@@ -49,10 +49,10 @@ export default function Trainers() {
   return (
     <>
       <Box mb={4}>
-        <Crumbs items={[['LMS', null], ['Manajemen Trainer', null]]} />
+        <Crumbs items={[['LMS', null], ['Trainer', null]]} />
       </Box>
       <PageHeader
-        title="Manajemen Trainer"
+        title="Trainer"
         subtitle={canManage ? 'Modul berisi trainer internal maupun eksternal yang tergabung pada aplikasi Portaverse.' : 'Trainer internal maupun eksternal dari Subcon dalam cakupan entitas Anda (hanya lihat).'}
         actions={
           canManage && (

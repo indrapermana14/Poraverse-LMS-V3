@@ -13,8 +13,8 @@ import { CATEGORIES } from '@/data/seed';
 import { useCancelCourseRequest, useCreateCourseRequest, usePartners, useReopenRequest, useRespondCourseRequest } from '@/data/hooks';
 import { CLASS_CATEGORIES, CLASS_TYPES, DIFFICULTIES, PAYMENT_METHODS, hasTarget, labelOf, targetCount } from '@/data/classOptions';
 import { courseFunctions } from '@/data/orgData';
-import { METHODS, classDisplayName } from '@/data/rules';
-import { formatDate, formatDateRange, formatDateTime } from '@/data/format';
+import { METHODS, classDisplayName, quotaText } from '@/data/rules';
+import { formatDate, formatDateRange, formatDateTime, rupiah } from '@/data/format';
 import { FREEZE_HINT, useCanStartNew } from '@/components/VendorAccess';
 
 export function CreateModal({ opened, onClose, scope, initial = null }) {
@@ -73,21 +73,22 @@ export function DeclineModal({ request, onClose, scope }) {
   const respond = useRespondCourseRequest();
   const [reason, setReason] = useState('');
   useEffect(() => setReason(''), [request?.id]);
+  const sub = !!request?.fromSubcon;
   return (
-    <Modal opened={!!request} onClose={onClose} centered radius="md" title={<Text weight={700}>Tolak permintaan</Text>}>
+    <Modal opened={!!request} onClose={onClose} centered radius="md" title={<Text weight={700}>{sub ? 'Kembalikan ke Subcon' : 'Tolak permintaan'}</Text>}>
       <Text size="sm" mb="sm">
         {request?.title}
       </Text>
-      <Textarea label="Alasan" withAsterisk autosize minRows={3} placeholder="Mis. belum ada trainer bersertifikat untuk topik ini" value={reason} onChange={(e) => setReason(e.currentTarget.value)} />
+      <Textarea label={sub ? 'Catatan perbaikan' : 'Alasan'} withAsterisk autosize minRows={3} placeholder={sub ? 'Mis. Harga Subcon kelas daring terlalu tinggi, mohon disesuaikan' : 'Mis. belum ada trainer bersertifikat untuk topik ini'} value={reason} onChange={(e) => setReason(e.currentTarget.value)} />
       <Text size="xs" color="dimmed" mt={4}>
-        Minimal 10 huruf. Dikirim sebagai notifikasi ke admin yang mengajukan, supaya bisa meminta ke Vendor lain.
+        {sub ? 'Minimal 10 huruf. Subcon memperbaiki pengajuan lalu mengajukan lagi.' : 'Minimal 10 huruf. Dikirim sebagai notifikasi ke admin yang mengajukan, supaya bisa meminta ke Vendor lain.'}
       </Text>
       <Group position="right" mt="lg">
         <Button variant="default" onClick={onClose}>
           Batal
         </Button>
         <Button color="red" loading={respond.isLoading} disabled={reason.trim().length < 10} onClick={() => respond.mutate({ scope, id: request.id, accept: false, reason }, { onSuccess: onClose })}>
-          Tolak permintaan
+          {sub ? 'Kembalikan' : 'Tolak permintaan'}
         </Button>
       </Group>
     </Modal>
@@ -112,7 +113,7 @@ export function DetailDrawer({ request: r, onClose, vendor, scope, onDecline, on
     </Box>
   );
   return (
-    <Drawer opened onClose={onClose} position="right" size={520} padding="lg" title={<Text weight={700}>{r.fromSubcon ? 'Detail usulan Subcon' : 'Detail permintaan'}</Text>} styles={{ drawer: { overflowY: 'auto' } }}>
+    <Drawer opened onClose={onClose} position="right" size={520} padding="lg" title={<Text weight={700}>{r.fromSubcon ? 'Detail pengajuan Subcon' : 'Detail permintaan'}</Text>} styles={{ drawer: { overflowY: 'auto' } }}>
       <Stack spacing="md">
         <Box>
           <Badge color={r.stageInfo.color} variant="light" sx={{ textTransform: 'none' }}>
@@ -131,10 +132,48 @@ export function DetailDrawer({ request: r, onClose, vendor, scope, onDecline, on
           <Field label={r.fromSubcon ? 'Diusulkan oleh' : 'Diminta oleh'}>{`${r.requesterName}${r.fromSubcon ? ` (${r.fromSubcon.name})` : ''} · ${formatDate(r.createdAt)}`}</Field>
           <Field label="Tanggal yang diharapkan">{r.expectedDate ? formatDate(r.expectedDate) : ''}</Field>
         </SimpleGrid>
-        {r.fromSubcon && <Text size="sm" color="dimmed">Bila diterima, Subcon ini otomatis menjadi penyusun materi di draft pengajuan.</Text>}
-        <Field label="Kebutuhan dan alasan">{r.need}</Field>
-        <Field label="Tujuan kursus">{r.objective}</Field>
-        <Field label="Perkiraan peserta">{r.targetNote}</Field>
+        {r.fromSubcon && r.kind ? (
+          <>
+            <Badge color={r.kind === 'CLASS' ? 'violet' : 'pelindo'} variant="outline" radius="sm" sx={{ textTransform: 'none', alignSelf: 'flex-start' }}>
+              {r.kind === 'CLASS' ? 'Kelas baru untuk kursus terbit' : 'Kursus baru'}
+            </Badge>
+            <Text size="sm" color="dimmed">
+              {r.kind === 'CLASS' ? 'Diproses menjadi pengajuan kelas baru; isian lain mengikuti kelas terakhir kursus ini.' : 'Diproses menjadi draft pengajuan kursus baru.'} Subcon ini menjadi penyusun materi. Harga Vendor, katalog, jadwal, dan pembayaran Anda lengkapi.
+            </Text>
+            {r.kind === 'COURSE' && (
+              <>
+                <Field label="Deskripsi kursus">{r.description}</Field>
+                <Field label="Tujuan kursus">{r.objective}</Field>
+              </>
+            )}
+            {(r.subconClasses || []).map((c, i) => (
+              <Box key={c.id || i} p="md" sx={{ border: '1px solid #E4E8EE', borderRadius: 12 }}>
+                <Group position="apart" mb="xs">
+                  <Text weight={700} size="sm">
+                    Kelas {i + 1}: {c.className}
+                  </Text>
+                  <Text size="sm" weight={600} color="pelindo">
+                    Harga Subcon {rupiah(c.price)}
+                  </Text>
+                </Group>
+                <Field label="Deskripsi kelas">{c.description}</Field>
+                {(c.info || c.goal) && (
+                  <SimpleGrid cols={2} spacing="sm" mt="xs" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
+                    <Field label="Keterangan spesifik">{c.info}</Field>
+                    <Field label="Tujuan spesifik">{c.goal}</Field>
+                  </SimpleGrid>
+                )}
+              </Box>
+            ))}
+          </>
+        ) : (
+          <>
+            {r.fromSubcon && <Text size="sm" color="dimmed">Bila diterima, Subcon ini otomatis menjadi penyusun materi di draft pengajuan.</Text>}
+            <Field label="Kebutuhan dan alasan">{r.need}</Field>
+            <Field label="Tujuan kursus">{r.objective}</Field>
+            <Field label="Perkiraan peserta">{r.targetNote}</Field>
+          </>
+        )}
         {r.course && (
           <>
             <Field label="Fungsi jabatan">{courseFunctions({ ...r.course, classes: [] }).join(', ')}</Field>
@@ -150,10 +189,11 @@ export function DetailDrawer({ request: r, onClose, vendor, scope, onDecline, on
                   <Field label="Metode">{METHODS[c.method]?.label}</Field>
                   <Field label="Kategori dan tipe">{[labelOf(CLASS_CATEGORIES, c.category), labelOf(CLASS_TYPES, c.classType)].filter(Boolean).join(' · ')}</Field>
                   <Field label="Tingkat kesulitan">{labelOf(DIFFICULTIES, c.difficulty)}</Field>
-                  <Field label="Peserta">{`${c.minParticipants}–${c.quota} orang`}</Field>
+                  <Field label="Peserta">{quotaText(c)}</Field>
                   <Field label="Target Wajib Kelas">{hasTarget(c) ? `${targetCount(c.target)} orang` : 'Tidak ada'}</Field>
                   <Field label="Akses publik">{c.isPublic ? 'Ya' : 'Tidak'}</Field>
                   <Field label="Metode pembayaran">{PAYMENT_METHODS[c.paymentMethod]?.label}</Field>
+                  {c.payerLabel && <Field label="Tagihan ke">{c.payerLabel}</Field>}
                   {c.location && <Field label="Lokasi atau tautan">{c.location}</Field>}
                 </SimpleGrid>
                 <Box mt="sm">
@@ -171,7 +211,7 @@ export function DetailDrawer({ request: r, onClose, vendor, scope, onDecline, on
             )}
           </>
         )}
-        {r.declineReason && <Field label="Alasan penolakan Vendor">{r.declineReason}</Field>}
+        {r.declineReason && <Field label={r.fromSubcon ? 'Catatan perbaikan untuk Subcon' : 'Alasan penolakan Vendor'}>{r.declineReason}</Field>}
         <Box>
           <Text size="sm" weight={700} mb="xs">
             Riwayat
@@ -196,12 +236,12 @@ export function DetailDrawer({ request: r, onClose, vendor, scope, onDecline, on
               title={!canStartNew ? FREEZE_HINT : undefined}
               onClick={() => respond.mutate({ scope, id: r.id, accept: true }, { onSuccess: (subId) => navigate(`/vendor/pengajuan/${subId}/ubah`) })}
             >
-              Terima dan buat pengajuan
+              {r.fromSubcon && r.kind ? 'Proses jadi pengajuan' : 'Terima dan buat pengajuan'}
             </Button>
           )}
           {vendor && r.stage === 'SENT' && onDecline && (
             <Button variant="default" color="red" leftIcon={<IconX size={16} />} onClick={() => onDecline(r)}>
-              Tolak
+              {r.fromSubcon ? 'Kembalikan ke Subcon' : 'Tolak'}
             </Button>
           )}
           {!vendor && r.course && ['DECLINED', 'CANCELLED'].includes(r.stage) && (

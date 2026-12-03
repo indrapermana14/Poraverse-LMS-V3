@@ -28,8 +28,8 @@ const CLASS_FORMS = [
   { title: 'Isian: Identitas kelas', fields: [
     ['Nama kelas', 'O', 'Boleh dikosongkan.', 'Bila kosong, namanya otomatis "Batch 1", "Batch 2", dan seterusnya.', 'Kelas Surabaya'],
     ['Batch', 'A', 'Nomor urut batch.', 'Mengikuti urutan; satu batch = satu kelas.', 'Batch 1'],
-    ['Gambar kelas', 'W', 'Unggah 1 sampai 3 gambar.', 'JPG atau PNG, maksimal 2 MB per gambar. Tampil ke peserta sebagai banner; gambar pertama dipakai di kartu kursus.', ''],
-    ['Kategori kelas', 'W', 'Seminar, Pelatihan, Workshop, Penjenjangan, atau Sertifikasi.', '', 'Pelatihan'],
+    ['Gambar kelas', 'W', 'Unggah 1 sampai 3 gambar.', 'JPG atau PNG, maksimal 2 MB per gambar. Ukuran disarankan 1600 × 800 piksel (rasio 2:1, minimal 800 × 400); teks atau logo di tengah. Gambar yang terlalu kecil, tinggi, atau lebar diberi peringatan. Tampil ke peserta sebagai banner; gambar pertama dipakai di kartu kursus.', ''],
+    ['Kategori kelas', 'W', 'Pelatihan, Sertifikasi, atau Workshop.', '', 'Pelatihan'],
     ['Tipe kelas', 'W', 'Internal atau Eksternal.', '', 'Eksternal'],
     ['Tingkat kesulitan', 'W', 'Basic, Intermediate, atau Advanced.', '', 'Basic'],
     ['Deskripsi kelas', 'O', 'Hal khusus tentang kelas ini.', '', 'Jadwal setiap Selasa'],
@@ -47,11 +47,12 @@ const CLASS_FORMS = [
     ['Berlaku selamanya', 'O', 'Centang bila kelas tidak punya tanggal selesai.', 'Mengosongkan tanggal dan waktu selesai, dan kelas tidak bisa memakai BAST.', ''],
   ] },
   { title: 'Isian: Peserta, akses, dan pembayaran', fields: [
-    ['Target Wajib Kelas', 'K', 'Klik Atur target, lalu pilih individu, grup (unit kerja), atau jabatan.', 'Wajib untuk Corporate dan Group Wallet. Tidak bisa bersama Individual Wallet. Peserta di sini terdaftar otomatis saat kelas terbit dan tidak membayar.', '1 grup (31 orang)'],
-    ['Akses publik', 'W', 'Ya atau Tidak.', 'Ya: semua pegawai bisa membeli dan mengikuti; pada Corporate/Group Wallet, pegawai di luar target perlu persetujuan (Corporate: Admin Corpu Pusat; Group: DH atau GH pemilik wallet). Tidak: hanya peserta yang ditugaskan yang melihat dan mengikuti.', 'Ya'],
-    ['Persetujuan admin', 'A', 'Ya atau Tidak.', 'Ada target: otomatis Ya, untuk peserta di luar wajib kelas. Individual Wallet: otomatis Tidak.', 'Ya'],
-    ['Peserta minimum', 'W', 'Jumlah paling sedikit supaya kelas berjalan.', 'Lebih dari 0, tidak boleh melebihi peserta maksimum, dan tidak boleh kurang dari jumlah peserta wajib.', '10'],
-    ['Peserta maksimum', 'W', 'Jumlah kursi.', 'Tidak boleh kurang dari jumlah peserta wajib; naik otomatis bila target bertambah. Selebihnya menjadi kursi peserta di luar wajib kelas.', '40'],
+    ['Target Wajib Kelas', 'K', 'Klik Atur target, lalu pilih individu, grup (unit kerja), atau jabatan.', 'Wajib untuk Corporate Wallet; tidak wajib untuk Individual dan Group Wallet. Di Corporate Wallet peserta terdaftar otomatis saat kelas terbit dan tidak membayar; di Individual dan Group Wallet peserta target mendaftar sendiri.', '1 grup (31 orang)'],
+    ['Akses publik', 'W', 'Ya atau Tidak.', 'Ya: semua pegawai bisa membeli dan mengikuti; pada kelas penugasan (Corporate Wallet), pegawai lain hanya bisa melihat sebagai inspirasi. Tidak: hanya peserta yang ditugaskan yang melihat.', 'Ya'],
+    ['Persetujuan admin', 'A', 'Otomatis dari metode pembayaran.', 'Group Wallet: Ya, disetujui approver GH/DH lalu Admin Corpu. Corporate Wallet: Tidak, hanya peserta wajib yang ikut. Individual Wallet: Tidak.', 'Tidak'],
+    ['Peserta minimum', 'W', 'Jumlah paling sedikit supaya kelas berjalan.', 'Lebih dari 0 dan tidak boleh melebihi peserta maksimum. Corporate Wallet dengan target: otomatis 1. Individual Wallet: bila pendaftar masih kurang pada H-1, kelas batal otomatis.', '10'],
+    ['Peserta maksimum', 'W', 'Jumlah kursi.', 'Corporate Wallet: otomatis sama dengan jumlah peserta wajib dan terkunci. Lainnya: jumlah kursi yang dijual, minimal sebanyak target.', '40'],
+    ['Tanpa batas maksimum peserta', 'O', 'Centang di bawah Peserta maksimum.', 'Hanya Individual Wallet. Peserta maksimum tidak dipakai; peserta minimum, tanggal tutup penjualan, dan pembatalan H-1 tetap berlaku.', ''],
     ['Metode pembayaran', 'W', 'Individual, Corporate, atau Group Wallet.', 'Lihat tabel kondisi di bawah.', 'Corporate Wallet'],
     ['Wallet pembayar', 'K', 'Pilih wallet yang menanggung kelas.', 'Wajib untuk Corporate dan Group Wallet. Saldo tersedia harus cukup untuk Harga Vendor, bila kurang kelas tidak bisa diterbitkan.', 'Corporate Wallet Pelindo Corpu 2026'],
   ] },
@@ -62,7 +63,7 @@ const CLASS_FORMS = [
   ] },
   { title: 'Isian: Subcon, trainer, dan contact person', fields: [
     ['Nama Subcon', 'K', 'Pilih Subcon, atau Kerjakan sendiri.', 'Wajib bila materi diserahkan ke Subcon. Vendor hanya melihat Subcon miliknya yang aktif.', 'CV Mitra Materi Edukasi'],
-    ['Trainer', 'O', 'Pilih dari Manajemen Trainer, boleh lebih dari satu. Setiap trainer bertanda Internal atau Eksternal.', 'Trainer nonaktif tidak bisa dipilih.', 'Rudi Santoso'],
+    ['Trainer', 'O', 'Pilih dari menu Trainer, boleh lebih dari satu. Setiap trainer bertanda Internal atau Eksternal.', 'Trainer nonaktif tidak bisa dipilih.', 'Rudi Santoso'],
     ['Contact person', 'O', 'Pilih pegawai, atau untuk pihak luar pilih dari daftar tersimpan (Kelola daftar) atau isi nama, email, dan telepon.', 'Pihak luar: email harus benar dan telepon 8 sampai 15 angka. Contact person pihak luar tersimpan otomatis ke daftar Vendor saat pengajuan dikirim.', ''],
   ] },
   { title: 'Isian: Evaluasi, sertifikat, dan tes', fields: [
@@ -75,7 +76,7 @@ const CLASS_FORMS = [
     ['Batas nilai lulus', 'K', 'Angka 1 sampai 100.', 'Wajib bila memakai Sertifikat Kelulusan.', '70'],
   ] },
   { title: 'Isian: Kompetensi, administrasi, dan dokumen', fields: [
-    ['Kompetensi', 'O', 'Pilih kompetensi yang didapat peserta.', 'Muncul di Perkembangan Saya setelah peserta selesai.', ''],
+    ['Kompetensi', 'O', 'Pilih kompetensi yang didapat peserta.', 'Muncul di Pengembangan Saya setelah peserta selesai.', ''],
     ['Rumpun dan fungsi tambahan', 'O', 'Isi bila kelas ini juga untuk jabatan lain.', 'Bawaannya mengikuti kursus.', ''],
     ['BAST', 'O', 'Ya atau Tidak.', 'Tidak bisa untuk kelas Berlaku selamanya.', 'Tidak'],
     ['Catatan administrasi', 'O', 'Catatan bebas.', '', ''],
@@ -84,11 +85,11 @@ const CLASS_FORMS = [
 ];
 
 const CLASS_RULES = [
-  ['Memilih Individual Wallet', 'Target wajib tidak boleh diisi, Persetujuan admin terkunci Tidak, peserta langsung terdaftar bila saldo cukup.'],
-  ['Memilih Corporate Wallet', 'Wajib target dan wallet pembayar. Semua biaya ditanggung PT Pelabuhan Indonesia (Persero).'],
-  ['Memilih Group Wallet', 'Wajib target dan wallet pembayar. Biaya ditanggung anak perusahaan atau Regional pemilik wallet.'],
-  ['Mengisi Target Wajib Kelas', 'Harga Subcon dan katalog menjadi Rp 0, Persetujuan admin menjadi Ya, peserta maksimum minimal sebanyak target.'],
-  ['Orang di luar target ingin ikut', 'Hanya bila Akses publik Ya dan masih ada kursi di luar target; harus disetujui Admin.'],
+  ['Memilih Individual Wallet', 'Target wajib tidak wajib. Harga Subcon, Vendor, dan katalog wajib diisi. Persetujuan admin terkunci Tidak, peserta langsung terdaftar bila saldo cukup. Pendaftar kurang dari minimum pada H-1: kelas batal otomatis dan saldo dikembalikan.'],
+  ['Memilih Corporate Wallet', 'Wajib target dan wallet pembayar. Harga Subcon dan katalog terkunci Rp 0; Harga Vendor tetap diisi. Peserta wajib terdaftar otomatis; semua biaya ditanggung PT Pelabuhan Indonesia (Persero).'],
+  ['Memilih Group Wallet', 'Target wajib tidak wajib; wallet pembayar wajib. Harga Subcon, Vendor, dan katalog wajib diisi. Pendaftaran disetujui dua tahap: approver GH/DH, lalu Admin Corpu.'],
+  ['Mengisi Target Wajib Kelas', 'Peserta maksimum minimal sebanyak target. Di Corporate Wallet peserta maksimum = jumlah target dan peserta minimum otomatis 1.'],
+  ['Orang di luar target ingin ikut kelas Corporate Wallet', 'Tidak bisa. Kelas penugasan hanya untuk peserta wajib; bila perlu kelas serupa, Admin Corpu entitasnya membuat permintaan.'],
   ['Kota kelas berbeda dari kota kantor peserta wajib', 'Peserta berstatus Menunggu izin atasan; kursinya ditahan sampai diputuskan.'],
   ['Mencentang Berlaku selamanya', 'Tanggal dan waktu selesai hilang, BAST tidak bisa dipakai.'],
   ['Memilih Level evaluasi 1', 'Tes mati dan Sertifikat Kelulusan tidak bisa dipilih.'],
@@ -98,10 +99,8 @@ const CLASS_RULES = [
 ];
 
 const CLASS_ERRORS = [
-  ['Peserta minimum tidak boleh kurang dari Target Wajib Kelas', 'Naikkan peserta minimum sampai sama dengan jumlah target.'],
   ['Peserta maksimum tidak boleh kurang dari Target Wajib Kelas', 'Naikkan peserta maksimum, atau kurangi target.'],
-  ['Corporate/Group Wallet wajib mengisi Target Wajib Kelas', 'Klik Atur target, atau ganti ke Individual Wallet.'],
-  ['Kelas dengan Target Wajib Kelas tidak dapat memakai Individual Wallet', 'Pilih Corporate/Group Wallet, atau kosongkan target.'],
+  ['Corporate Wallet wajib mengisi Target Wajib Kelas', 'Klik Atur target, atau ganti ke Individual/Group Wallet.'],
   ['Level evaluasi 1 tanpa post-test, tidak bisa memakai Sertifikat Kelulusan', 'Ganti level evaluasi, atau pilih Sertifikat Kehadiran saja.'],
   ['Saldo tersedia "…" tidak cukup untuk Harga Vendor', 'Pilih wallet lain atau minta Admin menambah saldo.'],
   ['Tanggal mulai tidak boleh sebelum hari ini', 'Sering terjadi pada draft lama. Pilih tanggal baru.'],
@@ -179,12 +178,10 @@ const CLASS_BASIC = [
   ['Akses publik', 'Belum dipilih', 'Akses publik'],
   ['Peserta minimum', 'Kosong atau 0', 'Peserta minimum'],
   ['Peserta minimum', 'Lebih besar dari maksimum', 'Peserta minimum melebihi peserta maksimum'],
-  ['Peserta minimum', 'Kurang dari jumlah target', 'Peserta minimum tidak boleh kurang dari Target Wajib Kelas'],
   ['Peserta maksimum', 'Kosong atau 0', 'Peserta maksimum'],
   ['Peserta maksimum', 'Kurang dari jumlah target', 'Peserta maksimum tidak boleh kurang dari Target Wajib Kelas'],
   ['Metode pembayaran', 'Belum dipilih', 'Metode pembayaran'],
-  ['Metode pembayaran', 'Individual Wallet, tetapi ada target', 'Kelas dengan Target Wajib Kelas tidak dapat memakai Individual Wallet'],
-  ['Target Wajib Kelas', 'Corporate/Group Wallet, tetapi target kosong', 'Corporate/Group Wallet wajib mengisi Target Wajib Kelas'],
+  ['Target Wajib Kelas', 'Corporate Wallet, tetapi target kosong', 'Corporate Wallet wajib mengisi Target Wajib Kelas'],
   ['Wallet pembayar', 'Corporate/Group Wallet, tetapi wallet kosong', 'Wallet pembayar'],
 ];
 const CLASS_MORE = [
@@ -318,22 +315,22 @@ export const materialTopic = (path, shotPath = '/vendor/tugas/materi/k87') => [
 // ---- Rincian tambahan untuk artikel yang sudah ada ----
 export const DETAILS = {
   'p-beranda': {
-    process: [['Anda', 'Masuk dan pilih minat', 'Beranda menyesuaikan kursus', 'Bisa dilewati dan diubah kapan saja'], ['Anda', 'Lihat Lanjutkan belajar', 'Langsung ke langkah terakhir', 'Kosong bila belum ikut kursus'], ['Anda', 'Buka Perkembangan Saya', 'Melihat LH, kompetensi, sertifikat, dan CV', '']],
+    process: [['Anda', 'Masuk dan pilih minat', 'Beranda menyesuaikan kursus', 'Bisa dilewati dan diubah kapan saja'], ['Anda', 'Lihat Lanjutkan belajar', 'Langsung ke langkah terakhir', 'Kosong bila belum ikut kursus'], ['Anda', 'Buka Pengembangan Saya', 'Melihat LH, kompetensi, sertifikat, dan CV', '']],
     forms: [{ title: 'Isian: Minat', fields: [['Rumpun jabatan', 'O', 'Pilih sampai 5 rumpun.', 'Dipilihkan lebih dulu dari aspirasi karier Anda, boleh diubah.', 'Kepatuhan'], ] }],
     faq: [['Kenapa kursus saya berbeda dengan teman?', 'Beranda mengikuti jabatan, minat, dan kursus yang diwajibkan untuk Anda.']],
   },
   'p-daftar': {
     process: [
       ['Anda', 'Pilih kursus dan batch', 'Harga dan kursi terlihat', 'Kelas tidak terlihat bila Akses publik Tidak dan Anda bukan peserta wajib'],
-      ['Sistem', 'Memeriksa jenis pembayaran', 'Individual Wallet: cek saldo. CW/GW: cek target wajib', ''],
+      ['Sistem', 'Memeriksa jenis pembayaran', 'Individual Wallet: cek saldo. Corporate Wallet: hanya peserta wajib. Group Wallet: menunggu persetujuan', ''],
       ['Anda', 'Klik Daftar dan bayar (IW)', 'Muncul konfirmasi harga dan sisa saldo', 'Saldo kurang: tombol mati, minta top up'],
       ['Anda', 'Klik Ya, bayar', 'Saldo dipotong, langsung terdaftar', 'Batal: saldo tidak berubah'],
-      ['Anda', 'Ajukan ikut (CW/GW)', 'Status Menunggu persetujuan', 'Ditolak: alasan masuk notifikasi, boleh mendaftar lagi'],
-      ['Sistem', 'Mendaftarkan peserta wajib', 'Otomatis saat kelas terbit, Rp 0', ''],
+      ['Anda', 'Klik Ajukan pendaftaran (GW)', 'Status Menunggu persetujuan', 'Disetujui approver GH/DH, lalu Admin Corpu'],
+      ['Sistem', 'Mendaftarkan peserta wajib (CW)', 'Otomatis saat kelas terbit, Rp 0', ''],
     ],
     forms: [{ title: 'Isian: Minta top up', fields: [['Jumlah', 'W', 'Nominal yang diminta.', 'Lebih dari 0.', 'Rp 500.000'], ['Keperluan', 'O', 'Untuk apa.', 'Membantu Admin memutuskan.', 'Kursus Manajemen Risiko']] }],
-    rules: [['Kelas Individual Wallet', 'Hanya bisa dibayar dari wallet pribadi.'], ['Kuota habis', 'Tombol Kuota penuh. Pilih batch lain.'], ['Kelas CW/GW, Anda di luar target', 'Memakai kursi sisa di luar target, menunggu persetujuan.'], ['Kursus diarsipkan', 'Tidak bisa didaftari lagi; yang sudah terdaftar tetap bisa belajar.']],
-    errors: [['Saldo wallet tidak cukup', 'Minta top up, lalu daftar lagi setelah disetujui.'], ['Kuota kelas sudah penuh', 'Pilih batch lain.'], ['Kursi untuk peserta di luar wajib kelas sudah penuh', 'Semua kursi sisa terpakai, pilih batch lain.'], ['Anda sudah terdaftar di kelas ini', 'Buka lewat Lanjutkan belajar.']],
+    rules: [['Kelas Individual Wallet', 'Hanya bisa dibayar dari wallet pribadi.'], ['Kuota habis', 'Tombol Kuota penuh. Pilih batch lain.'], ['Kelas penugasan, Anda di luar target', 'Hanya bisa dilihat; tombol bertuliskan Khusus peserta penugasan.'], ['Kursus diarsipkan', 'Tidak bisa didaftari lagi; yang sudah terdaftar tetap bisa belajar.']],
+    errors: [['Saldo wallet tidak cukup', 'Minta top up, lalu daftar lagi setelah disetujui.'], ['Kuota kelas sudah penuh', 'Pilih batch lain.'], ['Kelas ini khusus peserta penugasan', 'Anda bukan peserta wajib kelas ini. Minta Admin Corpu entitas Anda bila butuh kelas serupa.'], ['Anda sudah terdaftar di kelas ini', 'Buka lewat Lanjutkan belajar.']],
   },
   'p-belajar': {
     process: [
@@ -390,9 +387,9 @@ export const DETAILS = {
   'a-setuju': {
     process: [['Pegawai', 'Mengajukan sertifikat, top up, atau pendaftaran', 'Muncul di halaman ini', ''], ['Admin', 'Periksa', 'Setujui atau Tolak', ''], ['Sistem', 'Memberi tahu pengaju', '', 'Tiga hari belum diputuskan: pengingat']],
     forms: [{ title: 'Isian: Keputusan sertifikat', fields: [['Learning Hour disetujui (menit)', 'W', 'Boleh dikoreksi.', '1 sampai 30.000 menit.', '120'], ['Catatan', 'K', 'Catatan untuk pegawai.', 'Wajib minimal 10 huruf bila ditolak.', '']] }, { title: 'Isian: Tolak pendaftaran', fields: [['Alasan', 'W', 'Kenapa ditolak.', 'Minimal 10 huruf, dikirim ke peserta.', '']] }],
-    rules: [['Corporate Wallet', 'Hanya diputuskan Admin Corpu Pusat.'], ['Group Wallet', 'Cukup satu approver: GH atau DH.'], ['Pembayaran kelas ditolak', 'Saldo yang ditahan dilepas; peserta tetap terdaftar; ganti wallet di detail kursus.'], ['Pendaftaran ditolak', 'Kursi dan uang dikembalikan.']],
+    rules: [['Corporate Wallet', 'Hanya diputuskan Admin Corpu Pusat.'], ['Group Wallet Kantor Pusat', 'Langsung diputuskan Admin Wallet Corpu Pusat, tanpa GH/DH.'], ['Group Wallet anak usaha', 'Cukup satu approver: GH atau DH.'], ['Pembayaran kelas ditolak', 'Saldo yang ditahan dilepas; peserta tetap terdaftar; ganti wallet di detail kursus.'], ['Pendaftaran ditolak', 'Kursi dan uang dikembalikan.']],
   },
-  'a-rekomendasi': { forms: [{ title: 'Isian: Tambah kursus rekomendasi', fields: [['Kursus', 'W', 'Pilih kursus terbit.', 'Tidak boleh sama dalam satu daftar. Maksimal 8 kursus aktif per daftar.', ''], ['Alasan yang tampil', 'W', 'Dibaca peserta.', '', 'Pilihan Corpu bulan ini'], ['Entitas, rumpun, fungsi', 'O', 'Sasaran peserta.', 'Kosong = semua. Fungsi harus dari rumpun yang dipilih. Entitas harus dalam cakupan daftar.', ''], ['Mulai tampil', 'W', 'Tanggal mulai.', '', ''], ['Selesai tampil', 'O', 'Tanggal berhenti.', 'Harus sesudah tanggal mulai.', ''], ['Batas waktu', 'K', 'Tenggat peserta.', 'Wajib untuk daftar Wajib (Penugasan, PICA, Kemampuan saat ini).', '']] }] },
+  'a-rekomendasi': { forms: [{ title: 'Isian: Tambah kursus rekomendasi', fields: [['Kursus', 'W', 'Pilih kursus terbit.', 'Tidak boleh sama dalam satu daftar. Maksimal 8 kursus aktif per daftar.', ''], ['Kelas', 'K', 'Pilih kelas dari kursus itu.', 'Hanya daftar Fundamental: diatur per kelas, juga bisa dari dialog Setujui dan terbitkan atau tombol Jadikan Fundamental di detail kursus.', ''], ['Alasan yang tampil', 'W', 'Dibaca peserta.', '', 'Pilihan Corpu bulan ini'], ['Entitas, rumpun, fungsi', 'O', 'Sasaran peserta.', 'Kosong = semua. Fungsi harus dari rumpun yang dipilih. Entitas harus dalam cakupan daftar.', ''], ['Mulai tampil', 'W', 'Tanggal mulai.', '', ''], ['Selesai tampil', 'O', 'Tanggal berhenti.', 'Harus sesudah tanggal mulai.', ''], ['Batas waktu', 'K', 'Tenggat peserta.', 'Wajib untuk daftar Penugasan, PICA, dan Fundamental.', '']] }] },
   'a-mitra': { forms: [{ title: 'Isian: Vendor', fields: [['Nama Vendor', 'W', 'Nama perusahaan.', '', ''], ['Terdaftar di entitas', 'W', 'Entitas pengelola.', 'Admin entitas ini dan di atasnya bisa mengatur.', ''], ['Tipe Vendor', 'W', 'Internal atau Eksternal.', '', ''], ['Berlaku mulai dan sampai', 'W', 'Masa kontrak.', 'Sampai harus sesudah mulai. Habis = otomatis Freeze.', ''], ['PIC, email, telepon, bidang', 'O', 'Kontak.', 'Format email harus benar.', '']] }, { title: 'Isian: Ubah status Vendor', fields: [['Alasan', 'K', 'Kenapa diubah.', 'Wajib minimal 5 huruf untuk Freeze dan Nonaktif; dibaca Vendor.', '']] }, TRAINER_FORM], errors: [['Masa berlaku Vendor sudah habis', 'Perpanjang tanggal berakhir lewat Ubah data sebelum mengaktifkan.']] },
   'a-wallet': {
     process: [['Admin', 'Buat wallet dan isi saldo', 'Siap dipilih di kelas', ''], ['Sistem', 'Kelas terbit', 'Harga Vendor ditahan', 'Saldo kurang: kelas tidak bisa terbit'], ['Approver', 'Menyetujui', 'Saldo dipotong', 'Menolak: saldo dilepas']],

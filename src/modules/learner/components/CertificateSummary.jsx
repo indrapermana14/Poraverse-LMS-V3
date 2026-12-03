@@ -73,7 +73,7 @@ export function CertificateModal({ opened, onClose, initial = 'ACTIVE' }) {
         </ScrollArea.Autosize>
         <Group position="right" mt="md">
           <Button variant="default" onClick={() => navigate('/belajar/perkembangan?tab=sertifikat')}>
-            Buka Perkembangan Saya
+            Buka Pengembangan Saya
           </Button>
         </Group>
       </Modal>

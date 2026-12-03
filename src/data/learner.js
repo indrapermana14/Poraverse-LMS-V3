@@ -1,5 +1,5 @@
 // Pemilik portal peserta yang sedang dibuka. Atasan juga pegawai biasa: memakai
-// Beranda dan Perkembangan Saya dengan datanya sendiri.
+// Beranda dan Pengembangan Saya dengan datanya sendiri.
 import { USERS } from './seed';
 
 export function learner() {

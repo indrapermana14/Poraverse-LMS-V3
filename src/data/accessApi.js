@@ -68,7 +68,7 @@ export const FEATURES = [
   { key: 'partner.vendor', group: 'Mitra dan pengajar', label: 'Vendor', def: { view: ['superadmin', ...ADM], create: ['superadmin', ...ADM], edit: ['superadmin', ...ADM] } },
   { key: 'partner.subcon', group: 'Mitra dan pengajar', label: 'Subcon', def: { view: [...ADM, 'vendor'], create: [...ADM, 'vendor'], edit: [...ADM, 'vendor'] } },
   // Corpu Entitas hanya melihat ([[2026-11-26-manajemen-trainer-acuan]]).
-  { key: 'trainer', group: 'Mitra dan pengajar', label: 'Manajemen Trainer', def: { view: ['superadmin', ...ADM, 'vendor', 'subcon'], create: ['superadmin', 'crpu', 'vendor', 'subcon'], edit: ['superadmin', 'crpu', 'vendor', 'subcon'] } },
+  { key: 'trainer', group: 'Mitra dan pengajar', label: 'Trainer', def: { view: ['superadmin', ...ADM, 'vendor', 'subcon'], create: ['superadmin', 'crpu', 'vendor', 'subcon'], edit: ['superadmin', 'crpu', 'vendor', 'subcon'] } },
   { key: 'certificate', group: 'Operasional', label: 'Sertifikat dan template', def: { view: [...ADM, 'vendor', 'subcon'], create: [...ADM, 'vendor'], edit: [...ADM, 'vendor'], export: [...ADM, 'vendor'] } },
   { key: 'wallet', group: 'Operasional', label: 'Manajemen Wallet', def: { view: ADM, create: ADM, edit: ADM, approve: ADM, export: ADM } },
   { key: 'signature', group: 'Operasional', label: 'Manajemen tanda tangan', def: { view: ADM, create: ADM, edit: ADM } },

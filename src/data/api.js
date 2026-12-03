@@ -9,7 +9,8 @@ import { TARGET_GROUPS, TARGET_POSITIONS, isTargeted, labelOf, targetCount } fro
 import { MIN_REASON, getNotifications as readNotifications, notify } from './notify';
 import { ensureReminders } from './reminders';
 import { autoEnrollTargets } from './targets';
-import { ADMIN_TITLE, CORPORATE_ENTITY_ID, approvalSteps, cancelClassWalletRequest, chargeClassWallet, paymentNotice, txStatus, walletAvailable } from './opsApi';
+import { courseFunctions, courseRumpun } from './orgData';
+import { ADMIN_TITLE, CORPORATE_ENTITY_ID, PUSAT_STEPS, approvalSteps, cancelClassWalletRequest, chargeClassWallet, paymentNotice, txStatus, walletAvailable } from './opsApi';
 import {
   STATUS,
   isVendorRequest,
@@ -35,10 +36,12 @@ import {
   resolveTemplate,
   emptyClass,
   isPusatRole,
+  classFull,
+  salesState,
 } from './rules';
 import { iwPolicyView } from './iwPolicy';
-import { CURATION_LISTS, curatedFor } from './curationApi';
-import { positionOf } from './growthApi';
+import { CURATION_LISTS, CURATION_MAX, curatedFor, upsertCurationRow } from './curationApi';
+import { aspirationOf, positionOf } from './growthApi';
 import { notifyTravelRequest, requestTravel } from './travelApi';
 import { learner } from './learner';
 
@@ -88,7 +91,7 @@ function trainerVisible(db, t, scope) {
   return t.kind === 'internal' || t.ownerVendorId === vendorId;
 }
 
-// Manajemen Trainer: trainer milik Subcon. Superadmin dan Corpu Pusat semua,
+// Trainer: trainer milik Subcon. Superadmin dan Corpu Pusat semua,
 // Corpu Entitas hanya melihat sesuai cakupan, Vendor dan Subcon miliknya.
 const trainerOwnerEntity = (db, t) => vendorOf(db, t.subconId ? subconOf(db, t.subconId)?.vendorId : t.ownerVendorId)?.entityId || t.entityId;
 export function trainerManaged(db, t, scope) {
@@ -139,22 +142,34 @@ function payerOf(db, k) {
 // Sisa kursi untuk peserta di luar wajib kelas; kursi peserta wajib tidak boleh terpakai.
 function outsideSeats(db, k) {
   const target = targetCount(k.target);
-  if (!target) return null;
-  const used = db.enrollments.filter((e) => e.classId === k.id && !e.assigned && e.status !== 'REJECTED').length;
+  // Hanya kelas penugasan (Corporate Wallet) yang tertutup bagi pegawai lain.
+  if (!target || k.paymentMethod !== 'CW') return null;
+  const used = db.enrollments.filter((e) => e.classId === k.id && !e.assigned && !['REJECTED', 'CANCELLED'].includes(e.status)).length;
   return Math.max(0, (Number(k.quota) || 0) - target - used);
 }
 const classOpenTo = (k, person) => k.isPublic !== false || isTargeted(k, person);
-// Penyetuju pegawai di luar wajib kelas (2026-11-30), mengikuti aturan wallet:
-// Corporate Wallet → Admin Corpu Pusat; Group Wallet → salah satu approver GH/DH
-// pemilik wallet (tanpa approver → Admin Wallet). Kelas lain → Admin entitas kursus.
-function enrollApproval(db, k) {
-  if (!['CW', 'GW'].includes(k.paymentMethod)) return null;
-  const w = (db.lmsWallets || []).find((x) => x.id === k.walletId) || { type: k.paymentMethod, entityId: k.paymentMethod === 'CW' ? CORPORATE_ENTITY_ID : null, admins: [] };
-  const step = approvalSteps(w)[0];
+// Persetujuan pendaftaran hanya untuk Group Wallet, dua tahap (catatan user
+// 2026-12-03): approver GH/DH pemilik wallet (tanpa approver → Admin Wallet;
+// GW Kantor Pusat → Admin Wallet Corpu Pusat), lalu Admin Corpu entitas kursus.
+// CW = kursus penugasan (peserta wajib terdaftar otomatis); IW tanpa persetujuan.
+function enrollRoute(db, k, step) {
+  if (step === 'COURSE') {
+    const entityId = courseEntity(db, k.courseId);
+    return { step, label: `Admin Corpu ${entityName(entityId)}`, entityId, to: `admin:${entityId}` };
+  }
+  const w = (db.lmsWallets || []).find((x) => x.id === k.walletId) || { type: 'GW', entityId: null, admins: [] };
   const notice = paymentNotice(w, step);
-  const entityId = step === 'CORPU' ? CORPORATE_ENTITY_ID : w.entityId || courseEntity(db, k.courseId);
-  return { step, label: notice.approvers, entityId, to: step === 'CORPU' ? notice.to : `admin:${entityId}` };
+  const pusat = PUSAT_STEPS.includes(step);
+  const entityId = pusat ? CORPORATE_ENTITY_ID : w.entityId || courseEntity(db, k.courseId);
+  return { step, label: notice.approvers, entityId, to: pusat ? notice.to : `admin:${entityId}` };
 }
+function enrollApproval(db, k) {
+  if (k.paymentMethod !== 'GW') return null;
+  const w = (db.lmsWallets || []).find((x) => x.id === k.walletId) || { type: 'GW', entityId: null, admins: [] };
+  const steps = [approvalSteps(w)[0], 'COURSE'];
+  return { ...enrollRoute(db, k, steps[0]), steps, approvals: [] };
+}
+const withoutTo = ({ to, ...a }) => a;
 function learnerCourse(db, course, person) {
   const full = courseWithClasses(db, course);
   return {
@@ -268,7 +283,7 @@ export async function createSubmission({ type, courseId = null, actor = 'vendor'
       // Kelas baru mewarisi semua isian dan materi kelas terakhir; cukup isi nama dan jadwal.
       const ready = last && last.contentStatus === 'READY' && last.chapters?.length;
       const reid = (q) => ({ ...q, id: uid('q') });
-      const inherited = ['description', 'specificInfo', 'specificGoal', ...ATTR_FIELDS.filter((f) => !['noEndDate', 'startTime', 'endTime'].includes(f))];
+      const inherited = ['description', 'specificInfo', 'specificGoal', ...ATTR_FIELDS.filter((f) => !['noEndDate', 'startTime', 'endTime', 'salesCloseDate'].includes(f))];
       classes = [
         {
           ...blankClass(nextBatch),
@@ -321,7 +336,7 @@ export async function createSubmission({ type, courseId = null, actor = 'vendor'
       req.decidedAt = now();
       req.history = [...(req.history || []), { at: now(), actor: 'Vendor', action: 'Permintaan diterima, draft pengajuan dibuat', note: id }];
       sub.requestId = req.id;
-      notify(db, { category: 'PENGAJUAN', to: requesterId(req), title: req.fromSubcon ? 'Usulan kursus diterima Vendor' : 'Permintaan kursus diterima Vendor', subject: req.title, from: req.vendorName, link: requestLink(req) });
+      notify(db, { category: 'PENGAJUAN', to: requesterId(req), title: req.fromSubcon ? 'Pengajuan Anda diproses Vendor' : 'Permintaan kursus diterima Vendor', subject: req.title, from: req.vendorName, link: requestLink(req) });
     }
     return id;
   });
@@ -426,9 +441,9 @@ export async function deleteDraft(id) {
 // Penerima: Vendor (semua PIC-nya) atau satu admin yang mengajukan.
 // Usulan Subcon: kabar ke akun Subcon. Permintaan Admin: ke admin pengaju.
 const requesterId = (r) => (r.fromSubcon ? `subcon:${r.fromSubcon.id}` : (USERS[r.requesterRole] || Object.values(USERS).find((u) => u.name === r.requesterName) || USERS.crpu).id);
-export const requestLink = (r) => (r.fromSubcon ? `/subcon/portofolio?tab=usulan&usulan=${r.id}` : `/crpu/tugas?permintaan=${r.id}`);
+export const requestLink = (r) => (r.fromSubcon ? `/subcon/portofolio?tab=pengajuan&pengajuan=${r.id}` : `/crpu/tugas?permintaan=${r.id}`);
 function notifyRequester(db, r, reason, from) {
-  notify(db, { category: 'PENGAJUAN', to: requesterId(r), title: r.fromSubcon ? 'Usulan kursus ditolak Vendor' : 'Permintaan kursus ditolak Vendor', subject: r.title, reason, from, link: requestLink(r) });
+  notify(db, { category: 'PENGAJUAN', to: requesterId(r), title: r.fromSubcon ? 'Pengajuan Anda perlu perbaikan' : 'Permintaan kursus ditolak Vendor', subject: r.title, reason, from, link: requestLink(r) });
 }
 // Vendor menarik kembali, membatalkan, atau mengembalikan permintaan ke Admin.
 export async function exitSubmission({ scope, id, action, reason = '' }) {
@@ -466,7 +481,7 @@ export async function exitSubmission({ scope, id, action, reason = '' }) {
 // Atribut kelas tambahan (mengikuti LMS lama) yang disalin apa adanya saat terbit.
 const ATTR_FIELDS = [
   'images', 'city', 'category', 'classType', 'difficulty', 'competencies', 'jobFamilies', 'jobFunctions', 'target',
-  'startTime', 'endTime', 'noEndDate', 'minParticipants', 'priceSubcon', 'subconMargin', 'subconLumpsum', 'priceVendor',
+  'startTime', 'endTime', 'noEndDate', 'unlimitedQuota', 'salesCloseDate', 'minParticipants', 'priceSubcon', 'subconMargin', 'subconLumpsum', 'priceVendor',
   'vendorPriceMode', 'vendorPriceItems', 'vendorMgmtFee', 'vendorLumpsum', 'vendorPriceFile', 'walletId',
   'isPublic', 'paymentMethod', 'evaluationLevel', 'evalStages', 'evalPeriod', 'evalQuestions', 'documents', 'contactKind',
   'contactEmail', 'contactPhone', 'competency', 'adminNote',
@@ -621,7 +636,7 @@ export async function publishDirect({ id, by }) {
   });
 }
 
-export async function reviewDecision({ id, action, notes = [], reason = '', reviewer = 'Admin Corpu', by = null }) {
+export async function reviewDecision({ id, action, notes = [], reason = '', reviewer = 'Admin Corpu', by = null, scope = null, fundamental = null }) {
   await wait();
   return mutate((db) => {
     const sub = db.submissions.find((s) => s.id === id);
@@ -663,13 +678,28 @@ export async function reviewDecision({ id, action, notes = [], reason = '', revi
       });
       // Pengajuan dari permintaan Admin: pengaju permintaan ikut diberi tahu.
       const req = (db.courseRequests || []).find((x) => x.id === sub.requestId);
-      if (req) notify(db, { category: 'PENGAJUAN', to: requesterId(req), title: req.fromSubcon ? 'Pengajuan dari usulan Anda ditolak Admin Corpu' : 'Pengajuan dari permintaan Anda ditolak', subject: req.title, reason: reason.trim(), from: reviewer, link: req.fromSubcon ? requestLink(req) : `/crpu/review/${sub.id}` });
+      if (req) notify(db, { category: 'PENGAJUAN', to: requesterId(req), title: req.fromSubcon ? 'Pengajuan Anda ditolak Admin Corpu' : 'Pengajuan dari permintaan Anda ditolak', subject: req.title, reason: reason.trim(), from: reviewer, link: req.fromSubcon ? requestLink(req) : `/crpu/review/${sub.id}` });
     } else if (action === 'publish') {
+      // Kelas Fundamental dipilih saat terbit (catatan user 2026-12-03). Dicek
+      // lebih dulu supaya terbit tidak setengah jadi bila isiannya salah.
+      const fund = fundamental?.classIndexes?.length ? fundamental : null;
+      if (fund) {
+        if (scope?.kind !== 'admin') fail('Fundamental hanya bisa diatur Admin Corpu.');
+        if (!fund.note?.trim()) fail('Tuliskan alasan Fundamental yang tampil ke peserta.');
+        if (!fund.due) fail('Isi batas waktu kelas Fundamental.');
+        if (fund.due < fund.from) fail('Batas waktu Fundamental harus sesudah hari ini.');
+        const own = (db.curation?.fundamental || []).filter((r) => r.ownerEntityId === scope.entityId && !(r.until && r.until < fund.from)).length;
+        if (own + fund.classIndexes.length > CURATION_MAX) fail(`Daftar Fundamental paling banyak ${CURATION_MAX} kelas. Sisa ${Math.max(0, CURATION_MAX - own)}.`);
+      }
       publishSubmission(db, sub, 'Vendor', by);
+      if (fund) {
+        const made = db.classes.filter((k) => k.submissionId === sub.id);
+        fund.classIndexes.forEach((i) => made[i] && upsertCurationRow(db, scope, 'fundamental', null, { courseId: made[i].courseId, classId: made[i].id, note: fund.note, from: fund.from, due: fund.due }));
+      }
       sub.history.push({ at: now(), actor: 'Admin Corpu', by, action: 'Disetujui dan diterbitkan', note: '' });
       notify(db, { category: 'PENGAJUAN', to: `vendor:${sub.vendorId}`, title: 'Pengajuan disetujui dan terbit', subject: submissionTitle(sub, db.courses), from: by || reviewer, link: `/vendor/pengajuan/${sub.id}` });
       const from = (db.courseRequests || []).find((x) => x.id === sub.requestId);
-      if (from) notify(db, { category: 'PENGAJUAN', to: requesterId(from), title: from.fromSubcon ? 'Kursus dari usulan Anda terbit dan masuk portofolio' : 'Kursus dari permintaan Anda terbit', subject: from.title, from: sub.vendorName, link: from.fromSubcon ? '/subcon/portofolio' : `/crpu/kursus/${sub.courseId}` });
+      if (from) notify(db, { category: 'PENGAJUAN', to: requesterId(from), title: from.fromSubcon ? 'Pengajuan Anda terbit dan masuk portofolio' : 'Kursus dari permintaan Anda terbit', subject: from.title, from: sub.vendorName, link: from.fromSubcon ? '/subcon/portofolio' : `/crpu/kursus/${sub.courseId}` });
     } else {
       fail('Aksi tidak dikenal.');
     }
@@ -757,6 +787,27 @@ export async function getHomeCatalog() {
     .map(({ course, k }) => ({ course, note: `Target wajib: ${k.name}${k.startDate ? ` · mulai ${dayjs(k.startDate).format('D MMM YYYY')}` : ''}` }));
   const assignedIds = new Set(assigned.map((x) => x.course.id));
   lists.assignment = [...assigned, ...(lists.assignment || []).filter((x) => !assignedIds.has(x.course.id))];
+  // MOM rapat 2026-12-01, dihitung otomatis dari posisi pekerja:
+  // Wajib sesuai jabatan = rumpun dan fungsi kursus sama dengan pekerja;
+  // Rekomendasi = aspirasi karier dari profil TMS (catatan user 2026-12-03),
+  // lalu rumpun sama, fungsi berbeda. Aspirasi jabatan hanya menyimpan rumpun,
+  // jadi dicocokkan per rumpun jabatan yang diaspirasikan.
+  const sameRumpun = published.filter((c) => courseRumpun(c).includes(person.rumpun));
+  const sameFn = (c) => courseFunctions(c).includes(person.fungsi);
+  lists.mandatory = sameRumpun.filter(sameFn).map((course) => ({ course, note: `Fungsi ${person.fungsi}` }));
+  const taken = new Set(lists.mandatory.map((x) => x.course.id));
+  const aspiration = aspirationOf(learner().id);
+  const aspired = [
+    ...aspiration.positions.map((p) => ({ rumpun: p.rumpun, note: `Aspirasi ${p.type}: ${p.title}` })),
+    ...aspiration.jobfams.map((r) => ({ rumpun: r, note: `Aspirasi rumpun ${r}` })),
+  ];
+  const fromAspiration = aspired.flatMap((a) => published.filter((c) => courseRumpun(c).includes(a.rumpun) && !taken.has(c.id) && taken.add(c.id)).map((course) => ({ course, note: a.note })));
+  lists.recommended = [
+    ...fromAspiration,
+    ...sameRumpun
+      .filter((c) => !sameFn(c) && !taken.has(c.id))
+      .map((course) => ({ course, note: `Rumpun ${person.rumpun}${courseFunctions(course).length ? ` · fungsi ${courseFunctions(course).join(', ')}` : ''}` })),
+  ];
   lists.popular = [...published]
     .sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.enrolledCount || 0) - (a.enrolledCount || 0))
     .slice(0, 8)
@@ -812,7 +863,7 @@ function requestView(db, r) {
 
 // Usulan Subcon baru terlihat Admin setelah Vendor menerimanya.
 export const canSeeRequest = (scope, r) =>
-  scope?.kind === 'vendor' ? r.vendorId === scope.vendorId : scope?.kind === 'subcon' ? r.fromSubcon?.id === scope.subconId : scope?.kind === 'admin' ? inScope(scope, r.entityId) && (!r.fromSubcon || r.status === 'ACCEPTED') : false;
+  scope?.kind === 'vendor' ? r.vendorId === scope.vendorId && r.status !== 'DRAFT' : scope?.kind === 'subcon' ? r.fromSubcon?.id === scope.subconId : scope?.kind === 'admin' ? inScope(scope, r.entityId) && (!r.fromSubcon || r.status === 'ACCEPTED') : false;
 
 export async function getCourseRequests({ scope } = {}) {
   await wait();
@@ -875,6 +926,15 @@ export async function sendDraftAsRequest({ scope, id }) {
     const vendor = vendorOf(db, sub.vendorId);
     if (vendor?.status !== 'ACTIVE') fail('Vendor ini sedang tidak aktif. Pilih Vendor lain.');
     const classes = sub.classes.map(requestClass);
+    // Tagihan mengikuti entitas peminta (MOM rapat 2026-12-01): wallet CW/GW
+    // harus milik entitas Admin yang meminta; Target Wajib Kelas boleh lintas entitas.
+    classes.forEach((c) => {
+      if (!['CW', 'GW'].includes(c.paymentMethod)) return;
+      const w = (db.lmsWallets || []).find((x) => x.id === c.walletId);
+      if (!w || w.entityId !== scope.entityId) fail(`Wallet pembayar harus milik entitas Anda (${entityName(scope.entityId)}), karena tagihan permintaan mengikuti peminta.`);
+      c.payerEntityId = w.entityId;
+      c.payerLabel = `${w.name} · ${entityName(w.entityId)}`;
+    });
     const req = {
       id: uid('rq'),
       title: sub.course.title.trim(),
@@ -942,10 +1002,25 @@ export async function respondCourseRequest({ scope, id, accept, reason = '', by 
       r.status = 'DECLINED';
       r.declineReason = reason.trim();
       r.decidedAt = now();
-      r.history.push({ at: now(), actor: 'Vendor', action: r.fromSubcon ? 'Usulan ditolak' : 'Permintaan ditolak', note: reason.trim() });
+      r.history.push({ at: now(), actor: 'Vendor', action: r.fromSubcon ? 'Dikembalikan ke Subcon untuk diperbaiki' : 'Permintaan ditolak', note: reason.trim() });
       notifyRequester(db, r, reason.trim(), r.vendorName);
       return null;
     });
+  }
+  // Pengajuan Subcon: kelas-kelasnya menjadi batch draft, Subcon penyusun materi.
+  if (r0.fromSubcon && r0.kind) {
+    const fromSubcon = (x, base) => ({ ...base, key: uid('dk'), name: x.className, description: x.description, specificInfo: x.info, specificGoal: x.goal, priceSubcon: String(x.price), materialMode: 'subcon', subconId: r0.fromSubcon.id, chapters: [], preTest: null, postTest: null, fromPortfolio: x.id });
+    const items = r0.subconClasses || [];
+    if (r0.kind === 'CLASS') {
+      const subId = await createSubmission({ type: 'CLASS', courseId: r0.courseId, actor: 'vendor', vendorId: r0.vendorId, requestId: id, by });
+      mutate((db) => {
+        const sub = db.submissions.find((x) => x.id === subId);
+        const base = sub.classes[0];
+        sub.classes = items.map((x, i) => fromSubcon(x, { ...base, batch: base.batch + i }));
+      });
+      return subId;
+    }
+    return createSubmission({ type: 'COURSE', actor: 'vendor', vendorId: r0.vendorId, prefill: { title: r0.title, category: r0.category, description: r0.description, objective: r0.objective }, prefillClasses: items.map((x, i) => fromSubcon(x, emptyClass(i + 1))), requestId: id, by });
   }
   const subId = await createSubmission({
     type: 'COURSE',
@@ -1004,16 +1079,24 @@ export async function enroll({ classId, payWith, userId = learner().id }) {
     const cls = db.classes.find((k) => k.id === classId);
     if (!cls) fail('Kelas tidak ditemukan.');
     if (cls.archived || db.courses.find((c) => c.id === cls.courseId)?.archived) fail('Kelas ini sudah tidak dibuka.');
-    if (db.enrollments.some((e) => e.userId === userId && e.classId === classId && e.status !== 'REJECTED')) {
+    if (db.enrollments.some((e) => e.userId === userId && e.classId === classId && !['REJECTED', 'CANCELLED'].includes(e.status))) {
       fail('Anda sudah terdaftar di kelas ini.');
     }
     const person = learnerPerson(userId);
     const assigned = isTargeted(cls, person);
-    const outside = !assigned && targetCount(cls.target) > 0;
-    if (outside ? outsideSeats(db, cls) <= 0 : cls.seatsTaken >= cls.quota) fail(outside ? 'Kursi untuk peserta di luar wajib kelas sudah penuh.' : 'Kuota kelas sudah penuh.');
+    // Kursus penugasan = Corporate Wallet (MOM rapat 2026-12-01): hanya peserta
+    // Target Wajib Kelas. Pegawai lain boleh melihatnya bila akses publik Ya.
+    if (!assigned && cls.paymentMethod === 'CW') fail('Kelas ini khusus peserta penugasan (Target Wajib Kelas), jadi tidak bisa dibeli atau diikuti pegawai lain.');
+    const sale = salesState(cls);
+    if (sale === 'CANCELLED') fail('Kelas ini dibatalkan karena peserta kurang dari minimum.');
+    if (sale === 'CLOSED') fail('Penjualan kelas ini sudah ditutup.');
+    if (classFull(cls)) fail('Kuota kelas sudah penuh.');
     if (!classOpenTo(cls, person)) fail('Kelas ini hanya untuk pegawai yang termasuk Target Wajib Kelas.');
     // Corporate/Group Wallet menanggung semua peserta, termasuk di luar wajib kelas.
     const companyPaid = ['CW', 'GW'].includes(cls.paymentMethod);
+    // Group Wallet: menunggu persetujuan GH/DH lalu Admin Corpu.
+    const route = enrollApproval(db, cls);
+    const outside = !!route;
     if (cls.price > 0 && !companyPaid) {
       const wallet = db.wallets[userId]?.[payWith];
       if (!wallet || payWith !== 'personal') fail('Kelas Individual Wallet dibayar dari wallet pribadi.');
@@ -1044,7 +1127,7 @@ export async function enroll({ classId, payWith, userId = learner().id }) {
       courseId: cls.courseId,
       classId,
       status: outside ? 'PENDING_APPROVAL' : 'ONGOING',
-      ...(outside && enrollApproval(db, cls) ? { approval: (({ to, ...a }) => a)(enrollApproval(db, cls)) } : {}),
+      ...(route ? { approval: withoutTo(route) } : {}),
       paidWith: companyPaid ? cls.paymentMethod : cls.price > 0 ? payWith : null,
       pricePaid: companyPaid ? 0 : cls.price,
       assigned,
@@ -1059,7 +1142,6 @@ export async function enroll({ classId, payWith, userId = learner().id }) {
     // Peserta wajib yang mendaftar lagi setelah ditolak atasan: izin diminta ulang.
     if (!outside && requestTravel(db, enrollment, cls)) return clone(enrollment);
     if (outside) {
-      const route = enrollApproval(db, cls);
       notify(db, { category: 'KURSUS', to: route?.to || `admin:${course?.entityId}`, title: 'Pendaftaran menunggu persetujuan', subject: `${person.name || ''} · ${title}${route ? ` · ${route.label}` : ''}`, link: '/crpu/persetujuan#pendaftaran' });
     }
     else notify(db, { category: 'KURSUS', to: userId, title: enrollment.pricePaid ? 'Pembelian kursus berhasil' : 'Pendaftaran kursus berhasil', subject: title, link: `/belajar/kelas/${enrollment.id}` });
@@ -1249,7 +1331,7 @@ export async function getAchievements(userId = learner().id) {
       chaptersTotal: e.cls.chapters.length,
     }));
   const pendingCerts = mine
-    .filter((e) => e.status !== 'REJECTED')
+    .filter((e) => !['REJECTED', 'CANCELLED'].includes(e.status))
     .flatMap((e) =>
       certificateStatus(e, e.cls)
         .filter((c) => !c.earned)
@@ -1284,12 +1366,23 @@ export async function decideEnrollment({ id, approve, reason = '', by = null, sc
   return mutate((db) => {
     const enr = db.enrollments.find((e) => e.id === id);
     if (!enr || enr.status !== 'PENDING_APPROVAL') fail('Pendaftaran tidak menunggu persetujuan.');
-    if (enr.approval?.step === 'CORPU' && scope?.kind === 'admin' && !isPusatRole(scope.role)) fail('Pendaftaran kelas Corporate Wallet hanya bisa diputuskan Admin Corpu Pusat.');
+    if (PUSAT_STEPS.includes(enr.approval?.step) && scope?.kind === 'admin' && !isPusatRole(scope.role)) fail(`Pendaftaran kelas ${enr.approval.step === 'HO' ? 'Group Wallet Kantor Pusat' : 'Corporate Wallet'} hanya bisa diputuskan Admin Corpu Pusat.`);
     // GH/DH bukan akun login di prototype; Admin memutuskan atas nama approver.
     if (enr.approval && ['ANY', 'GH', 'DH'].includes(enr.approval.step)) by = `${by || 'Admin'} atas nama ${enr.approval.label}`;
+    const cls = db.classes.find((k) => k.id === enr.classId);
+    const steps = enr.approval?.steps || [];
+    const idx = steps.indexOf(enr.approval?.step);
+    if (approve && idx >= 0 && idx < steps.length - 1) {
+      // Tahap berikutnya (GW: GH/DH → Admin Corpu).
+      const next = enrollRoute(db, cls, steps[idx + 1]);
+      enr.approval = { ...enr.approval, ...withoutTo(next), approvals: [...(enr.approval.approvals || []), { step: enr.approval.step, label: enr.approval.label, by: by || 'Admin', at: now() }] };
+      const course = db.courses.find((c) => c.id === enr.courseId);
+      notify(db, { category: 'KURSUS', to: next.to, title: 'Pendaftaran menunggu persetujuan', subject: `${personById(enr.userId).name || ''} · ${course?.title || ''} · ${next.label}`, link: '/crpu/persetujuan#pendaftaran' });
+      return 'NEXT';
+    }
     if (approve) {
       enr.status = 'ONGOING';
-      requestTravel(db, enr, db.classes.find((k) => k.id === enr.classId));
+      requestTravel(db, enr, cls);
       notify(db, { category: 'KURSUS', to: enr.userId, title: 'Pendaftaran kelas disetujui', subject: db.courses.find((c) => c.id === enr.courseId)?.title || '', from: by || 'Admin Corpu', link: `/belajar/kelas/${enr.id}` });
     } else {
       if (reason.trim().length < MIN_REASON) fail('Tuliskan alasan penolakan, minimal 10 huruf.');
@@ -1304,7 +1397,6 @@ export async function decideEnrollment({ id, approve, reason = '', by = null, sc
         from: by || 'Admin Corpu',
         link: `/belajar/kursus/${enr.courseId}`,
       });
-      const cls = db.classes.find((k) => k.id === enr.classId);
       cls.seatsTaken = Math.max(0, cls.seatsTaken - 1);
       if (enr.paidWith && enr.pricePaid) {
         db.wallets[enr.userId][enr.paidWith].balance += enr.pricePaid;
@@ -1550,7 +1642,7 @@ function trainerStats(db, t) {
     reviews,
     classes: classes
       .map((k) => {
-        const enr = db.enrollments.filter((e) => e.classId === k.id && e.status !== 'REJECTED');
+        const enr = db.enrollments.filter((e) => e.classId === k.id && !['REJECTED', 'CANCELLED'].includes(e.status));
         const ratings = enr.map((e) => e.progress.evaluation?.l1?.trainer).filter(Boolean);
         return {
           id: k.id,
@@ -1593,7 +1685,7 @@ export async function getTrainer({ id, scope }) {
   return clone(trainerRow(db, t));
 }
 
-// manage: daftar Manajemen Trainer; tanpa manage: pilihan trainer di form kelas.
+// manage: daftar Trainer; tanpa manage: pilihan trainer di form kelas.
 export async function getTrainers({ scope, manage } = {}) {
   await wait();
   const db = loadDb();
@@ -1795,7 +1887,7 @@ export async function getAdminCourses({ scope } = {}) {
           facts: courseFacts(db, c),
           classCount: classes.filter((k) => !k.archived).length,
           archivedClassCount: classes.filter((k) => k.archived).length,
-          participants: db.enrollments.filter((e) => e.courseId === c.id && e.status !== 'REJECTED').length,
+          participants: db.enrollments.filter((e) => e.courseId === c.id && !['REJECTED', 'CANCELLED'].includes(e.status)).length,
           contentPending: classes.filter((k) => !k.archived && k.contentStatus !== 'READY').length,
           // Level evaluasi diatur per kelas; '' = tanpa evaluasi. Kursus arsip: semua kelasnya, termasuk yang diarsipkan.
           evalLevels: classes.filter((k) => c.archived || !k.archived).reduce((m, k) => ({ ...m, [k.evaluationLevel || '']: (m[k.evaluationLevel || ''] || 0) + 1 }), {}),
@@ -1835,7 +1927,7 @@ export async function getAdminCourse(id) {
       targetInfo: targetPeople(db, k),
       payer: payerOf(db, k),
       participants: db.enrollments
-        .filter((e) => e.classId === k.id && e.status !== 'REJECTED')
+        .filter((e) => e.classId === k.id && !['REJECTED', 'CANCELLED'].includes(e.status))
         .map((e) => ({
           ...e,
           person: personById(e.userId),

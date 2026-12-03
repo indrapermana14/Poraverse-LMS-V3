@@ -2,7 +2,7 @@
 // sederhana diisi langsung; isian yang butuh dialog membuka form kelas.
 import { Button, Checkbox, Group, NumberInput, Select, Switch, Text, TextInput } from '@mantine/core';
 import { DatePicker } from '@mantine/dates';
-import { CERT_TYPES, METHODS, classTrainerIds, evalLevelPatch, evalLocksTests } from '@/data/rules';
+import { CERT_TYPES, METHODS, classTrainerIds, evalLevelPatch, evalLocksTests, paymentPatch, salesCloseApplies, unlimitedAllowed } from '@/data/rules';
 import {
   CLASS_CATEGORIES,
   CLASS_TYPES,
@@ -38,7 +38,7 @@ export function attributeColumns({ classes, update, bad, onEdit, vendorId, organ
       placeholder={placeholder}
       data={data}
       value={c[field] || null}
-      onChange={(v) => update(i, { [field]: v || '' })}
+      onChange={(v) => update(i, field === 'paymentMethod' ? paymentPatch(c, v) : { [field]: v || '' })}
       error={bad(c, field)}
       withinPortal
       aria-label={`${placeholder} kelas ${i + 1}`}
@@ -75,8 +75,8 @@ export function attributeColumns({ classes, update, bad, onEdit, vendorId, organ
     {
       h: 'Target wajib kelas',
       w: 210,
-      hint: 'Wajib bila metode pembayaran Corporate/Group Wallet. Bila diisi: akses publik dan persetujuan admin otomatis Tidak, harga Subcon dan katalog 0, dan Individual Wallet tidak bisa dipakai.',
-      cell: (c, i) => <TargetField compact required={vendorPriceEditable(c)} value={c.target} onChange={(t) => update(i, { target: t })} error={bad(c, 'target') ? ' ' : null} />,
+      hint: 'Wajib bila metode pembayaran Corporate Wallet; opsional untuk Individual dan Group Wallet.',
+      cell: (c, i) => <TargetField compact required={c.paymentMethod === 'CW'} value={c.target} onChange={(t) => update(i, { target: t })} error={bad(c, 'target') ? ' ' : null} />,
     },
     { h: 'Deskripsi kelas', w: 130, cell: opener((x) => ({ text: x.description ? 'Terisi' : 'Tambah' })) },
     {
@@ -143,7 +143,7 @@ export function attributeColumns({ classes, update, bad, onEdit, vendorId, organ
       h: 'Harga Subcon (Rp)',
       w: 190,
       hint: 'Wajib bila materi diserahkan ke Subcon. Total harga + margin masuk ke Harga Vendor.',
-      cell: (c, i) => <SubconPriceField compact cls={c} disabled={hasTarget(c)} onChange={(p) => update(i, p)} error={bad(c, 'priceSubcon') ? ' ' : null} />,
+      cell: (c, i) => <SubconPriceField compact cls={c} disabled={c.paymentMethod === 'CW'} onChange={(p) => update(i, p)} error={bad(c, 'priceSubcon') ? ' ' : null} />,
     },
     {
       h: 'Harga Vendor (Rp)',
@@ -156,14 +156,26 @@ export function attributeColumns({ classes, update, bad, onEdit, vendorId, organ
       w: 160,
       req: true,
       cell: (c, i) => (
-        <NumberInput size="xs" min={0} hideControls placeholder="0" disabled={hasTarget(c)} parser={digits} formatter={rupiah} value={num(c.price)} onChange={(v) => update(i, { price: v ?? '' })} error={bad(c, 'price')} aria-label={`Harga katalog kelas ${i + 1}`} />
+        <NumberInput size="xs" min={0} hideControls placeholder="0" disabled={c.paymentMethod === 'CW'} parser={digits} formatter={rupiah} value={num(c.price)} onChange={(v) => update(i, { price: v ?? '' })} error={bad(c, 'price')} aria-label={`Harga katalog kelas ${i + 1}`} />
       ),
     },
-    { h: 'Akses publik', w: 120, req: true, hint: 'Jika Anda memilih Ya, maka seluruh pekerja dapat mengakses kelas ini.', cell: yesNo('isPublic', 'Akses publik', (c) => ({ disabled: hasTarget(c) })) },
+    { h: 'Akses publik', w: 120, req: true, hint: 'Jika Anda memilih Ya, maka seluruh pekerja dapat mengakses kelas ini.', cell: yesNo('isPublic', 'Akses publik') },
     { h: 'Tingkat kesulitan', w: 160, req: true, cell: sel('difficulty', DIFFICULTIES, 'Pilih tingkat') },
-    { h: 'Persetujuan admin', w: 130, req: true, hint: 'Jika Anda memilih Ya, maka Admin dapat menerima dan menolak peserta.', cell: yesNo('needApproval', 'Persetujuan admin', (c) => ({ disabled: hasTarget(c) })) },
-    { h: 'Peserta minimum', w: 120, req: true, cell: (c, i) => <NumberInput size="xs" min={1} hideControls placeholder="10" value={num(c.minParticipants)} onChange={(v) => update(i, { minParticipants: v ?? '' })} error={bad(c, 'minParticipants')} aria-label={`Peserta minimum kelas ${i + 1}`} /> },
-    { h: 'Peserta maksimum', w: 120, req: true, cell: (c, i) => <NumberInput size="xs" min={1} hideControls placeholder="40" disabled={hasTarget(c)} value={num(c.quota)} onChange={(v) => update(i, { quota: v ?? '' })} error={bad(c, 'quota')} aria-label={`Peserta maksimum kelas ${i + 1}`} /> },
+    { h: 'Persetujuan admin', w: 130, req: true, hint: 'Otomatis dari metode pembayaran: Ya untuk Group Wallet (approver GH/DH lalu Admin Corpu), Tidak untuk Individual dan Corporate Wallet.', cell: yesNo('needApproval', 'Persetujuan admin', () => ({ disabled: true })) },
+    { h: 'Peserta minimum', w: 120, req: true, cell: (c, i) => <NumberInput size="xs" min={1} hideControls placeholder="10" disabled={c.paymentMethod === 'CW' && hasTarget(c)} value={num(c.minParticipants)} onChange={(v) => update(i, { minParticipants: v ?? '' })} error={bad(c, 'minParticipants')} aria-label={`Peserta minimum kelas ${i + 1}`} /> },
+    { h: 'Peserta maksimum', w: 120, req: true, cell: (c, i) => <NumberInput size="xs" min={1} hideControls placeholder={c.unlimitedQuota ? 'Tanpa batas' : '40'} disabled={(c.paymentMethod === 'CW' && hasTarget(c)) || c.unlimitedQuota} value={num(c.quota)} onChange={(v) => update(i, { quota: v ?? '' })} error={bad(c, 'quota')} aria-label={`Peserta maksimum kelas ${i + 1}`} /> },
+    { h: 'Tanpa batas peserta', w: 130, hint: 'Hanya untuk Individual Wallet. Peserta maksimum tidak dipakai; peserta minimum tetap.', cell: (c, i) => <Checkbox size="xs" label="Tanpa batas" disabled={!unlimitedAllowed(c)} checked={!!c.unlimitedQuota} onChange={(e) => update(i, { unlimitedQuota: e.currentTarget.checked })} aria-label={`Tanpa batas peserta kelas ${i + 1}`} /> },
+    {
+      h: 'Penjualan ditutup',
+      w: 150,
+      hint: 'Bawaan 7 hari sebelum mulai. Bila pendaftar kurang dari minimum, kelas batal otomatis.',
+      cell: (c, i) =>
+        salesCloseApplies(c) ? (
+          <DatePicker size="xs" placeholder="Pilih tanggal" locale="id" inputFormat="D MMM YYYY" minDate={today()} value={toDate(c.salesCloseDate)} onChange={(d) => update(i, { salesCloseDate: toDateString(d) })} error={bad(c, 'salesCloseDate')} withinPortal aria-label={`Penjualan ditutup kelas ${i + 1}`} />
+        ) : (
+          <Text size="xs" color="dimmed">Tidak ada</Text>
+        ),
+    },
     { h: 'Catatan administrasi', w: 140, cell: opener((x) => ({ text: x.adminNote ? 'Terisi' : 'Tambah' })) },
     { h: 'Nama Subcon', w: 210, cell: (c, i) => <SubconSelect compact cls={c} vendorId={vendorId} organizerType={organizerType} onChange={(p) => update(i, p)} /> },
     { h: 'Trainer', w: 120, cell: opener((x) => ({ text: classTrainerIds(x).length ? `${classTrainerIds(x).length} trainer` : 'Pilih trainer' })) },
@@ -235,7 +247,7 @@ export function attributeColumns({ classes, update, bad, onEdit, vendorId, organ
       h: 'Metode pembayaran',
       w: 180,
       req: true,
-      hint: 'Corporate/Group Wallet wajib memiliki Target Wajib Kelas; Individual Wallet tidak bisa dipakai bila ada Target Wajib Kelas.',
+      hint: 'Corporate Wallet: Target Wajib Kelas wajib, harga Subcon dan katalog Rp 0. Individual dan Group Wallet: target opsional, harga wajib diisi. Group Wallet: pendaftaran disetujui GH/DH lalu Admin Corpu.',
       cell: sel(
         'paymentMethod',
         Object.entries(PAYMENT_METHODS).map(([value, p]) => ({ value, label: p.label })),

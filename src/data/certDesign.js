@@ -13,6 +13,7 @@ export const DESIGN_VERSION = 2;
 
 export const FONTS = [
   { value: 'sans', label: 'Sans Serif', family: 'Inter, Arial, sans-serif' },
+  { value: 'modern', label: 'Modern (Plus Jakarta Sans)', family: "'Plus Jakarta Sans', Inter, Arial, sans-serif" },
   { value: 'serif', label: 'Serif', family: "Georgia, 'Times New Roman', serif" },
   { value: 'mono', label: 'Monospace', family: "'Courier New', monospace" },
   { value: 'script', label: 'Script', family: "'Brush Script MT', 'Segoe Script', 'Snell Roundhand', cursive" },
@@ -215,6 +216,9 @@ const textBase = (name, text, w, h, extra = {}) => (pw, ph) => {
 const dateText = (slot, name, text, ph) => ({ type: 'text', slot, name, text, w: 280, h: 28, y: ph / 2 + 60, fontSize: 14, color: '#475569', valign: 'middle', fontFamily: 'sans', dateFormat: 'id_long' });
 
 // icon: nama ikon Tabler yang dipetakan di editor.
+// Pernyataan keabsahan pada desain resmi (UAT sertifikat 1 Des 2026).
+export const VALIDITY_STATEMENT = 'Dokumen digital ini merupakan sertifikat yang valid dan terverifikasi, dikeluarkan oleh {{penyelenggara}}.';
+
 export const PALETTE = [
   {
     group: 'Logo',
@@ -261,6 +265,7 @@ export const PALETTE = [
     items: [
       { label: 'Footer Data', icon: 'type', make: (pw, ph) => ({ type: 'text', slot: 'footer', name: 'Footer Data', text: 'Sertifikat ini diterbitkan secara elektronik dan sah tanpa tanda tangan basah.', w: pw - 360, h: 44, x: 180, y: ph - 80, fontSize: 11, color: '#64748b', align: 'center', valign: 'middle', fontFamily: 'sans' }) },
       { label: 'Pita Tagline', icon: 'minus', make: (pw, ph) => ({ type: 'text', slot: 'tagline', name: 'Pita Tagline', text: 'Energizing People. Energizing Indonesia', w: pw - 126, h: 20, x: 0, y: ph - 43, fontSize: 12, color: '#ffffff', fill: '#1f56b0', padding: 57, align: 'left', valign: 'middle', fontFamily: 'sans' }) },
+      { label: 'Pernyataan Keabsahan', icon: 'shield', make: (pw, ph) => ({ type: 'text', slot: 'validity_statement', name: 'Pernyataan Keabsahan', text: VALIDITY_STATEMENT, w: 430, h: 22, x: pw - 563, y: ph - 94, fontSize: 9, italic: true, color: '#64748b', align: 'right', valign: 'middle', fontFamily: 'modern' }) },
       { label: 'Social Media Links', icon: 'world', make: (pw, ph) => ({ type: 'social', slot: 'social', name: 'Social Media Links', w: pw - 360, h: 26, x: 180, y: ph - 38, fontSize: 11, color: '#475569', align: 'center', fontFamily: 'sans', links: { instagram: 'pelindo.corpu', twitter: '@pelindo_corpu', youtube: 'Pelindo Corpu', facebook: 'Pelindo Corpu', website: 'corpu.pelindo.co.id' } }) },
     ],
   },
@@ -343,7 +348,9 @@ const TITLES = {
 };
 
 // Koordinat ditulis untuk A4 landscape (1123×794) lalu diskalakan ke halaman aktif.
-export function createDefaultDesign({ orientation = 'LANDSCAPE', size = 'A4', category = 'kehadiran', signer = {}, bgPreset = 'ornamen' } = {}) {
+// official = desain resmi untuk template baru: huruf modern dan pernyataan keabsahan.
+// Pratinjau kanal lain (SAP, THANOS, dst.) tetap memakai desain lama.
+export function createDefaultDesign({ orientation = 'LANDSCAPE', size = 'A4', category = 'kehadiran', signer = {}, bgPreset = 'ornamen', official = false } = {}) {
   const { w: pw, h: ph } = pageSize(orientation, size);
   const sx = pw / 1123;
   const sy = ph / 794;
@@ -383,7 +390,9 @@ export function createDefaultDesign({ orientation = 'LANDSCAPE', size = 'A4', ca
     }),
     txt('Pita Tagline', 'Energizing People. Energizing Indonesia', 0, 751, 997, 20, { slot: 'tagline', fontSize: 12, color: '#ffffff', fill: '#1f56b0', padding: 57, align: 'left' }),
     newEl({ type: 'logo', slot: 'logo_kanan_bawah', name: 'Logo Kanan Bawah', x: 998, y: 698, w: 122, h: 76, fit: 'contain' }),
+    ...(official ? [txt('Pernyataan Keabsahan', VALIDITY_STATEMENT, 560, 700, 430, 22, { slot: 'validity_statement', fontSize: 9, italic: true, color: '#64748b', align: 'right' })] : []),
   ];
+  if (official) elements.forEach((e) => e.fontFamily && (e.fontFamily = 'modern'));
   return {
     version: DESIGN_VERSION,
     bgColor: '#f4f6f9',

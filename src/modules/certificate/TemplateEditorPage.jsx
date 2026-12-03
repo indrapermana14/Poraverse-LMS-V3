@@ -24,6 +24,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import * as api from '@/data/api';
 import { SAMPLE_SIGNATURE_PIN, TEMPLATE_CATEGORIES } from '@/data/seedExtra';
 import { useCertTemplate, useSaveCertTemplate, useScope, useSignatures } from '@/data/hooks';
+import { isPusatRole } from '@/data/rules';
 import { PageHeader, PageLoader, SectionLabel, Surface } from '@/components/ui';
 import { applySignerToDesign, signerFromDesign } from '@/data/certDesign';
 import CertificateEditor from './CertificateEditor';
@@ -35,6 +36,7 @@ export default function TemplateEditorPage() {
   const { pathname } = useLocation();
   const listPath = `/${pathname.split('/')[1]}/sertifikat?tab=template`;
   const scope = useScope();
+  const pusat = scope.kind === 'admin' && isPusatRole(scope.role);
   const existing = useCertTemplate(isNew ? null : id);
   const save = useSaveCertTemplate();
   const [t, setT] = useState(null);
@@ -180,11 +182,11 @@ export default function TemplateEditorPage() {
             </Stack>
           </Surface>
           <Surface>
-            <SectionLabel>Masa aktif sertifikat</SectionLabel>
+            <SectionLabel>Masa aktif sertifikat (opsional)</SectionLabel>
             <Stack spacing="sm">
               <Box>
                 <Text size="sm" color="dimmed" mb="xs">
-                  Ukuran kertas A4 landscape. Tanggal berakhir dihitung otomatis dari tanggal terbit.
+                  Ukuran kertas A4 landscape. Pilih seumur hidup bila sertifikat tidak punya masa berlaku; bila ada, tanggal berakhir dihitung otomatis dari tanggal terbit.
                 </Text>
                 <Radio.Group value={t.validity.lifetime ? 'life' : 'limited'} onChange={(v) => set({ validity: { ...t.validity, lifetime: v === 'life' } })} orientation="vertical" spacing={6}>
                   <Radio value="limited" label="Berlaku dalam jangka waktu tertentu" />
@@ -218,7 +220,16 @@ export default function TemplateEditorPage() {
           <Text size="sm" color="dimmed" mb="md">
             Tambahkan komponen siap pakai dari panel kiri, lalu atur posisinya di kanvas. Teks bertanda {'{{ }}'} diisi otomatis dari data sertifikat saat terbit; nyalakan ikon mata untuk melihat contoh hasilnya.
           </Text>
-          <CertificateEditor template={t} onChange={setDesign} onError={onError} onNotify={onNotify} onEditSigner={goToSigner} />
+          {pusat ? (
+            <Alert color="yellow" radius="md" icon={<IconInfoCircle size={18} />} mb="md">
+              Anda mengubah desain resmi. Berlaku untuk sertifikat baru; sertifikat lama tetap.
+            </Alert>
+          ) : (
+            <Alert color="gray" radius="md" icon={<IconInfoCircle size={18} />} mb="md">
+              Anda dapat mengubah logo, penandatangan, dan footer. Bagian lain mengikuti desain resmi Admin Corpu Pusat.
+            </Alert>
+          )}
+          <CertificateEditor template={t} onChange={setDesign} onError={onError} onNotify={onNotify} onEditSigner={goToSigner} restricted={!pusat} />
         </Surface>
 
         <Surface id="signer-form" sx={{ scrollMarginTop: 110 }}>

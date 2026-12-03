@@ -27,7 +27,7 @@ const PESERTA = [
   {
     id: 'p-daftar', title: 'Mencari dan mendaftar kursus', path: '/belajar/jelajah', match: '/belajar/kursus',
     intro: 'Ada tiga cara ikut kursus: terdaftar otomatis karena wajib, membeli dengan Individual Wallet, atau mengajukan ikut ke kelas yang ditanggung perusahaan.',
-    flow: [['Anda', 'Cari kursus'], ['Anda', 'Pilih batch'], ['Anda', 'Daftar atau Ajukan ikut'], ['Admin', 'Menyetujui (hanya bila Ajukan ikut)'], ['Anda', 'Masuk ruang belajar']],
+    flow: [['Anda', 'Cari kursus'], ['Anda', 'Pilih batch'], ['Anda', 'Daftar (kelas penugasan: terdaftar otomatis)'], ['Anda', 'Masuk ruang belajar']],
     shots: [
       { title: 'Langkah 1: Cari kursus', path: '/belajar/jelajah', marks: [
         ['Tampilkan', 'Semua atau milik saya', 'Pilih semua kursus atau hanya kursus yang sedang Anda ikuti.'],
@@ -40,8 +40,8 @@ const PESERTA = [
         ['Pilih batch', 'Pilih batch', 'Bila ada beberapa jadwal, pilih yang paling cocok.'],
       ] },
     ],
-    table: ['Arti tulisan di tombol', [['Daftar dan bayar', 'Bayar dari Individual Wallet. Ada konfirmasi, lalu langsung terdaftar.'], ['Daftar gratis', 'Tidak ada biaya, langsung terdaftar.'], ['Ajukan ikut', 'Kelas ditanggung perusahaan; menunggu persetujuan Admin.'], ['Masuk ruang belajar', 'Anda sudah terdaftar.'], ['Kuota penuh', 'Kursi habis, coba batch lain.']]],
-    tips: ['Kelas wajib otomatis masuk ke daftar Anda dan tidak perlu dibayar.', 'Saldo kurang? Klik Minta top up di halaman kursus atau di Perkembangan Saya.'],
+    table: ['Arti tulisan di tombol', [['Daftar dan bayar', 'Bayar dari Individual Wallet. Ada konfirmasi, lalu langsung terdaftar.'], ['Daftar gratis', 'Tidak ada biaya, langsung terdaftar.'], ['Khusus peserta penugasan', 'Kelas penugasan untuk pegawai tertentu; tidak dijual ke pegawai lain.'], ['Masuk ruang belajar', 'Anda sudah terdaftar.'], ['Kuota penuh', 'Kursi habis, coba batch lain.']]],
+    tips: ['Kelas wajib otomatis masuk ke daftar Anda dan tidak perlu dibayar.', 'Saldo kurang? Klik Minta top up di halaman kursus atau di Pengembangan Saya.'],
   },
   {
     id: 'p-belajar', title: 'Belajar sampai selesai', path: '/belajar/jelajah?saya=1', match: '/belajar/kelas',
@@ -64,7 +64,7 @@ const PESERTA = [
     flow: [['Anda', 'Tambah sertifikat'], ['Anda', 'Isi data dan menit LH'], ['Admin', 'Memeriksa berkas'], ['Sistem', 'LH bertambah bila disetujui']],
     shots: [
       { title: 'Langkah 1: Buka Sertifikat', path: '/belajar/perkembangan?tab=sertifikat', marks: [
-        ['Sertifikat', 'Tab Sertifikat', 'Ada di menu Perkembangan Saya.'],
+        ['Sertifikat', 'Tab Sertifikat', 'Ada di menu Pengembangan Saya.'],
         ['Segera kadaluarsa', 'Kartu status', 'Klik kartu untuk menampilkan sertifikat sesuai statusnya.'],
         ['Tambah sertifikat luar LMS', 'Tambah sertifikat', 'Klik untuk menambah sertifikat dari lembaga lain.'],
       ] },
@@ -83,7 +83,7 @@ const PESERTA = [
     intro: 'Individual Wallet adalah saldo Anda untuk membeli kursus. Saldo berlaku sampai akhir tahun.',
     flow: [['Anda', 'Cek saldo'], ['Anda', 'Minta top up bila kurang'], ['Admin', 'Memutuskan'], ['Sistem', 'Saldo bertambah']],
     shots: [
-      { title: 'Perkembangan Saya', path: '/belajar/perkembangan', marks: [
+      { title: 'Pengembangan Saya', path: '/belajar/perkembangan', marks: [
         ['Jam belajar tahun ini', 'Jam belajar', 'Dari kursus dan sertifikat yang disetujui.'],
         ['Individual Wallet', 'Saldo', 'Saldo Anda sekarang. Klik untuk melihat riwayat.'],
         ['Perlu perhatian', 'Perlu perhatian', 'Hal yang perlu segera Anda kerjakan.'],
@@ -205,8 +205,8 @@ const VENDOR = [
     flow: [['Vendor', 'Tambah trainer dan pilih Subcon-nya'], ['Vendor', 'Pilih di kelas'], ['Vendor', 'Buka detail kelas dari profil trainer']],
     shots: [
       { title: 'Subcon', path: '/vendor/subcon', marks: [['Tambah Subcon', 'Tambah Subcon', 'Isi nama dan kontak. Subcon bisa langsung diberi tugas.'], ['Cari nama atau PIC', 'Cari', 'Cari Subcon yang sudah ada.']] },
-      { title: 'Portofolio Subcon', path: '/vendor/subcon', prep: ['CV Mitra Materi Edukasi', 'Lihat portofolio', 'Kelas Portofolio'], marks: [['Kelas Portofolio', 'Kelas Portofolio', 'Kelas yang ditawarkan Subcon.'], ['Buat pengajuan', 'Buat pengajuan', 'Centang kelas dulu; setiap kelas menjadi satu batch.']] },
-      { title: 'Manajemen Trainer', path: '/vendor/trainer', marks: [['Tambah Trainer', 'Tambah Trainer', 'Pilih Internal (pegawai) atau Eksternal. Langsung bisa ditugaskan.'], ['Semua Subcon', 'Subcon', 'Trainer milik Subcon Anda.']] },
+      { title: 'Portofolio Subcon', path: '/vendor/subcon', prep: ['CV Mitra Materi Edukasi', 'Lihat portofolio'], marks: [['Kursus terbit', 'Kursus terbit', 'Kursus dan kelas yang materinya disusun Subcon. Pengajuan Subcon masuk ke Tugas Saya.']] },
+      { title: 'Trainer', path: '/vendor/trainer', marks: [['Tambah Trainer', 'Tambah Trainer', 'Pilih Internal (pegawai) atau Eksternal. Langsung bisa ditugaskan.'], ['Semua Subcon', 'Subcon', 'Trainer milik Subcon Anda.']] },
     ],
   },
   {
@@ -221,14 +221,14 @@ const VENDOR = [
 
 const SUBCON = [
   {
-    id: 's-portofolio', title: 'Portofolio dan usulan kursus', path: '/subcon/portofolio',
-    intro: 'Rekam jejak kursus yang materinya Anda susun, kelas yang Anda tawarkan ke Vendor, dan usulan kursus baru.',
-    flow: [['Subcon', 'Ajukan kursus baru'], ['Vendor', 'Terima atau tolak'], ['Vendor', 'Lengkapi pengajuan'], ['Admin', 'Review dan terbitkan'], ['Sistem', 'Masuk portofolio']],
+    id: 's-portofolio', title: 'Portofolio dan pengajuan', path: '/subcon/portofolio',
+    intro: 'Rekam jejak kursus yang materinya Anda susun, serta pengajuan kursus baru (minimal satu kelas) atau kelas baru untuk kursus terbit Anda.',
+    flow: [['Subcon', 'Ajukan kursus atau kelas baru'], ['Vendor', 'Proses atau kembalikan'], ['Vendor', 'Lengkapi harga, jadwal, pembayaran'], ['Admin', 'Review dan terbitkan'], ['Sistem', 'Masuk portofolio']],
     shots: [
-      { title: 'Kursus Saya', path: '/subcon/portofolio', marks: [['Kursus terbit', 'Ringkasan', 'Kursus dan kelas yang materinya Anda susun.'], ['Kelas Portofolio', 'Kelas Portofolio', 'Kelas yang Anda tawarkan ke Vendor.'], ['Usulan Kursus', 'Usulan', 'Usulan dan tahapnya.']] },
-      { title: 'Usulan kursus', path: '/subcon/portofolio?tab=usulan', marks: [['Ajukan kursus baru', 'Ajukan', 'Usulan dikirim ke Vendor induk.']] },
+      { title: 'Kursus terbit', path: '/subcon/portofolio', marks: [['Kursus terbit', 'Ringkasan', 'Kursus dan kelas yang materinya Anda susun.'], ['Ajukan kelas baru', 'Kelas baru', 'Ajukan kelas tambahan untuk kursus ini.']] },
+      { title: 'Pengajuan', path: '/subcon/portofolio?tab=pengajuan', marks: [['Ajukan kursus baru', 'Kursus baru', 'Data kursus dan minimal satu kelas.'], ['Ajukan kelas baru', 'Kelas baru', 'Pilih kursus terbit Anda, lalu isi kelasnya.']] },
     ],
-    tips: ['Kursus dari usulan Anda bertanda "Dari usulan Anda" setelah terbit.', 'Vendor dapat memakai kelas portofolio Anda untuk membuat pengajuan; Anda diberi tahu lewat lonceng.'],
+    tips: ['Draft tersimpan otomatis; lanjutkan kapan saja dari tab Pengajuan.', 'Bila Vendor mengembalikan pengajuan, baca catatannya, perbaiki, lalu ajukan lagi.', 'Kursus dari pengajuan Anda bertanda "Dari pengajuan Anda" setelah terbit.'],
   },
   {
     id: 's-tugas', title: 'Melihat tugas Anda', path: '/subcon',
@@ -259,7 +259,7 @@ const SUBCON = [
     id: 's-trainer', title: 'Menambah trainer', path: '/subcon/trainer',
     intro: 'Trainer yang Anda tambahkan langsung bisa dipilih di kelas. Dari profil trainer, buka detail kelas yang pernah diajarnya.',
     flow: [['Subcon', 'Tambah trainer'], ['Subcon', 'Pilih di kelas'], ['Subcon', 'Pantau peserta dan ulasan']],
-    shots: [{ title: 'Manajemen Trainer', path: '/subcon/trainer', marks: [['Tambah Trainer', 'Tambah Trainer', 'Internal dari data pegawai atau eksternal; isi minimal tiga keahlian.'], ['Cari nama, NIPP', 'Cari', 'Cari nama atau keahlian.'], ['Semua kompetensi', 'Kompetensi', 'Saring menurut keahlian.']] }],
+    shots: [{ title: 'Trainer', path: '/subcon/trainer', marks: [['Tambah Trainer', 'Tambah Trainer', 'Internal dari data pegawai atau eksternal; isi minimal tiga keahlian.'], ['Cari nama, NIPP', 'Cari', 'Cari nama atau keahlian.'], ['Semua kompetensi', 'Kompetensi', 'Saring menurut keahlian.']] }],
   },
 ];
 
@@ -357,7 +357,7 @@ const ADMIN = [
     flow: [['Peserta / Vendor', 'Mengajukan'], ['Admin', 'Periksa'], ['Admin', 'Setujui atau Tolak'], ['Sistem', 'Pengaju diberi tahu']],
     shots: [
       { title: 'Halaman Persetujuan', path: '/crpu/persetujuan', marks: [['Sertifikat luar LMS', 'Sertifikat luar LMS', 'LH peserta bertambah setelah disetujui.'], ['Pembayaran kelas dari wallet', 'Pembayaran kelas', 'Harga kelas CW/GW.']] },
-      { title: 'Pendaftaran dan top up', path: '/crpu/persetujuan', scroll: 'Pendaftaran menunggu', marks: [['Pendaftaran menunggu', 'Pendaftaran', 'Peserta di luar wajib kelas (CW/GW).'], ['Setujui', 'Setujui', 'Peserta langsung bisa belajar.']] },
+      { title: 'Pendaftaran dan top up', path: '/crpu/persetujuan', scroll: 'Pendaftaran menunggu', marks: [['Pendaftaran menunggu', 'Pendaftaran', 'Pengajuan lama peserta di luar wajib kelas (CW/GW). Pengajuan baru tidak ada lagi.'], ['Setujui', 'Setujui', 'Peserta langsung bisa belajar.']] },
     ],
     table: ['Yang tidak perlu persetujuan', [['Peserta wajib kelas', 'Terdaftar otomatis saat kelas terbit.'], ['Individual Wallet', 'Langsung terdaftar selama saldo cukup.']]],
   },
@@ -373,7 +373,7 @@ const ADMIN = [
     flow: [['Admin', 'Tambah Vendor'], ['Vendor', 'Tambah Subcon'], ['Sistem', 'Freeze otomatis bila masa berlaku habis'], ['Admin', 'Perpanjang']],
     shots: [
       { title: 'Vendor', path: '/crpu/vendor', marks: [['Tambah Vendor', 'Tambah Vendor', 'Isi tipe dan masa berlaku.'], ['Akan habis', 'Akan habis', 'Masa berlaku kurang dari 30 hari.'], ['Freeze', 'Status', 'Klik kartu untuk menyaring.']] },
-      { title: 'Manajemen Trainer', path: '/crpu/trainer', marks: [['Tambah Trainer', 'Tambah Trainer', 'Corpu Pusat menambah trainer untuk Subcon mana pun. Corpu Entitas hanya melihat.'], ['Semua kategori', 'Saring', 'Internal atau eksternal.']] },
+      { title: 'Trainer', path: '/crpu/trainer', marks: [['Tambah Trainer', 'Tambah Trainer', 'Corpu Pusat menambah trainer untuk Subcon mana pun. Corpu Entitas hanya melihat.'], ['Semua kategori', 'Saring', 'Internal atau eksternal.']] },
     ],
     table: ['Arti status Vendor', [['Aktif', 'Bisa bekerja seperti biasa.'], ['Freeze', 'Bisa masuk, tetapi tidak bisa menerima pekerjaan baru.'], ['Nonaktif', 'Tidak bisa masuk.']]],
   },

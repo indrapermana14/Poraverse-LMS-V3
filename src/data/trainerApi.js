@@ -1,4 +1,4 @@
-// Detail kelas dari sisi Manajemen Trainer: silabus, peserta dan progres,
+// Detail kelas dari sisi Trainer: silabus, peserta dan progres,
 // evaluasi. Hanya data yang tercatat; yang tidak ada dibiarkan kosong.
 import dayjs from 'dayjs';
 import { loadDb, mutate } from './db';
@@ -48,7 +48,7 @@ export async function getTrainerClass({ scope, trainerId, classId }) {
   const enr = (db.enrollments || []).filter((e) => e.classId === k.id);
   const l3 = isEval3Class(k) ? eval3ClassRows(db, k) : [];
   const participants = classParticipants(db, k)
-    .filter((p) => p.status !== 'REJECTED')
+    .filter((p) => !['REJECTED', 'CANCELLED'].includes(p.status))
     .map((p) => {
       const e = p.sample ? null : enr.find((x) => x.id === p.id);
       const h = hash(p.id);
@@ -122,7 +122,7 @@ export async function remindParticipant({ scope, trainerId, classId, enrollmentI
   });
 }
 
-// Hasil Evaluasi Level 3 kelas dari sisi Manajemen Trainer (akses lewat trainer).
+// Hasil Evaluasi Level 3 kelas dari sisi Trainer (akses lewat trainer).
 export async function getTrainerClassEval3({ scope, trainerId, classId }) {
   await wait();
   const db = loadDb();

@@ -20,7 +20,7 @@ project: rebuild-lms-v2
 - **Prototype tayang:** https://poraverse-lms-v3.vercel.app (deploy otomatis dari `main`).
 - **Figma:** file "Portaverse LMS – Redesign UI": fondasi, 11 komponen, layar 01–06. Ikon SVG ada di `design/icons/`. Layar 07–10 tertunda karena batas Figma MCP Starter.
 - **Versi prototype:** lihat `CHANGELOG.md` / menu Riwayat Versi ([[2026-11-30-versioning]]).
-- **Terakhir diperbarui:** 2026-12-01
+- **Terakhir diperbarui:** 2026-12-03 (pengajuan dari portofolio Subcon, versi 1.19.0)
 
 ## Log
 
@@ -45,11 +45,48 @@ project: rebuild-lms-v2
 
 -->
 
+### 2026-12-03 — Pengajuan dari portofolio Subcon, filter Dashboard (versi 1.19.0)
+
+- Keputusan: [[2026-12-03-pengajuan-portofolio-subcon]]. Subcon mengajukan kursus baru (min. 1 kelas) atau kelas baru untuk kursus terbitnya; Vendor memproses atau mengembalikan; Admin Corpu mereview. Tab Usulan dan kelas portofolio lepas diganti; data lama jadi draft.
+- Form Subcon satu halaman (`SubconRequestForm.jsx`), simpan otomatis 800 ms, jumlah isian kurang, status selalu terlihat.
+- Perbaikan: saringan Dashboard LMS sticky `top: 106` di bawah bilah atas (`DashboardPage.jsx`), sebelumnya menimpa header.
+- Dicek di browser: Subcon buat draft kursus baru → isi → ajukan; Vendor "Proses jadi pengajuan" → draft PGJ berisi kursus, kelas, Harga Subcon, Subcon penyusun; kelas baru: kembalikan → perbaiki → ajukan → proses jadi pengajuan CLASS batch 2 (lewat API di konsol); draft tidak terlihat Vendor; tombol "Ajukan kelas baru" dari kursus terbit. Vendor v1 sempat diaktifkan sementara di data lokal untuk uji, lalu dikembalikan Freeze. Build lolos.
+- Belum: Vendor contoh v1 berstatus Freeze (kontrak habis 21 Nov 2026), jadi di data contoh tombol Ajukan/Proses nonaktif; gambar kelas Subcon belum ikut ke draft Vendor; alur Admin Corpu setelah dikirim tidak diuji ulang (memakai alur review yang sama).
+
+### 2026-12-03 — Aturan kelas per metode pembayaran, Fundamental per kelas, rekomendasi aspirasi (versi 1.18.0)
+
+- Keputusan: [[2026-12-03-aturan-pembayaran-fundamental-rekomendasi]]. Validasi kelas ikut metode pembayaran: CW wajib target dan harga Subcon/katalog Rp 0; IW/GW target opsional, harga wajib. Ganti dari CW mengosongkan harga yang dikunci (`paymentPatch`).
+- Persetujuan pendaftaran GW dua tahap (GH/DH → Admin Corpu entitas kursus); halaman Persetujuan menampilkan tahap. CW: auto-daftar peserta target saja; IW: tanpa persetujuan.
+- Perbaikan: `enroll` di `api.js` memakai variabel `outside` yang sudah dihapus (perubahan MOM 1 Des yang belum di-commit), sehingga pendaftaran apa pun gagal. Kini `outside` = ada persetujuan GW.
+- Pembatalan otomatis hanya IW, dicek H-1 (`salesClose.js`); kelas lama tanpa metode dianggap IW.
+- Fundamental per kelas: dialog Setujui dan terbitkan, tombol "Jadikan Fundamental" di detail kursus, pilihan kelas di Atur Rekomendasi; baris lama dipindah ke kelas aktif pertama.
+- Rekomendasi: aspirasi karier TMS dulu (`aspirationOf`), lalu rumpun sama fungsi beda.
+- Gambar kelas: ukuran disarankan 1600 × 800 (2:1, sesuai kartu kursus 280 × 140), peringatan bila kecil/tinggi/lebar (`ClassImages`, `imageTools.js` mengembalikan ukuran asli). Kelas CW bertarget: peserta minimum otomatis 1.
+- Tanpa batas maksimum peserta: kotak centang di bawah Peserta maksimum, hanya IW; minimum tetap (`unlimitedAllowed`, `applyClassRules`).
+- Dicek di browser (port 5174, data uji lokal diubah): GW peserta "Ajukan pendaftaran" → tahap 1 → tahap 2 → terdaftar; IW daftar dan bayar langsung terdaftar; form Vendor CW/GW/IW; H-1: kelas IW batal, GW tidak; Fundamental dari detail kursus dan dialog terbit (validasi batas waktu menahan terbit); rekomendasi "Aspirasi SUCA". Build lolos.
+- Belum: pengajuan contoh yang sudah dikirim (PGJ-2026-0041/42/43) belum punya "Tanggal penjualan ditutup" dari perubahan 1 Des, jadi tidak bisa diterbitkan tanpa revisi; Harga Vendor IW/GW tidak divalidasi terpisah (otomatis dari Subcon + margin atau RAB). Belum commit; perubahan ini bercampur dengan perubahan MOM 1 Des yang belum di-commit di `main`.
+
 ### 2026-11-26 — RBAC, matriks notifikasi, dan perbaikan celah notifikasi
 
 - `docs/teknis/07-rbac-dan-notifikasi.md`: matriks izin per peran, menu, aturan akses; 68 event notifikasi, 20 pengingat, usulan kanal push/email (belum diputuskan).
 - Celah C-1 s.d. C-4 diperbaiki: [[2026-11-26-perbaikan-celah-notifikasi]]. Tab baru Tim Saya → Permintaan role (`TeamRoleTab.jsx`).
 - Dicek di browser (port sendiri): Atasan menerima, membuka, menyetujui dan menolak; Superadmin menerima setelah Atasan; Superadmin ditolak memutuskan langkah Atasan; alamat admin per entitas (e0, e1, e11, e3, e21); pembayaran CW/GW; Freeze otomatis; Tim Saya 375 px; build lolos. Belum commit.
+
+### 2026-12-02 — Tutorial singkat per peran (versi 1.13.0)
+
+- Keputusan: [[2026-12-02-tutorial-singkat]]. `tours.js` + `TourHost.jsx` (di `App.jsx`), menu "Tutorial singkat" di admin dan peserta.
+- Topik: Peserta 3, Atasan 4, Admin Pusat/Entitas 3, Vendor 4, Subcon 4 (2–6 langkah).
+- Dicek (data contoh segar, port 5174): semua topik semua peran dijalankan otomatis langkah demi langkah; semua langkah menyorot sasaran kecuali Atasan "Kursus yang sedang diikuti" (tidak ada kursus berjalan; kartu di tengah). Muncul otomatis sekali per peran. Ponsel: kartu di bawah, sasaran terlihat. Perbaikan saat uji: efek reset peran menimpa pemilih otomatis; drawer menutupi sorotan.
+- "Coba langsung di aplikasi" (Panduan) → tab baru + tutorial topik itu (`?tutorial=`); topik tanpa tutorial → daftar. Dicek: `/subcon?tutorial=materi` mulai di langkah 1 dan parameter hilang; `?tutorial=pilih` membuka daftar; semua pasangan topik→tutorial valid per peran.
+- Sorotan judul diperluas ke kartu/bagian beserta isinya (permintaan user); dicek di Subcon (Kerangka kelas 930×377), Peserta, Admin, Vendor: tidak ada kartu tutorial yang menutupi sorotan setelah guliran selesai.
+- Filter Periode sertifikat (1.12.1) ikut di versi ini, belum di-commit sebelumnya. Belum commit.
+
+### 2026-12-01 — Periode sertifikat = tanggal terbit s.d. tanggal berakhir (versi 1.12.1)
+
+- User mengoreksi dua kali: periode sertifikat = satu rentang, tanggal awal = terbit (startdate), tanggal akhir = berakhir (enddate). Membatalkan filter "berlaku dalam periode" dan filter Periode terbit terpisah di entri analitik sertifikat di bawah.
+- `CertRecordsTab.jsx`: satu `DateRangePicker` "Periode sertifikat"; tampil bila terbit >= awal dan berakhir <= akhir; seumur hidup tidak masuk bila tanggal akhir diisi.
+- Bawaan kosong (semua), dipilih user: bawaan tahun ini membuat daftar 0 karena tidak ada sertifikat yang terbit dan berakhir di tahun yang sama.
+- Dicek: tanpa filter 24 sertifikat; periode 2026 → 0. Belum commit.
 
 ### 2026-12-01 — Unduh Daftar sertifikat (versi 1.12.0)
 

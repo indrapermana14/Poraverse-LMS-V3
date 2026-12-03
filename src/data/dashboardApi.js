@@ -14,6 +14,7 @@ import { average, eval3Rows, eval3Summary, evalQuestionsOf, maxPoints, pointsOf,
 import { loadDb } from './db';
 import { METHODS, descendantIds, entityName, inScope } from './rules';
 import { ORGANIZERS, RUMPUN_JABATAN, courseFunctions } from './orgData';
+import { EMPLOYEES, USERS } from './seed';
 import { rnd, PEOPLE_ALL, classParticipants, classPhase, scopedCourses, txStatus } from './opsApi';
 
 const wait = (ms = 160) => new Promise((r) => setTimeout(r, ms));
@@ -34,6 +35,29 @@ export function employeeDims(nipp) {
   const h = hash(String(nipp || '0'));
   const fn = ALL_FN[h % ALL_FN.length];
   return { org: ORGANIZERS[(h >> 3) % ORGANIZERS.length], rumpun: fn.rumpun, fungsi: fn.fungsi };
+}
+
+// Jabatan, unit kerja saat ini, status pekerja, dan status keluar (UAT sertifikat).
+// Prototype: jabatan dari data pengguna/pegawai bila ada, sisanya contoh deterministik
+// per NIPP. Di produk diambil dari tb_employee (posisi, unit, status kepegawaian,
+// tanggal/alasan berhenti).
+export const WORKER_STATUS = ['Pegawai Pelindo', 'PKWT', 'PKWTT anak usaha', 'TAD'];
+const SAMPLE_POSITIONS = ['Staf Operasi Terminal', 'Supervisor Operasi', 'Ahli K3 Muda', 'Staf SDM', 'Manajer Keuangan', 'Operator Alat Bongkar Muat', 'Staf Pengadaan', 'Asisten Manajer Teknik'];
+const KNOWN_NIPP = new Set(Object.values(USERS).map((u) => u.nipp));
+export function employeeProfile(nipp) {
+  const key = String(nipp || '0');
+  const h = hash(`${key}:profil`);
+  const user = Object.values(USERS).find((u) => u.nipp === key);
+  const emp = EMPLOYEES.find((e) => e.nipp === key);
+  const status = h % 10;
+  // Sekitar 1 dari 12 pegawai contoh sudah tidak aktif; akun yang dipakai demo selalu aktif.
+  const exitRoll = (h >> 5) % 24;
+  return {
+    jabatan: user?.title || emp?.position || SAMPLE_POSITIONS[(h >> 2) % SAMPLE_POSITIONS.length],
+    unit: emp?.unit || user?.org || employeeDims(key).org,
+    workerStatus: WORKER_STATUS[status < 6 ? 0 : status < 8 ? 1 : status < 9 ? 2 : 3],
+    exit: KNOWN_NIPP.has(key) ? null : exitRoll === 0 ? 'Pensiun' : exitRoll === 1 ? 'Resign' : null,
+  };
 }
 
 
@@ -221,8 +245,10 @@ export async function getDashboard({ scope, filters = {} } = {}) {
 
   // Penyelenggaraan.
   const classes = cur.classes;
-  const quota = classes.reduce((s, k) => s + (Number(k.quota) || 0), 0);
-  const seats = classes.reduce((s, k) => s + ps.filter((p) => p.classId === k.id).length, 0);
+  // Kelas tanpa batas peserta tidak dihitung dalam keterisian kursi.
+  const limited = classes.filter((k) => !k.unlimitedQuota);
+  const quota = limited.reduce((s, k) => s + (Number(k.quota) || 0), 0);
+  const seats = limited.reduce((s, k) => s + ps.filter((p) => p.classId === k.id).length, 0);
   const subs = (db.submissions || []).filter((s) => {
     if (scope?.kind === 'vendor') return s.createdBy === 'vendor' && s.vendorId === scope.vendorId;
     if (admin) return inScope(scope, s.targetEntityId) && (s.createdBy !== 'vendor' || s.status !== 'DRAFT');

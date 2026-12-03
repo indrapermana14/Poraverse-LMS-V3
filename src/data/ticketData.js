@@ -130,7 +130,7 @@ export function seedTickets(db) {
     mk(1, P.dewi, 'QUESTION', 'Sertifikat', 'Kapan sertifikat kelulusan saya terbit', 'Saya sudah menyelesaikan semua materi dan post-test kursus Layanan Pelanggan Kepelabuhanan, tetapi ingin memastikan kapan sertifikat kelulusan terbit.', '2026-11-12T09:15:00', {
       status: 'VERIFIED', priority: 'LOW', pic: bagus, startedAt: '2026-11-12T10:00:00', doneAt: '2026-11-13T09:30:00', verifiedAt: '2026-11-13T11:00:00', rating: 5,
       log: [{ status: 'SUBMITTED', at: '2026-11-12T09:15:00' }, { status: 'PROCESS', at: '2026-11-12T10:00:00' }, { status: 'DONE', at: '2026-11-13T09:30:00' }, { status: 'VERIFIED', at: '2026-11-13T11:00:00' }],
-      steps: [{ kind: 'admin', by: bagus.name, at: '2026-11-13T09:30:00', text: 'Sertifikat terbit otomatis setelah semua syarat kelas terpenuhi. Lihat di Perkembangan Saya, tab Sertifikat.' }],
+      steps: [{ kind: 'admin', by: bagus.name, at: '2026-11-13T09:30:00', text: 'Sertifikat terbit otomatis setelah semua syarat kelas terpenuhi. Lihat di Pengembangan Saya, tab Sertifikat.' }],
     }),
     mk(2, P.rina, 'APP', 'Pengajuan dan review', 'Tombol kirim pengajuan tidak bisa diklik', 'Saat mengajukan kelas baru, tombol kirim tidak bisa diklik padahal semua isian sudah terisi. Seharusnya pengajuan bisa dikirim ke Admin Corpu.', '2026-11-16T10:20:00', {
       status: 'DONE', priority: 'HIGH', pic: sariPic, startedAt: '2026-11-16T11:00:00', doneAt: '2026-11-25T14:00:00',

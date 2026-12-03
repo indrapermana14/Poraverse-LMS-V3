@@ -8,6 +8,7 @@ import TravelBAPage from './modules/travel/TravelBAPage';
 import { useQueryClient } from '@tanstack/react-query';
 import TeamPage from './modules/eval3/TeamPage';
 import Eval3FormPage from './modules/eval3/Eval3FormPage';
+import TourHost from './modules/tour/TourHost';
 import { Container } from '@mantine/core';
 import { useEffect, useMemo } from 'react';
 import { SpotlightProvider } from '@mantine/spotlight';
@@ -50,6 +51,7 @@ import CourseDetail from '@/modules/learner/pages/CourseDetail';
 import Classroom from '@/modules/learner/pages/Classroom';
 import SubconTasks from '@/modules/subcon/pages/SubconTasks';
 import SubconPortfolio from '@/modules/subcon/pages/SubconPortfolio';
+import SubconRequestForm from '@/modules/subcon/pages/SubconRequestForm';
 import ContentEditor from '@/modules/content/ContentEditor';
 import TaskCenter from '@/modules/tasks/TaskCenter';
 
@@ -218,6 +220,7 @@ export default function App() {
         >
           <Route index element={<SubconTasks />} />
           <Route path="portofolio" element={<SubconPortfolio />} />
+          <Route path="portofolio/pengajuan/:id" element={<SubconRequestForm />} />
           <Route path="tiket" element={<SubmitTicketPage />} />
           <Route path="notifikasi" element={<NotificationPage />} />
           <Route path="materi/:classId" element={<ContentEditor role="subcon" />} />
@@ -330,6 +333,7 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <TourHost />
     </SpotlightProvider>
   );
 }

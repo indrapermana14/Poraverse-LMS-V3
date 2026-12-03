@@ -1,4 +1,4 @@
-// Perkembangan Saya (catatan user 2026-11-18): menu Sertifikat digabung dengan
+// Pengembangan Saya (catatan user 2026-11-18): menu Sertifikat digabung dengan
 // analitik pengembangan diri. Catatan user 2026-11-19: hanya data yang ada di
 // Portaverse. Jalur karier, level keahlian, dan kursus per KPI belum punya
 // sumber data, jadi ditampilkan sebagai catatan, bukan perkiraan.
@@ -17,6 +17,7 @@ import MyEval3Card from '@/modules/eval3/MyEval3Card';
 import MyCertificates from '@/modules/certificate/MyCertificates';
 import PendingSource from '../components/PendingSource';
 import WalletPanel from '../components/WalletPanel';
+import CoursesForYou from '../components/CoursesForYou';
 import CourseHistory from '../components/CourseHistory';
 import IwExpiryAlert from '../components/IwExpiryAlert';
 import { iwExpiryWarning } from '@/data/iwPolicy';
@@ -24,6 +25,7 @@ import { MONTHS, competenciesFromCourses, coursesForPosition, kpiStatus, lhByMon
 
 const TABS = [
   { value: 'dashboard', label: 'Dashboard' },
+  { value: 'untuk-anda', label: 'Kursus untuk Anda' },
   { value: 'karier', label: 'Jabatan' },
   { value: 'kompetensi', label: 'Kompetensi' },
   { value: 'kpi', label: 'KPI', hidden: true },
@@ -133,7 +135,7 @@ function Summary({ ach, enrollments, profile, certs, catalog, wallets, courses }
   const done = enrollments.filter((e) => e.status === 'COMPLETED');
   const activeCerts = certs.filter((c) => c.status === 'ACTIVE' || c.status === 'EXPIRING').length;
   const now = dayjs().month();
-  const history = enrollments.filter((e) => e.status !== 'REJECTED');
+  const history = enrollments.filter((e) => !['REJECTED', 'CANCELLED'].includes(e.status));
   const walletBalance = wallets?.wallets?.personal?.balance;
   const scrollToWallet = () => document.getElementById('individual-wallet')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
@@ -586,7 +588,7 @@ export default function MyGrowth() {
   if (ach.isLoading || enr.isLoading || growth.isLoading || courses.isLoading || certs.isLoading) return <PageLoader />;
 
   const profile = growth.data;
-  const enrollments = enr.data.filter((e) => e.status !== 'REJECTED');
+  const enrollments = enr.data.filter((e) => !['REJECTED', 'CANCELLED'].includes(e.status));
   const taken = takenIds(enr.data);
 
   return (
@@ -594,9 +596,9 @@ export default function MyGrowth() {
       <Group position="apart" align="flex-end" mb="md" spacing="sm">
         <Box>
           <Text weight={700} sx={{ fontSize: 28 }}>
-            Perkembangan saya
+            Pengembangan saya
           </Text>
-          <Text color="dimmed">Hasil belajar, jabatan, kompetensi, dan sertifikat Anda di satu tempat.</Text>
+          <Text color="dimmed">Hasil belajar, kursus wajib, jabatan, kompetensi, dan sertifikat Anda di satu tempat.</Text>
         </Box>
         <Badge size="lg" radius="sm" variant="light" leftSection={<IconBriefcase size={14} />} sx={{ textTransform: 'none' }}>
           {profile.position.title} · rumpun {profile.position.rumpun}
@@ -615,6 +617,7 @@ export default function MyGrowth() {
 
       {tab === 'dashboard' && <Summary ach={ach.data} enrollments={enrollments} profile={profile} certs={certs.data || []} catalog={catalog.data} wallets={wallets.data} courses={courses.data} />}
       {tab === 'dashboard' && <MyEval3Card />}
+      {tab === 'untuk-anda' && <CoursesForYou catalog={catalog.data} enrollments={enrollments} />}
       {tab === 'karier' && <Career profile={profile} courses={courses.data} taken={taken} />}
       {tab === 'kompetensi' && <Competencies profile={profile} enrollments={enrollments} />}
       {tab === 'kpi' && <Kpi profile={profile} />}

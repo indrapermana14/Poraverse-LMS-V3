@@ -32,7 +32,7 @@ export default function TrainerProfile() {
   return (
     <>
       <Box mb="md">
-        <Crumbs items={[['LMS', null], ['Manajemen Trainer', `${root}/trainer`], ['Trainer Profile', null]]} />
+        <Crumbs items={[['LMS', null], ['Trainer', `${root}/trainer`], ['Trainer Profile', null]]} />
       </Box>
       <Surface mb="lg">
         <Group position="apart" align="flex-start">

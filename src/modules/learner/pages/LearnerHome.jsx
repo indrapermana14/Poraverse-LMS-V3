@@ -1,10 +1,10 @@
 // Beranda peserta (catatan user 2026-11-18, putaran 2): katalog personal seperti
-// Coursera/Udemy. Baris personal (lanjutkan, wajib, jabatan,
+// Coursera/Udemy. Baris personal (lanjutkan, pengingat wajib, rekomendasi rumpun,
 // minat, lanjutan) di atas, baris umum di bawah. Baris kosong disembunyikan.
 // Tanpa banner promo dan leaderboard.
 import { useState } from 'react';
 import { Badge, Box, Button, Container, Group, Paper, SimpleGrid, Stack, Text, TextInput, ThemeIcon, UnstyledButton } from '@mantine/core';
-import { IconBriefcase, IconChevronRight, IconClock, IconPencil, IconSearch } from '@tabler/icons-react';
+import { IconBriefcase, IconChevronRight, IconClock, IconListCheck, IconPencil, IconSearch } from '@tabler/icons-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CATEGORIES } from '@/data/seed';
 import { learner } from '@/data/learner';
@@ -17,7 +17,8 @@ import CertificateSummaryCard from '../components/CertificateSummary';
 import InterestPicker from '../components/InterestPicker';
 import IwExpiryAlert from '../components/IwExpiryAlert';
 import { courseRumpun } from '@/data/orgData';
-import { coursesFor, coursesForPosition, isShort, takenIds } from '../growth';
+import { coursesFor, isShort, takenIds } from '../growth';
+import { forYouRows, openCount } from '../components/CoursesForYou';
 
 const ORDER = { ONGOING: 0, PENDING_APPROVAL: 1, PENDING_TRAVEL: 1, COMPLETED: 2 };
 
@@ -61,7 +62,7 @@ export default function LearnerHome() {
   const pickerOpen = !profile.onboarded || params.get('minat') === '1';
   const closePicker = () => setParams({}, { replace: true });
 
-  const mine = enr.data.filter((e) => e.status !== 'REJECTED').sort((a, b) => ORDER[a.status] - ORDER[b.status]);
+  const mine = enr.data.filter((e) => !['REJECTED', 'CANCELLED'].includes(e.status)).sort((a, b) => ORDER[a.status] - ORDER[b.status]);
   const ongoing = mine.filter((e) => e.status === 'ONGOING');
   const enrStatus = enrollmentStatusByCourse(enr.data);
   const withStatus = (list) => list.map((r) => ({ ...r, status: rowBadge(r, enrStatus) }));
@@ -71,12 +72,13 @@ export default function LearnerHome() {
   // Jam belajar.
   const lhHours = ach.data.totalSeconds / 3600;
 
-  // Baris personal. "Untuk jabatan Anda" = kelas dengan fungsi/rumpun jabatan
-  // yang sama (tb_lms_class_job_function / _job_family), ditambah kurasi
-  // "Kemampuan saat ini" dari Admin Corpu.
+  // Baris personal.
   const pos = profile.position;
-  const assigned = withStatus((catalog.data.assignment || []).filter((r) => enrStatus[r.course.id] !== 'COMPLETED'));
-  const forPosition = [...(catalog.data.current || []), ...coursesForPosition(pos, all, taken)].filter((r, i, a) => a.findIndex((x) => x.course.id === r.course.id) === i);
+  // MOM rapat 2026-12-01: kursus Wajib dan Fundamental pindah ke Pengembangan
+  // Saya; beranda cukup kartu pengingat. Baris rekomendasi = rumpun sama, fungsi beda.
+  const wajibOpen = openCount(forYouRows(catalog.data, 'wajib', enr.data));
+  const fundamentalOpen = openCount(forYouRows(catalog.data, 'fundamental', enr.data));
+  const recommended = (catalog.data.recommended || []).filter((r) => !taken.has(r.course.id)).slice(0, 8);
   const interestRows = profile.interests.slice(0, 3).map((topic) => ({
     topic,
     items: coursesFor(topic, all, taken).map((c) => ({ course: c, note: `Rumpun ${topic} · tingkat ${c.level || '-'}` })),
@@ -162,6 +164,28 @@ export default function LearnerHome() {
       </SimpleGrid>
 
       <IwExpiryAlert mb="md" />
+      {wajibOpen + fundamentalOpen > 0 && (
+        <UnstyledButton onClick={() => navigate('/belajar/perkembangan?tab=untuk-anda')} sx={{ width: '100%', display: 'block', marginBottom: 16 }}>
+          <Paper p="md" sx={(t) => ({ border: `1px solid ${t.colors.orange[2]}`, background: t.colors.orange[0], borderRadius: 14, '&:hover': { borderColor: t.colors.orange[4] } })}>
+            <Group position="apart" noWrap spacing="sm">
+              <Group spacing={12} noWrap sx={{ minWidth: 0 }}>
+                <ThemeIcon size={36} radius="md" color="orange" variant="light">
+                  <IconListCheck size={20} />
+                </ThemeIcon>
+                <Box sx={{ minWidth: 0 }}>
+                  <Text weight={700} size="sm">
+                    {[wajibOpen && `${wajibOpen} kursus wajib`, fundamentalOpen && `${fundamentalOpen} kursus fundamental`].filter(Boolean).join(' dan ')} belum selesai
+                  </Text>
+                  <Text size="xs" color="dimmed">
+                    Lihat daftar, status, dan batas waktunya di Pengembangan Saya.
+                  </Text>
+                </Box>
+              </Group>
+              <IconChevronRight size={18} color="#98A2B3" style={{ flexShrink: 0 }} />
+            </Group>
+          </Paper>
+        </UnstyledButton>
+      )}
       <SignatureInviteBanner />
 
       <Stack spacing={40} mt="md">
@@ -175,8 +199,7 @@ export default function LearnerHome() {
             </Scroller>
           </Box>
         )}
-        <CourseRow title="Wajib untuk Anda" subtitle="Target wajib Anda dan penugasan Admin Corpu. Perhatikan tanggalnya." to="/belajar/jelajah?pilihan=assignment" items={assigned} />
-        <CourseRow title="Untuk jabatan Anda" subtitle={`Fungsi ${pos.fungsi} dan rumpun ${pos.rumpun}`} to="/belajar/jelajah?pilihan=current" items={withStatus(forPosition)} />
+        <CourseRow title="Rekomendasi untuk Anda" subtitle={`Sesuai aspirasi karier Anda, lalu kursus rumpun ${pos.rumpun} dengan fungsi selain ${pos.fungsi}`} to="/belajar/jelajah?pilihan=recommended" items={withStatus(recommended)} />
         {interestRows.map((r) => (
           <CourseRow key={r.topic} title={`Karena Anda tertarik pada ${r.topic}`} subtitle="Rumpun jabatan yang Anda pilih sebagai minat" to={`/belajar/jelajah?kategori=${encodeURIComponent(r.topic)}`} items={r.items} />
         ))}

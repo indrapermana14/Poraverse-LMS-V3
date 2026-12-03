@@ -24,7 +24,9 @@ export default function TargetPeople({ opened, onClose, cls }) {
         ))}
       </Group>
       <Text size="sm" mb="sm">
-        Semua peserta wajib terdaftar otomatis dan tidak membayar. Biaya ditanggung {cls.payer || 'Corporate/Group Wallet'}{cls.payer ? ` (${PAYMENT_METHODS[cls.paymentMethod]?.label})` : ''}.
+        {cls.paymentMethod === 'CW'
+          ? `Semua peserta wajib terdaftar otomatis dan tidak membayar. Biaya ditanggung ${cls.payer || 'Corporate Wallet'} (Corporate Wallet).`
+          : `Peserta wajib mendaftar sendiri lewat ${PAYMENT_METHODS[cls.paymentMethod]?.label || 'metode pembayaran kelas'}.`}
       </Text>
       {t.people.length < t.total && (
         <Text size="xs" color="dimmed" mb="sm">

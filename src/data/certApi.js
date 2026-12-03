@@ -96,7 +96,7 @@ export function newTemplateDraft({ scope }) {
     margin: { top: 15, right: 15, bottom: 15, left: 15 },
     validity: { lifetime: false, value: 4, unit: 'YEAR' },
     signer: { mode: 'manual', presetId: null, name: '', title: '', heading: '', signatureImage: null },
-    design: defaultDesign({ category: 'kehadiran' }),
+    design: defaultDesign({ category: 'kehadiran', official: true }),
   };
 }
 
@@ -249,10 +249,12 @@ export function certRecordsFor(db, scope) {
 
 function recordVisible(r, scope) {
   if (scope?.kind === 'admin') return inScope(scope, r.entityId) || inScope(scope, r.courseEntityId);
-  if (scope?.kind === 'vendor') return r.source === 'LMS' && r.vendorId === scope.vendorId;
-  if (scope?.kind === 'subcon') return r.source === 'LMS' && r.subconId === scope.subconId;
+  if (scope?.kind === 'vendor') return CLASS_SOURCES.includes(r.source) && r.vendorId === scope.vendorId;
+  if (scope?.kind === 'subcon') return CLASS_SOURCES.includes(r.source) && r.subconId === scope.subconId;
   return false;
 }
+// Sertifikat yang terikat ke kelas Portaverse (terlihat Vendor/Subcon kelas itu).
+const CLASS_SOURCES = ['LMS', 'KEAHLIAN'];
 
 export async function getCertRecords({ scope } = {}) {
   await wait();
@@ -424,17 +426,19 @@ export async function verifyExternalCertificate({ scope, id, approve, note = '',
     if (!r || scope?.kind !== 'admin' || !inScope(scope, r.entityId)) fail('Sertifikat tidak ditemukan.');
     if (r.verification !== 'PENDING') fail('Sertifikat ini sudah diputuskan.');
     if (!approve && note.trim().length < MIN_REASON) fail('Tuliskan alasan penolakan, minimal 10 huruf.');
-    if (approve && !validMinutes(minutes)) fail('Isi Learning Hour yang disetujui, 1 sampai 30.000 menit.');
+    // Sertifikat keahlian dari kelas Portaverse tidak menambah LH (LH sudah dari kelasnya).
+    const keahlian = r.source === 'KEAHLIAN';
+    if (approve && !keahlian && !validMinutes(minutes)) fail('Isi Learning Hour yang disetujui, 1 sampai 30.000 menit.');
     r.verification = approve ? 'VERIFIED' : 'REJECTED';
-    r.learningMinutes = approve ? Number(minutes) : null;
-    r.learningHours = approve ? Number(minutes) / 60 : null;
+    r.learningMinutes = approve && !keahlian ? Number(minutes) : null;
+    r.learningHours = approve && !keahlian ? Number(minutes) / 60 : null;
     r.verificationNote = note.trim();
     r.verifiedAt = now();
     r.verifiedBy = by;
     notify(db, {
       category: 'SERTIFIKAT',
       to: r.ownerId,
-      title: approve ? `Sertifikat disetujui, LH ${formatDetik(r.learningMinutes * 60)} ditambahkan` : 'Sertifikat ditolak',
+      title: approve ? (keahlian ? 'Sertifikat keahlian disetujui' : `Sertifikat disetujui, LH ${formatDetik(r.learningMinutes * 60)} ditambahkan`) : 'Sertifikat ditolak',
       subject: r.title,
       reason: r.verificationNote,
       approved: approve,
@@ -442,6 +446,89 @@ export async function verifyExternalCertificate({ scope, id, approve, note = '',
       link: `/belajar/perkembangan?tab=sertifikat&sertifikat=${r.id}`,
     });
     return true;
+  });
+}
+
+// ---------- Unggah sertifikat keahlian (UAT sertifikat) ----------
+// Sertifikat BNSP/LSP dari kelas Portaverse yang dibiayai kantor. Peserta mengunggah
+// miliknya sendiri (diverifikasi Admin Corpu); Vendor dan Admin mengunggah untuk
+// peserta kelasnya (langsung tercatat). Tidak menambah LH.
+
+// Kelas yang bisa dipilih: peserta = kelasnya yang sudah selesai; Vendor/Admin =
+// kelas dalam cakupannya beserta pesertanya.
+export async function getUploadTargets({ scope, userId }) {
+  await wait(80);
+  const db = loadDb();
+  const self = !scope || scope.kind === 'peserta';
+  const out = [];
+  db.classes.forEach((cls) => {
+    if (cls.archived) return;
+    const course = db.courses.find((c) => c.id === cls.courseId);
+    if (!course) return;
+    const enr = db.enrollments.filter((e) => e.classId === cls.id && ['ONGOING', 'COMPLETED'].includes(e.status));
+    if (self) {
+      if (!enr.some((e) => e.userId === userId && e.status === 'COMPLETED')) return;
+    } else if (scope.kind === 'vendor') {
+      if (course.organizerType !== 'vendor' || course.vendorId !== scope.vendorId) return;
+    } else if (scope.kind === 'admin') {
+      if (!inScope(scope, course.entityId)) return;
+    } else return;
+    const participants = enr.map((e) => ({ userId: e.userId, ...person(e.userId) }));
+    if (!self && !participants.length) return;
+    out.push({ classId: cls.id, courseTitle: course.title, className: cls.name, participants });
+  });
+  return clone(out.sort((a, b) => a.courseTitle.localeCompare(b.courseTitle, 'id')));
+}
+
+export async function uploadCompetencyCertificate({ scope, uploaderId, classId, participantId, title, issuer, number, issuedAt, expiresAt, fileName, readFromFile = [] }) {
+  await wait();
+  return mutate((db) => {
+    const self = !scope || scope.kind === 'peserta';
+    const ownerId = self ? uploaderId : participantId;
+    const cls = db.classes.find((k) => k.id === classId);
+    const course = cls && db.courses.find((c) => c.id === cls.courseId);
+    if (!cls || !course) fail('Pilih kelas Portaverse.');
+    if (!ownerId) fail('Pilih peserta.');
+    if (!fileName) fail('Unggah berkas sertifikat (PDF atau gambar).');
+    if (!(title || '').trim()) fail('Isi nama sertifikasi.');
+    if (!(issuer || '').trim()) fail('Isi lembaga penerbit.');
+    if (!(number || '').trim()) fail('Isi nomor sertifikat.');
+    if (!issuedAt) fail('Isi tanggal terbit.');
+    if (expiresAt && expiresAt < issuedAt) fail('Tanggal berakhir tidak boleh sebelum tanggal terbit.');
+    if (db.certRecords.some((r) => r.ownerId === ownerId && r.number === number.trim())) fail('Sertifikat dengan nomor ini sudah tercatat untuk peserta tersebut.');
+    const p = person(ownerId);
+    const by = self ? 'Peserta' : scope.kind === 'vendor' ? 'Vendor' : 'Admin Corpu';
+    const r = {
+      id: uid('cr'),
+      ownerId,
+      name: p.name,
+      nipp: p.nipp,
+      entityId: p.entityId,
+      title: title.trim(),
+      className: cls.name,
+      kind: 'Keahlian',
+      source: 'KEAHLIAN',
+      issuer: issuer.trim(),
+      issuedAt,
+      expiresAt: expiresAt || null,
+      templateId: null,
+      number: number.trim(),
+      fileName,
+      courseId: course.id,
+      courseEntityId: course.entityId,
+      vendorId: course.organizerType === 'vendor' ? course.vendorId : null,
+      subconId: cls.subconId || null,
+      verification: self ? 'PENDING' : null,
+      learningMinutes: null,
+      learningHours: null,
+      uploadedBy: by,
+      readFromFile,
+      submittedAt: now(),
+    };
+    db.certRecords.unshift(r);
+    if (self) notify(db, { category: 'SERTIFIKAT', to: `admin:${r.entityId}`, title: 'Sertifikat keahlian menunggu persetujuan', subject: `${r.name} · ${r.title}`, link: `/crpu/persetujuan?sertifikat=${r.id}` });
+    else notify(db, { category: 'SERTIFIKAT', to: ownerId, title: 'Sertifikat keahlian ditambahkan', subject: r.title, from: by, link: `/belajar/perkembangan?tab=sertifikat&sertifikat=${r.id}` });
+    return r.id;
   });
 }
 

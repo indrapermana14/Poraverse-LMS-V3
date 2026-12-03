@@ -1,7 +1,7 @@
 // Isian atribut kelas yang perlu dialog atau unggahan (mengikuti LMS lama):
 // gambar kelas, Target Wajib Kelas, harga Subcon (margin/lumpsum), dokumen
 // pendukung, Subcon penyusun materi, dan contact person.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActionIcon,
   Box,
@@ -23,7 +23,7 @@ import {
 import { IconFileText, IconPencil, IconPhotoPlus, IconTargetArrow, IconTrash, IconUpload, IconX } from '@tabler/icons-react';
 import { useAllSubcons, useLmsWallets, useScope, useVendorContacts } from '@/data/hooks';
 import ContactBookModal from './ContactBookModal';
-import { inScope } from '@/data/rules';
+import { entityName, inScope } from '@/data/rules';
 import { uid } from '@/data/db';
 import { RESPONDENT_DIRECTORY } from '@/data/seedExtra';
 import { DOC_LIMIT, IMAGE_LIMIT, TARGET_GROUPS, TARGET_POSITIONS, emptyTarget, targetCount } from '@/data/classOptions';
@@ -62,10 +62,24 @@ const ErrorText = ({ children }) =>
   ) : null;
 
 // ---- Gambar kelas: maks. 3, JPG/PNG, ≤ 2 MB ----
+// Kartu kursus menampilkan gambar 2:1 (mis. 280 × 140), banner detail kursus
+// lebih lebar; jadi disarankan 1600 × 800 dengan isi penting di tengah.
+const IMAGE_SIZE = { width: 1600, height: 800, minWidth: 800, minRatio: 1.6, maxRatio: 2.4 };
+const sizeWarning = (img) => {
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+  if (!w || !h) return null;
+  const ratio = w / h;
+  if (ratio >= IMAGE_SIZE.minRatio && ratio <= IMAGE_SIZE.maxRatio && w >= IMAGE_SIZE.minWidth) return null;
+  const why = w < IMAGE_SIZE.minWidth ? 'terlalu kecil sehingga bisa buram' : ratio < IMAGE_SIZE.minRatio ? 'terlalu tinggi sehingga bagian atas dan bawah terpotong' : 'terlalu lebar sehingga bagian kiri dan kanan terpotong';
+  return `${img.name} berukuran ${w} × ${h} piksel, ${why}.`;
+};
 export function ClassImages({ value = [], onChange, error }) {
   const [problem, setProblem] = useState(null);
+  const [warnings, setWarnings] = useState([]);
   const add = async (files) => {
     setProblem(null);
+    setWarnings([]);
     const list = Array.isArray(files) ? files : [files].filter(Boolean);
     const room = IMAGE_LIMIT.count - value.length;
     if (list.length > room) setProblem(`Maksimal ${IMAGE_LIMIT.count} gambar per kelas.`);
@@ -75,6 +89,8 @@ export function ClassImages({ value = [], onChange, error }) {
         // eslint-disable-next-line no-await-in-loop
         const img = await compressImage(f, { maxWidth: 900, maxHeight: 520, maxBytes: IMAGE_LIMIT.bytes, quality: 0.78 });
         out.push({ id: uid('img'), name: f.name, dataUrl: img.dataUrl });
+        const warn = sizeWarning(img);
+        if (warn) setWarnings((x) => [...x, warn]);
       } catch (e) {
         setProblem(e.message);
       }
@@ -83,13 +99,13 @@ export function ClassImages({ value = [], onChange, error }) {
   };
   return (
     <Box id="field-images">
-      <FieldLabel required description="JPG atau PNG, maks. 2 MB per gambar, hingga 3 gambar. Tampil ke peserta sebagai banner; gambar pertama dipakai di kartu kursus.">
+      <FieldLabel required description={`JPG atau PNG, maks. 2 MB per gambar, hingga 3 gambar. Ukuran disarankan ${IMAGE_SIZE.width} × ${IMAGE_SIZE.height} piksel (rasio 2:1, minimal ${IMAGE_SIZE.minWidth} × ${IMAGE_SIZE.minWidth / 2}). Letakkan teks atau logo di tengah: banner di detail kursus lebih lebar, jadi tepi atas dan bawah sedikit terpotong. Gambar pertama dipakai di kartu kursus.`}>
         Gambar kelas
       </FieldLabel>
       <Group spacing="sm" align="stretch">
         {value.map((img) => (
           <Box key={img.id} sx={{ position: 'relative', width: 150, borderRadius: 10, overflow: 'hidden', border: '1px solid #E4E8EE' }}>
-            <Image src={img.dataUrl} height={90} fit="cover" alt={img.name} />
+            <Image src={img.dataUrl} height={75} fit="cover" alt={img.name} />
             <Text size="xs" px={6} py={4} lineClamp={1}>
               {img.name}
             </Text>
@@ -99,7 +115,10 @@ export function ClassImages({ value = [], onChange, error }) {
               variant="filled"
               color="red"
               sx={{ position: 'absolute', top: 6, right: 6 }}
-              onClick={() => onChange(value.filter((x) => x.id !== img.id))}
+              onClick={() => {
+                onChange(value.filter((x) => x.id !== img.id));
+                setWarnings((ws) => ws.filter((w) => !w.startsWith(`${img.name} `)));
+              }}
               aria-label={`Hapus ${img.name}`}
             >
               <IconX size={12} />
@@ -141,6 +160,11 @@ export function ClassImages({ value = [], onChange, error }) {
         )}
       </Group>
       <ErrorText>{problem || error}</ErrorText>
+      {warnings.map((w) => (
+        <Text key={w} size="xs" color="orange.8" mt={4}>
+          {w} Disarankan {IMAGE_SIZE.width} × {IMAGE_SIZE.height} piksel.
+        </Text>
+      ))}
     </Box>
   );
 }
@@ -219,14 +243,14 @@ export function targetSummary(target) {
   return parts.length ? `${parts.join(' · ')} (${targetCount(t)} orang)` : '';
 }
 
-// required: metode pembayaran Corporate/Group Wallet mewajibkan target. Peringatan
+// required: metode pembayaran Corporate Wallet mewajibkan target. Peringatan
 // tampil langsung, tidak menunggu tombol kirim.
 export function TargetField({ value, onChange, error, compact = false, required = false }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(emptyTarget());
   const summary = targetSummary(value);
   const missingRequired = required && !summary;
-  const shownError = error?.trim() ? error : missingRequired ? 'Wajib diisi karena metode pembayaran Corporate/Group Wallet.' : error;
+  const shownError = error?.trim() ? error : missingRequired ? 'Wajib diisi karena metode pembayaran Corporate Wallet.' : error;
   const start = () => {
     setDraft({ ...emptyTarget(), ...(value || {}) });
     setOpen(true);
@@ -250,7 +274,7 @@ export function TargetField({ value, onChange, error, compact = false, required 
       {!compact && (
         <FieldLabel
           required={required}
-          description={`${required ? 'Wajib diisi karena metode pembayaran Corporate/Group Wallet.' : 'Opsional, wajib bila metode pembayaran Corporate/Group Wallet.'} Peserta wajib terdaftar otomatis saat kelas terbit tanpa membayar. Pegawai di luar daftar ini perlu persetujuan admin. Harga Subcon dan katalog menjadi 0, dan Individual Wallet tidak bisa dipakai.`}
+          description={required ? 'Wajib diisi karena metode pembayaran Corporate Wallet. Peserta wajib terdaftar otomatis saat kelas terbit tanpa membayar; pegawai lain tidak bisa ikut.' : 'Opsional untuk Individual dan Group Wallet: peserta di daftar ini melihat kelas sebagai kelas wajib, lalu mendaftar sendiri. Wajib bila Corporate Wallet.'}
         >
           Target Wajib Kelas
         </FieldLabel>
@@ -333,7 +357,7 @@ export function SubconPriceField({ cls, onChange, error, disabled, compact = fal
     <Box id="field-priceSubcon">
       {!compact && <FieldLabel required={!disabled}>Harga Subcon</FieldLabel>}
       <Button variant="default" size={compact ? 'xs' : 'sm'} onClick={start} disabled={disabled} color={error ? 'red' : undefined} rightIcon={<IconPencil size={14} />}>
-        {disabled ? 'Rp 0 (dikunci target)' : shown || 'Masukkan harga'}
+        {disabled ? 'Rp 0 (Corporate Wallet)' : shown || 'Masukkan harga'}
       </Button>
       <ErrorText>{error}</ErrorText>
       <Modal opened={open} onClose={() => setOpen(false)} zIndex={MODAL_Z} centered radius="md" title={<Text weight={700}>Harga Subcon</Text>}>
@@ -508,10 +532,20 @@ export function ContactPersonField({ cls, onChange, errors = {} }) {
 
 
 // ---- Wallet pembayar (Corporate/Group Wallet) ----
-export function WalletPicker({ cls, onChange, error, compact = false }) {
+// payerEntityId: permintaan kursus Admin → Vendor. Tagihan mengikuti entitas
+// peminta (MOM rapat 2026-12-01), jadi pilihan hanya wallet entitas itu dan
+// Vendor tidak bisa menggantinya.
+export function WalletPicker({ cls, onChange, error, compact = false, payerEntityId = cls.payerEntityId || null, lockPayer = false }) {
   const wallets = useLmsWallets();
-  const list = (wallets.data || []).filter((w) => w.status === 'ACTIVE' && w.type === cls.paymentMethod);
+  const list = (wallets.data || []).filter((w) => w.status === 'ACTIVE' && w.type === cls.paymentMethod && (!payerEntityId || w.entityId === payerEntityId));
   const picked = list.find((w) => w.id === cls.walletId);
+  const pick = (v) => onChange({ walletId: v || '', ...(payerEntityId ? { payerEntityId } : {}) });
+  // Satu-satunya wallet entitas peminta langsung dipilih.
+  useEffect(() => {
+    if (payerEntityId && !wallets.isLoading && list.length === 1 && cls.walletId !== list[0].id) pick(list[0].id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [payerEntityId, wallets.isLoading, list.length, cls.paymentMethod]);
+  const entityLabel = payerEntityId ? entityName(payerEntityId) : '';
   const need = Number(cls.priceVendor) || 0;
   const avail = (w) => (w.available ?? w.balance);
   const short = picked && need > avail(picked);
@@ -521,11 +555,18 @@ export function WalletPicker({ cls, onChange, error, compact = false }) {
         label={compact ? undefined : 'Wallet pembayar'}
         withAsterisk={!compact}
         size={compact ? 'xs' : 'sm'}
-        description={compact ? undefined : 'Harga Vendor ditahan saat kelas terbit, lalu dipotong setelah approver menyetujui.'}
-        placeholder={list.length ? 'Pilih wallet' : 'Belum ada wallet aktif'}
+        description={
+          compact
+            ? undefined
+            : payerEntityId
+              ? `Tagihan permintaan masuk ke wallet entitas ${lockPayer ? 'peminta' : 'Anda'} (${entityLabel}). Target Wajib Kelas boleh dari entitas lain.`
+              : 'Harga Vendor ditahan saat kelas terbit, lalu dipotong setelah approver menyetujui.'
+        }
+        disabled={lockPayer && !!picked}
+        placeholder={list.length ? 'Pilih wallet' : payerEntityId ? `Entitas ${entityLabel} belum punya ${cls.paymentMethod === 'CW' ? 'Corporate' : 'Group'} Wallet aktif` : 'Belum ada wallet aktif'}
         data={list.map((w) => ({ value: w.id, label: compact ? w.name : `${w.name} · tersedia ${formatRupiah(avail(w))}` }))}
         value={cls.walletId || null}
-        onChange={(v) => onChange({ walletId: v || '' })}
+        onChange={pick}
         error={error || (short ? ' ' : null)}
         searchable
         withinPortal

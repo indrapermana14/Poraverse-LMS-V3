@@ -90,13 +90,14 @@ export function CertDetailModal({ id, onClose, canVerify = false }) {
   const [note, setNote] = useState('');
   const [error, setError] = useState(null);
   const tpl = r ? r.template || channelTemplate(r) : null;
+  const keahlian = r?.source === 'KEAHLIAN';
 
   const decide = (approve) => {
     if (!approve && note.trim().length < 10) {
       setError('Tuliskan alasan penolakan, minimal 10 huruf');
       return;
     }
-    verify.mutate({ scope, id: r.id, approve, note, minutes }, { onSuccess: () => setNote('') });
+    verify.mutate({ scope, id: r.id, approve, note, minutes, keahlian }, { onSuccess: () => setNote('') });
   };
 
   return (
@@ -117,8 +118,8 @@ export function CertDetailModal({ id, onClose, canVerify = false }) {
           )}
           {!r.template && (
             <Text size="xs" color="dimmed">
-              {r.source === 'EKSTERNAL'
-                ? `Pratinjau disusun dari data yang diisi pegawai. Berkas asli: ${r.fileName || '-'}.`
+              {r.source === 'EKSTERNAL' || r.source === 'KEAHLIAN'
+                ? `Pratinjau disusun dari data ${r.uploadedBy && r.uploadedBy !== 'Peserta' ? `yang diunggah ${r.uploadedBy}` : 'yang diisi pegawai'}. Berkas asli: ${r.fileName || '-'}.`
                 : `Sertifikat dari ${CERT_CHANNELS[r.source]?.label}; pratinjau memakai desain umum karena tidak dibuat dari template LMS.`}
             </Text>
           )}
@@ -133,6 +134,7 @@ export function CertDetailModal({ id, onClose, canVerify = false }) {
               ['Tanggal terbit', formatDate(r.issuedAt)],
               ['Berlaku hingga', r.expiresAt ? formatDate(r.expiresAt) : 'Seumur hidup'],
               ['Learning Hour', hoursLabel(r)],
+              ...(r.uploadedBy ? [['Diunggah oleh', r.uploadedBy]] : []),
               ...(r.verifiedAt ? [['Diputuskan oleh', `${r.verifiedBy || 'Admin Corpu'} · ${formatDateTime(r.verifiedAt)}`]] : []),
               ['Penerbit', r.issuer || (r.source === 'LMS' ? 'LMS Portaverse' : CERT_CHANNELS[r.source]?.label)],
             ].map(([label, value]) => (
@@ -161,12 +163,14 @@ export function CertDetailModal({ id, onClose, canVerify = false }) {
           {canVerify && r.verification === 'PENDING' && (
             <Paper p="md" sx={{ border: '1px solid #F3D9A4', borderRadius: 12, background: '#FFFBF2' }}>
               <Text weight={600} size="sm">
-                Persetujuan sertifikat luar LMS
+                {keahlian ? 'Persetujuan sertifikat keahlian' : 'Persetujuan sertifikat pelatihan mandiri'}
               </Text>
               <Text size="xs" color="dimmed" mb="sm">
-                Periksa berkas {r.fileName}. Setelah disetujui, Learning Hour di bawah ditambahkan ke pegawai dan sertifikat ikut dihitung di portofolionya. Anda boleh mengoreksi jumlahnya.
+                {keahlian
+                  ? `Periksa berkas ${r.fileName}. Setelah disetujui, sertifikat tercatat di portofolio pegawai. Learning Hour tidak bertambah karena sudah dihitung dari kelasnya.`
+                  : `Periksa berkas ${r.fileName}. Setelah disetujui, Learning Hour di bawah ditambahkan ke pegawai dan sertifikat ikut dihitung di portofolionya. Anda boleh mengoreksi jumlahnya.`}
               </Text>
-              <NumberInput
+              {!keahlian && <NumberInput
                 label="Learning Hour disetujui (menit)"
                 description={claimed ? `Diajukan pegawai: ${claimed} menit (${formatDetik(claimed * 60)})` : 'Pegawai belum mengisi jumlah menit.'}
                 withAsterisk
@@ -177,7 +181,7 @@ export function CertDetailModal({ id, onClose, canVerify = false }) {
                 onChange={setMinutes}
                 mb="sm"
                 sx={{ maxWidth: 280 }}
-              />
+              />}
               <Textarea
                 placeholder="Catatan untuk pegawai (wajib minimal 10 huruf bila ditolak)"
                 autosize
@@ -193,8 +197,8 @@ export function CertDetailModal({ id, onClose, canVerify = false }) {
                 <Button variant="default" color="red" loading={verify.isLoading} onClick={() => decide(false)}>
                   Tolak
                 </Button>
-                <Button leftIcon={<IconShieldCheck size={16} />} loading={verify.isLoading} disabled={!(minutes >= 1)} onClick={() => decide(true)}>
-                  Setujui dan tambahkan LH
+                <Button leftIcon={<IconShieldCheck size={16} />} loading={verify.isLoading} disabled={!keahlian && !(minutes >= 1)} onClick={() => decide(true)}>
+                  {keahlian ? 'Setujui' : 'Setujui dan tambahkan LH'}
                 </Button>
               </Group>
             </Paper>
@@ -390,11 +394,11 @@ export function AddExternalModal({ opened, onClose, userId }) {
   const submit = () => add.mutate({ userId, ...v }, { onSuccess: () => setStep('done'), onError: () => setStep('form') });
 
   return (
-    <Modal opened={opened} onClose={close} size={560} centered zIndex={300} title={<Text weight={700}>Tambah sertifikat dari luar LMS</Text>}>
+    <Modal opened={opened} onClose={close} size={560} centered zIndex={300} title={<Text weight={700}>Tambah sertifikat</Text>}>
       {step === 'form' && (
         <Stack spacing="sm">
           <Text size="sm" color="dimmed">
-            Contoh: sertifikasi BNSP, kursus lembaga lain, atau seminar. Admin Corpu memeriksa berkasnya lebih dulu; Learning Hour Anda bertambah setelah disetujui.
+            Untuk pelatihan mandiri di luar Portaverse. LH dihitung di tahun sertifikat terbit. Admin Corpu memeriksa berkasnya lebih dulu; Learning Hour bertambah setelah disetujui.
           </Text>
           <TextInput label="Nama pelatihan atau sertifikasi" withAsterisk value={v.title} onChange={(e) => set('title')(e.currentTarget.value)} error={errors.title} />
           <SimpleGrid cols={2} spacing="sm" breakpoints={[{ maxWidth: 'xs', cols: 1 }]}>

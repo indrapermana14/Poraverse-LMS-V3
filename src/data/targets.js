@@ -5,8 +5,10 @@ import { hasTarget, isTargeted } from './classOptions';
 import { RESPONDENT_DIRECTORY } from './seedExtra';
 import { startTravel, travelNeeded } from './travelData';
 
+// Hanya kelas Corporate Wallet (kursus penugasan). Di IW/GW peserta target
+// mendaftar sendiri (catatan user 2026-12-03).
 export function autoEnrollTargets(db, cls, at) {
-  if (!hasTarget(cls)) return 0;
+  if (!hasTarget(cls) || cls.paymentMethod !== 'CW') return 0;
   let added = 0;
   RESPONDENT_DIRECTORY.filter((p) => p.role === 'peserta' && isTargeted(cls, p)).forEach((p) => {
     const existing = db.enrollments.find((e) => e.userId === p.id && e.classId === cls.id);
@@ -63,11 +65,11 @@ function alignPendingSample(db) {
   return true;
 }
 
-// Persetujuan admin hanya untuk peserta di luar wajib kelas (CW/GW).
+// Persetujuan peserta hanya untuk Group Wallet (GH/DH lalu Admin Corpu).
 function alignApproval(db) {
   let changed = false;
   db.classes.forEach((k) => {
-    const need = hasTarget(k);
+    const need = k.paymentMethod === 'GW';
     if (!!k.needApproval !== need) {
       k.needApproval = need;
       changed = true;
@@ -76,7 +78,7 @@ function alignApproval(db) {
   // Individual Wallet tanpa persetujuan: pendaftaran lama yang menunggu langsung terdaftar.
   db.enrollments.forEach((e) => {
     const k = db.classes.find((x) => x.id === e.classId);
-    if (e.status === 'PENDING_APPROVAL' && k && !hasTarget(k)) {
+    if (e.status === 'PENDING_APPROVAL' && k && k.paymentMethod === 'IW') {
       e.status = 'ONGOING';
       changed = true;
     }

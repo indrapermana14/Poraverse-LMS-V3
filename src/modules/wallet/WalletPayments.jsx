@@ -1,5 +1,5 @@
 // Persetujuan pembayaran kelas dari Corporate/Group Wallet oleh approver GH/DH.
-// Corporate Wallet: diputuskan Admin Corpu Pusat. Group Wallet: cukup satu approver (GH atau DH).
+// Corporate Wallet dan Group Wallet Kantor Pusat: diputuskan Admin Corpu Pusat. Group Wallet anak usaha: cukup satu approver (GH atau DH).
 import { useState } from 'react';
 import { Badge, Button, Group, Modal, ScrollArea, Select, Stack, Table, Text, Textarea } from '@mantine/core';
 import { useDecideWalletPayment, useScope, useWalletPayments } from '@/data/hooks';
@@ -23,7 +23,7 @@ function DecisionModal({ item, approve, onClose }) {
         </Text>
         <Select
           label={`Diputuskan oleh (${item.stepLabel})`}
-          description={item.step === 'CORPU' ? 'Corporate Wallet diputuskan Admin Corpu Pusat.' : 'Approver dicatat per entitas. Prototype: Admin Corpu bertindak atas nama approver.'}
+          description={item.step === 'CORPU' ? 'Corporate Wallet diputuskan Admin Corpu Pusat.' : item.step === 'HO' ? 'Group Wallet Kantor Pusat tidak punya admin sendiri; diputuskan Admin Wallet Corpu Pusat.' : 'Approver dicatat per entitas. Prototype: Admin Corpu bertindak atas nama approver.'}
           data={item.approvers.length ? item.approvers : ['Admin Wallet']}
           value={who}
           onChange={setWho}

@@ -10,7 +10,7 @@ import { courseFacts } from './components/LearnerUI';
 
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
-const active = (enrollments) => enrollments.filter((e) => e.status !== 'REJECTED');
+const active = (enrollments) => enrollments.filter((e) => !['REJECTED', 'CANCELLED'].includes(e.status));
 
 // LH per bulan tahun berjalan: menit chapter dihitung pada bulan chapter selesai.
 // Sertifikat luar LMS yang disetujui dihitung di bulan terbitnya.

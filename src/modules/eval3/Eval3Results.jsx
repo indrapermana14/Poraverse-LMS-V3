@@ -24,7 +24,7 @@ const COLUMNS = [
 ];
 const tie = (x, y) => x.person.name.localeCompare(y.person.name, 'id') || x.stage - y.stage;
 
-// trainerId: dibuka dari Manajemen Trainer (akses lewat trainer kelas, termasuk Subcon).
+// trainerId: dibuka dari Trainer (akses lewat trainer kelas, termasuk Subcon).
 export default function Eval3Results({ classId, trainerId }) {
   const scope = useScope();
   const admin = scope.kind === 'admin';

@@ -368,11 +368,29 @@ export function Background({ design, w, h }) {
 }
 
 // Sertifikat siap tampil (tanpa interaksi). Dipakai untuk kartu, pratinjau, unduh.
+// Huruf web (Plus Jakarta Sans) dimuat setelah kanvas pertama kali digambar;
+// kanvas digambar ulang begitu huruf siap supaya tidak tertinggal di huruf cadangan.
+export function useFontsReady() {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!document.fonts?.load) return undefined;
+    let alive = true;
+    Promise.all(["400 16px 'Plus Jakarta Sans'", "700 16px 'Plus Jakarta Sans'", "italic 400 16px 'Plus Jakarta Sans'"].map((f) => document.fonts.load(f)))
+      .then(() => alive && setN((x) => x + 1))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return n;
+}
+
 export default function CertificateStage({ template, data, width = 360, stageRef }) {
+  const fontsReady = useFontsReady();
   const { w, h } = pageSize(template.orientation, template.size);
   const scale = width / w;
   return (
-    <Stage ref={stageRef} width={w * scale} height={h * scale} scaleX={scale} scaleY={scale} listening={false} style={{ lineHeight: 0 }}>
+    <Stage key={fontsReady} ref={stageRef} width={w * scale} height={h * scale} scaleX={scale} scaleY={scale} listening={false} style={{ lineHeight: 0 }}>
       <Layer listening={false}>
         <Background design={template.design} w={w} h={h} />
         {template.design.elements.map((el) => (
@@ -398,7 +416,7 @@ export function downloadStage(stage, template, fileName) {
 
 export const templateFacts = (t) => [TEMPLATE_CATEGORIES[t.category]?.label, t.orientation === 'PORTRAIT' ? 'Portrait' : 'Landscape', validityLabel(t.validity)];
 
-const CHANNEL_BG = { LMS: 'ornamen', SAP: 'gradasi', THANOS: 'guilloche', ISMA: 'bingkai', EKSTERNAL: 'gradasi' };
+const CHANNEL_BG = { LMS: 'ornamen', SAP: 'gradasi', THANOS: 'guilloche', ISMA: 'bingkai', EKSTERNAL: 'gradasi', KEAHLIAN: 'bingkai' };
 
 // Sertifikat dari kanal lain tidak punya template LMS; pratinjaunya memakai
 // desain umum dengan penerbit sebagai penandatangan.
