@@ -170,6 +170,8 @@ lihat [[2026-11-12-flow-dan-layout-putaran-1]] dan
 | Corpu: atur kurasi beranda (Atur Rekomendasi), tanpa banner | Selesai (2026-11-25, [[2026-11-25-atur-rekomendasi]]) |
 | Sertifikat: terbit lintas kanal, sinkronisasi, rekap Desember, template kanvas, verifikasi unggahan pegawai (semua POV) | Selesai (2026-11-16) |
 | Sertifikat: analitik (kadaluarsa per tahun, terbit per bulan, sebaran entitas/organisasi/jabatan/sumber/jenis/kursus) | Selesai (2026-12-01) |
+| Aturan kelas per metode pembayaran (CW/GW/IW), persetujuan GW dua tahap, batal otomatis IW H-1, Fundamental per kelas, rekomendasi dari aspirasi TMS | Selesai (2026-12-03, [[2026-12-03-aturan-pembayaran-fundamental-rekomendasi]]) |
+| Tutorial singkat per peran (tur bertahap di layar, muncul sekali, menu profil) | Selesai (2026-12-02, [[2026-12-02-tutorial-singkat]]) |
 | Trainer: profil, keahlian 1–10, riwayat mengajar; banyak trainer per kelas | Selesai (2026-11-16) |
 | Assessment: builder 4 langkah, hasil dan analisis, pengisian peserta/Vendor/Subcon | Selesai (2026-11-16) |
 | Subcon: Tugas Saya, penyusun chapter/pre-test/post-test, kirim ke Vendor | Selesai (putaran 2) |
@@ -203,7 +205,7 @@ lihat [[2026-11-12-flow-dan-layout-putaran-1]] dan
 Tanyakan dulu sebelum mengasumsikan salah satu dari ini:
 
 - ~~SPPD: kota kantor, penerbit, penandatangan, arti "BA"~~ → TMS + koreksi Admin; Vendor mengajukan, Admin Corpu menerbitkan; tanda tangan lewat PEO; BA = berita acara per kelas; biaya tetap bila ditolak ([[2026-11-25-keputusan-sppd-lanjutan]])
-- Fitur peserta unlimited (kuota tanpa batas) seperti LMS lama: dicatat dulu, belum dibuat ([[2026-11-30-catatan-uji-vendor]])
+- ~~Fitur peserta unlimited (kuota tanpa batas)~~ → hanya Individual Wallet, tanpa batas maksimum, minimum tetap ([[2026-12-03-aturan-pembayaran-fundamental-rekomendasi]])
 - Server email untuk notifikasi tiket (prototype: Menunggu integrasi)
 - SPPD: mekanisme integrasi PEO (termasuk nomor surat) dan Pelindo Travel
 - Mekanisme kirim sertifikat Portaverse ke SAP (belum ada, masih diajukan ke pihak terkait; prototype: "Menunggu integrasi")
@@ -224,7 +226,7 @@ Tanyakan dulu sebelum mengasumsikan salah satu dari ini:
 - Apakah materi terkunci untuk Subcon setelah dikirim ke Vendor (prototype: ya)
 - ~~Siapa menilai soal essay dan unggah file~~ → belum ada; penilaian manual di luar sistem, sistem hanya mengecek terisi ([[2026-11-19-struktur-tabel-v3]])
 - ~~Siapa mengelola data penandatangan sertifikat~~ → Admin Corpu lewat Manajemen Tanda Tangan, pemilik mengisi sendiri lewat undangan + PIN ([[2026-11-17-wallet-analytics-unduhan-tanda-tangan]])
-- ~~Persetujuan approver GH/DH atas pemotongan saldo wallet~~ → saldo ditahan saat kelas terbit; Corporate Wallet disetujui Admin Corpu Pusat; Group Wallet cukup satu approver (GH atau DH)
+- ~~Persetujuan approver GH/DH atas pemotongan saldo wallet~~ → saldo ditahan saat kelas terbit; Corporate Wallet disetujui Admin Corpu Pusat; Group Wallet cukup satu approver (GH atau DH); pendaftaran peserta kelas Group Wallet: dua tahap GH/DH lalu Admin Corpu ([[2026-12-03-aturan-pembayaran-fundamental-rekomendasi]])
 - Isi pilihan "Modul" di assessment (prototype: LMS, KMS, TMS, Performance, EM) dan
   apakah admin juga bisa menjadi responden (prototype: Pegawai, Vendor, Subcon)
 - Sumber data jumlah pegawai per grup/jabatan untuk Target Wajib Kelas (prototype: data contoh)
