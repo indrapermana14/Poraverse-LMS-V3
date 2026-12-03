@@ -10,15 +10,27 @@ Nomor versi: MINOR naik untuk fitur atau perubahan alur, PATCH naik untuk perbai
 ### Baru
 
 - Form pengajuan Subcon satu halaman dengan draft tersimpan otomatis, jumlah isian wajib yang belum lengkap, dan status yang selalu terlihat: Draft, Di Vendor, Perlu perbaikan, Di Admin Corpu, Terbit.
+- Riwayat kursus dan Riwayat Individual Wallet di Pengembangan Saya kini punya filter periode (dengan pilihan cepat Bulan ini, Triwulan ini, Tahun ini, dan lainnya) dan halaman per 10 baris. Riwayat kursus memakai jadwal kelas yang beririsan dengan periode; Riwayat Wallet memakai tanggal transaksi. Jumlah di tiap status ikut periode yang dipilih.
+- Evaluasi Level 3 di Tim Saya kini punya filter status, tahap, dan periode jadwal penilaian, serta tombol "Hapus filter". Kartu status di atas tetap bisa diklik dan selaras dengan filter status.
 
 ### Perubahan
 
 - Portofolio Subcon kini punya dua tab: Kursus terbit dan Pengajuan. Subcon bisa mengajukan kursus baru beserta minimal satu kelas, atau kelas baru untuk kursus terbit miliknya (tombol "Ajukan kelas baru" di setiap kursus). Data kursus diwariskan, tidak perlu diisi ulang.
 - Vendor menerima pengajuan Subcon di Tugas Saya. "Proses jadi pengajuan" membuat draft berisi kursus, kelas, Harga Subcon, dan Subcon sebagai penyusun materi; Vendor melengkapi harga, jadwal, dan pembayaran lalu mengirim ke Admin Corpu. "Kembalikan ke Subcon" meminta perbaikan dengan catatan.
 - Kelas portofolio lepas dan tab Usulan kursus diganti alur pengajuan baru. Data lama dipindah menjadi draft pengajuan. Tombol "Dari portofolio Subcon" di langkah Kelas dan jadwal dihapus.
+- Tab SPPD dan Permintaan role di Tim Saya disembunyikan sementara. Tautan lama ke kedua tab membuka tab Evaluasi Level 3.
+- Jam belajar per rumpun jabatan kini menampilkan jam yang sudah dijalani dari total durasi kursus yang diikuti (mis. "1,3 jam / 4,0 jam"), dan batangnya menunjukkan persentase tersebut.
+- Kartu "Kursus selesai" di Dashboard Pengembangan Saya bisa diklik dan langsung menggulir ke Riwayat kursus.
+- Tab "Kursus untuk Anda" di Pengembangan Saya digabung ke tab Kompetensi: daftar kursus Wajib, Fundamental, dan rekomendasi kini tampil di bawah kompetensi. Tautan lama dan pengingat kursus wajib di Beranda membuka tab Kompetensi.
+- Kartu "Hasil tes" (perbandingan pre-test dan post-test per kursus) dan ubin "Peningkatan nilai" di Pengembangan Saya peserta dihapus.
+- Bagian "Kursus dan kelas pilihan" di Beranda peserta diganti "Jelajah per rumpun jabatan": kartu bergaya banner untuk 12 rumpun jabatan (jumlah kursus atau "Belum ada kursus", dan tanda "Rumpun Anda") dalam satu baris yang bisa digeser seperti baris lain; "Lihat semua" menampilkan semua rumpun sekaligus, "Ringkas" mengembalikannya. Daftar rumpun di bawah halaman dihapus karena sudah dipindah ke atas.
+- Rumpun jabatan Satuan Pengawas Intern (tb_jobfam id 0) ditambahkan, jadi daftar rumpun kini 12 sesuai database.
+- Kotak pencarian di sapaan Beranda peserta dihapus. Kursus tetap bisa dicari di halaman Jelajah, yang dibuka lewat chip minat, "Lihat semua", atau kartu rumpun jabatan.
 
 ### Perbaikan
 
+- Tabel Bawahan di Tim Saya tidak lagi keluar dari kartunya di layar sedang; tabel bisa digeser ke samping, dan di ponsel tetap tampil sebagai kartu per bawahan.
+- Tab di Pengembangan Saya kini bergaya sama dengan Tim Saya: kotak tab dengan tab yang sedang dibuka bertanda jelas.
 - Saringan Dashboard LMS tidak lagi menimpa bilah atas saat halaman digulir.
 
 ## 1.18.0 — 3 Desember 2026
