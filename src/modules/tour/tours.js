@@ -40,8 +40,7 @@ const BUY = {
   title: 'Membeli kursus',
   desc: 'Mencari kursus, memilih batch, dan membayar dengan wallet.',
   steps: [
-    { path: '/belajar', target: { placeholder: 'Cari kursus, topik, atau penyelenggara' }, title: 'Cari kursus', body: 'Ketik nama kursus, topik, atau penyelenggara, lalu tekan **Cari**.' },
-    { path: '/belajar', target: { text: 'Kursus dan kelas pilihan' }, title: 'Atau pilih dari beranda', body: 'Kursus pilihan, wajib untuk jabatan Anda, dan yang populer tampil di beranda. Klik kartunya untuk membuka detail.' },
+    { path: '/belajar', target: { text: 'Jelajah per rumpun jabatan' }, title: 'Pilih dari beranda', body: 'Pilih rumpun jabatan untuk melihat semua kursusnya, atau klik kartu kursus di baris rekomendasi dan populer untuk membuka detail.' },
     { path: buyCoursePath, target: { text: 'Pilih batch' }, title: 'Pilih batch', body: 'Pilih jadwal kelas yang cocok. Tanggal, cara belajar, harga, dan sisa kursi terlihat di sini.' },
     { path: buyCoursePath, target: { text: 'Bayar dengan' }, title: 'Cara bayar', body: 'Kursus berbayar memakai **Individual Wallet** Anda. Kelas yang dibayar perusahaan (Corporate/Group Wallet) tidak memotong saldo Anda.' },
     { path: buyCoursePath, target: { text: 'Daftar dan bayar' }, title: 'Daftar dan bayar', body: 'Klik untuk mendaftar. Ringkasan harga muncul dulu sebelum saldo dipotong. Beberapa kelas perlu persetujuan Admin atau izin atasan.' },

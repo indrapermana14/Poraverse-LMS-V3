@@ -3,14 +3,14 @@
 // minat, lanjutan) di atas, baris umum di bawah. Baris kosong disembunyikan.
 // Tanpa banner promo dan leaderboard.
 import { useState } from 'react';
-import { Badge, Box, Button, Container, Group, Paper, SimpleGrid, Stack, Text, TextInput, ThemeIcon, UnstyledButton } from '@mantine/core';
-import { IconBriefcase, IconChevronRight, IconClock, IconListCheck, IconPencil, IconSearch } from '@tabler/icons-react';
+import { Badge, Box, Button, Container, Group, Paper, SimpleGrid, Stack, Text, ThemeIcon, UnstyledButton } from '@mantine/core';
+import { IconBriefcase, IconChevronRight, IconChevronUp, IconClock, IconListCheck, IconPencil } from '@tabler/icons-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CATEGORIES } from '@/data/seed';
 import { learner } from '@/data/learner';
 import { useAchievements, useGrowthProfile, useHomeCatalog, useLearnerCourses, useMyEnrollments } from '@/data/hooks';
-import { PageLoader } from '@/components/ui';
-import CuratedCourses, { enrollmentStatusByCourse, rowBadge } from '../components/CuratedCourses';
+import { CoverArt, PageLoader } from '@/components/ui';
+import { enrollmentStatusByCourse, rowBadge } from '../components/CuratedCourses';
 import { CourseRow, MyCourseCard, RowHeader, Scroller, relatedCourses } from '../components/HomeRows';
 import { SignatureInviteBanner } from '@/modules/signature/SignaturePages';
 import CertificateSummaryCard from '../components/CertificateSummary';
@@ -49,7 +49,7 @@ function StatCard({ icon: Icon, label, value, children, onClick }) {
 export default function LearnerHome() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const [q, setQ] = useState('');
+  const [allRumpun, setAllRumpun] = useState(false);
   const user = learner();
   const courses = useLearnerCourses();
   const enr = useMyEnrollments();
@@ -93,10 +93,28 @@ export default function LearnerHome() {
     .slice(0, 8)
     .map((course) => ({ course, note: `${(course.enrolledCount || 0).toLocaleString('id-ID')} pekerja sudah ikut` }));
 
-  const search = (e) => {
-    e.preventDefault();
-    navigate(q.trim() ? `/belajar/jelajah?q=${encodeURIComponent(q.trim())}` : '/belajar/jelajah');
-  };
+
+  const rumpunCards = CATEGORIES.map((c, i) => {
+              const count = all.filter((x) => courseRumpun(x).includes(c)).length;
+              const mineRumpun = c === pos.rumpun;
+              return (
+                <UnstyledButton
+                  key={c}
+                  aria-label={`${c}, ${count} kursus`}
+                  onClick={() => navigate(`/belajar/jelajah?kategori=${encodeURIComponent(c)}`)}
+                  sx={{ borderRadius: 14, transition: 'transform 150ms ease, box-shadow 150ms ease', '&:hover': { transform: 'translateY(-3px)', boxShadow: '0 10px 24px rgba(16,24,40,0.14)' }, '&:focus-visible': { outline: '2px solid #0B5FA5', outlineOffset: 2 } }}
+                >
+                  <Box sx={{ position: 'relative' }}>
+                    <CoverArt cover={i} label={count ? `${count} kursus` : 'Belum ada kursus'} title={c} height={132} radius={14} />
+                    {mineRumpun && (
+                      <Badge size="sm" radius="sm" sx={{ position: 'absolute', top: 12, right: 12, textTransform: 'none', background: 'rgba(255,255,255,0.92)', color: '#0B5FA5' }}>
+                        Rumpun Anda
+                      </Badge>
+                    )}
+                  </Box>
+                </UnstyledButton>
+              );
+            });
 
   return (
     <Container size={1280}>
@@ -113,23 +131,6 @@ export default function LearnerHome() {
         <Text sx={{ opacity: 0.9 }}>
           {ongoing.length ? `Anda punya ${ongoing.length} kelas yang sedang berjalan. Ayo lanjutkan.` : 'Mau belajar apa hari ini?'}
         </Text>
-        <form onSubmit={search}>
-          <Group spacing={8} mt="md" noWrap>
-            <TextInput
-              aria-label="Cari kursus"
-              icon={<IconSearch size={18} />}
-              placeholder="Cari kursus, topik, atau penyelenggara"
-              size="md"
-              radius="md"
-              value={q}
-              onChange={(e) => setQ(e.currentTarget.value)}
-              sx={{ flex: 1, flexGrow: '1 !important', maxWidth: 640 }}
-            />
-            <Button type="submit" size="md" radius="md" color="dark" variant="white">
-              Cari
-            </Button>
-          </Group>
-        </form>
         <Group spacing={8} mt="md">
           {(profile.interests.length ? profile.interests : CATEGORIES.slice(0, 4)).map((c) => (
             <Badge
@@ -165,7 +166,7 @@ export default function LearnerHome() {
 
       <IwExpiryAlert mb="md" />
       {wajibOpen + fundamentalOpen > 0 && (
-        <UnstyledButton onClick={() => navigate('/belajar/perkembangan?tab=untuk-anda')} sx={{ width: '100%', display: 'block', marginBottom: 16 }}>
+        <UnstyledButton onClick={() => navigate('/belajar/perkembangan?tab=kompetensi')} sx={{ width: '100%', display: 'block', marginBottom: 16 }}>
           <Paper p="md" sx={(t) => ({ border: `1px solid ${t.colors.orange[2]}`, background: t.colors.orange[0], borderRadius: 14, '&:hover': { borderColor: t.colors.orange[4] } })}>
             <Group position="apart" noWrap spacing="sm">
               <Group spacing={12} noWrap sx={{ minWidth: 0 }}>
@@ -204,34 +205,27 @@ export default function LearnerHome() {
           <CourseRow key={r.topic} title={`Karena Anda tertarik pada ${r.topic}`} subtitle="Rumpun jabatan yang Anda pilih sebagai minat" to={`/belajar/jelajah?kategori=${encodeURIComponent(r.topic)}`} items={r.items} />
         ))}
         {lastDone && <CourseRow title={`Karena Anda menyelesaikan ${lastDone.course.title}`} subtitle="Kursus lanjutan dan yang berkaitan" to={`/belajar/jelajah?kategori=${encodeURIComponent(lastDone.course.category)}`} items={afterDone} />}
-        <CuratedCourses enrollments={enr.data} />
+        <Box>
+          <RowHeader
+            title="Jelajah per rumpun jabatan"
+            subtitle="Pilih rumpun untuk melihat semua kursusnya"
+            right={
+              <Button variant="subtle" size="sm" px={6} rightIcon={allRumpun ? <IconChevronUp size={16} /> : <IconChevronRight size={16} />} onClick={() => setAllRumpun((x) => !x)}>
+                {allRumpun ? 'Ringkas' : 'Lihat semua'}
+              </Button>
+            }
+          />
+          {allRumpun ? (
+            <SimpleGrid cols={4} spacing="md" breakpoints={[{ maxWidth: 'lg', cols: 3 }, { maxWidth: 'sm', cols: 2 }, { maxWidth: 420, cols: 1 }]}>
+              {rumpunCards}
+            </SimpleGrid>
+          ) : (
+            <Scroller>{rumpunCards}</Scroller>
+          )}
+        </Box>
         <CourseRow title="Belajar singkat" subtitle="Bisa diselesaikan dalam 2 jam atau kurang" to="/belajar/jelajah?urut=popular" items={withStatus(short)} />
         <CourseRow title="Baru di Portaverse" subtitle="Kursus yang baru diterbitkan" to="/belajar/jelajah?urut=newest" items={withStatus((catalog.data.newest || []).slice(0, 8))} />
         <CourseRow title="Populer di Pelindo Group" subtitle="Paling banyak diikuti pekerja lain" to="/belajar/jelajah?urut=popular" items={withStatus(popular)} />
-        <Box>
-          <RowHeader title="Jelajah per rumpun jabatan" subtitle="Pilih rumpun untuk melihat semua kursusnya" />
-          <SimpleGrid cols={3} spacing="sm" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
-            {CATEGORIES.map((c) => ({ c, count: all.filter((x) => courseRumpun(x).includes(c)).length }))
-              .filter((r) => r.count > 0)
-              .map(({ c, count }) => {
-              return (
-                <UnstyledButton key={c} onClick={() => navigate(`/belajar/jelajah?kategori=${encodeURIComponent(c)}`)}>
-                  <Paper p="md" sx={(t) => ({ border: '1px solid #E4E8EE', borderRadius: 14, '&:hover': { borderColor: t.colors.pelindo[5] } })}>
-                    <Group position="apart" noWrap>
-                      <Box>
-                        <Text weight={700}>{c}</Text>
-                        <Text size="xs" color="dimmed">
-                          {count} kursus
-                        </Text>
-                      </Box>
-                      <IconChevronRight size={18} color="#98A2B3" />
-                    </Group>
-                  </Paper>
-                </UnstyledButton>
-              );
-            })}
-          </SimpleGrid>
-        </Box>
       </Stack>
     </Container>
   );

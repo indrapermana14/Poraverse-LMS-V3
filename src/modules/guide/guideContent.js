@@ -10,11 +10,10 @@ const N = 'Lonceng di kanan atas berubah merah bila ada kabar baru.';
 const PESERTA = [
   {
     id: 'p-beranda', title: 'Mengenal Beranda', path: '/belajar',
-    intro: 'Beranda adalah halaman pertama Anda. Dari sini Anda bisa mencari kursus, melanjutkan belajar, dan melihat hal yang perlu segera dikerjakan.',
-    flow: [['Anda', 'Masuk'], ['Anda', 'Lihat Beranda'], ['Anda', 'Cari kursus atau lanjutkan belajar'], ['Anda', 'Dapat sertifikat dan LH']],
+    intro: 'Beranda adalah halaman pertama Anda. Dari sini Anda bisa memilih kursus menurut minat, melanjutkan belajar, dan melihat hal yang perlu segera dikerjakan.',
+    flow: [['Anda', 'Masuk'], ['Anda', 'Lihat Beranda'], ['Anda', 'Pilih kursus atau lanjutkan belajar'], ['Anda', 'Dapat sertifikat dan LH']],
     shots: [
       { title: 'Bagian-bagian Beranda', path: '/belajar', prep: ['Lewati'], marks: [
-        ['Cari kursus, topik', 'Kotak cari', 'Tulis nama kursus atau topik, lalu tekan Cari.'],
         ['Pilih minat', 'Pilih minat', 'Pilih topik yang Anda suka supaya kursus yang muncul lebih cocok.'],
         ['Jam belajar', 'Jam belajar (LH)', 'Total jam belajar Anda tahun ini. Klik untuk melihat rinciannya.'],
         ['Sertifikat', 'Sertifikat', 'Jumlah sertifikat dan yang segera kadaluarsa.'],
