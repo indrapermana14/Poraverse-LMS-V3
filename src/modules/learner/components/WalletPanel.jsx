@@ -4,8 +4,8 @@
 // (addition/reduction + kursus/kelas). Aturan masa berlaku (catatan user
 // 2026-11-19): saldo berlaku satu tahun kalender, sisa hangus tiap 1 Januari
 // lalu direset ke saldo awal dari Admin Corpu Pusat (src/data/iwPolicy.js).
-import { useMemo, useState } from 'react';
-import { Alert, Badge, Box, Button, Group, Menu, Modal, NumberInput, Paper, Select, SimpleGrid, Table, Text, Textarea, ThemeIcon } from '@mantine/core';
+import { useEffect, useMemo, useState } from 'react';
+import { Alert, Badge, Box, Button, Group, Menu, Modal, NumberInput, Pagination, Paper, Select, SimpleGrid, Table, Text, Textarea, ThemeIcon } from '@mantine/core';
 import { IconArrowDownLeft, IconArrowUpRight, IconCalendarRepeat, IconClockHour4, IconDownload, IconPlus, IconWallet } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
@@ -13,6 +13,7 @@ import { useRequestTopup, useWallets } from '@/data/hooks';
 import { formatDate } from '@/data/format';
 import { exportTable } from '@/data/exportTable';
 import { iwExpiryWarning } from '@/data/iwPolicy';
+import PeriodPicker from '@/components/PeriodPicker';
 
 const rupiah = (n) => `Rp ${Math.round(n || 0).toLocaleString('id-ID')}`;
 const card = { border: '1px solid #E4E8EE', borderRadius: 16 };
@@ -28,6 +29,8 @@ const TOPUP_STATUS = {
   APPROVED: { label: 'Disetujui', color: 'teal' },
   REJECTED: { label: 'Ditolak', color: 'red' },
 };
+
+const PAGE = 10;
 
 function Mini({ icon: Icon, label, value, hint, color }) {
   return (
@@ -85,6 +88,9 @@ export default function WalletPanel() {
   const navigate = useNavigate();
   const { data, isLoading } = useWallets();
   const [kind, setKind] = useState('ALL');
+  const [range, setRange] = useState([null, null]);
+  const [page, setPage] = useState(1);
+  useEffect(() => setPage(1), [kind, range]);
   const [topupOpen, setTopupOpen] = useState(false);
 
   const rows = useMemo(() => {
@@ -112,7 +118,8 @@ export default function WalletPanel() {
   const outYear = thisYear.filter((r) => r.kind === 'OUT').reduce((s, r) => s + r.amount, 0);
   const bought = rows.filter((r) => r.kind === 'OUT');
   const pending = rows.filter((r) => r.kind === 'REQUEST' && r.status === 'PENDING');
-  const shown = rows.filter((r) => kind === 'ALL' || r.kind === kind);
+  const inRange = (at) => !range[0] || (!dayjs(at).isBefore(range[0], 'day') && !dayjs(at).isAfter(range[1], 'day'));
+  const shown = rows.filter((r) => (kind === 'ALL' || r.kind === kind) && inRange(r.at));
 
   const columns = [
     { key: 'at', label: 'Tanggal', value: (r) => dayjs(r.at).format('DD/MM/YYYY HH:mm') },
@@ -188,7 +195,10 @@ export default function WalletPanel() {
 
       <Group position="apart" mb="xs">
         <Text weight={700}>Riwayat</Text>
-        <Select data={KINDS} value={kind} onChange={(v) => setKind(v || 'ALL')} sx={{ width: 200, maxWidth: '100%' }} aria-label="Jenis riwayat" withinPortal />
+        <Group spacing="sm">
+          <PeriodPicker aria-label="Periode transaksi" placeholder="Semua periode" value={range} onChange={setRange} clearable sx={{ width: 250, maxWidth: '100%' }} />
+          <Select data={KINDS} value={kind} onChange={(v) => setKind(v || 'ALL')} sx={{ width: 200, maxWidth: '100%' }} aria-label="Jenis riwayat" withinPortal />
+        </Group>
       </Group>
       <Box sx={{ overflowX: 'auto' }}>
         <Table verticalSpacing="sm" sx={{ minWidth: 640 }}>
@@ -201,7 +211,7 @@ export default function WalletPanel() {
             </tr>
           </thead>
           <tbody>
-            {shown.map((r) => (
+            {shown.slice((page - 1) * PAGE, page * PAGE).map((r) => (
               <tr key={r.id}>
                 <td>
                   <Text size="sm">{formatDate(r.at)}</Text>
@@ -253,8 +263,13 @@ export default function WalletPanel() {
         </Table>
         {!shown.length && (
           <Text size="sm" color="dimmed" align="center" py="md">
-            {kind === 'OUT' ? 'Belum ada kursus yang dibeli dengan Individual Wallet.' : 'Belum ada riwayat.'}
+            {range[0] ? 'Tidak ada riwayat di periode ini.' : kind === 'OUT' ? 'Belum ada kursus yang dibeli dengan Individual Wallet.' : 'Belum ada riwayat.'}
           </Text>
+        )}
+        {Math.ceil(shown.length / PAGE) > 1 && (
+          <Group position="center" mt="md">
+            <Pagination page={page} onChange={setPage} total={Math.ceil(shown.length / PAGE)} size="sm" />
+          </Group>
         )}
       </Box>
       <TopupModal opened={topupOpen} onClose={() => setTopupOpen(false)} />

@@ -1,4 +1,4 @@
-// Kursus untuk Anda di Pengembangan Saya (MOM rapat 2026-12-01): kursus Wajib
+// Kursus untuk Anda di tab Kompetensi Pengembangan Saya (MOM rapat 2026-12-01): kursus Wajib
 // (Penugasan, Sesuai jabatan, PICA) dan Fundamental dipindah dari beranda ke sini.
 // Wajib sesuai jabatan dihitung otomatis (rumpun dan fungsi sama); Penugasan,
 // PICA, dan Fundamental diatur Admin Corpu.

@@ -2,8 +2,8 @@
 // analitik pengembangan diri. Catatan user 2026-11-19: hanya data yang ada di
 // Portaverse. Jalur karier, level keahlian, dan kursus per KPI belum punya
 // sumber data, jadi ditampilkan sebagai catatan, bukan perkiraan.
-import { Badge, Box, Button, Container, Divider, Group, Paper, Progress, SimpleGrid, Stack, Table, Tabs, Text, ThemeIcon, Tooltip, UnstyledButton } from '@mantine/core';
-import { IconAlertCircle, IconArrowRight, IconBriefcase, IconCertificate, IconCheck, IconChevronRight, IconClock, IconPrinter, IconTrendingUp, IconWallet } from '@tabler/icons-react';
+import { Badge, Box, Button, Container, Divider, Group, Paper, Progress, SimpleGrid, Stack, Table, Text, ThemeIcon, Tooltip, UnstyledButton } from '@mantine/core';
+import { IconAlertCircle, IconArrowRight, IconBriefcase, IconCertificate, IconCheck, IconChevronRight, IconClock, IconPrinter, IconWallet } from '@tabler/icons-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { learner } from '@/data/learner';
@@ -12,7 +12,7 @@ import { PENDING_SOURCES } from '@/data/growthApi';
 import useHashScroll from '@/components/useHashScroll';
 import { useAchievements, useGrowthProfile, useHomeCatalog, useLearnerCourses, useMyCertificates, useMyEnrollments, useWallets } from '@/data/hooks';
 import { formatDate } from '@/data/format';
-import { EmptyState, PageLoader } from '@/components/ui';
+import { EmptyState, PageLoader, SegmentTabs } from '@/components/ui';
 import MyEval3Card from '@/modules/eval3/MyEval3Card';
 import MyCertificates from '@/modules/certificate/MyCertificates';
 import PendingSource from '../components/PendingSource';
@@ -21,11 +21,10 @@ import CoursesForYou from '../components/CoursesForYou';
 import CourseHistory from '../components/CourseHistory';
 import IwExpiryAlert from '../components/IwExpiryAlert';
 import { iwExpiryWarning } from '@/data/iwPolicy';
-import { MONTHS, competenciesFromCourses, coursesForPosition, kpiStatus, lhByMonth, takenIds, testGains } from '../growth';
+import { MONTHS, competenciesFromCourses, coursesForPosition, kpiStatus, lhByMonth, takenIds } from '../growth';
 
 const TABS = [
   { value: 'dashboard', label: 'Dashboard' },
-  { value: 'untuk-anda', label: 'Kursus untuk Anda' },
   { value: 'karier', label: 'Jabatan' },
   { value: 'kompetensi', label: 'Kompetensi' },
   { value: 'kpi', label: 'KPI', hidden: true },
@@ -130,27 +129,29 @@ function Summary({ ach, enrollments, profile, certs, catalog, wallets, courses }
   const toTab = (tab) => navigate(`/belajar/perkembangan?tab=${tab}`);
   const months = lhByMonth(enrollments, certs);
   const max = Math.max(...months, 1);
-  const gains = testGains(enrollments);
-  const avgGain = gains.length ? Math.round(gains.reduce((s, g) => s + g.post - g.pre, 0) / gains.length) : null;
   const done = enrollments.filter((e) => e.status === 'COMPLETED');
   const activeCerts = certs.filter((c) => c.status === 'ACTIVE' || c.status === 'EXPIRING').length;
   const now = dayjs().month();
   const history = enrollments.filter((e) => !['REJECTED', 'CANCELLED'].includes(e.status));
   const walletBalance = wallets?.wallets?.personal?.balance;
-  const scrollToWallet = () => document.getElementById('individual-wallet')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const scrollTo = (id) => () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const scrollToWallet = scrollTo('individual-wallet');
 
-  // LH per rumpun jabatan (kategori kursus) dari kursus yang diikuti.
-  const byRumpun = Object.entries({
-    ...history.reduce((acc, e) => {
+  // LH per rumpun jabatan (kategori kursus): jam yang sudah dijalani / total durasi chapter
+  // kelas yang diikuti. Waktu tes bisa membuat jam dijalani melebihi durasi chapter, jadi
+  // total tidak pernah lebih kecil dari jam dijalani. Sertifikat luar LMS dihitung penuh.
+  const byRumpun = Object.entries(
+    history.reduce((acc, e) => {
       const key = e.course.category || 'Lainnya';
-      acc[key] = (acc[key] || 0) + (e.learningSeconds || 0);
+      const total = (e.cls?.chapters || []).reduce((s, c) => s + (c.minutes || 0) * 60, 0);
+      const cur = acc[key] || { done: 0, total: 0 };
+      acc[key] = { done: cur.done + (e.learningSeconds || 0), total: cur.total + total };
       return acc;
-    }, {}),
-    ...(ach.externalSeconds ? { 'Sertifikat luar LMS': ach.externalSeconds } : {}),
-  })
-    .filter(([, sec]) => sec > 0)
-    .sort((a, b) => b[1] - a[1]);
-  const maxRumpun = Math.max(1, ...byRumpun.map(([, s]) => s));
+    }, ach.externalSeconds ? { 'Sertifikat luar LMS': { done: ach.externalSeconds, total: ach.externalSeconds } } : {}),
+  )
+    .map(([name, v]) => [name, { ...v, total: Math.max(v.total, v.done) }])
+    .filter(([, v]) => v.total > 0)
+    .sort((a, b) => b[1].done - a[1].done || b[1].total - a[1].total);
 
   // Perlu perhatian: wajib belum selesai, sertifikat segera kadaluarsa,
   // pendaftaran menunggu, top up menunggu.
@@ -177,10 +178,9 @@ function Summary({ ach, enrollments, profile, certs, catalog, wallets, courses }
   return (
     <Stack spacing="lg">
       <IwExpiryAlert />
-      <SimpleGrid cols={5} spacing="sm" breakpoints={[{ maxWidth: 'lg', cols: 3 }, { maxWidth: 'sm', cols: 2 }]}>
+      <SimpleGrid cols={4} spacing="sm" breakpoints={[{ maxWidth: 'md', cols: 2 }]}>
         <Tile icon={IconClock} tone="blue" label="Jam belajar tahun ini" value={`${hours(ach.totalSeconds)} jam`} hint={`${dayjs().year()}, kursus dan sertifikat disetujui`} />
-        <Tile icon={IconCheck} tone="teal" label="Kursus selesai" value={done.length} hint={`${history.length - done.length} sedang/menunggu`} />
-        <Tile icon={IconTrendingUp} tone="violet" label="Peningkatan nilai" value={avgGain == null ? '-' : `+${avgGain} poin`} hint="Rata-rata pre-test ke post-test" />
+        <Tile icon={IconCheck} tone="teal" label="Kursus selesai" value={done.length} hint={`${history.length - done.length} sedang/menunggu · lihat riwayat`} onClick={scrollTo('riwayat-kursus')} />
         <Tile icon={IconCertificate} tone="orange" label="Sertifikat berlaku" value={activeCerts} hint={`${certs.length} seluruhnya · lihat`} onClick={() => toTab('sertifikat')} />
         <Tile icon={IconWallet} tone="navy" label="Individual Wallet" value={walletBalance == null ? '-' : rupiah(walletBalance)} hint="Saldo · lihat riwayat" onClick={scrollToWallet} />
       </SimpleGrid>
@@ -215,21 +215,21 @@ function Summary({ ach, enrollments, profile, certs, catalog, wallets, courses }
       <Paper p="lg" sx={card}>
         <Text weight={700}>Jam belajar per rumpun jabatan</Text>
         <Text size="sm" color="dimmed" mb="md">
-          Dari kursus yang Anda ikuti dan sertifikat yang disetujui
+          Jam yang sudah dijalani dari total durasi kursus yang Anda ikuti, ditambah sertifikat yang disetujui
         </Text>
         {byRumpun.length ? (
           <Stack spacing="sm">
-            {byRumpun.map(([name, sec]) => (
+            {byRumpun.map(([name, { done, total }]) => (
               <Box key={name}>
                 <Group position="apart" noWrap>
                   <Text size="sm" lineClamp={1}>
                     {name}
                   </Text>
                   <Text size="sm" weight={600} sx={{ flexShrink: 0 }}>
-                    {hours(sec)} jam
+                    {hours(done)} jam / {hours(total)} jam
                   </Text>
                 </Group>
-                <Progress value={(sec / maxRumpun) * 100} mt={4} sx={{ flex: 1, flexGrow: '1 !important' }} />
+                <Progress value={(done / total) * 100} mt={4} sx={{ flex: 1, flexGrow: '1 !important' }} />
               </Box>
             ))}
           </Stack>
@@ -237,53 +237,6 @@ function Summary({ ach, enrollments, profile, certs, catalog, wallets, courses }
           <Text size="sm" color="dimmed">Belum ada jam belajar.</Text>
         )}
       </Paper>
-      </SimpleGrid>
-
-      <SimpleGrid cols={1} spacing="lg">
-        <Paper p="lg" sx={card}>
-          <Text weight={700}>Hasil tes</Text>
-          <Text size="sm" color="dimmed" mb="md">
-            Perbandingan nilai sebelum dan sesudah belajar
-          </Text>
-          {gains.length ? (
-            <Stack spacing="md">
-              {gains.map((g) => (
-                <Box key={g.id}>
-                  <Group position="apart" noWrap>
-                    <Text size="sm" weight={600} lineClamp={1}>
-                      {g.title}
-                    </Text>
-                    <Badge color={g.post >= g.pre ? 'teal' : 'red'} variant="light" sx={{ textTransform: 'none', flexShrink: 0 }}>
-                      {g.post >= g.pre ? '+' : ''}
-                      {g.post - g.pre} poin
-                    </Badge>
-                  </Group>
-                  <Group spacing={8} mt={6} noWrap>
-                    <Text size="xs" color="dimmed" sx={{ width: 64 }}>
-                      Pre-test
-                    </Text>
-                    <Progress value={g.pre} color="gray" sx={{ flex: 1, flexGrow: '1 !important' }} />
-                    <Text size="xs" sx={{ width: 28 }}>
-                      {g.pre}
-                    </Text>
-                  </Group>
-                  <Group spacing={8} mt={4} noWrap>
-                    <Text size="xs" color="dimmed" sx={{ width: 64 }}>
-                      Post-test
-                    </Text>
-                    <Progress value={g.post} color="teal" sx={{ flex: 1, flexGrow: '1 !important' }} />
-                    <Text size="xs" sx={{ width: 28 }}>
-                      {g.post}
-                    </Text>
-                  </Group>
-                </Box>
-              ))}
-            </Stack>
-          ) : (
-            <Text size="sm" color="dimmed">Hasil muncul setelah Anda menyelesaikan pre-test dan post-test sebuah kelas.</Text>
-          )}
-        </Paper>
-
       </SimpleGrid>
 
       <CourseHistory enrollments={enrollments} courses={courses || []} assignments={catalog?.assignment || []} />
@@ -576,7 +529,9 @@ function Cv({ profile, enrollments, certs }) {
 
 export default function MyGrowth() {
   const [params, setParams] = useSearchParams();
-  const tab = TABS.some((t) => t.value === params.get('tab')) ? params.get('tab') : 'dashboard';
+  // Tab lama "Kursus untuk Anda" kini ada di Kompetensi.
+  const asked = params.get('tab') === 'untuk-anda' ? 'kompetensi' : params.get('tab');
+  const tab = TABS.some((t) => t.value === asked) ? asked : 'dashboard';
   const ach = useAchievements();
   const enr = useMyEnrollments();
   const growth = useGrowthProfile();
@@ -605,21 +560,19 @@ export default function MyGrowth() {
         </Badge>
       </Group>
 
-      <Tabs value={tab} onTabChange={(v) => setParams(v === 'dashboard' ? {} : { tab: v })} mb="lg">
-        <Tabs.List sx={{ flexWrap: 'nowrap', overflowX: 'auto' }}>
-          {TABS.map((t) => (
-            <Tabs.Tab key={t.value} value={t.value}>
-              {t.label}
-            </Tabs.Tab>
-          ))}
-        </Tabs.List>
-      </Tabs>
+      <Box mb="lg">
+        <SegmentTabs value={tab} onChange={(v) => setParams(v === 'dashboard' ? {} : { tab: v })} items={TABS} />
+      </Box>
 
       {tab === 'dashboard' && <Summary ach={ach.data} enrollments={enrollments} profile={profile} certs={certs.data || []} catalog={catalog.data} wallets={wallets.data} courses={courses.data} />}
       {tab === 'dashboard' && <MyEval3Card />}
-      {tab === 'untuk-anda' && <CoursesForYou catalog={catalog.data} enrollments={enrollments} />}
       {tab === 'karier' && <Career profile={profile} courses={courses.data} taken={taken} />}
-      {tab === 'kompetensi' && <Competencies profile={profile} enrollments={enrollments} />}
+      {tab === 'kompetensi' && (
+        <Stack spacing="lg">
+          <Competencies profile={profile} enrollments={enrollments} />
+          <CoursesForYou catalog={catalog.data} enrollments={enrollments} />
+        </Stack>
+      )}
       {tab === 'kpi' && <Kpi profile={profile} />}
       {tab === 'sertifikat' && <MyCertificates />}
       {tab === 'cv' && <Cv profile={profile} enrollments={enrollments} certs={certs.data || []} />}

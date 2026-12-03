@@ -2,14 +2,15 @@
 // 2026-11-19): asal kursus (undangan Target Wajib Kelas dari Admin Corpu atau
 // Vendor, penugasan, daftar sendiri) dan status waktu (segera dimulai,
 // berlangsung, dikerjakan, selesai, terlewat, dan lainnya).
-import { useMemo, useState } from 'react';
-import { Badge, Box, Button, Group, Menu, Paper, Progress, Select, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { useEffect, useMemo, useState } from 'react';
+import { Badge, Box, Button, Group, Menu, Pagination, Paper, Progress, Select, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { IconDownload, IconSearch } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { formatDateRange } from '@/data/format';
 import { METHODS } from '@/data/rules';
 import { exportTable } from '@/data/exportTable';
+import PeriodPicker from '@/components/PeriodPicker';
 import { SOURCE, TIMELINE, courseHistory } from '../growth';
 
 const card = { border: '1px solid #E4E8EE', borderRadius: 16 };
@@ -29,12 +30,25 @@ function actionOf(r) {
   return { label: 'Lihat kursus', to: `/belajar/kursus/${r.course.id}` };
 }
 
+const PAGE = 10;
+
 export default function CourseHistory({ enrollments, courses, assignments }) {
   const navigate = useNavigate();
   const [timeline, setTimeline] = useState('ALL');
   const [source, setSource] = useState('ALL');
   const [q, setQ] = useState('');
-  const all = useMemo(() => courseHistory({ enrollments, courses, assignments }), [enrollments, courses, assignments]);
+  const [range, setRange] = useState([null, null]);
+  const [page, setPage] = useState(1);
+  useEffect(() => setPage(1), [timeline, source, q, range]);
+  const history = useMemo(() => courseHistory({ enrollments, courses, assignments }), [enrollments, courses, assignments]);
+  // Periode: jadwal kelas beririsan dengan rentang. Kelas tanpa tanggal selesai dianggap terus berjalan.
+  const all = range[0]
+    ? history.filter((r) => {
+        const start = r.cls?.startDate;
+        const end = r.cls?.noEndDate ? null : r.cls?.endDate;
+        return (!start || !dayjs(start).isAfter(range[1], 'day')) && (!end || !dayjs(end).isBefore(range[0], 'day'));
+      })
+    : history;
   const counts = all.reduce((acc, r) => ({ ...acc, [r.timeline.key]: (acc[r.timeline.key] || 0) + 1 }), {});
   const rows = all.filter(
     (r) =>
@@ -67,7 +81,7 @@ export default function CourseHistory({ enrollments, courses, assignments }) {
   const chips = Object.entries(TIMELINE).filter(([k]) => counts[k]);
 
   return (
-    <Paper p="lg" sx={card}>
+    <Paper p="lg" sx={{ ...card, scrollMarginTop: 120 }} id="riwayat-kursus">
       <Group position="apart" align="flex-start" mb="md">
         <Box>
           <Text weight={700}>Riwayat kursus</Text>
@@ -108,6 +122,7 @@ export default function CourseHistory({ enrollments, courses, assignments }) {
       <Group spacing="sm" mb="sm">
         <TextInput icon={<IconSearch size={16} />} placeholder="Cari kursus atau kelas" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 200, maxWidth: 320 }} />
         <Select data={SOURCE_FILTER} value={source} onChange={(v) => setSource(v || 'ALL')} aria-label="Asal kursus" sx={{ width: 240, '@media (max-width: 576px)': { width: '100%' } }} withinPortal />
+        <PeriodPicker aria-label="Periode jadwal kelas" placeholder="Semua periode" value={range} onChange={setRange} clearable sx={{ width: 250, '@media (max-width: 576px)': { width: '100%' } }} />
       </Group>
 
       <Box sx={{ overflowX: 'auto' }}>
@@ -124,7 +139,7 @@ export default function CourseHistory({ enrollments, courses, assignments }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => {
+            {rows.slice((page - 1) * PAGE, page * PAGE).map((r) => {
               const t = TIMELINE[r.timeline.key];
               const s = SOURCE[r.source.key];
               const act = actionOf(r);
@@ -194,6 +209,11 @@ export default function CourseHistory({ enrollments, courses, assignments }) {
           <Text size="sm" color="dimmed" align="center" py="md">
             Tidak ada kursus untuk filter ini.
           </Text>
+        )}
+        {Math.ceil(rows.length / PAGE) > 1 && (
+          <Group position="center" mt="md">
+            <Pagination page={page} onChange={setPage} total={Math.ceil(rows.length / PAGE)} size="sm" />
+          </Group>
         )}
       </Box>
     </Paper>
