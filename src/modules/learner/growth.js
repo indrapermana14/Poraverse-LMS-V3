@@ -36,12 +36,6 @@ export function lhByMonth(enrollments, certs = [], year = dayjs().year()) {
   return out;
 }
 
-export function testGains(enrollments) {
-  return active(enrollments)
-    .filter((e) => e.progress?.preTest?.score != null && e.progress?.postTest?.score != null)
-    .map((e) => ({ id: e.id, title: e.course.title, pre: e.progress.preTest.score, post: e.progress.postTest.score }));
-}
-
 // Kompetensi dari kelas yang sudah diselesaikan (tb_lms_class_competency).
 export function competenciesFromCourses(enrollments) {
   const map = new Map();

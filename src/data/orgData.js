@@ -1,12 +1,14 @@
 // Penggolongan kursus yang benar-benar ada di Portaverse (catatan user
 // 2026-11-19: jangan mengarang data). Nama diambil dari database staging:
-// - Rumpun jabatan = tb_jobfam (11 baris), dipakai kelas lewat tb_lms_class_job_family
+// - Rumpun jabatan = tb_jobfam (12 baris, jobfam_id 0–11), dipakai kelas lewat tb_lms_class_job_family
 // - Fungsi jabatan = tb_job_function (per rumpun), lewat tb_lms_class_job_function
 // - Organisasi = tb_group_master, penyelenggara kursus (tb_lms_course.group_master_id)
 // - Kompetensi = tb_competency, lewat tb_lms_class_competency
 // tb_lms_course tidak punya kolom kategori; "kategori" di prototype = rumpun jabatan.
 
 export const RUMPUN_JABATAN = [
+  // jobfam_id 0; fungsi jabatannya belum dicatat di prototype.
+  { name: 'Satuan Pengawas Intern', functions: [] },
   { name: 'Kepatuhan', functions: ['Pengendalian Internal', 'Manajemen Risiko', 'Tatakelola Perusahaan (Good Corporate Governance)', 'Manajemen Mutu', 'Pengelolaan K3L', 'Anti Penyuapan'] },
   { name: 'Sekertariat Perusahaan', functions: ['Komunikasi Perusahaan', 'Hubungan Masyarakat', 'Tata Usaha Direksi', 'Tanggung Jawab Sosial dan Lingkungan (TJSL)', 'Hubungan Lembaga'] },
   { name: 'Strategi dan Bisnis', functions: ['Strategi Perusahaan', 'Transformasi Perusahaan', 'Pengelolaan Aset/Properti', 'Pengelolaan Anak Perusahaan', 'Pengembangan Bisnis', 'Kerja Sama Usaha', 'Hubungan Pelanggan', 'Komersial'] },

@@ -40,8 +40,7 @@ const BUY = {
   title: 'Membeli kursus',
   desc: 'Mencari kursus, memilih batch, dan membayar dengan wallet.',
   steps: [
-    { path: '/belajar', target: { placeholder: 'Cari kursus, topik, atau penyelenggara' }, title: 'Cari kursus', body: 'Ketik nama kursus, topik, atau penyelenggara, lalu tekan **Cari**.' },
-    { path: '/belajar', target: { text: 'Kursus dan kelas pilihan' }, title: 'Atau pilih dari beranda', body: 'Kursus pilihan, wajib untuk jabatan Anda, dan yang populer tampil di beranda. Klik kartunya untuk membuka detail.' },
+    { path: '/belajar', target: { text: 'Jelajah per rumpun jabatan' }, title: 'Pilih dari beranda', body: 'Pilih rumpun jabatan untuk melihat semua kursusnya, atau klik kartu kursus di baris rekomendasi dan populer untuk membuka detail.' },
     { path: buyCoursePath, target: { text: 'Pilih batch' }, title: 'Pilih batch', body: 'Pilih jadwal kelas yang cocok. Tanggal, cara belajar, harga, dan sisa kursi terlihat di sini.' },
     { path: buyCoursePath, target: { text: 'Bayar dengan' }, title: 'Cara bayar', body: 'Kursus berbayar memakai **Individual Wallet** Anda. Kelas yang dibayar perusahaan (Corporate/Group Wallet) tidak memotong saldo Anda.' },
     { path: buyCoursePath, target: { text: 'Daftar dan bayar' }, title: 'Daftar dan bayar', body: 'Klik untuk mendaftar. Ringkasan harga muncul dulu sebelum saldo dipotong. Beberapa kelas perlu persetujuan Admin atau izin atasan.' },
@@ -78,12 +77,10 @@ const GROWTH = {
 const TEAM = {
   id: 'tim',
   title: 'Tim Saya',
-  desc: 'Menilai bawahan, menyetujui SPPD dan permintaan role.',
+  desc: 'Menilai bawahan dan melihat perkembangan mereka.',
   steps: [
     { path: '/tim', target: { prefix: 'Evaluasi Level 3', sel: '[role=tab]' }, title: 'Evaluasi Level 3', body: 'Penilaian untuk bawahan yang sudah menyelesaikan kelas, pada periode yang ditentukan pembuat kelas.' },
     { path: '/tim', target: { text: 'Nilai', sel: 'button' }, title: 'Isi penilaian', body: 'Klik **Nilai** untuk membuka form. Jawaban tersimpan otomatis sampai Anda kirim.' },
-    { path: '/tim', target: { prefix: 'SPPD', sel: '[role=tab]' }, title: 'SPPD', body: 'Izin perjalanan dinas bawahan untuk kelas tatap muka di luar kota. Setujui atau tolak di sini.' },
-    { path: '/tim', target: { prefix: 'Permintaan role', sel: '[role=tab]' }, title: 'Permintaan role', body: 'Permintaan akses peran dari bawahan yang menunggu persetujuan Anda.' },
     { path: '/tim', target: { prefix: 'Bawahan', sel: '[role=tab]' }, title: 'Bawahan', body: 'Daftar bawahan beserta kursus dan perkembangannya.' },
   ],
 };

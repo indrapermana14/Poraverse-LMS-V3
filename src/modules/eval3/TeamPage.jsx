@@ -1,6 +1,8 @@
 // Tim Saya (atasan): Evaluasi Level 3, izin perjalanan dinas, dan daftar bawahan.
 import { useState } from 'react';
-import { Badge, Box, Button, Container, Group, Modal, SimpleGrid, Table, Text, TextInput } from '@mantine/core';
+import { Badge, Box, Button, Container, Group, Modal, Select, SimpleGrid, Table, Text, TextInput } from '@mantine/core';
+import dayjs from 'dayjs';
+import PeriodPicker from '@/components/PeriodPicker';
 import { IconAlertTriangle, IconCalendarEvent, IconCircleCheck, IconClipboardCheck, IconSearch, IconUsers } from '@tabler/icons-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import MembersTab from '@/modules/travel/MembersTab';
@@ -37,14 +39,22 @@ function EvalTab() {
   const { data = [], isLoading } = useTeamEval3();
   const [status, setStatus] = useState(null);
   const [q, setQ] = useState('');
+  const [stage, setStage] = useState(null);
+  const [range, setRange] = useState([null, null]);
   const [view, setView] = useState(null);
   const [sort, toggleSort] = useSort();
   if (isLoading) return <PageLoader />;
   const count = (s) => data.filter((r) => r.status === s).length;
+  const maxStage = Math.max(0, ...data.map((r) => r.stages || 0));
+  const stageOptions = Array.from({ length: maxStage }, (_, i) => ({ value: String(i + 1), label: `Tahap ${i + 1}` }));
   // Tahap yang menunggu kelas selesai cukup ditampilkan sekali per peserta.
   const list = sortRows(data
     .filter((r) => r.status !== 'WAITING' || r.stage === 1)
     .filter((r) => (!status || r.status === status) && (!q || `${r.person.name} ${r.person.nipp} ${r.courseTitle}`.toLowerCase().includes(q.toLowerCase())))
+    // Tahap: baris "Belum selesai kelas" belum punya tahap berjalan, jadi tidak ikut.
+    .filter((r) => !stage || (r.status !== 'WAITING' && r.stage === Number(stage)))
+    // Periode jadwal: jendela penilaian (dibuka s.d. batas) beririsan dengan rentang.
+    .filter((r) => !range[0] || (r.openAt && !dayjs(r.openAt).isAfter(range[1], 'day') && !dayjs(r.lateAt || r.openAt).isBefore(range[0], 'day')))
     .sort(byUrgency), COLUMNS, sort, byUrgency);
   return (
     <>
@@ -56,9 +66,38 @@ function EvalTab() {
       <Surface p={0}>
         <Group p="md" spacing="sm">
           <TextInput icon={<IconSearch size={16} />} placeholder="Cari nama, NIPP, atau kursus" aria-label="Cari bawahan" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 220 }} />
-          {status && (
-            <Button variant="subtle" onClick={() => setStatus(null)}>
-              Tampilkan semua
+          <Select
+            aria-label="Status"
+            placeholder="Semua status"
+            clearable
+            value={status}
+            onChange={setStatus}
+            data={Object.entries(EVAL3_STATUS).map(([value, s]) => ({ value, label: s.label }))}
+            sx={{ width: 190, '@media (max-width: 576px)': { width: '100%' } }}
+            withinPortal
+          />
+          <Select
+            aria-label="Tahap"
+            placeholder="Semua tahap"
+            clearable
+            value={stage}
+            onChange={setStage}
+            data={stageOptions}
+            sx={{ width: 160, '@media (max-width: 576px)': { width: '100%' } }}
+            withinPortal
+          />
+          <PeriodPicker aria-label="Periode jadwal" placeholder="Semua periode jadwal" value={range} onChange={setRange} clearable sx={{ width: 250, '@media (max-width: 576px)': { width: '100%' } }} />
+          {(status || stage || range[0] || q) && (
+            <Button
+              variant="subtle"
+              onClick={() => {
+                setStatus(null);
+                setStage(null);
+                setRange([null, null]);
+                setQ('');
+              }}
+            >
+              Hapus filter
             </Button>
           )}
         </Group>
@@ -134,7 +173,9 @@ function EvalTab() {
   );
 }
 
-const TABS = ['evaluasi', 'sppd', 'role', 'bawahan'];
+// Catatan user 2026-12-03: tab SPPD dan Permintaan role disembunyikan dulu.
+const HIDDEN = ['sppd', 'role'];
+const TABS = ['evaluasi', 'sppd', 'role', 'bawahan'].filter((t) => !HIDDEN.includes(t));
 
 export default function TeamPage() {
   const [params, setParams] = useSearchParams();
@@ -148,7 +189,7 @@ export default function TeamPage() {
   const roleWaiting = (roles.data || []).filter((r) => r.status === 'WAITING' && r.currentStep === 'ATASAN').length;
   return (
     <Container size={1280}>
-      <PageHeader title="Tim Saya" subtitle="Penilaian hasil pelatihan, izin perjalanan dinas, permintaan role, dan perkembangan bawahan Anda" />
+      <PageHeader title="Tim Saya" subtitle="Penilaian hasil pelatihan dan perkembangan bawahan Anda" />
       <Box mb="lg">
         <SegmentTabs
           value={tab}
@@ -158,7 +199,7 @@ export default function TeamPage() {
             { value: 'sppd', label: 'SPPD', count: waiting || undefined },
             { value: 'role', label: 'Permintaan role', count: roleWaiting || undefined },
             { value: 'bawahan', label: 'Bawahan' },
-          ]}
+          ].filter((t) => TABS.includes(t.value))}
         />
       </Box>
       {tab === 'evaluasi' && <EvalTab />}
