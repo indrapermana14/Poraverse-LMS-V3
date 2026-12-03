@@ -1,6 +1,6 @@
 // Tim Saya, tab Bawahan: ringkasan belajar tiap bawahan.
 import { useState } from 'react';
-import { Badge, Button, Drawer, Group, Progress, SimpleGrid, Stack, Table, Text, TextInput } from '@mantine/core';
+import { Badge, Box, Button, Drawer, Group, Progress, SimpleGrid, Stack, Table, Text, TextInput } from '@mantine/core';
 import { IconSearch, IconUsers } from '@tabler/icons-react';
 import { useTeamMembers } from '@/data/hooks';
 import { ENROLLMENT_STATUS } from '@/data/rules';
@@ -37,13 +37,15 @@ export default function MembersTab({ onTab }) {
         <StatCard label="Bawahan" value={data.length} color="blue" />
         <StatCard label="Kursus berjalan" value={sum('ongoing')} color="gray" />
         <StatCard label="Perlu dinilai" value={sum('pendingEval')} color="yellow" foot="Buka Evaluasi Level 3" onClick={() => onTab('evaluasi')} />
-        <StatCard label="SPPD aktif" value={sum('travel')} color="teal" foot="Buka SPPD" onClick={() => onTab('sppd')} />
+        <StatCard label="SPPD aktif" value={sum('travel')} color="teal" />
       </SimpleGrid>
       <Surface p={0}>
         <Group p="md">
           <TextInput icon={<IconSearch size={16} />} placeholder="Cari nama, NIPP, atau unit" aria-label="Cari bawahan" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 220 }} />
         </Group>
-        <Table verticalSpacing={14} horizontalSpacing={16} highlightOnHover sx={{ ...STACKED, '& td:not(:first-of-type)': { minWidth: '0 !important' } }}>
+        {/* Layar sedang: 9 kolom tidak muat, tabel digeser ke samping di dalam kartu. */}
+        <Box sx={{ overflowX: 'auto' }}>
+          <Table verticalSpacing={14} horizontalSpacing={16} highlightOnHover sx={{ ...STACKED, '& td:not(:first-of-type)': { minWidth: '0 !important' } }}>
           <thead>
             <tr>
               <SortHead columns={COLUMNS} sort={sort} onToggle={toggleSort} />
@@ -80,7 +82,8 @@ export default function MembersTab({ onTab }) {
               </tr>
             ))}
           </tbody>
-        </Table>
+          </Table>
+        </Box>
         {!list.length && <EmptyState icon={<IconUsers size={26} />} title="Tidak ada bawahan" body="Data bawahan diatur di TMS." />}
       </Surface>
       <Drawer opened={!!open} onClose={() => setOpen(null)} position="right" size="min(620px, 100vw)" padding="lg" title={<Text weight={700}>{open?.person.name}</Text>} styles={{ drawer: { overflowY: 'auto' } }}>

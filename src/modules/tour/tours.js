@@ -77,12 +77,10 @@ const GROWTH = {
 const TEAM = {
   id: 'tim',
   title: 'Tim Saya',
-  desc: 'Menilai bawahan, menyetujui SPPD dan permintaan role.',
+  desc: 'Menilai bawahan dan melihat perkembangan mereka.',
   steps: [
     { path: '/tim', target: { prefix: 'Evaluasi Level 3', sel: '[role=tab]' }, title: 'Evaluasi Level 3', body: 'Penilaian untuk bawahan yang sudah menyelesaikan kelas, pada periode yang ditentukan pembuat kelas.' },
     { path: '/tim', target: { text: 'Nilai', sel: 'button' }, title: 'Isi penilaian', body: 'Klik **Nilai** untuk membuka form. Jawaban tersimpan otomatis sampai Anda kirim.' },
-    { path: '/tim', target: { prefix: 'SPPD', sel: '[role=tab]' }, title: 'SPPD', body: 'Izin perjalanan dinas bawahan untuk kelas tatap muka di luar kota. Setujui atau tolak di sini.' },
-    { path: '/tim', target: { prefix: 'Permintaan role', sel: '[role=tab]' }, title: 'Permintaan role', body: 'Permintaan akses peran dari bawahan yang menunggu persetujuan Anda.' },
     { path: '/tim', target: { prefix: 'Bawahan', sel: '[role=tab]' }, title: 'Bawahan', body: 'Daftar bawahan beserta kursus dan perkembangannya.' },
   ],
 };
