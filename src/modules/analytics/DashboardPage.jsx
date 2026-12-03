@@ -61,7 +61,7 @@ function FilterBar({ f, set, reset, options, admin, period, previous }) {
   const sel = { size: 'sm', clearable: true, searchable: true, withinPortal: true };
 
   return (
-    <Surface p="md" mb="lg" sx={{ position: 'sticky', top: 8, zIndex: 20, boxShadow: '0 6px 18px rgba(16,24,40,0.06)', '@media (max-width: 1200px)': { position: 'static' } }}>
+    <Surface p="md" mb="lg" sx={{ position: 'sticky', top: 106, zIndex: 10, boxShadow: '0 6px 18px rgba(16,24,40,0.06)', '@media (max-width: 1200px)': { position: 'static' } }}>
       <Group spacing="sm" align="flex-end">
         <PeriodPicker label="Periode kelas" size="sm" value={f.range} onChange={(r) => set({ range: r })} sx={{ width: 250, maxWidth: '100%' }} />
         {admin && (
