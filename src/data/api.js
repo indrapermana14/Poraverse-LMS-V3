@@ -219,6 +219,8 @@ export async function getSubmissions({ scope } = {}) {
       ...s,
       title: submissionTitle(s, db.courses),
       entityName: entityName(s.targetEntityId),
+      // Asal permintaan: Admin Corpu atau pengajuan portofolio Subcon.
+      fromSubcon: !!(s.requestId && (db.courseRequests || []).find((r) => r.id === s.requestId)?.fromSubcon),
       missingCount: missingForSubmission(s).total,
       openNotes: s.notes.filter((n) => !n.resolved).length,
     }))
@@ -782,7 +784,12 @@ export async function getHomeCatalog() {
   );
   // Penugasan: kelas yang menargetkan peserta ini (Target Wajib Kelas) di depan.
   const assigned = published
-    .map((course) => ({ course, k: course.classes.find((x) => x.assignedToMe) }))
+    // Kelas target yang belum berakhir didahulukan, supaya keterangannya
+    // tidak menunjuk batch yang sudah lewat.
+    .map((course) => {
+      const mine = course.classes.filter((x) => x.assignedToMe);
+      return { course, k: mine.find((x) => !x.endDate || x.endDate >= today) || mine[0] };
+    })
     .filter((x) => x.k)
     .map(({ course, k }) => ({ course, note: `Target wajib: ${k.name}${k.startDate ? ` · mulai ${dayjs(k.startDate).format('D MMM YYYY')}` : ''}` }));
   const assignedIds = new Set(assigned.map((x) => x.course.id));

@@ -205,7 +205,7 @@ export default function TeamPage() {
       {tab === 'evaluasi' && <EvalTab />}
       {tab === 'sppd' && <TravelTab />}
       {tab === 'role' && <TeamRoleTab />}
-      {tab === 'bawahan' && <MembersTab onTab={setTab} />}
+      {tab === 'bawahan' && <MembersTab onTab={setTab} showTravel={TABS.includes('sppd')} />}
     </Container>
   );
 }
