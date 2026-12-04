@@ -70,6 +70,8 @@ export default function ReviewPage() {
     .filter(([, t]) => t?.trim())
     .map(([section, text]) => ({ section, sectionLabel: labels[section], text }));
   const missing = missingForSubmission(sub);
+  // Catatan putaran revisi sebelumnya, supaya Admin bisa mencocokkan perbaikannya.
+  const prevNotes = (sub.notes || []).filter((n) => n.resolved);
 
   const run = (action) => {
     decide.mutate(
@@ -247,6 +249,27 @@ export default function ReviewPage() {
                 </>
               )}
             </Surface>
+            {prevNotes.length > 0 && (
+              <Surface>
+                <SectionLabel>Catatan revisi sebelumnya</SectionLabel>
+                <Text size="xs" color="dimmed" mb="sm">
+                  {reviewable ? 'Vendor sudah mengirim ulang. Periksa apakah catatan ini sudah diperbaiki.' : 'Catatan yang dikirim ke Vendor di putaran revisi terakhir.'}
+                </Text>
+                <Stack spacing="sm">
+                  {prevNotes.map((n) => (
+                    <Box key={n.id} p="sm" sx={{ background: '#FFF4E6', borderRadius: 8 }}>
+                      <Text size="sm" weight={600}>
+                        {n.sectionLabel}
+                      </Text>
+                      <Text size="sm">{n.text}</Text>
+                      <Text size="xs" color="dimmed" mt={4}>
+                        {n.by} · {formatDateTime(n.at)}
+                      </Text>
+                    </Box>
+                  ))}
+                </Stack>
+              </Surface>
+            )}
             <HistoryCard history={sub.history} />
           </Stack>
         </Box>

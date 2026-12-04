@@ -257,7 +257,7 @@ export function StageTracker({ status }) {
         let label = stage.label;
         if (i === 0 && status === 'REVISION') label = 'Revisi Vendor';
         if (i === 0 && status === 'CANCELLED') label = 'Dibatalkan Vendor';
-        if (i === 1 && status === 'REJECTED') label = 'Ditolak CRPU';
+        if (i === 1 && status === 'REJECTED') label = 'Ditolak Admin Corpu';
         const color = status === 'REJECTED' && i === 1 ? 'red' : status === 'CANCELLED' && i === 0 ? 'gray' : status === 'REVISION' && i === 0 ? 'orange' : 'pelindo';
         return (
           <Group key={stage.key} spacing={0} noWrap sx={{ flex: i < STAGES.length - 1 ? 1 : 'none' }}>

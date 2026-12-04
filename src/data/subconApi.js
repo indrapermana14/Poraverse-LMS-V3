@@ -103,7 +103,9 @@ export async function getSubconPortfolio({ scope, subconId }) {
   const requests = scope?.kind === 'subcon' ? (db.courseRequests || []).filter((r) => canSeeRequest(scope, r)).map((r) => {
     const sub = r.submissionId ? db.submissions.find((x) => x.id === r.submissionId) : null;
     const stage = r.status !== 'ACCEPTED' ? r.status : !sub ? 'DRAFTING' : { DRAFT: 'DRAFTING', IN_REVIEW: 'IN_REVIEW', REVISION: 'REVISION', PUBLISHED: 'FULFILLED', REJECTED: 'SUB_REJECTED', CANCELLED: 'CANCELLED' }[sub.status] || 'DRAFTING';
-    return { kind: 'COURSE', subconClasses: [], ...r, stage, stageInfo: SUBCON_STAGE[stage] || SUBCON_STAGE.CANCELLED };
+    // Alasan penolakan Admin Corpu ikut ditampilkan, tidak hanya lewat notifikasi.
+    const rejectReason = stage === 'SUB_REJECTED' ? [...sub.history].reverse().find((h) => h.action === 'Ditolak')?.note || '' : '';
+    return { kind: 'COURSE', subconClasses: [], ...r, stage, stageInfo: SUBCON_STAGE[stage] || SUBCON_STAGE.CANCELLED, rejectReason };
   }).sort((a, b) => (b.updatedAt || b.createdAt).localeCompare(a.updatedAt || a.createdAt)) : [];
   return clone({
     subcon: { id: s.id, name: s.name, status: s.status, field: s.field, pic: s.pic, vendorId: s.vendorId, vendorName: v?.name || '-', vendorStatus: v?.status || null },
