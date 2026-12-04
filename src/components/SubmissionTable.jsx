@@ -86,7 +86,7 @@ export default function SubmissionTable({ rows, mode = 'vendor', emptyTitle, emp
                       </Badge>
                       {s.requestId && (
                         <Badge size="xs" radius="sm" color="grape" variant="light" sx={{ textTransform: 'none' }}>
-                          Permintaan Admin
+                          {s.fromSubcon ? 'Pengajuan Subcon' : 'Permintaan Admin'}
                         </Badge>
                       )}
                       <Text size="xs" color="dimmed">

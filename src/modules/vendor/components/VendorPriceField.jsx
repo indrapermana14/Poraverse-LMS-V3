@@ -243,7 +243,7 @@ export default function VendorPriceField({ cls, onChange, enabled, compact = fal
         ) : (
           <Stack spacing="sm">
             <Group position="apart" align="flex-end">
-              <Group spacing="sm" align="flex-end">
+              <Group spacing="sm" align="flex-end" sx={{ maxWidth: '100%' }}>
                 <Select
                   label="Cari item Vendor"
                   placeholder="Ketik nama item"

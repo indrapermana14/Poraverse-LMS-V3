@@ -88,7 +88,8 @@ export default function Eval3QuestionsEditor({ cls, onChange, error }) {
           const filled = (q.options || []).filter((o) => o && o.trim()).length;
           return (
             <Paper key={q.id} p="md" sx={{ border: `1px solid ${missing.length ? '#FDA29B' : '#E4E8EE'}`, borderRadius: 12 }}>
-              <Group position="apart" mb="sm" noWrap>
+              {/* Di ponsel tombol Wajib dan hapus turun ke baris sendiri supaya tidak keluar kartu. */}
+              <Group position="apart" mb="sm" sx={{ '@media (min-width: 769px)': { flexWrap: 'nowrap' } }}>
                 <Group spacing={8}>
                   <Text weight={700} size="sm">
                     Soal {i + 1}

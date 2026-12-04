@@ -171,6 +171,11 @@ export default function SubconRequestForm() {
           {r.declineReason}
         </Alert>
       )}
+      {r.rejectReason && (
+        <Alert color="red" radius="md" mb="md" title="Alasan penolakan Admin Corpu">
+          {r.rejectReason}
+        </Alert>
+      )}
       {!editable && (
         <Alert color="blue" radius="md" mb="md">
           Menunggu {r.stageInfo.waiting}. {r.stageInfo.next} Isian hanya bisa dilihat.

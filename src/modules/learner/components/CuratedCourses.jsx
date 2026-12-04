@@ -46,15 +46,23 @@ export const ENR_BADGE = {
   COMPLETED: { label: 'Sudah selesai', color: 'teal' },
   PENDING_APPROVAL: { label: 'Menunggu persetujuan', color: 'yellow' },
   PENDING_TRAVEL: { label: 'Menunggu izin atasan', color: 'yellow' },
+  MISSED: { label: 'Terlewat', color: 'red' },
 };
+
+// Kelas yang sudah berakhir tanpa diselesaikan = Terlewat, sama dengan Riwayat
+// kursus (timelineOf di growth.js).
+const RANK = { COMPLETED: 4, ONGOING: 3, PENDING_APPROVAL: 2, PENDING_TRAVEL: 2, MISSED: 1 };
+const statusOf = (e) => (e.status === 'ONGOING' && e.cls?.endDate && dayjs().isAfter(dayjs(e.cls.endDate), 'day') ? 'MISSED' : e.status);
 
 export function enrollmentStatusByCourse(enrollments = []) {
   const out = {};
   enrollments
     .filter((e) => !['REJECTED', 'CANCELLED'].includes(e.status))
     .forEach((e) => {
-      // Satu kursus bisa punya beberapa batch; status "selesai" menang.
-      if (out[e.courseId] !== 'COMPLETED') out[e.courseId] = e.status;
+      // Satu kursus bisa punya beberapa batch: selesai menang, lalu yang masih
+      // berjalan, lalu yang menunggu persetujuan, terakhir yang terlewat.
+      const s = statusOf(e);
+      if (!out[e.courseId] || (RANK[s] || 0) > (RANK[out[e.courseId]] || 0)) out[e.courseId] = s;
     });
   return out;
 }

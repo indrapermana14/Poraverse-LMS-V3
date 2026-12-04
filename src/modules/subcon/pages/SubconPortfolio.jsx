@@ -133,6 +133,11 @@ function Requests({ list, focus, onOpen, onDelete, onCancel }) {
                     Catatan Vendor: {r.declineReason}
                   </Alert>
                 )}
+                {r.rejectReason && (
+                  <Alert color="red" radius="md" mt="sm" p="xs">
+                    Alasan penolakan: {r.rejectReason}
+                  </Alert>
+                )}
               </Box>
               <Timeline active={r.history.length - 1} bulletSize={12} lineWidth={2}>
                 {r.history.slice(-4).map((h, i) => (

@@ -19,36 +19,39 @@ const COLUMNS = [
   ['pendingEval', 'Perlu dinilai', (m) => m.pendingEval],
   ['travel', 'SPPD aktif', (m) => m.travel],
 ];
+// Kolom yang hanya berarti bila tab SPPD tampil (kota kantor dipakai untuk SPPD).
+const TRAVEL_KEYS = ['city', 'travel'];
 const byName = (a, b) => a.person.name.localeCompare(b.person.name, 'id');
 // Nama kolom ikut tampil di layar sempit karena headernya disembunyikan.
 const cell = (label) => ({ '@media (max-width: 900px)': { '&::before': { content: `"${label}: "`, color: '#667085', fontSize: 13 } } });
 
-export default function MembersTab({ onTab }) {
+export default function MembersTab({ onTab, showTravel = true }) {
   const { data = [], isLoading } = useTeamMembers();
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(null);
   const [sort, toggleSort] = useSort();
   if (isLoading) return <PageLoader />;
-  const list = sortRows(data.filter((m) => !q || `${m.person.name} ${m.person.nipp} ${m.person.org}`.toLowerCase().includes(q.toLowerCase())).sort(byName), COLUMNS, sort, byName);
+  const columns = COLUMNS.filter(([key]) => showTravel || !TRAVEL_KEYS.includes(key));
+  const list = sortRows(data.filter((m) => !q || `${m.person.name} ${m.person.nipp} ${m.person.org}`.toLowerCase().includes(q.toLowerCase())).sort(byName), columns, sort, byName);
   const sum = (k) => data.reduce((s, m) => s + m[k], 0);
   return (
     <>
-      <SimpleGrid cols={4} spacing="md" mb="lg" breakpoints={[{ maxWidth: 'md', cols: 2 }]}>
+      <SimpleGrid cols={showTravel ? 4 : 3} spacing="md" mb="lg" breakpoints={[{ maxWidth: 'md', cols: 2 }]}>
         <StatCard label="Bawahan" value={data.length} color="blue" />
         <StatCard label="Kursus berjalan" value={sum('ongoing')} color="gray" />
         <StatCard label="Perlu dinilai" value={sum('pendingEval')} color="yellow" foot="Buka Evaluasi Level 3" onClick={() => onTab('evaluasi')} />
-        <StatCard label="SPPD aktif" value={sum('travel')} color="teal" />
+        {showTravel && <StatCard label="SPPD aktif" value={sum('travel')} color="teal" />}
       </SimpleGrid>
       <Surface p={0}>
         <Group p="md">
           <TextInput icon={<IconSearch size={16} />} placeholder="Cari nama, NIPP, atau unit" aria-label="Cari bawahan" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 220 }} />
         </Group>
-        {/* Layar sedang: 9 kolom tidak muat, tabel digeser ke samping di dalam kartu. */}
+        {/* Layar sedang: kolomnya tidak muat, tabel digeser ke samping di dalam kartu. */}
         <Box sx={{ overflowX: 'auto' }}>
           <Table verticalSpacing={14} horizontalSpacing={16} highlightOnHover sx={{ ...STACKED, '& td:not(:first-of-type)': { minWidth: '0 !important' } }}>
           <thead>
             <tr>
-              <SortHead columns={COLUMNS} sort={sort} onToggle={toggleSort} />
+              <SortHead columns={columns} sort={sort} onToggle={toggleSort} />
               <th>Aksi</th>
             </tr>
           </thead>
@@ -62,14 +65,16 @@ export default function MembersTab({ onTab }) {
                   </Text>
                 </td>
                 {[
-                  ['Kota kantor', m.city || 'Belum diketahui'],
-                  ['Kursus berjalan', m.ongoing],
-                  ['Kursus selesai', m.completed],
-                  ['LH tahun ini', formatLH(m.lhSeconds)],
-                  ['Sertifikat', m.certificates],
-                  ['Perlu dinilai', m.pendingEval],
-                  ['SPPD aktif', m.travel],
-                ].map(([label, v]) => (
+                  ['city', 'Kota kantor', m.city || 'Belum diketahui'],
+                  ['ongoing', 'Kursus berjalan', m.ongoing],
+                  ['completed', 'Kursus selesai', m.completed],
+                  ['lh', 'LH tahun ini', formatLH(m.lhSeconds)],
+                  ['certificates', 'Sertifikat', m.certificates],
+                  ['pendingEval', 'Perlu dinilai', m.pendingEval],
+                  ['travel', 'SPPD aktif', m.travel],
+                ]
+                  .filter(([key]) => showTravel || !TRAVEL_KEYS.includes(key))
+                  .map(([, label, v]) => (
                   <Text component="td" key={label} size="sm" sx={cell(label)}>
                     {v}
                   </Text>
@@ -90,7 +95,8 @@ export default function MembersTab({ onTab }) {
         {open && (
           <Stack spacing="sm">
             <Text size="sm" color="dimmed">
-              {open.person.nipp} · {open.person.org} · {open.city || 'kota belum diketahui'}
+              {open.person.nipp} · {open.person.org}
+              {showTravel ? ` · ${open.city || 'kota belum diketahui'}` : ''}
             </Text>
             {open.courses.map((c) => (
               <Surface key={c.id} p="md">

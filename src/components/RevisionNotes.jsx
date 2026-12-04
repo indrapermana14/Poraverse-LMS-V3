@@ -14,7 +14,7 @@ export default function RevisionNotes({ notes, section }) {
           color="orange"
           radius="md"
           icon={<IconMessageExclamation size={20} />}
-          title="Catatan dari Admin CRPU"
+          title="Catatan dari Admin Corpu"
         >
           <Text size="sm">{n.text}</Text>
           <Text size="xs" color="dimmed" mt={4}>
