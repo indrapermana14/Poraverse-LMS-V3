@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "changelog": "node scripts/changelog.mjs",
+    "snapshots": "node scripts/build-snapshots.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"

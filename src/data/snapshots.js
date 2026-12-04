@@ -1,0 +1,33 @@
+// Tampilan versi lama yang bisa dibuka di /[versi]/[halaman]. Dibangun ke
+// public/[versi]/ oleh `npm run snapshots` dari commit rilisnya.
+// Hanya rilis yang punya commit sendiri: nomor versi baru dicatat di git sejak
+// 1.10.0, dan 1.12.1 sampai 1.18.0 dirilis dalam satu commit.
+export const SNAPSHOTS = {
+  '1.10.0': 'dde3d39',
+  '1.11.0': 'c5ab793',
+  '1.12.0': '462c055',
+  '1.18.0': '2a5e785',
+};
+
+const num = (v) => v.split('.').map(Number);
+const cmp = (a, b) => {
+  const [x, y] = [num(a), num(b)];
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i];
+  return 0;
+};
+const sorted = Object.keys(SNAPSHOTS).sort(cmp);
+
+// Snapshot yang memuat versi v: rilis pertama yang >= v, asalkan v lebih baru
+// dari rilis sebelumnya. Versi sebelum snapshot pertama tidak punya tampilan.
+export function snapshotOf(v) {
+  const i = sorted.findIndex((s) => cmp(s, v) >= 0);
+  if (i < 0) return null;
+  if (cmp(sorted[i], v) === 0) return sorted[i];
+  return i > 0 ? sorted[i] : null;
+}
+
+// Self-check kecil: dijalankan sekali saat modul dimuat di mode dev.
+if (import.meta.env?.DEV) {
+  const expect = { '1.9.0': null, '1.10.0': '1.10.0', '1.12.1': '1.18.0', '1.18.0': '1.18.0', '1.19.0': null };
+  Object.entries(expect).forEach(([v, s]) => console.assert(snapshotOf(v) === s, `snapshotOf(${v}) harus ${s}`));
+}

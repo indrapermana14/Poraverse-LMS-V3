@@ -3,6 +3,7 @@
 // Aturan nomor (MAJOR.MINOR.PATCH): MINOR naik untuk update berisi fitur atau
 // perubahan alur; PATCH naik untuk perbaikan kecil (teks, tampilan, bug).
 // Versi terbaru selalu di paling atas. Tipe: baru | ubah | perbaikan.
+// Tampilan versi lama: src/data/snapshots.js (npm run snapshots).
 export const CHANGELOG = [
   {
     version: '1.19.0',
@@ -14,6 +15,7 @@ export const CHANGELOG = [
       { type: 'ubah', text: 'Vendor menerima pengajuan Subcon di Tugas Saya. "Proses jadi pengajuan" membuat draft berisi kursus, kelas, Harga Subcon, dan Subcon sebagai penyusun materi; Vendor melengkapi harga, jadwal, dan pembayaran lalu mengirim ke Admin Corpu. "Kembalikan ke Subcon" meminta perbaikan dengan catatan.' },
       { type: 'ubah', text: 'Kelas portofolio lepas dan tab Usulan kursus diganti alur pengajuan baru. Data lama dipindah menjadi draft pengajuan. Tombol "Dari portofolio Subcon" di langkah Kelas dan jadwal dihapus.' },
       { type: 'baru', text: 'Riwayat kursus dan Riwayat Individual Wallet di Pengembangan Saya kini punya filter periode (dengan pilihan cepat Bulan ini, Triwulan ini, Tahun ini, dan lainnya) dan halaman per 10 baris. Riwayat kursus memakai jadwal kelas yang beririsan dengan periode; Riwayat Wallet memakai tanggal transaksi. Jumlah di tiap status ikut periode yang dipilih.' },
+      { type: 'baru', text: 'Riwayat Versi punya pilihan versi untuk melihat perubahan satu versi saja, dan tombol "Lihat versi" yang membuka halaman yang sama di versi itu pada tab baru (alamat /[versi]/[halaman], mis. /1.18.0/belajar). Tampilan tersedia untuk 1.10.0, 1.11.0, 1.12.0, dan 1.12.1–1.18.0 (satu rilis); data contoh tiap versi terpisah.' },
       { type: 'perbaikan', text: 'Tabel Bawahan di Tim Saya tidak lagi keluar dari kartunya di layar sedang; tabel bisa digeser ke samping, dan di ponsel tetap tampil sebagai kartu per bawahan.' },
       { type: 'baru', text: 'Evaluasi Level 3 di Tim Saya kini punya filter status, tahap, dan periode jadwal penilaian, serta tombol "Hapus filter". Kartu status di atas tetap bisa diklik dan selaras dengan filter status.' },
       { type: 'ubah', text: 'Tab SPPD dan Permintaan role di Tim Saya disembunyikan sementara. Tautan lama ke kedua tab membuka tab Evaluasi Level 3.' },

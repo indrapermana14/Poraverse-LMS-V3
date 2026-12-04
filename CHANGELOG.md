@@ -11,6 +11,7 @@ Nomor versi: MINOR naik untuk fitur atau perubahan alur, PATCH naik untuk perbai
 
 - Form pengajuan Subcon satu halaman dengan draft tersimpan otomatis, jumlah isian wajib yang belum lengkap, dan status yang selalu terlihat: Draft, Di Vendor, Perlu perbaikan, Di Admin Corpu, Terbit.
 - Riwayat kursus dan Riwayat Individual Wallet di Pengembangan Saya kini punya filter periode (dengan pilihan cepat Bulan ini, Triwulan ini, Tahun ini, dan lainnya) dan halaman per 10 baris. Riwayat kursus memakai jadwal kelas yang beririsan dengan periode; Riwayat Wallet memakai tanggal transaksi. Jumlah di tiap status ikut periode yang dipilih.
+- Riwayat Versi punya pilihan versi untuk melihat perubahan satu versi saja, dan tombol "Lihat versi" yang membuka halaman yang sama di versi itu pada tab baru (alamat /[versi]/[halaman], mis. /1.18.0/belajar). Tampilan tersedia untuk 1.10.0, 1.11.0, 1.12.0, dan 1.12.1–1.18.0 (satu rilis); data contoh tiap versi terpisah.
 - Evaluasi Level 3 di Tim Saya kini punya filter status, tahap, dan periode jadwal penilaian, serta tombol "Hapus filter". Kartu status di atas tetap bisa diklik dan selaras dengan filter status.
 
 ### Perubahan

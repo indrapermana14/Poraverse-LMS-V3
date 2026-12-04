@@ -1,18 +1,41 @@
 // Riwayat Versi: dibuka dari menu profil (admin) atau menu pengguna (peserta).
+// Pilihan versi menampilkan perubahan satu versi saja; "Lihat versi" membuka
+// tampilan versi itu di /[versi]/[halaman yang sedang dibuka] (src/data/snapshots.js).
 import { useEffect, useState } from 'react';
-import { Badge, Box, Group, Modal, Stack, Text, Timeline } from '@mantine/core';
+import { Badge, Box, Button, Group, Modal, Select, Stack, Text, Timeline } from '@mantine/core';
+import { IconExternalLink } from '@tabler/icons-react';
 import { CHANGELOG, CHANGE_TYPES, CURRENT_VERSION } from '@/data/changelog';
 import { formatDate } from '@/data/format';
+import { snapshotOf } from '@/data/snapshots';
 
 export const openChangelog = () => window.dispatchEvent(new Event('riwayat-versi'));
 
+const OPTIONS = [
+  { value: 'ALL', label: 'Semua versi' },
+  ...CHANGELOG.map((v) => ({ value: v.version, label: `${v.version} · ${formatDate(v.date)} · ${v.title}` })),
+];
+
 export default function ChangelogModal() {
   const [opened, setOpened] = useState(false);
+  const [version, setVersion] = useState('ALL');
   useEffect(() => {
     const show = () => setOpened(true);
     window.addEventListener('riwayat-versi', show);
     return () => window.removeEventListener('riwayat-versi', show);
   }, []);
+  const shown = version === 'ALL' ? CHANGELOG : CHANGELOG.filter((v) => v.version === version);
+  const picked = version === 'ALL' ? null : shown[0];
+  const isCurrent = picked?.version === CURRENT_VERSION;
+  const snap = picked && !isCurrent ? snapshotOf(picked.version) : null;
+  // Versi saat ini sudah terbuka: tombol cukup menutup Riwayat Versi.
+  const view = () => (isCurrent ? setOpened(false) : window.open(`/${snap}${window.location.pathname}${window.location.search}`, '_blank', 'noopener'));
+  const hint = !picked
+    ? 'Pilih satu versi untuk melihat tampilannya.'
+    : isCurrent
+      ? 'Ini versi yang sedang Anda buka.'
+      : snap
+        ? `Membuka halaman ini di versi ${snap} pada tab baru${snap !== picked.version ? ` (versi ${picked.version} dirilis bersama ${snap})` : ''}. Data contoh versi lama terpisah dari versi ini.`
+        : 'Tampilan versi ini tidak tersimpan: versi sebelum 1.10.0 belum dicatat di riwayat kode.';
   return (
     <Modal
       opened={opened}
@@ -30,8 +53,17 @@ export default function ChangelogModal() {
         </Box>
       }
     >
+      <Group spacing="sm" align="flex-end" noWrap>
+        <Select label="Pilih versi" data={OPTIONS} value={version} onChange={(v) => setVersion(v || 'ALL')} searchable nothingFound="Versi tidak ditemukan" zIndex={410} withinPortal sx={{ flex: 1, minWidth: 0 }} />
+        <Button leftIcon={<IconExternalLink size={16} />} onClick={view} disabled={!picked || (!isCurrent && !snap)} sx={{ flexShrink: 0 }}>
+          Lihat versi
+        </Button>
+      </Group>
+      <Text size="xs" color="dimmed" mt={6} mb="lg">
+        {hint}
+      </Text>
       <Timeline active={0} bulletSize={14} lineWidth={2} color="pelindo">
-        {CHANGELOG.map((v) => (
+        {shown.map((v) => (
           <Timeline.Item
             key={v.version}
             title={
@@ -66,4 +98,3 @@ export default function ChangelogModal() {
     </Modal>
   );
 }
-
