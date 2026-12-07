@@ -23,7 +23,6 @@ import {
   Tooltip,
   UnstyledButton,
 } from '@mantine/core';
-import { DatePicker } from '@mantine/dates';
 import {
   IconArrowRight,
   IconAward,
@@ -43,16 +42,20 @@ import {
   IconClock,
   IconHeartHandshake,
   IconInfoCircle,
+  IconLink,
   IconLogout,
   IconMail,
+  IconMapPin,
   IconSchool,
   IconSearch,
   IconTargetArrow,
+  IconTrash,
   IconUserCircle,
   IconUsersGroup,
   IconWallet,
   IconX,
 } from '@tabler/icons-react';
+import { showNotification } from '@mantine/notifications';
 import dayjs from 'dayjs';
 import 'dayjs/locale/id';
 import { useDispatch, useSelector } from 'react-redux';
@@ -64,6 +67,8 @@ import { learner } from '@/data/learner';
 import { useAchievements, useMyEnrollments, useWallets } from '@/data/hooks';
 import { formatLH, initials, rupiah } from '@/data/format';
 import { MyCourseCard, Scroller } from '@/modules/learner/components/HomeRows';
+import { EMPLOYEES } from '@/data/seed';
+import AgendaForm from './AgendaForm';
 
 dayjs.locale('id');
 
@@ -404,13 +409,54 @@ function loadAgenda() {
   }
 }
 
-function AgendaCard({ learningAgenda }) {
+function AgendaItem({ a, onRemove }) {
+  const t = AGENDA_TYPES[a.type];
+  const names = (a.people || []).map((n) => EMPLOYEES.find((e) => e.nipp === n)?.name).filter(Boolean);
+  const when = a.start ? `${a.start}${a.end ? `–${a.end}` : ''}` : null;
+  return (
+    <Group spacing={10} noWrap align="flex-start">
+      <Box sx={{ width: 4, alignSelf: 'stretch', borderRadius: 2, background: t.color, flexShrink: 0 }} />
+      <Box sx={{ minWidth: 0, flex: 1 }}>
+        <Text size="sm" weight={500} lineClamp={1}>
+          {a.title}
+        </Text>
+        <Text size="xs" color="dimmed" lineClamp={1}>
+          {[when, t.label].filter(Boolean).join(' · ')}
+        </Text>
+        {a.mode && (
+          <Group spacing={4} noWrap mt={2}>
+            {a.mode === 'online' ? <IconLink size={12} color="#667085" /> : <IconMapPin size={12} color="#667085" />}
+            <Text size="xs" color="dimmed" lineClamp={1}>
+              {a.mode === 'online' ? 'Online' : 'Offline'}
+              {a.location ? ` · ${a.location}` : ''}
+            </Text>
+          </Group>
+        )}
+        {names.length > 0 && (
+          <Tooltip label={names.join(', ')} withArrow multiline width={260}>
+            <Text size="xs" color="dimmed" mt={2} sx={{ width: 'fit-content' }}>
+              {names.length} pekerja diundang
+            </Text>
+          </Tooltip>
+        )}
+      </Box>
+      {onRemove && (
+        <Tooltip label="Hapus agenda" withArrow>
+          <ActionIcon size="sm" color="red" variant="subtle" onClick={onRemove} aria-label={`Hapus agenda ${a.title}`}>
+            <IconTrash size={14} />
+          </ActionIcon>
+        </Tooltip>
+      )}
+    </Group>
+  );
+}
+
+function AgendaCard({ learningAgenda, selfNipp }) {
   const [month, setMonth] = useState(dayjs().startOf('month'));
   const [selected, setSelected] = useState(dayjs().format('YYYY-MM-DD'));
   const [hidden, setHidden] = useState({});
   const [own, setOwn] = useState(loadAgenda);
   const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState({ title: '', date: new Date() });
 
   const all = useMemo(() => {
     const today = dayjs();
@@ -433,17 +479,25 @@ function AgendaCard({ learningAgenda }) {
   const offset = (start.day() + 6) % 7; // Senin di kolom pertama
   const cells = Array.from({ length: 42 }, (_, k) => start.add(k - offset, 'day'));
   const today = dayjs().format('YYYY-MM-DD');
-  const dayItems = byDay[selected] || [];
+  // Agenda berjam diurutkan menurut waktu mulai; agenda tanpa jam di atas.
+  const dayItems = [...(byDay[selected] || [])].sort((a, b) => (a.start || '').localeCompare(b.start || ''));
 
-  const save = () => {
-    const next = [...own, { date: dayjs(draft.date).format('YYYY-MM-DD'), title: draft.title.trim(), type: 'pribadi' }];
+  const store = (next) => {
     setOwn(next);
     localStorage.setItem(AGENDA_KEY, JSON.stringify(next));
-    setSelected(dayjs(draft.date).format('YYYY-MM-DD'));
-    setMonth(dayjs(draft.date).startOf('month'));
-    setAdding(false);
-    setDraft({ title: '', date: new Date() });
   };
+  const save = (item) => {
+    store([...own, item]);
+    setSelected(item.date);
+    setMonth(dayjs(item.date).startOf('month'));
+    setAdding(false);
+    showNotification({
+      color: 'teal',
+      title: 'Agenda dibuat',
+      message: item.people.length ? `${item.title} · ${item.people.length} pekerja diundang` : item.title,
+    });
+  };
+  const remove = (id) => store(own.filter((a) => a.id !== id));
 
   return (
     <Paper p="lg" sx={{ border: '1px solid #E4E8EE', borderRadius: 18, flex: 1, display: 'flex', flexDirection: 'column' }}>
@@ -539,19 +593,9 @@ function AgendaCard({ learningAgenda }) {
           {dayjs(selected).format('dddd, D MMMM YYYY')}
         </Text>
         {dayItems.length ? (
-          <Stack spacing={6}>
+          <Stack spacing={8}>
             {dayItems.map((a, k) => (
-              <Group key={k} spacing={10} noWrap>
-                <Box sx={{ width: 4, alignSelf: 'stretch', borderRadius: 2, background: AGENDA_TYPES[a.type].color }} />
-                <Box sx={{ minWidth: 0 }}>
-                  <Text size="sm" lineClamp={1}>
-                    {a.title}
-                  </Text>
-                  <Text size="xs" color="dimmed">
-                    {AGENDA_TYPES[a.type].label}
-                  </Text>
-                </Box>
-              </Group>
+              <AgendaItem key={a.id || k} a={a} onRemove={a.id ? () => remove(a.id) : null} />
             ))}
           </Stack>
         ) : (
@@ -560,20 +604,7 @@ function AgendaCard({ learningAgenda }) {
           </Text>
         )}
       </Box>
-      <Modal opened={adding} onClose={() => setAdding(false)} title="Buat agenda pribadi" centered radius="md">
-        <Stack>
-          <TextInput label="Judul agenda" placeholder="mis. Rapat koordinasi tim" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.currentTarget.value })} data-autofocus />
-          <DatePicker label="Tanggal" locale="id" value={draft.date} onChange={(v) => setDraft({ ...draft, date: v || new Date() })} clearable={false} />
-          <Group position="right">
-            <Button variant="default" onClick={() => setAdding(false)}>
-              Batal
-            </Button>
-            <Button disabled={!draft.title.trim()} onClick={save}>
-              Simpan
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
+      <AgendaForm opened={adding} onClose={() => setAdding(false)} onSave={save} defaultDate={selected} selfNipp={selfNipp} />
     </Paper>
   );
 }
@@ -797,7 +828,7 @@ export default function PortalHome() {
             <Title order={3} mb="md">
               Agenda
             </Title>
-            <AgendaCard learningAgenda={learningAgenda} />
+            <AgendaCard learningAgenda={learningAgenda} selfNipp={user.nipp} />
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column' }}>
             <Group position="apart" mb="md">
