@@ -1,7 +1,7 @@
 // Form "Buat Agenda" Beranda Portaverse. Isian mengikuti form portal lama:
 // nama, jenis (Pribadi/Learning), tanggal + waktu, pekerja yang diundang,
 // tipe (Offline + lokasi / Online + tautan), dan deskripsi.
-import { useEffect, useState } from 'react';
+import { forwardRef, useEffect, useState } from 'react';
 import { Box, Button, Group, Modal, MultiSelect, SegmentedControl, SimpleGrid, Stack, Text, TextInput, Textarea, UnstyledButton } from '@mantine/core';
 import { DatePicker } from '@mantine/dates';
 import { IconCalendar, IconLink, IconMapPin, IconSearch } from '@tabler/icons-react';
@@ -17,16 +17,17 @@ const EMPTY = { title: '', type: 'pribadi', date: null, start: '', end: '', peop
 
 const PEOPLE = EMPLOYEES.map((e) => ({ value: e.nipp, label: e.name, description: `${e.nipp} · ${e.position}` }));
 
-function PersonItem({ label, description, ...rest }) {
+// Mantine butuh ref di itemComponent untuk navigasi keyboard.
+const PersonItem = forwardRef(function PersonItem({ label, description, ...rest }, ref) {
   return (
-    <div {...rest}>
+    <div ref={ref} {...rest}>
       <Text size="sm">{label}</Text>
       <Text size="xs" color="dimmed">
         {description}
       </Text>
     </div>
   );
-}
+});
 
 
 export default function AgendaForm({ opened, onClose, onSave, defaultDate, selfNipp }) {

@@ -56,6 +56,7 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { showNotification } from '@mantine/notifications';
+import { useMediaQuery } from '@mantine/hooks';
 import dayjs from 'dayjs';
 import 'dayjs/locale/id';
 import { useDispatch, useSelector } from 'react-redux';
@@ -157,9 +158,13 @@ function Logo({ size = 36 }) {
   );
 }
 
+// Batas layar ponsel; dipakai bersama sx '@media (max-width: 600px)'.
+const PHONE = '(max-width: 600px)';
+
 function TopBar({ user, query, setQuery, onSearch }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const phone = useMediaQuery(PHONE);
   return (
     <Box sx={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(255,255,255,0.92)', backdropFilter: 'blur(8px)', borderBottom: '1px solid #E4E8EE' }}>
       <Container size={1440} py={10}>
@@ -174,7 +179,7 @@ function TopBar({ user, query, setQuery, onSearch }) {
             value={query}
             onChange={(e) => setQuery(e.currentTarget.value)}
             onKeyDown={(e) => e.key === 'Enter' && onSearch()}
-            placeholder="Cari modul, mis. Learning atau KMS"
+            placeholder={phone ? 'Cari modul' : 'Cari modul, mis. Learning atau KMS'}
             icon={<IconSearch size={16} />}
             rightSection={
               query ? (
@@ -241,9 +246,10 @@ function ReminderCarousel({ onOpen }) {
   return (
     <Paper
       p="lg"
+      sx={{ '@media (max-width: 600px)': { padding: 16 } }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      sx={{ borderRadius: 20, height: '100%', display: 'flex', flexDirection: 'column', boxShadow: '0 12px 32px rgba(6,58,102,0.18)' }}
+      style={{ borderRadius: 20, height: '100%', display: 'flex', flexDirection: 'column', boxShadow: '0 12px 32px rgba(6,58,102,0.18)' }}
     >
       <Group position="apart" noWrap align="flex-start">
         <Badge variant="light" sx={{ textTransform: 'none' }}>
@@ -254,7 +260,7 @@ function ReminderCarousel({ onOpen }) {
         </ThemeIcon>
       </Group>
       <Box key={i} sx={{ animation: 'portalFade 360ms ease', flex: 1 }}>
-        <Text weight={700} size="lg" mt="xs" sx={{ lineHeight: 1.3 }}>
+        <Text weight={700} size="lg" mt="xs" sx={{ lineHeight: 1.3, '@media (max-width: 600px)': { fontSize: 16 } }}>
           {r.title}
         </Text>
         <Text size="sm" color="dimmed" mt={6}>
@@ -262,10 +268,10 @@ function ReminderCarousel({ onOpen }) {
         </Text>
       </Box>
       <Group position="apart" mt="md" spacing="sm">
-        <Button size="sm" rightIcon={<IconArrowRight size={16} />} onClick={() => onOpen(r.module)}>
+        <Button size="sm" rightIcon={<IconArrowRight size={16} />} onClick={() => onOpen(r.module)} sx={{ '@media (max-width: 600px)': { flex: '1 1 100%' } }}>
           {r.action}
         </Button>
-        <Group spacing={6} noWrap>
+        <Group spacing={6} noWrap sx={{ '@media (max-width: 600px)': { margin: '0 auto' } }}>
           <ActionIcon variant="default" radius="xl" onClick={() => setI((i - 1 + REMINDERS.length) % REMINDERS.length)} aria-label="Pengingat sebelumnya">
             <IconChevronLeft size={16} />
           </ActionIcon>
@@ -361,9 +367,42 @@ function ModuleCard({ m, onOpen, dim }) {
   );
 }
 
-function StatTile({ icon: Icon, color, label, value, format, foot, hint, onClick }) {
+function StatTile({ icon: Icon, color, label, value, format, foot, hint, onClick, row }) {
   const n = useCountUp(typeof value === 'number' ? value : NaN);
   const shown = typeof value === 'number' ? format(n) : value;
+  const info = (
+    <Tooltip label={hint} withArrow multiline width={220} position="top-end" events={{ hover: true, focus: true, touch: true }}>
+      <Box sx={{ color: '#98A2B3', display: 'flex' }}>
+        <IconInfoCircle size={16} />
+      </Box>
+    </Tooltip>
+  );
+  // Di ponsel: satu baris per statistik (ikon kiri, angka kanan) supaya teks tidak terpotong.
+  if (row) {
+    return (
+      <UnstyledButton
+        onClick={onClick}
+        disabled={!onClick}
+        sx={{ background: '#fff', borderRadius: 14, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12, cursor: onClick ? 'pointer' : 'default' }}
+      >
+        <ThemeIcon size={40} radius="md" variant="light" color={color} sx={{ flexShrink: 0 }}>
+          <Icon size={22} />
+        </ThemeIcon>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Text size="xs" color="dimmed" lineClamp={1}>
+            {label}
+          </Text>
+          <Text weight={800} size={18} sx={{ lineHeight: 1.25, fontVariantNumeric: 'tabular-nums' }}>
+            {shown}
+          </Text>
+          <Text size="xs" color="dimmed" lineClamp={1}>
+            {foot}
+          </Text>
+        </Box>
+        {onClick ? <IconChevronRight size={18} color="#98A2B3" /> : info}
+      </UnstyledButton>
+    );
+  }
   return (
     <UnstyledButton
       onClick={onClick}
@@ -382,11 +421,7 @@ function StatTile({ icon: Icon, color, label, value, format, foot, hint, onClick
         <ThemeIcon size={40} radius="md" variant="light" color={color}>
           <Icon size={22} />
         </ThemeIcon>
-        <Tooltip label={hint} withArrow multiline width={220} position="top-end">
-          <Box sx={{ color: '#98A2B3', display: 'flex' }}>
-            <IconInfoCircle size={16} />
-          </Box>
-        </Tooltip>
+        {info}
       </Group>
       <Text size="xs" color="dimmed" mt="sm">
         {label}
@@ -500,7 +535,7 @@ function AgendaCard({ learningAgenda, selfNipp }) {
   const remove = (id) => store(own.filter((a) => a.id !== id));
 
   return (
-    <Paper p="lg" sx={{ border: '1px solid #E4E8EE', borderRadius: 18, flex: 1, display: 'flex', flexDirection: 'column' }}>
+    <Paper p="lg" sx={{ border: '1px solid #E4E8EE', borderRadius: 18, flex: 1, display: 'flex', flexDirection: 'column', '@media (max-width: 600px)': { padding: 12 } }}>
       <Group position="apart" mb="sm">
         <Group spacing={4}>
           <ActionIcon onClick={() => setMonth(month.subtract(1, 'month'))} aria-label="Bulan sebelumnya">
@@ -526,7 +561,7 @@ function AgendaCard({ learningAgenda, selfNipp }) {
             </Button>
           )}
         </Group>
-        <Button size="xs" leftIcon={<IconCalendarPlus size={16} />} onClick={() => setAdding(true)}>
+        <Button size="xs" leftIcon={<IconCalendarPlus size={16} />} onClick={() => setAdding(true)} sx={{ '@media (max-width: 600px)': { flex: '1 1 100%' } }}>
           Buat Agenda
         </Button>
       </Group>
@@ -671,6 +706,7 @@ export default function PortalHome() {
   const [missing, setMissing] = useState(null);
   const [notice, setNotice] = useState(true);
   const modulesRef = useRef(null);
+  const phone = useMediaQuery(PHONE);
 
   // Portal dibuka sebagai pegawai (peserta contoh, atau atasan bila sedang dipilih).
   useEffect(() => {
@@ -718,14 +754,15 @@ export default function PortalHome() {
           background: `radial-gradient(circle at 85% 10%, ${t.colors.pelindo[5]} 0%, transparent 45%), linear-gradient(135deg, ${t.colors.pelindo[8]} 0%, ${t.colors.pelindo[7]} 55%, ${t.colors.pelindo[6]} 100%)`,
           color: '#fff',
           paddingBottom: 96,
+          '@media (max-width: 600px)': { paddingBottom: 80 },
           position: 'relative',
           overflow: 'hidden',
         })}
       >
         <Box sx={{ position: 'absolute', right: -80, bottom: -120, width: 360, height: 360, borderRadius: '50%', border: '48px solid rgba(255,255,255,0.06)' }} />
-        <Container size={1440} pt={40}>
-          <SimpleGrid cols={2} spacing={32} breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
-            <Stack spacing={14} justify="center">
+        <Container size={1440} pt={phone ? 20 : 40}>
+          <SimpleGrid cols={2} spacing={phone ? 20 : 32} breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
+            <Stack spacing={phone ? 6 : 14} justify="center">
               <Text size="sm" sx={{ opacity: 0.8 }}>
                 {dayjs().format('dddd, D MMMM YYYY')}
               </Text>
@@ -733,7 +770,8 @@ export default function PortalHome() {
                 {greeting()}, {user.firstName}!
               </Title>
               <Text sx={{ opacity: 0.85 }}>Menghubungkan BUMN 1 Pelabuhan bersama Portaverse.</Text>
-              <Group spacing={12} noWrap mt="xs" p="sm" sx={{ background: 'rgba(255,255,255,0.1)', borderRadius: 14, border: '1px solid rgba(255,255,255,0.18)', maxWidth: 460 }}>
+              {/* Di ponsel nama sudah ada di sapaan dan avatar bilah atas. */}
+              <Group spacing={12} noWrap mt="xs" p="sm" sx={{ '@media (max-width: 600px)': { display: 'none' }, background: 'rgba(255,255,255,0.1)', borderRadius: 14, border: '1px solid rgba(255,255,255,0.18)', maxWidth: 460 }}>
                 <Avatar size={48} radius="xl" sx={{ border: '2px solid rgba(255,255,255,0.6)' }} color="pelindo" variant="filled">
                   {initials(user.name)}
                 </Avatar>
@@ -757,7 +795,7 @@ export default function PortalHome() {
 
       <Container size={1440} sx={{ marginTop: -64, position: 'relative' }}>
         {/* Modul */}
-        <Paper ref={modulesRef} p="lg" sx={{ borderRadius: 22, boxShadow: '0 16px 40px -20px rgba(6,58,102,0.35)' }}>
+        <Paper ref={modulesRef} p={phone ? 'md' : 'lg'} sx={{ borderRadius: 22, boxShadow: '0 16px 40px -20px rgba(6,58,102,0.35)' }}>
           <Group position="apart" mb="md" align="flex-end">
             <Box>
               <Title order={3}>Modul Portaverse</Title>
@@ -798,16 +836,16 @@ export default function PortalHome() {
             Ringkasan kinerja dan pembelajaran Anda.
           </Text>
           <Box
-            p="md"
-            sx={(t) => ({ borderRadius: 22, background: `linear-gradient(135deg, ${t.colors.pelindo[7]}, ${t.colors.pelindo[8]})` })}
+            p={phone ? 'xs' : 'md'}
+            sx={(t) => ({ borderRadius: phone ? 18 : 22, background: `linear-gradient(135deg, ${t.colors.pelindo[7]}, ${t.colors.pelindo[8]})` })}
           >
-            <SimpleGrid cols={5} spacing="md" breakpoints={[{ maxWidth: 'lg', cols: 3 }, { maxWidth: 'sm', cols: 2 }]}>
-              <StatTile icon={IconChartBar} color="red" label="Nilai Kinerja Individu 2024" value={21.59} format={(n) => n.toFixed(2)} foot="Portaverse Performance" hint="Nilai kinerja individu tahun terakhir dari Portaverse Performance." />
-              <StatTile icon={IconAward} color="yellow" label="Portaverse Point" value={2} format={(n) => `${Math.round(n)} pts`} foot="Learning 2 pts · KM –" hint="Poin dari aktivitas Learning dan Knowledge Management." />
+            <SimpleGrid cols={5} spacing={phone ? 8 : 'md'} breakpoints={[{ maxWidth: 'lg', cols: 3 }, { maxWidth: 'sm', cols: 2 }, { maxWidth: 600, cols: 1 }]}>
+              <StatTile icon={IconChartBar} color="red" row={phone} label="Nilai Kinerja Individu 2024" value={21.59} format={(n) => n.toFixed(2)} foot="Portaverse Performance" hint="Nilai kinerja individu tahun terakhir dari Portaverse Performance." />
+              <StatTile icon={IconAward} color="yellow" row={phone} label="Portaverse Point" value={2} format={(n) => `${Math.round(n)} pts`} foot="Learning 2 pts · KM –" hint="Poin dari aktivitas Learning dan Knowledge Management." />
               <StatTile
                 icon={IconClock}
                 color="teal"
-                label="Learning Hours"
+                row={phone} label="Learning Hours"
                 value={ach.data ? formatLH(ach.data.totalSeconds) : '–'}
                 foot="Tahun ini · lihat rinciannya"
                 hint="Jam belajar dari kursus LMS dan sertifikat luar yang disetujui, tahun berjalan."
@@ -816,8 +854,8 @@ export default function PortalHome() {
                   navigate('/belajar/perkembangan');
                 }}
               />
-              <StatTile icon={IconWallet} color="pelindo" label="Individual Wallet" value={typeof balance === 'number' ? balance : '–'} format={(n) => rupiah(Math.round(n))} foot="Saldo untuk membeli kursus" hint="Saldo Individual Wallet untuk membayar kursus di Portaverse Learning." />
-              <StatTile icon={IconCalendarEvent} color="grape" label={`Batas Waktu KPI TW 0${quarter}`} value="Belum diatur" foot={`Triwulan ${quarter} · ${dayjs().year()}`} hint="Batas waktu pengisian KPI triwulan dari Portaverse Performance." />
+              <StatTile icon={IconWallet} color="pelindo" row={phone} label="Individual Wallet" value={typeof balance === 'number' ? balance : '–'} format={(n) => rupiah(Math.round(n))} foot="Saldo untuk membeli kursus" hint="Saldo Individual Wallet untuk membayar kursus di Portaverse Learning." />
+              <StatTile icon={IconCalendarEvent} color="grape" row={phone} label={`Batas Waktu KPI TW 0${quarter}`} value="Belum diatur" foot={`Triwulan ${quarter} · ${dayjs().year()}`} hint="Batas waktu pengisian KPI triwulan dari Portaverse Performance." />
             </SimpleGrid>
           </Box>
         </Box>
@@ -845,24 +883,25 @@ export default function PortalHome() {
                 minHeight: 0,
                 overflowY: 'auto',
                 [t.fn.smallerThan('md')]: { flex: 'none', maxHeight: 520 },
+                '@media (max-width: 600px)': { maxHeight: 'none', overflowY: 'visible' },
               })}
             >
-              <NotificationList limit={8} />
+              <NotificationList limit={phone ? 4 : 8} />
             </Paper>
           </Box>
         </SimpleGrid>
 
         {/* Lanjutkan belajar */}
         <Box mt={40}>
-          <Group position="apart" mb="md" align="flex-end">
+          <Group position="apart" mb="md" align="flex-end" noWrap>
             <Box>
               <Title order={3}>Proses Kursus</Title>
               <Text size="sm" color="dimmed">
                 Lanjutkan pembelajaran kursus Anda.
               </Text>
             </Box>
-            <Button variant="subtle" rightIcon={<IconArrowRight size={16} />} onClick={() => open('lms')}>
-              Buka Portaverse Learning
+            <Button variant="subtle" compact={phone} rightIcon={<IconArrowRight size={16} />} onClick={() => open('lms')} sx={{ flexShrink: 0 }}>
+              {phone ? 'Lihat semua' : 'Buka Portaverse Learning'}
             </Button>
           </Group>
           {ongoing.length ? (
