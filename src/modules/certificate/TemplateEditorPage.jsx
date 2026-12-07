@@ -3,12 +3,9 @@ import {
   Alert,
   Box,
   Button,
-  FileButton,
   Group,
-  Image,
   Modal,
   NumberInput,
-  PasswordInput,
   Radio,
   SegmentedControl,
   Select,
@@ -19,10 +16,10 @@ import {
   Textarea,
 } from '@mantine/core';
 import { showNotification } from '@mantine/notifications';
-import { IconArrowLeft, IconDeviceFloppy, IconInfoCircle, IconUpload } from '@tabler/icons-react';
+import { IconArrowLeft, IconDeviceFloppy, IconInfoCircle, IconQrcode } from '@tabler/icons-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import * as api from '@/data/api';
-import { SAMPLE_SIGNATURE_PIN, TEMPLATE_CATEGORIES } from '@/data/seedExtra';
+import { TEMPLATE_CATEGORIES } from '@/data/seedExtra';
 import { useCertTemplate, useSaveCertTemplate, useScope, useSignatures } from '@/data/hooks';
 import { isPusatRole } from '@/data/rules';
 import { PageHeader, PageLoader, SectionLabel, Surface } from '@/components/ui';
@@ -43,10 +40,6 @@ export default function TemplateEditorPage() {
   const [errors, setErrors] = useState({});
   const [confirm, setConfirm] = useState(false);
   const signatures = useSignatures({ activeOnly: true });
-  const [pinFor, setPinFor] = useState(null);
-  const [pin, setPin] = useState('');
-  const [pinError, setPinError] = useState(null);
-  const [pinBusy, setPinBusy] = useState(false);
 
   // Komponen penandatangan di kanvas selalu mengikuti form Penandatangan.
   const withSigner = (x) => ({ ...x, design: applySignerToDesign(x.design, x.signer) });
@@ -81,22 +74,13 @@ export default function TemplateEditorPage() {
     });
   const onError = (message) => showNotification({ color: 'red', title: 'Tidak bisa diproses', message });
   const onNotify = (message) => showNotification({ color: 'teal', message });
-  // Tanda tangan dari Manajemen Tanda Tangan dipakai setelah PIN pemilik benar.
-  const applyPickedSignature = async () => {
-    setPinBusy(true);
-    setPinError(null);
-    try {
-      const s = await api.verifySignaturePin({ id: pinFor.id, pin });
-      setSigner({ presetId: s.id, name: s.name, title: s.title, heading: s.heading, signatureImage: s.image });
-      setErrors((e) => ({ ...e, signer: null }));
-      showNotification({ color: 'teal', message: `Tanda tangan ${s.name} dipakai di template.` });
-      setPinFor(null);
-      setPin('');
-    } catch (e) {
-      setPinError(e.userMessage || 'PIN tidak sesuai.');
-    } finally {
-      setPinBusy(false);
-    }
+  // Penandatangan dari daftar langsung mengisi template. Tanda tangannya berupa
+  // QR Code yang dibuat sistem, jadi tidak ada gambar atau PIN yang diminta.
+  const pickSigner = (id) => {
+    const p = (signatures.data || []).find((x) => x.id === id);
+    if (!p) return;
+    setSigner({ presetId: p.id, name: p.name, nipp: p.nipp || '', title: p.title, heading: p.heading });
+    setErrors((e) => ({ ...e, signer: null }));
   };
   const goToSigner = () => document.getElementById('signer-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
@@ -105,6 +89,8 @@ export default function TemplateEditorPage() {
     if (!t.title.trim()) e.title = 'Isi nama template';
     if ((t.desc || '').length > 200) e.desc = 'Maksimal 200 karakter';
     if (!t.signer.name.trim()) e.signer = 'Isi nama penandatangan';
+    if (t.signer.nipp && !/^\d{4,10}$/.test(String(t.signer.nipp))) e.signerNipp = 'NIPP hanya angka, 4 sampai 10 digit';
+    if (!(t.signer.title || '').trim()) e.signerTitle = 'Isi jabatan penandatangan';
     if (!t.validity.lifetime && !(Number(t.validity.value) > 0)) e.validity = 'Isi masa aktif';
     setErrors(e);
     if (Object.keys(e).length) {
@@ -235,7 +221,7 @@ export default function TemplateEditorPage() {
         <Surface id="signer-form" sx={{ scrollMarginTop: 110 }}>
           <SectionLabel>Penandatangan</SectionLabel>
           <Text size="sm" color="dimmed" mb="sm">
-            Terhubung dengan kanvas: nama, jabatan, instansi, dan tanda tangan di sini langsung tampil di desain.
+            Terhubung dengan kanvas: nama, jabatan, dan instansi di sini langsung tampil di desain. Tanda tangannya berupa QR Code.
           </Text>
           <SegmentedControl
             value={t.signer.mode}
@@ -251,15 +237,12 @@ export default function TemplateEditorPage() {
               {t.signer.mode === 'preset' && (
                 <Select
                   label="Data penandatangan"
-                  placeholder={signatures.data?.length ? 'Pilih penandatangan' : 'Belum ada tanda tangan aktif'}
+                  placeholder={signatures.data?.length ? 'Pilih penandatangan' : 'Belum ada penandatangan aktif'}
                   data={(signatures.data || []).map((s) => ({ value: s.id, label: `${s.name} — ${s.title}` }))}
                   value={t.signer.presetId}
-                  onChange={(v) => {
-                    const s = (signatures.data || []).find((x) => x.id === v);
-                    if (s) setPinFor(s);
-                  }}
+                  onChange={pickSigner}
                   searchable
-                  description="Dari Manajemen Tanda Tangan. PIN pemilik diminta sebelum tanda tangan dipakai."
+                  description="Dari menu Penandatangan. Nama, NIPP, jabatan, dan instansi terisi otomatis."
                 />
               )}
               <TextInput
@@ -272,7 +255,26 @@ export default function TemplateEditorPage() {
                 }}
                 error={errors.signer}
               />
-              <TextInput label="Jabatan" value={t.signer.title} onChange={(e) => setSigner({ title: e.currentTarget.value })} />
+              <TextInput
+                label="NIPP"
+                description="Tampil di halaman verifikasi. Kosongkan bila penandatangan bukan pegawai."
+                value={t.signer.nipp || ''}
+                onChange={(e) => {
+                  setSigner({ nipp: e.currentTarget.value.replace(/\D/g, '').slice(0, 10) });
+                  setErrors((x) => ({ ...x, signerNipp: null }));
+                }}
+                error={errors.signerNipp}
+              />
+              <TextInput
+                label="Jabatan"
+                withAsterisk
+                value={t.signer.title}
+                onChange={(e) => {
+                  setSigner({ title: e.currentTarget.value });
+                  setErrors((x) => ({ ...x, signerTitle: null }));
+                }}
+                error={errors.signerTitle}
+              />
               <Textarea
                 label="Instansi atau keterangan di atas tanda tangan"
                 description="Satu baris per baris teks. Kosongkan bila tidak perlu."
@@ -287,34 +289,24 @@ export default function TemplateEditorPage() {
                 Tanda tangan
               </Text>
               <Text size="xs" color="dimmed" mb="xs">
-                PNG berlatar transparan agar menyatu dengan latar sertifikat. Maksimal 1,5 MB.
+                Berupa QR Code, menggantikan gambar tanda tangan.
               </Text>
-              <Box sx={{ border: '1px dashed #CBD5E1', borderRadius: 12, height: 120, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F8FAFC' }}>
-                {t.signer.signatureImage ? <Image src={t.signer.signatureImage} height={100} fit="contain" alt="Tanda tangan" /> : <Text size="sm" color="dimmed">Belum ada tanda tangan</Text>}
-              </Box>
-              <Group spacing="xs" mt="xs">
-                <FileButton
-                  accept="image/png,image/jpeg"
-                  onChange={(f) => {
-                    if (!f) return;
-                    if (f.size > 1.5 * 1024 * 1024) return onError('Ukuran tanda tangan maksimal 1,5 MB.');
-                    const r = new FileReader();
-                    r.onload = () => setSigner({ signatureImage: r.result });
-                    return r.readAsDataURL(f);
-                  }}
-                >
-                  {(props) => (
-                    <Button {...props} size="xs" variant="default" leftIcon={<IconUpload size={14} />}>
-                      {t.signer.signatureImage ? 'Ganti tanda tangan' : 'Unggah tanda tangan'}
-                    </Button>
-                  )}
-                </FileButton>
-                {t.signer.signatureImage && (
-                  <Button size="xs" variant="subtle" color="red" onClick={() => setSigner({ signatureImage: null })}>
-                    Hapus
-                  </Button>
-                )}
+              <Group spacing="md" noWrap align="center" p="md" sx={{ border: '1px solid #E4E8EE', borderRadius: 12, background: '#F8FAFC' }}>
+                <Box sx={{ background: '#fff', border: '1px solid #E4E8EE', borderRadius: 8, padding: 6, lineHeight: 0, flexShrink: 0 }}>
+                  <IconQrcode size={72} stroke={1.2} color="#0f172a" />
+                </Box>
+                <Box>
+                  <Text size="sm" weight={600}>
+                    QR Code dibuat otomatis
+                  </Text>
+                  <Text size="xs" color="dimmed">
+                    Dibuat saat sertifikat terbit dan unik untuk tiap sertifikat. Bila dipindai, QR membuka halaman verifikasi berisi data sertifikat dan penandatangan.
+                  </Text>
+                </Box>
               </Group>
+              <Text size="xs" color="dimmed" mt="xs">
+                Letak dan ukuran QR diatur di kanvas lewat komponen <b>Tanda Tangan QR</b>.
+              </Text>
             </Box>
           </SimpleGrid>
         </Surface>
@@ -350,52 +342,6 @@ export default function TemplateEditorPage() {
             Simpan
           </Button>
         </Group>
-      </Modal>
-      <Modal
-        opened={!!pinFor}
-        onClose={() => {
-          setPinFor(null);
-          setPin('');
-          setPinError(null);
-        }}
-        centered
-        radius="md"
-        title={<Text weight={700}>Masukkan PIN tanda tangan</Text>}
-      >
-        {pinFor && (
-          <Stack spacing="sm">
-            <Text size="sm">
-              Tanda tangan <b>{pinFor.name}</b> ({pinFor.title}) akan dipakai di template ini. Masukkan PIN 6 angka milik pemilik tanda tangan.
-            </Text>
-            <Box sx={{ height: 90, borderRadius: 10, background: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              {pinFor.image && <Image src={pinFor.image} height={74} fit="contain" alt="Tanda tangan" />}
-            </Box>
-            <PasswordInput
-              label="PIN"
-              data-autofocus
-              inputMode="numeric"
-              value={pin}
-              onChange={(e) => {
-                setPin(e.currentTarget.value.replace(/\D/g, '').slice(0, 6));
-                setPinError(null);
-              }}
-              onKeyDown={(e) => e.key === 'Enter' && pin.length === 6 && applyPickedSignature()}
-              error={pinError}
-              autoComplete="off"
-            />
-            <Text size="xs" color="dimmed">
-              Prototype: PIN data contoh penandatangan awal adalah {SAMPLE_SIGNATURE_PIN}.
-            </Text>
-            <Group position="right">
-              <Button variant="default" onClick={() => setPinFor(null)}>
-                Batal
-              </Button>
-              <Button disabled={pin.length !== 6} loading={pinBusy} onClick={applyPickedSignature}>
-                Pakai tanda tangan
-              </Button>
-            </Group>
-          </Stack>
-        )}
       </Modal>
     </>
   );

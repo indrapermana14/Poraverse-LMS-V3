@@ -7,7 +7,7 @@ import dayjs from 'dayjs';
 import { notify } from './notify';
 import { loadDb, mutate, uid } from './db';
 import { PEOPLE, USERS, WALLET_ROLE_TEXT } from './seed';
-import { RESPONDENT_DIRECTORY, SAMPLE_SIGNATURE_PIN, WALLET_ADMIN_ROLES, WALLET_TX_TYPES, WALLET_TYPES } from './seedExtra';
+import { RESPONDENT_DIRECTORY, WALLET_ADMIN_ROLES, WALLET_TX_TYPES, WALLET_TYPES } from './seedExtra';
 import { CERT_TYPES, METHODS, entityName, inScope, isPusatRole } from './rules';
 import { iwPolicyView, rolloverIw } from './iwPolicy';
 
@@ -425,82 +425,61 @@ export const WALLET_PAYMENT_STATUS = {
 export { WALLET_ADMIN_ROLES, WALLET_TX_TYPES };
 
 // ======================================================================
-// Manajemen Tanda Tangan
+// Penandatangan sertifikat
 // ======================================================================
+// Tanda tangan memakai QR Code yang dibuat sistem saat sertifikat terbit, jadi
+// yang dikelola hanya data penandatangan: tanpa gambar, PIN, atau undangan.
 
-const sigView = (s) => {
-  const { pin, ...rest } = s;
-  return { ...rest, pinSet: !!pin, entityName: entityName(s.entityId) };
-};
+const sigView = (db, s) => ({
+  ...s,
+  entityName: entityName(s.entityId),
+  templateCount: (db.certTemplates || []).filter((t) => t.signer?.presetId === s.id).length,
+});
 
 export async function getSignatures({ scope, activeOnly = false } = {}) {
   await wait();
-  const list = (loadDb().signatures || []).filter((s) => {
+  const db = loadDb();
+  const list = (db.signatures || []).filter((s) => {
     if (activeOnly) return s.status === 'ACTIVE';
     return isAdmin(scope) ? inScope(scope, s.entityId) : s.status === 'ACTIVE';
   });
-  return clone(list.map(sigView).sort((a, b) => a.name.localeCompare(b.name)));
+  return clone(list.map((s) => sigView(db, s)).sort((a, b) => a.name.localeCompare(b.name)));
 }
 
-// keepPin: saat mengubah tanda tangan yang sudah punya PIN, PIN boleh dikosongkan.
-export function signatureProblems(s, method, keepPin = false) {
+export function signatureProblems(s) {
   const e = {};
-  if (!String(s.name || '').trim()) e.name = 'Pilih atau isi pemilik tanda tangan';
+  if (!String(s.name || '').trim()) e.name = 'Pilih atau isi nama penandatangan';
   if (!String(s.title || '').trim()) e.title = 'Isi jabatan';
-  if (method !== 'invite' && !s.image) e.image = 'Unggah atau gambar tanda tangan';
-  if (method !== 'invite' && !(keepPin && !s.pin) && !/^\d{6}$/.test(String(s.pin || ''))) e.pin = 'PIN harus 6 angka';
-  if (method === 'invite' && !s.ownerId) e.ownerId = 'Undangan hanya bisa untuk pegawai yang terdaftar';
+  if (s.nipp && !/^\d{4,10}$/.test(String(s.nipp).trim())) e.nipp = 'NIPP hanya angka, 4 sampai 10 digit';
   return e;
 }
 
-export async function saveSignature({ scope, signature, method }) {
+export async function saveSignature({ scope, signature }) {
   await wait();
-  if (!isAdmin(scope)) fail('Hanya Admin Corpu yang bisa mengelola tanda tangan.');
-  const existing = signature.id ? (loadDb().signatures || []).find((x) => x.id === signature.id) : null;
-  const problems = signatureProblems(signature, method, !!existing?.pin);
+  if (!isAdmin(scope)) fail('Hanya Admin Corpu yang bisa mengelola penandatangan.');
+  const problems = signatureProblems(signature);
   if (Object.keys(problems).length) fail(Object.values(problems)[0]);
   return mutate((db) => {
     db.signatures = db.signatures || [];
     const at = now();
     const actor = actorName(scope);
     let s = signature.id ? db.signatures.find((x) => x.id === signature.id) : null;
+    const isNew = !s;
     if (!s) {
-      s = { id: uid('sg'), history: [], entityId: signature.entityId || scope.entityId, createdAt: at };
+      s = { id: uid('sg'), history: [], status: 'ACTIVE', entityId: signature.entityId || scope.entityId, createdAt: at };
       db.signatures.push(s);
     }
     Object.assign(s, {
       ownerId: signature.ownerId || null,
       name: signature.name.trim(),
-      nipp: signature.nipp || '',
+      nipp: String(signature.nipp || '').trim(),
       title: signature.title.trim(),
       heading: signature.heading || '',
+      entityId: signature.entityId || s.entityId,
       updatedAt: at,
     });
-    if (method === 'invite') {
-      s.status = 'INVITED';
-      s.invitedAt = at;
-      s.history.unshift({ at, actor, action: 'Pemilik diundang untuk mengisi tanda tangan dan PIN' });
-      if (s.ownerId) notify(db, { category: 'TANDA_TANGAN', to: s.ownerId, title: 'Anda diundang mengisi tanda tangan', subject: s.title, from: actor, link: '/belajar/tanda-tangan' });
-    } else {
-      const changedImage = s.image !== signature.image;
-      s.image = signature.image;
-      if (signature.pin) s.pin = String(signature.pin);
-      s.status = 'ACTIVE';
-      s.history.unshift({ at, actor, action: changedImage ? 'Tanda tangan diperbarui dan PIN diatur' : 'Data penandatangan diperbarui' });
-    }
+    s.history.unshift({ at, actor, action: isNew ? 'Penandatangan ditambahkan' : 'Data penandatangan diperbarui' });
     return s.id;
-  });
-}
-
-export async function reinviteSignature({ scope, id }) {
-  await wait();
-  return mutate((db) => {
-    const s = (db.signatures || []).find((x) => x.id === id);
-    if (!s) fail('Tanda tangan tidak ditemukan.');
-    s.invitedAt = now();
-    s.history.unshift({ at: s.invitedAt, actor: actorName(scope), action: 'Undangan dikirim ulang' });
-    if (s.ownerId) notify(db, { category: 'TANDA_TANGAN', to: s.ownerId, title: 'Undangan tanda tangan dikirim ulang', subject: s.title, from: actorName(scope), link: '/belajar/tanda-tangan' });
-    return s.invitedAt;
   });
 }
 
@@ -508,48 +487,12 @@ export async function setSignatureStatus({ scope, id, active }) {
   await wait();
   return mutate((db) => {
     const s = (db.signatures || []).find((x) => x.id === id);
-    if (!s) fail('Tanda tangan tidak ditemukan.');
-    if (active && (!s.image || !s.pin)) fail('Tanda tangan belum lengkap; pemilik belum mengisi tanda tangan dan PIN.');
+    if (!s) fail('Penandatangan tidak ditemukan.');
     s.status = active ? 'ACTIVE' : 'INACTIVE';
     s.history.unshift({ at: now(), actor: actorName(scope), action: active ? 'Diaktifkan kembali' : 'Dinonaktifkan' });
     return s.status;
   });
 }
-
-export async function getMySignature({ userId = learner().id } = {}) {
-  await wait();
-  const s = (loadDb().signatures || []).find((x) => x.ownerId === userId);
-  return s ? clone(sigView(s)) : null;
-}
-
-export async function completeMySignature({ userId = learner().id, image, pin }) {
-  await wait();
-  if (!image) fail('Unggah atau gambar tanda tangan Anda.');
-  if (!/^\d{6}$/.test(String(pin || ''))) fail('PIN harus 6 angka.');
-  return mutate((db) => {
-    const s = (db.signatures || []).find((x) => x.ownerId === userId);
-    if (!s) fail('Anda belum diundang untuk menambahkan tanda tangan.');
-    s.image = image;
-    s.pin = String(pin);
-    s.status = 'ACTIVE';
-    s.updatedAt = now();
-    s.history.unshift({ at: s.updatedAt, actor: s.name, action: 'Pemilik mengisi tanda tangan dan membuat PIN' });
-    notify(db, { category: 'TANDA_TANGAN', to: `admin:${s.entityId}`, title: 'Tanda tangan sudah diisi pemilik', subject: s.name, link: '/crpu/tanda-tangan' });
-    return s.id;
-  });
-}
-
-// PIN pemilik diminta saat tanda tangan dipakai di template sertifikat.
-export async function verifySignaturePin({ id, pin }) {
-  await wait(80);
-  const s = (loadDb().signatures || []).find((x) => x.id === id);
-  if (!s) fail('Tanda tangan tidak ditemukan.');
-  if (s.status !== 'ACTIVE') fail('Tanda tangan tidak aktif.');
-  if (String(pin) !== String(s.pin)) fail('PIN tidak sesuai.');
-  return clone(sigView(s));
-}
-
-export { SAMPLE_SIGNATURE_PIN };
 
 // ======================================================================
 // Data peserta per kelas (nyata + contoh) untuk analytics dan unduhan

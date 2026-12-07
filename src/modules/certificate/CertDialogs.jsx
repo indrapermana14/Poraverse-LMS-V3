@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { getCertRecord } from '@/data/certApi';
+import { getCertRecord, verifyPath } from '@/data/certApi';
 import {
   Alert,
   Badge,
@@ -23,7 +23,7 @@ import {
 } from '@mantine/core';
 import { DatePicker } from '@mantine/dates';
 import { useViewportSize } from '@mantine/hooks';
-import { IconCircleCheck, IconDownload, IconFileUpload, IconRefresh, IconShieldCheck } from '@tabler/icons-react';
+import { IconCircleCheck, IconDownload, IconFileUpload, IconQrcode, IconRefresh, IconShieldCheck } from '@tabler/icons-react';
 import { CERT_CHANNELS } from '@/data/seedExtra';
 import { CERT_RECORD_STATUS } from '@/data/rules';
 import { formatDate, formatDateTime, formatDetik, toDate, toDateString } from '@/data/format';
@@ -207,6 +207,11 @@ export function CertDetailModal({ id, onClose, canVerify = false }) {
             <Button variant="default" onClick={onClose}>
               Tutup
             </Button>
+            {r.source === 'LMS' && r.number && (
+              <Button variant="default" component="a" href={verifyPath(r.number)} target="_blank" rel="noreferrer" leftIcon={<IconQrcode size={16} />} title="Halaman yang terbuka saat QR Code di sertifikat dipindai">
+                Buka halaman verifikasi
+              </Button>
+            )}
             <Button leftIcon={<IconDownload size={16} />} onClick={() => downloadStage(stage.current, tpl, fileSlug(r))}>
               Unduh PNG
             </Button>

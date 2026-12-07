@@ -256,8 +256,7 @@ export const PALETTE = [
     items: [
       { label: 'Instansi Penandatangan', icon: 'building', make: (pw, ph) => ({ type: 'text', slot: 'signer_heading', name: 'Instansi Penandatangan', text: 'PT PELABUHAN INDONESIA (PERSERO)\nDIREKTUR\nPelaksana Harian,', w: 420, h: 52, x: (pw - 420) / 2, y: ph - 260, fontSize: 12, lineHeight: 1.35, color: '#1f2937', align: 'center', valign: 'middle', fontFamily: 'sans' }) },
       { label: 'Nama & Jabatan', icon: 'signature', make: (pw, ph) => ({ type: 'signer', slot: 'signer', name: 'Penandatangan', text: 'Nama Penandatangan\nJabatan', w: 240, h: 70, x: (pw - 240) / 2, y: ph - 190, fontSize: 16, color: '#0f172a', align: 'center', fontFamily: 'sans' }) },
-      { label: 'Tanda Tangan', icon: 'signature', make: (pw, ph) => ({ type: 'image', slot: 'signature', name: 'Tanda Tangan', text: 'Nama Penandatangan', w: 280, h: 56, x: (pw - 280) / 2, y: ph - 200, fit: 'contain' }) },
-      { label: 'QR Verifikasi', icon: 'qr', make: (pw, ph) => ({ type: 'qr', slot: 'qr', name: 'QR Verifikasi', w: 90, h: 90, x: pw / 2 + 200, y: ph - 190 }) },
+      { label: 'Tanda Tangan QR', icon: 'qr', make: (pw, ph) => ({ ...QR_SIGNATURE, w: 280, h: 70, x: (pw - 280) / 2, y: ph - 210 }) },
     ],
   },
   {
@@ -293,6 +292,41 @@ export const SOCIAL_KEYS = [
 
 export const SIGNER_SLOTS = ['signer_heading', 'signer', 'signature'];
 
+// Tanda tangan sertifikat memakai QR Code (2026-12-07): dibuat sistem saat
+// sertifikat terbit, unik per sertifikat, dan mengarah ke halaman verifikasi.
+// Menggantikan gambar tanda tangan dan komponen "QR Verifikasi" lama.
+export const QR_SIGNATURE = { type: 'qr', slot: 'signature', name: 'Tanda Tangan QR' };
+export const QR_SIGNATURE_CAPTION = 'Ditandatangani secara elektronik';
+export const isQrSignature = (el) => el?.type === 'qr' && el?.slot === 'signature';
+export const hasQrSignature = (design) => (design?.elements || []).some(isQrSignature);
+
+// Desain lama → tanda tangan QR. Gambar tanda tangan menjadi QR di tempat yang
+// sama, "QR Verifikasi" dihapus karena sudah menyatu. Versi desain yang sudah
+// dipakai sertifikat terbit tidak diubah (lihat templateVersions.js).
+export function toQrSignatureDesign(design, { orientation = 'LANDSCAPE', size = 'A4' } = {}) {
+  if (!design?.elements) return design;
+  const { w: pw, h: ph } = pageSize(orientation, size);
+  const minH = 70 * (Math.min(pw, ph) / 794);
+  let found = false;
+  const elements = design.elements
+    .filter((e) => e.slot !== 'qr')
+    .map((e) => {
+      if (e.slot !== 'signature') return e;
+      found = true;
+      if (isQrSignature(e)) return e;
+      const { src, text, fit, ...rest } = e;
+      const h = Math.max(e.h, minH);
+      // Kotak lama terlalu pendek untuk QR: diperbesar ke atas dan sedikit ke bawah.
+      return { ...rest, ...QR_SIGNATURE, h, y: e.y - (h - e.h) * 0.57 };
+    });
+  if (!found) {
+    const signer = elements.find((e) => e.slot === 'signer');
+    const w = 280 * (pw / 1123);
+    elements.push(newEl({ ...QR_SIGNATURE, w, h: minH, x: signer ? signer.x + (signer.w - w) / 2 : (pw - w) / 2, y: signer ? signer.y - minH : ph - minH * 3 }));
+  }
+  return { ...design, elements };
+}
+
 // Form penandatangan → elemen kanvas.
 export function applySignerToDesign(design, signer) {
   if (!design?.elements) return design;
@@ -310,13 +344,6 @@ export function applySignerToDesign(design, signer) {
         return { ...e, text };
       }
     }
-    if (e.slot === 'signature') {
-      const src = s.signatureImage || null;
-      if (e.src !== src || e.text !== (s.name || '')) {
-        changed = true;
-        return { ...e, src, text: s.name || '' };
-      }
-    }
     return e;
   });
   return changed ? { ...design, elements } : design;
@@ -332,7 +359,6 @@ export function signerFromDesign(design, signer) {
       next.name = name;
       next.title = rest.join('\n');
     }
-    if (e.slot === 'signature' && e.src !== undefined) next.signatureImage = e.src || null;
   });
   return next;
 }
@@ -350,7 +376,7 @@ const TITLES = {
 // Koordinat ditulis untuk A4 landscape (1123×794) lalu diskalakan ke halaman aktif.
 // official = desain resmi untuk template baru: huruf modern dan pernyataan keabsahan.
 // Pratinjau kanal lain (SAP, THANOS, dst.) tetap memakai desain lama.
-export function createDefaultDesign({ orientation = 'LANDSCAPE', size = 'A4', category = 'kehadiran', signer = {}, bgPreset = 'ornamen', official = false } = {}) {
+export function createDefaultDesign({ orientation = 'LANDSCAPE', size = 'A4', category = 'kehadiran', signer = {}, bgPreset = 'ornamen', official = false, legacy = false } = {}) {
   const { w: pw, h: ph } = pageSize(orientation, size);
   const sx = pw / 1123;
   const sy = ph / 794;
@@ -375,9 +401,11 @@ export function createDefaultDesign({ orientation = 'LANDSCAPE', size = 'A4', ca
     txt('Label Pendukung', 'Didukung oleh :', mid(500), 484, 500, 20),
     txt('Pendukung', '{{pendukung}}', mid(640), 502, 640, 24, { fontSize: 16, bold: true }),
     txt('Instansi Penandatangan', signer.heading || 'PT PELABUHAN INDONESIA (PERSERO)', mid(420), 534, 420, 52, { slot: 'signer_heading', fontSize: 12, lineHeight: 1.35 }),
-    newEl({ type: 'image', slot: 'signature', name: 'Tanda Tangan', text: signer.name || '', src: signer.signatureImage || null, x: mid(280), y: 594, w: 280, h: 56, fit: 'contain' }),
-    newEl({ type: 'signer', slot: 'signer', name: 'Penandatangan', text: `${signer.name || 'Nama Penandatangan'}\n${signer.title || 'Jabatan'}`, x: mid(256), y: 652, w: 256, h: 46, fontSize: 14, color: '#1f2937', align: 'center', fontFamily: 'sans' }),
-    newEl({ type: 'qr', slot: 'qr', name: 'QR Verifikasi', x: 990, y: 520, w: 80, h: 80 }),
+    // legacy: pratinjau kanal lain (SAP, unggahan) tidak ditandatangani Portaverse, jadi tetap nama bergaya tulisan tangan tanpa QR.
+    legacy
+      ? newEl({ type: 'image', slot: 'signature', name: 'Tanda Tangan', text: signer.name || '', src: null, x: mid(280), y: 594, w: 280, h: 56, fit: 'contain' })
+      : newEl({ ...QR_SIGNATURE, x: mid(280), y: 586, w: 280, h: 70 }),
+    newEl({ type: 'signer', slot: 'signer', name: 'Penandatangan', text: `${signer.name || 'Nama Penandatangan'}\n${signer.title || 'Jabatan'}`, x: mid(256), y: legacy ? 652 : 654, w: 256, h: 46, fontSize: 14, color: '#1f2937', align: 'center', fontFamily: 'sans' }),
     txt('Nomor Sertifikat', 'No. {{nomor_sertifikat}}', 830, 572 + 32, 250, 18, { fontSize: 10, align: 'right', color: '#64748b' }),
     txt('Tanggal Terbit', 'Diterbitkan: {{tanggal_terbit}}', 830, 622, 250, 18, { slot: 'tanggal_terbit', dateFormat: 'id_long', fontSize: 10, align: 'right', color: '#64748b' }),
     txt('Tanggal Berakhir', 'Berlaku hingga: {{tanggal_berakhir}}', 830, 640, 250, 18, { slot: 'tanggal_berakhir', dateFormat: 'id_long', fontSize: 10, align: 'right', color: '#64748b' }),

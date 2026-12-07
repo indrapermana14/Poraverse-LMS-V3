@@ -45,7 +45,8 @@ import TemplateEditorPage from '@/modules/certificate/TemplateEditorPage';
 import WalletPage from '@/modules/wallet/WalletPage';
 import AdminHome from '@/modules/analytics/AdminHome';
 import ReportsPage from '@/modules/downloads/ReportsPage';
-import { MySignaturePage, SignatureManagementPage } from '@/modules/signature/SignaturePages';
+import { SignatureManagementPage } from '@/modules/signature/SignaturePages';
+import VerifyPage from '@/modules/certificate/VerifyPage';
 import TrainerProfile from '@/modules/trainer/pages/TrainerProfile';
 import CourseDetail from '@/modules/learner/pages/CourseDetail';
 import Classroom from '@/modules/learner/pages/Classroom';
@@ -169,6 +170,8 @@ export default function App() {
         <Route path="/panduan" element={<GuidePage />} />
         <Route path="/surat/:id" element={<LetterPage />} />
         <Route path="/berita-acara/:id" element={<TravelBAPage />} />
+        {/* Tujuan QR tanda tangan di sertifikat; nomor sertifikat memuat garis miring. */}
+        <Route path="/verifikasi/*" element={<VerifyPage />} />
 
         <Route
           path="/vendor"
@@ -314,7 +317,7 @@ export default function App() {
           <Route path="perkembangan" element={<MyGrowth />} />
           <Route path="sertifikat" element={<Navigate to="/belajar/perkembangan?tab=sertifikat" replace />} />
           <Route path="usulan" element={<Navigate to="/belajar" replace />} />
-          <Route path="tanda-tangan" element={<Container size={1280}><MySignaturePage /></Container>} />
+          <Route path="tanda-tangan" element={<Navigate to="/belajar" replace />} />
           <Route path="akses-role" element={<MyRoleAccess />} />
         </Route>
 

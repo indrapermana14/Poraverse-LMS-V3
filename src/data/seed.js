@@ -1,4 +1,4 @@
-import { convertLegacyDesign } from './certDesign';
+import { convertLegacyDesign, toQrSignatureDesign } from './certDesign';
 import {
   TRAINER_PROFILES,
   upgradeAssessment,
@@ -9,14 +9,13 @@ import {
   RESPONDENT_DIRECTORY,
   buildCertRecords,
   buildCertTemplates,
-  sigSvg,
 } from './seedExtra';
 import { backfillNotifications } from './notifBackfill';
 import { alignSampleTargets } from './targets';
 import { seedEval3 } from './eval3Data';
 import { seedTickets } from './ticketData';
 import { seedTravel, seedVendorTravel } from './travelData';
-import { ensureVersions } from './templateVersions';
+import { ensureVersions, snapshotIfChanged } from './templateVersions';
 import { applyIwRollover, ensureIwPolicy } from './iwPolicy';
 import { applyVendorExpiry } from './vendorMaster';
 import { applySalesClose, seedSalesSample } from './salesClose';
@@ -2084,7 +2083,7 @@ export function upgradeDb(db) {
   // Setelah seedVendorSelfTask supaya semua kelas contoh mendapat tanggal tutup.
   if (seedSalesSample(db)) changed = true;
   if (applySalesClose(db)) changed = true;
-  if (fitSampleSignatures(db)) changed = true;
+  if (qrSignatures(db)) changed = true;
   if (alignSampleTargets(db)) changed = true;
   // Setelah kelas contoh ditandai dibayar Corporate/Group Wallet.
   if (seedTravel(db)) changed = true;
@@ -2138,19 +2137,31 @@ function migrateSubconRequests(db) {
   return true;
 }
 
-// Tanda tangan contoh lama memakai huruf 56 px sehingga nama panjang terpotong.
-function fitSampleSignatures(db) {
+// Tanda tangan sertifikat beralih ke QR Code (2026-12-07). Data penandatangan
+// kehilangan gambar, PIN, dan undangan; template aktif memakai QR mulai versi
+// desain baru. Versi yang sudah dipakai sertifikat terbit tidak disentuh, jadi
+// sertifikat lama tetap tampil seperti saat terbit.
+function qrSignatures(db) {
   db.sampleFlags = db.sampleFlags || {};
-  if (db.sampleFlags.fitSignatures) return false;
-  db.sampleFlags.fitSignatures = true;
+  if (db.sampleFlags.qrSignatures) return false;
+  db.sampleFlags.qrSignatures = true;
+  const at = new Date().toISOString().slice(0, 19);
   (db.signatures || []).forEach((sg) => {
-    const img = sg.image || '';
-    if (!img.startsWith('data:image/svg+xml') || !img.includes(encodeURIComponent('font-size="56"'))) return;
-    const svg = decodeURIComponent(img.split(',')[1] || '');
-    const text = svg.match(/<text[^>]*>([^<]*)<\/text>/)?.[1];
-    const color = svg.match(/fill="(#[0-9A-Fa-f]{6})"/)?.[1];
-    if (text) sg.image = sigSvg(text, color);
+    const had = sg.image || sg.pin || sg.status === 'INVITED';
+    delete sg.image;
+    delete sg.pin;
+    delete sg.invitedAt;
+    if (sg.status === 'INVITED') sg.status = 'ACTIVE';
+    if (had) sg.history = [{ at, actor: 'Sistem', action: 'Beralih ke tanda tangan QR Code; gambar tanda tangan dan PIN tidak dipakai lagi' }, ...(sg.history || [])];
   });
+  (db.certTemplates || []).forEach((t) => {
+    const { signatureImage, ...signer } = t.signer || {};
+    t.signer = { ...signer, nipp: signer.nipp || (db.signatures || []).find((sg) => sg.id === signer.presetId)?.nipp || '' };
+    t.design = toQrSignatureDesign(t.design, t);
+    snapshotIfChanged(db, t, at);
+  });
+  // Undangan dan pengingat mengisi tanda tangan sudah tidak berlaku.
+  db.notifications = (db.notifications || []).filter((n) => n.category !== 'TANDA_TANGAN');
   return true;
 }
 

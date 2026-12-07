@@ -17,7 +17,6 @@ export const NOTIF_CATEGORIES = {
   WALLET: 'Wallet',
   TRAINER: 'Trainer',
   MITRA: 'Mitra',
-  TANDA_TANGAN: 'Tanda tangan',
   AKSES: 'Akses',
   BANTUAN: 'Bantuan',
 };

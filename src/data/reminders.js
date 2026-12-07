@@ -65,9 +65,6 @@ export function ensureReminders(db) {
       if (s && !done) add(`due-${me.id}-${r.courseId}-${s}`, { category: 'KURSUS', to: me.id, title: `Batas kursus wajib ${inDays(left(r.due))}`, subject: course(r.courseId)?.title, link: `/belajar/kursus/${r.courseId}` });
     });
   }
-  (db.signatures || []).filter((s) => s.status === 'INVITED' && s.ownerId && since(s.invitedAt) >= WAIT_DAYS).forEach((s) =>
-    add(`sig-${s.id}-${s.invitedAt}`, { category: 'TANDA_TANGAN', to: s.ownerId, title: 'Tanda tangan Anda belum diisi', subject: s.title, link: '/belajar/tanda-tangan' }),
-  );
 
   // ---- Evaluasi Level 3: atasan saat tahap dibuka, 14 hari kemudian, dan saat terlambat; Admin saat terlambat ----
   eval3Rows(db).filter((r) => r.supervisor && ['OPEN', 'LATE'].includes(r.status)).forEach((r) => {

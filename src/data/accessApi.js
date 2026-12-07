@@ -71,7 +71,7 @@ export const FEATURES = [
   { key: 'trainer', group: 'Mitra dan pengajar', label: 'Trainer', def: { view: ['superadmin', ...ADM, 'vendor', 'subcon'], create: ['superadmin', 'crpu', 'vendor', 'subcon'], edit: ['superadmin', 'crpu', 'vendor', 'subcon'] } },
   { key: 'certificate', group: 'Operasional', label: 'Sertifikat dan template', def: { view: [...ADM, 'vendor', 'subcon'], create: [...ADM, 'vendor'], edit: [...ADM, 'vendor'], export: [...ADM, 'vendor'] } },
   { key: 'wallet', group: 'Operasional', label: 'Manajemen Wallet', def: { view: ADM, create: ADM, edit: ADM, approve: ADM, export: ADM } },
-  { key: 'signature', group: 'Operasional', label: 'Manajemen tanda tangan', def: { view: ADM, create: ADM, edit: ADM } },
+  { key: 'signature', group: 'Operasional', label: 'Penandatangan sertifikat', def: { view: ADM, create: ADM, edit: ADM } },
   { key: 'approval', group: 'Operasional', label: 'Persetujuan (peserta, top up, sertifikat)', def: { view: ADM, approve: ADM } },
   { key: 'help.ticket', group: 'Operasional', label: 'Kelola tiket bantuan', def: { view: ['superadmin', ...ADM], edit: ['superadmin', ...ADM], export: ['superadmin', ...ADM] } },
   { key: 'help.content', group: 'Operasional', label: 'Kelola tutorial dan tanya jawab', def: { view: ['superadmin', 'crpu'], create: ['superadmin', 'crpu'], edit: ['superadmin', 'crpu'] } },

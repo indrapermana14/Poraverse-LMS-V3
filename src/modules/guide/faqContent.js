@@ -75,6 +75,7 @@ const FAQ = {
       ['Kenapa LH dari sertifikat saya belum bertambah?', 'Admin belum menyetujuinya. LH ditambahkan setelah disetujui, dan Admin boleh mengoreksi menitnya.', 'p-sertifikat', ''],
       ['Learning Hour diisi dalam apa?', 'Menit, 1 sampai 30.000. Contoh: 2 jam ditulis 120.', 'p-sertifikat', ''],
       ['Sertifikat tahun lalu menambah LH tahun ini?', 'Tidak. LH dihitung pada tahun terbit sertifikat.', 'p-sertifikat', ''],
+      ['Bagaimana mengecek keaslian sertifikat saya?', 'Sertifikat terbitan Portaverse ditandatangani dengan QR Code. Pindai QR di sertifikat, atau buka detail sertifikat lalu klik Buka halaman verifikasi. Halaman itu menampilkan data sertifikat dan penandatangannya.', 'p-sertifikat', '/belajar/perkembangan?tab=sertifikat'],
       ['Apa arti Segera kadaluarsa?', 'Masa berlakunya tinggal 60 hari atau kurang.', 'p-sertifikat', ''],
       ['Format berkas sertifikat apa yang diterima?', 'PDF, PNG, atau JPG.', 'p-sertifikat', ''],
     ] },
@@ -92,10 +93,9 @@ const FAQ = {
       ['Bagaimana menambah saldo?', 'Klik Minta top up, isi jumlah dan keperluan. Saldo bertambah setelah Admin menyetujui.', 'p-wallet', '/belajar/perkembangan#individual-wallet'],
       ['Apakah saldo bisa hangus?', 'Ya. Sisa saldo hangus di akhir tahun, termasuk dari top up. Anda diingatkan mulai dua bulan sebelumnya.', 'p-wallet', ''],
     ] },
-    { name: 'Akun, role, dan tanda tangan', items: [
+    { name: 'Akun dan role', items: [
       ['Bagaimana mengajukan role baru?', 'Buka Akses Role, klik Ajukan role, pilih role, dan tulis alasan minimal 10 karakter. Atasan Anda menyetujui lebih dulu di Tim Saya, lalu Superadmin. Anda mendapat notifikasi hasilnya.', 'p-role', '/belajar/akses-role'],
       ['Kenapa tidak bisa mengajukan role lagi?', 'Masih ada permintaan role yang menunggu persetujuan.', 'p-role', ''],
-      ['Saya diundang mengisi tanda tangan, apa yang harus dilakukan?', 'Buka Tanda Tangan Saya, unggah atau gambar tanda tangan, dan buat PIN enam angka. Jangan bagikan PIN.', 'p-ttd', '/belajar/tanda-tangan'],
     ] },
   ],
   vendor: [
@@ -241,11 +241,13 @@ const FAQ = {
       ['Kenapa jenis wallet tidak bisa diubah?', 'Wallet sudah pernah dipakai membayar kelas.', 'a-wallet', ''],
       ['Siapa yang mengatur saldo awal pegawai?', 'Admin Corpu Pusat atau Superadmin. Perubahannya berlaku mulai 1 Januari.', 'a-wallet', '/crpu/wallet'],
     ] },
-    { name: 'Sertifikat dan tanda tangan', items: [
+    { name: 'Sertifikat dan penandatangan', items: [
       ['Kapan sertifikat kelas terbit?', 'Otomatis saat peserta menyelesaikan kelas, sesuai jenis dan syarat yang dipilih di kelas.', 'a-sertifikat', '/crpu/sertifikat'],
       ['Bagaimana menerbitkan sertifikat di luar kelas?', 'Klik Buat sertifikat, pilih template aktif, isi nama dan tanggal, lalu pilih peserta.', 'a-sertifikat', '/crpu/sertifikat'],
       ['Kenapa template tidak bisa dihapus?', 'Template dipakai di kelas. Nonaktifkan saja supaya kelas baru tidak memakainya.', 'a-sertifikat', ''],
-      ['Untuk apa PIN tanda tangan?', 'PIN pemilik diminta saat tanda tangannya dipakai di template, supaya tidak dipakai tanpa izin.', 'a-sertifikat', '/crpu/tanda-tangan'],
+      ['Bagaimana sertifikat ditandatangani?', 'Dengan QR Code yang dibuat sistem saat sertifikat terbit. Anda cukup memilih penandatangan di template; tidak perlu gambar tanda tangan, PIN, atau persetujuan penandatangan.', 'a-sertifikat', '/crpu/tanda-tangan'],
+      ['Apa yang muncul saat QR di sertifikat dipindai?', 'Halaman verifikasi berisi nomor sertifikat, nama pemegang, kursus, masa berlaku, dan penandatangan (nama, NIPP, jabatan). Dari detail sertifikat, klik Buka halaman verifikasi untuk melihatnya.', 'a-sertifikat', '/crpu/sertifikat'],
+      ['Apakah sertifikat lama ikut berubah?', 'Tidak. Sertifikat yang terbit sebelum tanda tangan QR berlaku tetap memakai gambar tanda tangan.', 'a-sertifikat', ''],
     ] },
     { name: 'Laporan dan cakupan', items: [
       ['Kenapa saya tidak melihat data entitas lain?', 'Admin Entitas melihat entitasnya dan entitas di bawahnya. Admin Pusat dan Superadmin melihat semua.', 'a-mulai', ''],
