@@ -188,7 +188,7 @@ export default function TeamPage() {
   const waiting = (trips.data || []).filter((r) => r.status === 'WAITING').length;
   const roleWaiting = (roles.data || []).filter((r) => r.status === 'WAITING' && r.currentStep === 'ATASAN').length;
   return (
-    <Container size={1280}>
+    <Container size={1440}>
       <PageHeader title="Tim Saya" subtitle="Penilaian hasil pelatihan dan perkembangan bawahan Anda" />
       <Box mb="lg">
         <SegmentTabs

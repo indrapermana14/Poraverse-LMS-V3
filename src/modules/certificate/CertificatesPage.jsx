@@ -50,7 +50,7 @@ export function CertificatesPage() {
 // Halaman Sertifikat Saya untuk peserta.
 export function LearnerCertificatesPage() {
   return (
-    <Container size={1280}>
+    <Container size={1440}>
       <Text weight={700} sx={{ fontSize: 28 }}>
         Sertifikat saya
       </Text>

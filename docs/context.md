@@ -200,6 +200,7 @@ lihat [[2026-11-12-flow-dan-layout-putaran-1]] dan
 | Kursus: "Tampil untuk siapa" (rumpun, fungsi) dan pratinjau baris beranda | Selesai (2026-11-25, [[2026-11-25-tampil-untuk-siapa]]) |
 | Kursus buatan Admin dengan penyelenggara Vendor dikirim sebagai permintaan (2 langkah), Vendor boleh mengubah | Selesai (2026-11-25, [[2026-11-25-kursus-vendor-sebagai-permintaan]]) |
 | Catatan user Fase 4: Master Vendor (tipe, masa berlaku, Aktif/Freeze/Nonaktif), Vendor "Kerjakan sendiri"; menu Tugas Saya (permintaan + materi) untuk Vendor, Admin Corpu, Superadmin | Selesai (2026-11-19, [[2026-11-19-fase-4-master-vendor-dan-subcon]]) |
+| Beranda Portaverse (`/`): kartu modul KMS–EM, statistik, agenda, pemberitahuan, proses kursus; pemilih peran di `/masuk` | Selesai (2026-12-07, [[2026-12-07-beranda-portaverse]]) |
 
 ## Belum diputuskan
 

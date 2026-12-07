@@ -464,7 +464,7 @@ export default function CourseDetail() {
   const outline = richLines(course.outline);
 
   return (
-    <Container size={1280}>
+    <Container size={1440}>
       <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 380px', gap: 28, alignItems: 'start', '@media (max-width: 900px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
         <Stack spacing="xl">
           <Box>

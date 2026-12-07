@@ -6,6 +6,18 @@
 // Tampilan versi lama: src/data/snapshots.js (npm run snapshots).
 export const CHANGELOG = [
   {
+    version: '1.20.0',
+    date: '2026-12-07',
+    title: 'Beranda Portaverse baru dengan kartu modul',
+    changes: [
+      { type: 'baru', text: 'Halaman awal prototype kini Beranda Portaverse: sapaan dan profil pegawai, pengingat yang bergeser otomatis, Statistik Penting, Agenda, Pemberitahuan, dan Proses Kursus.' },
+      { type: 'ubah', text: 'Modul Portaverse (KMS, LMS, TMS, IMS, CMS, PMS, EM) tampil sebagai kartu berisi ikon dan nama modul saja, tanpa daftar menu di dalamnya. Klik kartu langsung masuk ke modul: LMS membuka Beranda peserta; modul lain belum ada di prototype dan menampilkan penjelasan singkat.' },
+      { type: 'baru', text: 'Kotak "Cari modul" di bilah atas meredupkan kartu yang tidak cocok; bila hanya satu modul cocok, tekan Enter untuk langsung membukanya.' },
+      { type: 'baru', text: 'Agenda berupa kalender bulanan: titik berwarna per jenis agenda (Pribadi, Komunitas, Learning), klik tanggal untuk melihat agendanya, klik label jenis untuk menyembunyikannya, dan "Buat Agenda" untuk menambah agenda pribadi. Agenda Learning diambil dari jadwal kelas yang diikuti.' },
+      { type: 'ubah', text: 'Pemilih peran pindah ke alamat /masuk (dibuka dari menu profil "Coba sebagai peran lain" atau tombol Keluar) dan punya tautan kembali ke Beranda Portaverse. Menu Portaverse Apps di LMS kini punya "Beranda Portaverse".' },
+    ],
+  },
+  {
     version: '1.19.0',
     date: '2026-12-03',
     title: 'Pengajuan kursus dan kelas dari portofolio Subcon',

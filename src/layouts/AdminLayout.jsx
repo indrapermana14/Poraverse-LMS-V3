@@ -333,7 +333,7 @@ function ProfileRow({ user, collapsed }) {
         <UnstyledButton
           onClick={() => {
             dispatch(setRole(null));
-            navigate('/');
+            navigate('/masuk');
           }}
           sx={(t) => ({ display: 'flex', gap: 10, padding: '12px 14px', width: '100%', color: t.colors.red[7], '&:hover': { background: t.colors.red[0] } })}
         >

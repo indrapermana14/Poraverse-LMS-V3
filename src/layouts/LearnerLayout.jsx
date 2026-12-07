@@ -84,7 +84,7 @@ export default function LearnerLayout() {
           borderBottom: '1px solid #E4E8EE',
         }}
       >
-        <Container size={1280} sx={{ height: 68, display: 'flex', alignItems: 'center', gap: 28, [MEDIUM]: { gap: 12 }, [NARROW]: { height: 60 } }}>
+        <Container size={1440} sx={{ height: 68, display: 'flex', alignItems: 'center', gap: 28, [MEDIUM]: { gap: 12 }, [NARROW]: { height: 60 } }}>
           <UnstyledButton onClick={() => navigate('/belajar')} sx={{ flexShrink: 0 }}>
             <Group spacing={10} noWrap>
               <Box
@@ -198,7 +198,7 @@ export default function LearnerLayout() {
                   icon={<IconLogout size={16} />}
                   onClick={() => {
                     dispatch(setRole(null));
-                    navigate('/');
+                    navigate('/masuk');
                   }}
                 >
                   Keluar

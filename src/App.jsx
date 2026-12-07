@@ -22,6 +22,7 @@ import { ADMIN_NAV, LEARNER_NAV, TEAM_NAV } from '@/layouts/navConfig';
 import { useCourses, useSubmissions } from '@/data/hooks';
 import { STATUS } from '@/data/rules';
 import Landing from '@/modules/Landing';
+import PortalHome from '@/modules/portal/PortalHome';
 import SubmissionList from '@/modules/vendor/pages/SubmissionList';
 import SubmissionEditor from '@/modules/vendor/pages/SubmissionEditor';
 import SubmissionDetail from '@/modules/vendor/pages/SubmissionDetail';
@@ -165,7 +166,8 @@ export default function App() {
       limit={12}
     >
       <Routes>
-        <Route path="/" element={<Landing />} />
+        <Route path="/" element={<PortalHome />} />
+        <Route path="/masuk" element={<Landing />} />
         {/* Dokumentasi berdiri sendiri, dibuka di tab baru. */}
         <Route path="/panduan" element={<GuidePage />} />
         <Route path="/surat/:id" element={<LetterPage />} />
@@ -309,7 +311,7 @@ export default function App() {
           <Route index element={<LearnerHome />} />
           <Route path="notifikasi" element={<NotificationPage />} />
           <Route path="jelajah" element={<Explore />} />
-          <Route path="tiket" element={<Container size={1280}><SubmitTicketPage /></Container>} />
+          <Route path="tiket" element={<Container size={1440}><SubmitTicketPage /></Container>} />
           <Route path="kursus/:id" element={<CourseDetail />} />
           <Route path="kursus-saya" element={<Navigate to="/belajar/jelajah?saya=1" replace />} />
           <Route path="kelas/:enrollmentId" element={<Classroom />} />

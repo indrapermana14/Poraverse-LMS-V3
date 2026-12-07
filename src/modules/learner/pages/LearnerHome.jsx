@@ -116,7 +116,7 @@ export default function LearnerHome() {
             });
 
   return (
-    <Container size={1280}>
+    <Container size={1440}>
       <InterestPicker key={String(pickerOpen)} opened={pickerOpen} onClose={closePicker} initial={profile.interests} firstTime={!profile.onboarded} aspiration={profile.aspiration} />
 
       <Paper
