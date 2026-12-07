@@ -10,6 +10,7 @@ import { MIN_REASON, getNotifications as readNotifications, notify } from './not
 import { ensureReminders } from './reminders';
 import { autoEnrollTargets } from './targets';
 import { courseFunctions, courseRumpun } from './orgData';
+import { addIwExtra, budgetYear } from './walletBudget';
 import { ADMIN_TITLE, CORPORATE_ENTITY_ID, PUSAT_STEPS, approvalSteps, cancelClassWalletRequest, chargeClassWallet, paymentNotice, txStatus, walletAvailable } from './opsApi';
 import {
   STATUS,
@@ -1119,6 +1120,7 @@ export async function enroll({ classId, payWith, userId = learner().id }) {
         amount: cls.price,
         at: now(),
         note: 'Pembelian kursus',
+        year: budgetYear(db),
         courseId: cls.courseId,
         courseTitle: paidCourse?.title || '',
         classId: cls.id,
@@ -1424,7 +1426,9 @@ export async function decideTopup({ id, approve }) {
     if (approve) {
       db.wallets[t.userId][t.wallet].balance += t.amount;
       if (!db.walletTx) db.walletTx = [];
-      db.walletTx.push({ id: uid('wt'), userId: t.userId, wallet: t.wallet, action: 'addition', amount: t.amount, at: now(), note: 'Top up disetujui Admin Corpu', topupId: t.id });
+      db.walletTx.push({ id: uid('wt'), userId: t.userId, wallet: t.wallet, action: 'addition', amount: t.amount, at: now(), year: budgetYear(db), note: 'Top up disetujui Admin Corpu', topupId: t.id });
+      // Top up yang disetujui menambah jatah Individual Wallet pada anggaran tahun berjalan.
+      if (t.wallet === 'personal') addIwExtra(db, t.amount);
     }
     return t.status;
   });

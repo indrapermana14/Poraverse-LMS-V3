@@ -239,7 +239,12 @@ const FAQ = {
       ['Siapa yang boleh membuat Corporate Wallet?', 'Hanya Admin Corpu Pusat. Pemiliknya otomatis PT Pelabuhan Indonesia (Persero).', 'a-wallet', '/crpu/wallet'],
       ['Apa itu saldo ditahan?', 'Harga Vendor kelas terbit yang menunggu persetujuan approver. Dipotong bila disetujui, dilepas bila ditolak.', 'a-wallet', '/crpu/wallet'],
       ['Kenapa jenis wallet tidak bisa diubah?', 'Wallet sudah pernah dipakai membayar kelas.', 'a-wallet', ''],
-      ['Siapa yang mengatur saldo awal pegawai?', 'Admin Corpu Pusat atau Superadmin. Perubahannya berlaku mulai 1 Januari.', 'a-wallet', '/crpu/wallet'],
+      ['Siapa yang mengatur saldo awal pegawai?', 'Admin Corpu Pusat atau Superadmin, lewat Setel anggaran atau Ubah nominal per orang. Perubahannya berlaku langsung untuk semua pegawai.', 'a-wallet', '/crpu/wallet'],
+      ['Bagaimana anggaran pembelajaran dibagi?', 'Individual Wallet dihitung lebih dulu (nominal per orang kali jumlah pegawai). Sisanya dibagi ke Corporate dan Group Wallet, bawaannya 50% dan 50%. Bagian Group Wallet dibagi rata ke semua group dan anak perusahaan, dan bisa dikoreksi.', 'a-wallet', '/crpu/wallet'],
+      ['Bagaimana menambah atau mengurangi saldo wallet?', 'Buka Detail wallet, lalu pakai Ubah saldo: Tambah, Kurangi, atau Pindahkan ke wallet lain. Hanya Admin Corpu Pusat, dan alasannya wajib diisi.', 'a-wallet', '/crpu/wallet'],
+      ['Kenapa saldo wallet tidak bisa ditambah?', 'Tambahan diambil dari bagian anggaran yang belum dibagi. Bila sudah habis, naikkan total anggaran lewat Setel anggaran atau kurangi saldo wallet lain.', 'a-wallet', '/crpu/wallet'],
+      ['Apa yang terjadi dengan sisa saldo di akhir tahun?', 'Sisa saldo Corporate, Group, dan Individual Wallet tidak dibawa ke tahun berikutnya. Saldo yang sedang ditahan untuk kelas terbit tetap ada.', 'a-wallet', '/crpu/wallet'],
+      ['Di mana melihat siapa yang mengubah saldo?', 'Di tab Log audit. Setiap pemakaian dan perubahan tercatat dengan waktu, pelaku, saldo sebelum dan sesudah, serta alasannya. Log tidak bisa diubah.', 'a-wallet', '/crpu/wallet'],
     ] },
     { name: 'Sertifikat dan penandatangan', items: [
       ['Kapan sertifikat kelas terbit?', 'Otomatis saat peserta menyelesaikan kelas, sesuai jenis dan syarat yang dipilih di kelas.', 'a-sertifikat', '/crpu/sertifikat'],

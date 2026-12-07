@@ -45,6 +45,8 @@ window.__mark = (marks) => {
 const only = process.argv[2];
 const c = await openChrome({ width: 1440, height: 1000 });
 await c.goto(BASE);
+// Tutorial singkat muncul sekali per peran dan menutupi halaman; tandai sudah dilihat.
+await c.run(`${JSON.stringify(Object.keys(GUIDES))}.forEach((r) => localStorage.setItem('lms-tour-seen:' + r, '1'))`);
 const seen = new Set();
 for (const [role, g] of Object.entries(GUIDES)) {
   if (role === 'entitas') continue;

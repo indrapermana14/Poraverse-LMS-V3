@@ -368,9 +368,12 @@ const ADMIN = [
   },
   {
     id: 'a-wallet', title: 'Mengelola wallet', path: '/crpu/wallet',
-    intro: 'Corporate dan Group Wallet membayar kelas wajib. Individual Wallet milik pegawai.',
-    flow: [['Admin', 'Buat wallet'], ['Vendor / Admin', 'Pilih wallet di kelas'], ['Sistem', 'Saldo ditahan saat terbit'], ['Approver', 'Menyetujui'], ['Sistem', 'Saldo dipotong']],
-    shots: [{ title: 'Manajemen Wallet', path: '/crpu/wallet', marks: [['Wadah Wallet', 'Jenis wallet', 'Corporate/Group atau Individual.'], ['Buat wallet', 'Buat wallet', 'Corporate hanya oleh Admin Pusat.'], ['Detail', 'Detail', 'Saldo, riwayat, dan top up.'], ['Unduh e-statement', 'E-statement', 'Unduh riwayat transaksi.']] }],
+    intro: 'Anggaran pembelajaran disetel setahun sekali, lalu dibagi ke Individual, Corporate, dan Group Wallet. Corporate dan Group Wallet membayar kelas wajib; Individual Wallet milik pegawai.',
+    flow: [['Admin Pusat', 'Setel anggaran tahunan'], ['Sistem', 'Membagi ke semua wallet'], ['Vendor / Admin', 'Pilih wallet di kelas'], ['Sistem', 'Saldo ditahan saat terbit'], ['Approver', 'Menyetujui'], ['Sistem', 'Saldo dipotong']],
+    shots: [
+      { title: 'Anggaran dan analitik', path: '/crpu/wallet', marks: [['Setel anggaran', 'Setel anggaran', 'Total anggaran setahun dan pembagiannya. Hanya Admin Pusat.'], ['Belum dibagi', 'Belum dibagi', 'Bagian anggaran yang masih bisa ditambahkan ke wallet.'], ['Analitik', 'Analitik', 'Pemakaian per bulan, jenis wallet, kategori kursus, entitas, dan group.'], ['Log audit', 'Log audit', 'Setiap pemakaian dan perubahan data wallet, lengkap dengan pelakunya.']] },
+      { title: 'Wadah Wallet', path: '/crpu/wallet', prep: ['Wadah Wallet'], marks: [['Wadah Wallet', 'Jenis wallet', 'Corporate/Group atau Individual.'], ['Buat wallet', 'Buat wallet', 'Corporate hanya oleh Admin Pusat.'], ['Detail', 'Detail', 'Jatah, saldo, riwayat, dan Ubah saldo.'], ['Unduh e-statement', 'E-statement', 'Unduh riwayat transaksi.']] },
+    ],
     table: ['Siapa yang menanggung', [['Corporate Wallet', 'PT Pelabuhan Indonesia (Persero).'], ['Group Wallet', 'Anak perusahaan atau Regional pemilik wallet.'], ['Individual Wallet', 'Pegawai sendiri.']]],
   },
   {
