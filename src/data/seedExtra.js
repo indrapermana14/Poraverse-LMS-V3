@@ -464,9 +464,14 @@ export const WALLET_TYPES = {
 export const WALLET_ADMIN_ROLES = { ADMIN: 'Admin Wallet', GH: 'Approver Admin Wallet GH', DH: 'Approver Admin Wallet DH' };
 export const WALLET_TX_TYPES = {
   INITIAL: { label: 'Saldo awal', sign: 1, color: 'gray' },
-  TOPUP: { label: 'Top up', sign: 1, color: 'teal' },
+  ALLOC: { label: 'Alokasi anggaran', sign: 1, color: 'pelindo' },
+  TOPUP: { label: 'Tambah saldo', sign: 1, color: 'teal' },
+  REDUCE: { label: 'Pengurangan saldo', sign: -1, color: 'orange' },
+  TRANSFER_IN: { label: 'Pindahan masuk', sign: 1, color: 'cyan' },
+  TRANSFER_OUT: { label: 'Pindahan keluar', sign: -1, color: 'cyan' },
   DEBIT: { label: 'Pembayaran kelas', sign: -1, color: 'red' },
   REFUND: { label: 'Pengembalian', sign: 1, color: 'blue' },
+  CLOSE: { label: 'Sisa tahun ditutup', sign: -1, color: 'gray' },
 };
 
 const tx = (id, at, type, amount, extra = {}) => ({ id, at, type, amount, note: '', courseTitle: '', className: '', requester: 'Admin Corpu Pusat · PT Pelabuhan Indonesia (Persero)', approver: '', ...extra });

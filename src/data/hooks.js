@@ -419,13 +419,28 @@ export const useWalletSummary = () => {
 };
 export const useCreateLmsWallet = () => useApiMutation(api.createLmsWallet, { success: 'Wallet dibuat' });
 export const useUpdateLmsWallet = () => useApiMutation(api.updateLmsWallet, { success: 'Wallet diperbarui' });
-export const useTopUpLmsWallet = () => useApiMutation(api.topUpLmsWallet, { success: 'Saldo wallet ditambahkan' });
+export const useAdjustLmsWalletBalance = () =>
+  useApiMutation(api.adjustLmsWalletBalance, { success: (_, v) => ({ ADD: 'Saldo wallet ditambahkan', REDUCE: 'Saldo wallet dikurangi', TRANSFER: 'Saldo dipindahkan' })[v.mode] });
+export const useWalletBudget = () => {
+  const scope = useScope();
+  return useQuery(k('walletBudget', scope.role), () => api.getWalletBudget({ scope }));
+};
+export const useSaveWalletBudget = () =>
+  useApiMutation(api.saveWalletBudget, { success: (r) => (r.status === 'PLANNED' ? `Rencana anggaran ${r.year} disimpan` : `Anggaran ${r.year} diterapkan`) });
+export const useWalletAudit = () => {
+  const scope = useScope();
+  return useQuery(k('walletAudit', scope.role), () => api.getWalletAudit({ scope }));
+};
+export const useWalletAnalytics = () => {
+  const scope = useScope();
+  return useQuery(k('walletAnalytics', scope.role), () => api.getWalletAnalytics({ scope }));
+};
 export const useSetLmsWalletStatus = () =>
   useApiMutation(api.setLmsWalletStatus, { success: (_, v) => (v.active ? 'Wallet diaktifkan' : 'Wallet dinonaktifkan') });
 export const useUpdateLmsWalletAdmins = () => useApiMutation(api.updateLmsWalletAdmins, { success: 'Admin wallet diperbarui' });
 export const useSetIndividualBalances = () => useApiMutation(api.setIndividualBalances, { success: (n) => `Saldo ${n} pegawai diperbarui` });
 export const useIwPolicy = () => useQuery(k('iwPolicy'), () => api.getIwPolicy());
-export const useSetIwInitialBalance = () => useApiMutation(api.setIwInitialBalance, { success: 'Saldo awal Individual Wallet disimpan' });
+export const useSetIwInitialBalance = () => useApiMutation(api.setIwInitialBalance, { success: 'Nominal per orang diperbarui untuk semua pegawai' });
 export const useSimulateIwRollover = () => useApiMutation(api.simulateIwRollover, { success: (y) => `Pergantian tahun disimulasikan: periode ${y} dimulai` });
 
 // ---------- Penandatangan sertifikat ----------

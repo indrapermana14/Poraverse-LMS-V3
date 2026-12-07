@@ -16,7 +16,8 @@ import { seedEval3 } from './eval3Data';
 import { seedTickets } from './ticketData';
 import { seedTravel, seedVendorTravel } from './travelData';
 import { ensureVersions, snapshotIfChanged } from './templateVersions';
-import { applyIwRollover, ensureIwPolicy } from './iwPolicy';
+import { ensureIwPolicy } from './iwPolicy';
+import { applyBudgetRollover, ensureWalletBudget } from './walletBudget';
 import { applyVendorExpiry } from './vendorMaster';
 import { applySalesClose, seedSalesSample } from './salesClose';
 import { COMPETENCIES, LEGACY_CATEGORY, LEGACY_COMPETENCY, LEGACY_JOB_FAMILY, LEGACY_JOB_FUNCTION, ORGANIZERS, RUMPUN_NAMES, functionsOf } from './orgData';
@@ -2073,7 +2074,9 @@ export function upgradeDb(db) {
   if (oneClassPerBatch(db)) changed = true;
   // Aturan Individual Wallet: saldo per tahun kalender, reset tiap 1 Januari.
   if (ensureIwPolicy(db)) changed = true;
-  if (applyIwRollover(db)) changed = true;
+  // Anggaran pembelajaran tahunan: jatah IW/CW/GW dan pergantian tahun (2026-12-07).
+  if (ensureWalletBudget(db)) changed = true;
+  if (applyBudgetRollover(db)) changed = true;
   // Master Vendor: tipe, masa berlaku, status, riwayat (Fase 4).
   if (seedVendorMaster(db)) changed = true;
   if (normalizeCuration(db)) changed = true;
