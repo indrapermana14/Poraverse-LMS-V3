@@ -38,7 +38,6 @@ import {
   IconChartBar,
   IconChevronLeft,
   IconChevronRight,
-  IconClipboardText,
   IconClock,
   IconHeartHandshake,
   IconInfoCircle,
@@ -56,7 +55,7 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { showNotification } from '@mantine/notifications';
-import { useMediaQuery } from '@mantine/hooks';
+import { useMediaQuery, useReducedMotion } from '@mantine/hooks';
 import dayjs from 'dayjs';
 import 'dayjs/locale/id';
 import { useDispatch, useSelector } from 'react-redux';
@@ -81,25 +80,6 @@ export const MODULES = [
   { key: 'cms', code: 'CMS', name: 'Culture Management', icon: IconHeartHandshake, color: '#DD2590', bg: '#FDEEF6' },
   { key: 'pms', code: 'PMS', name: 'Performance Management', icon: IconTargetArrow, color: '#D92D20', bg: '#FEEEEC' },
   { key: 'em', code: 'EM', name: 'Employee Management', icon: IconUserCircle, color: '#475467', bg: '#F0F2F5' },
-];
-
-const REMINDERS = [
-  {
-    tag: 'Evaluasi Tahunan',
-    title: 'Ingin tahu hasil akhir laporan evaluasi tahunan Anda?',
-    body: 'Laporan evaluasi tahunan 2026 sudah bisa dilihat di Portaverse Performance.',
-    action: 'Lihat Laporan Evaluasi Tahunan',
-    module: 'pms',
-    icon: IconClipboardText,
-  },
-  {
-    tag: 'Learning',
-    title: 'Lanjutkan kursus Anda sebelum kelasnya berakhir',
-    body: 'Learning Hours dihitung dari materi yang Anda selesaikan di Portaverse Learning.',
-    action: 'Buka Portaverse Learning',
-    module: 'lms',
-    icon: IconSchool,
-  },
 ];
 
 const AGENDA_TYPES = {
@@ -233,74 +213,40 @@ function TopBar({ user, query, setQuery, onSearch }) {
   );
 }
 
-function ReminderCarousel({ onOpen }) {
-  const [i, setI] = useState(0);
-  const [paused, setPaused] = useState(false);
-  useEffect(() => {
-    if (paused) return undefined;
-    const t = setInterval(() => setI((x) => (x + 1) % REMINDERS.length), 6000);
-    return () => clearInterval(t);
-  }, [paused]);
-  const r = REMINDERS[i];
-  const Icon = r.icon;
+// Ilustrasi kapal dari portal Portaverse lama. GIF aslinya ~9 MB, jadi diubah ke
+// MP4 berulang (~110 KB) dengan poster; bila pengguna mematikan animasi, hanya poster.
+function ShipCard() {
+  const still = useReducedMotion();
+  const src = '/portal/kapal-pelindo';
+  const play = (v) => {
+    if (!v) return;
+    v.muted = true;
+    v.play().catch(() => {});
+  };
   return (
-    <Paper
-      p="lg"
-      sx={{ '@media (max-width: 600px)': { padding: 16 } }}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      style={{ borderRadius: 20, height: '100%', display: 'flex', flexDirection: 'column', boxShadow: '0 12px 32px rgba(6,58,102,0.18)' }}
+    <Box
+      aria-hidden
+      sx={{
+        flexShrink: 0,
+        width: 'clamp(200px, 20vw, 290px)',
+        aspectRatio: '558 / 470',
+        background: '#fff',
+        borderRadius: 22,
+        overflow: 'hidden',
+        boxShadow: '0 12px 32px rgba(6,58,102,0.25)',
+        animation: still ? 'none' : 'portalFloat 6s ease-in-out infinite',
+        // Disembunyikan di ponsel, dan di 992–1199 px saat kolom sapaan terlalu sempit.
+        '@media (max-width: 768px), (min-width: 992px) and (max-width: 1199px)': { display: 'none' },
+        '& video, & img': { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
+      }}
     >
-      <Group position="apart" noWrap align="flex-start">
-        <Badge variant="light" sx={{ textTransform: 'none' }}>
-          {r.tag}
-        </Badge>
-        <ThemeIcon size={44} radius="md" variant="light">
-          <Icon size={24} />
-        </ThemeIcon>
-      </Group>
-      <Box key={i} sx={{ animation: 'portalFade 360ms ease', flex: 1 }}>
-        <Text weight={700} size="lg" mt="xs" sx={{ lineHeight: 1.3, '@media (max-width: 600px)': { fontSize: 16 } }}>
-          {r.title}
-        </Text>
-        <Text size="sm" color="dimmed" mt={6}>
-          {r.body}
-        </Text>
-      </Box>
-      <Group position="apart" mt="md" spacing="sm">
-        <Button size="sm" rightIcon={<IconArrowRight size={16} />} onClick={() => onOpen(r.module)} sx={{ '@media (max-width: 600px)': { flex: '1 1 100%' } }}>
-          {r.action}
-        </Button>
-        <Group spacing={6} noWrap sx={{ '@media (max-width: 600px)': { margin: '0 auto' } }}>
-          <ActionIcon variant="default" radius="xl" onClick={() => setI((i - 1 + REMINDERS.length) % REMINDERS.length)} aria-label="Pengingat sebelumnya">
-            <IconChevronLeft size={16} />
-          </ActionIcon>
-          <Group spacing={4}>
-            {REMINDERS.map((_, k) => (
-              <Box
-                key={k}
-                component="button"
-                aria-label={`Pengingat ${k + 1}`}
-                onClick={() => setI(k)}
-                sx={(t) => ({
-                  border: 0,
-                  padding: 0,
-                  cursor: 'pointer',
-                  height: 6,
-                  borderRadius: 3,
-                  width: k === i ? 18 : 6,
-                  background: k === i ? t.colors.pelindo[7] : '#D0D5DD',
-                  transition: 'width 200ms ease',
-                })}
-              />
-            ))}
-          </Group>
-          <ActionIcon variant="default" radius="xl" onClick={() => setI((i + 1) % REMINDERS.length)} aria-label="Pengingat berikutnya">
-            <IconChevronRight size={16} />
-          </ActionIcon>
-        </Group>
-      </Group>
-    </Paper>
+      {still ? (
+        <img src={`${src}.jpg`} alt="" />
+      ) : (
+        // React tidak menulis atribut `muted`, sehingga autoplay bisa diblokir; putar lewat ref.
+        <video ref={play} src={`${src}.mp4`} poster={`${src}.jpg`} autoPlay muted loop playsInline />
+      )}
+    </Box>
   );
 }
 
@@ -444,6 +390,44 @@ function loadAgenda() {
   }
 }
 
+// Satu sumber agenda untuk kalender mingguan (bagian atas) dan bulanan (bagian Agenda).
+function useAgenda(learningAgenda) {
+  const [own, setOwn] = useState(loadAgenda);
+  const sample = useMemo(() => {
+    const today = dayjs();
+    return [
+      { date: today.add(3, 'day').format('YYYY-MM-DD'), title: 'Town hall Regional 2', type: 'komunitas' },
+      { date: today.add(9, 'day').format('YYYY-MM-DD'), title: 'Sharing session K3 pelabuhan', type: 'komunitas' },
+    ];
+  }, []);
+  const store = (next) => {
+    setOwn(next);
+    localStorage.setItem(AGENDA_KEY, JSON.stringify(next));
+  };
+  return {
+    items: [...own, ...sample, ...learningAgenda],
+    add: (item) => {
+      store([...own, item]);
+      showNotification({
+        color: 'teal',
+        title: 'Agenda dibuat',
+        message: item.people.length ? `${item.title} · ${item.people.length} pekerja diundang` : item.title,
+      });
+    },
+    remove: (id) => store(own.filter((a) => a.id !== id)),
+  };
+}
+
+const byStart = (a, b) => `${a.date}${a.start || ''}`.localeCompare(`${b.date}${b.start || ''}`);
+
+function groupByDay(items) {
+  const map = {};
+  items.forEach((a) => {
+    (map[a.date] = map[a.date] || []).push(a);
+  });
+  return map;
+}
+
 function AgendaItem({ a, onRemove }) {
   const t = AGENDA_TYPES[a.type];
   const names = (a.people || []).map((n) => EMPLOYEES.find((e) => e.nipp === n)?.name).filter(Boolean);
@@ -486,29 +470,13 @@ function AgendaItem({ a, onRemove }) {
   );
 }
 
-function AgendaCard({ learningAgenda, selfNipp }) {
+function AgendaCard({ agenda, selfNipp }) {
   const [month, setMonth] = useState(dayjs().startOf('month'));
   const [selected, setSelected] = useState(dayjs().format('YYYY-MM-DD'));
   const [hidden, setHidden] = useState({});
-  const [own, setOwn] = useState(loadAgenda);
   const [adding, setAdding] = useState(false);
 
-  const all = useMemo(() => {
-    const today = dayjs();
-    const sample = [
-      { date: today.add(3, 'day').format('YYYY-MM-DD'), title: 'Town hall Regional 2', type: 'komunitas' },
-      { date: today.add(9, 'day').format('YYYY-MM-DD'), title: 'Sharing session K3 pelabuhan', type: 'komunitas' },
-    ];
-    return [...own, ...sample, ...learningAgenda].filter((a) => !hidden[a.type]);
-  }, [own, learningAgenda, hidden]);
-
-  const byDay = useMemo(() => {
-    const map = {};
-    all.forEach((a) => {
-      (map[a.date] = map[a.date] || []).push(a);
-    });
-    return map;
-  }, [all]);
+  const byDay = groupByDay(agenda.items.filter((a) => !hidden[a.type]));
 
   const start = month.startOf('month');
   const offset = (start.day() + 6) % 7; // Senin di kolom pertama
@@ -517,22 +485,12 @@ function AgendaCard({ learningAgenda, selfNipp }) {
   // Agenda berjam diurutkan menurut waktu mulai; agenda tanpa jam di atas.
   const dayItems = [...(byDay[selected] || [])].sort((a, b) => (a.start || '').localeCompare(b.start || ''));
 
-  const store = (next) => {
-    setOwn(next);
-    localStorage.setItem(AGENDA_KEY, JSON.stringify(next));
-  };
   const save = (item) => {
-    store([...own, item]);
+    agenda.add(item);
     setSelected(item.date);
     setMonth(dayjs(item.date).startOf('month'));
     setAdding(false);
-    showNotification({
-      color: 'teal',
-      title: 'Agenda dibuat',
-      message: item.people.length ? `${item.title} · ${item.people.length} pekerja diundang` : item.title,
-    });
   };
-  const remove = (id) => store(own.filter((a) => a.id !== id));
 
   return (
     <Paper p="lg" sx={{ border: '1px solid #E4E8EE', borderRadius: 18, flex: 1, display: 'flex', flexDirection: 'column', '@media (max-width: 600px)': { padding: 12 } }}>
@@ -630,7 +588,7 @@ function AgendaCard({ learningAgenda, selfNipp }) {
         {dayItems.length ? (
           <Stack spacing={8}>
             {dayItems.map((a, k) => (
-              <AgendaItem key={a.id || k} a={a} onRemove={a.id ? () => remove(a.id) : null} />
+              <AgendaItem key={a.id || k} a={a} onRemove={a.id ? () => agenda.remove(a.id) : null} />
             ))}
           </Stack>
         ) : (
@@ -639,6 +597,139 @@ function AgendaCard({ learningAgenda, selfNipp }) {
           </Text>
         )}
       </Box>
+      <AgendaForm opened={adding} onClose={() => setAdding(false)} onSave={save} defaultDate={selected} selfNipp={selfNipp} />
+    </Paper>
+  );
+}
+
+// Kalender mingguan di bagian atas: 7 hari bertanda titik agenda, lalu agenda terdekat
+// mulai hari yang dipilih. Kalender bulanan lengkap ada di bagian Agenda.
+function WeekAgendaCard({ agenda, selfNipp, onSeeMonth }) {
+  const todayKey = dayjs().format('YYYY-MM-DD');
+  const monday = dayjs().startOf('day').subtract((dayjs().day() + 6) % 7, 'day');
+  const [week, setWeek] = useState(monday);
+  const [selected, setSelected] = useState(todayKey);
+  const [adding, setAdding] = useState(false);
+
+  const days = Array.from({ length: 7 }, (_, k) => week.add(k, 'day'));
+  const end = days[6];
+  const range = week.isSame(end, 'month') ? `${week.format('D')}–${end.format('D MMMM YYYY')}` : `${week.format('D MMM')} – ${end.format('D MMM YYYY')}`;
+  const byDay = groupByDay(agenda.items);
+  const upcoming = agenda.items.filter((a) => a.date >= selected).sort(byStart).slice(0, 3);
+  const thisWeek = week.isSame(monday, 'day');
+
+  const shift = (n) => {
+    const next = week.add(n, 'week');
+    setWeek(next);
+    setSelected(next.isSame(monday, 'day') ? todayKey : next.format('YYYY-MM-DD'));
+  };
+  const save = (item) => {
+    agenda.add(item);
+    setAdding(false);
+  };
+
+  return (
+    <Paper
+      p="lg"
+      sx={{ '@media (max-width: 600px)': { padding: 16 } }}
+      style={{ borderRadius: 20, height: '100%', display: 'flex', flexDirection: 'column', boxShadow: '0 12px 32px rgba(6,58,102,0.18)' }}
+    >
+      <Group position="apart" noWrap align="flex-start" spacing="xs">
+        <Box sx={{ minWidth: 0 }}>
+          <Text size="xs" color="dimmed" weight={600}>
+            {thisWeek ? 'Agenda minggu ini' : 'Agenda'}
+          </Text>
+          <Text weight={700} lineClamp={1}>
+            {range}
+          </Text>
+        </Box>
+        <Group spacing={4} noWrap>
+          <ActionIcon variant="default" radius="xl" onClick={() => shift(-1)} aria-label="Minggu sebelumnya">
+            <IconChevronLeft size={16} />
+          </ActionIcon>
+          <ActionIcon variant="default" radius="xl" onClick={() => shift(1)} aria-label="Minggu berikutnya">
+            <IconChevronRight size={16} />
+          </ActionIcon>
+          <Tooltip label="Buat Agenda" withArrow>
+            <ActionIcon variant="filled" color="pelindo" radius="xl" onClick={() => setAdding(true)} aria-label="Buat Agenda">
+              <IconCalendarPlus size={16} />
+            </ActionIcon>
+          </Tooltip>
+        </Group>
+      </Group>
+
+      <Box mt="sm" sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
+        {days.map((d) => {
+          const key = d.format('YYYY-MM-DD');
+          const types = [...new Set((byDay[key] || []).map((a) => a.type))];
+          const isSel = key === selected;
+          const isToday = key === todayKey;
+          return (
+            <UnstyledButton
+              key={key}
+              onClick={() => setSelected(key)}
+              aria-label={`${d.format('dddd, D MMMM')}${types.length ? `, ${byDay[key].length} agenda` : ''}`}
+              aria-pressed={isSel}
+              sx={(t) => ({
+                borderRadius: 12,
+                padding: '6px 0 7px',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 2,
+                background: isSel ? t.colors.pelindo[7] : isToday ? t.colors.pelindo[0] : 'transparent',
+                color: isSel ? '#fff' : t.colors.gray[8],
+                '&:hover': { background: isSel ? t.colors.pelindo[7] : t.colors.gray[0] },
+              })}
+            >
+              <Text size={11} sx={{ opacity: isSel ? 0.85 : 0.6 }} inherit={false} color={isSel ? '#fff' : undefined}>
+                {d.format('ddd')}
+              </Text>
+              <Text weight={isToday || isSel ? 700 : 500} size="md">
+                {d.date()}
+              </Text>
+              <Group spacing={3} sx={{ height: 5 }}>
+                {types.map((ty) => (
+                  <Box key={ty} sx={{ width: 5, height: 5, borderRadius: 3, background: isSel ? '#fff' : AGENDA_TYPES[ty].color }} />
+                ))}
+              </Group>
+            </UnstyledButton>
+          );
+        })}
+      </Box>
+
+      <Box mt="sm" pt="sm" sx={{ borderTop: '1px solid #EEF1F5', flex: 1 }}>
+        <Text size="xs" color="dimmed" weight={600} mb={8}>
+          {selected === todayKey ? 'Agenda terdekat' : `Agenda mulai ${dayjs(selected).format('D MMMM')}`}
+        </Text>
+        {upcoming.length ? (
+          <Stack spacing={10}>
+            {upcoming.map((a, k) => (
+              <Group key={a.id || k} spacing={12} noWrap align="flex-start">
+                <Box sx={{ width: 36, textAlign: 'center', flexShrink: 0 }}>
+                  <Text size={11} color="dimmed" sx={{ lineHeight: 1.2 }}>
+                    {dayjs(a.date).format('ddd')}
+                  </Text>
+                  <Text weight={700} sx={{ lineHeight: 1.2 }}>
+                    {dayjs(a.date).format('D')}
+                  </Text>
+                </Box>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <AgendaItem a={a} />
+                </Box>
+              </Group>
+            ))}
+          </Stack>
+        ) : (
+          <Text size="sm" color="dimmed">
+            Belum ada agenda mendatang.
+          </Text>
+        )}
+      </Box>
+
+      <Button variant="subtle" size="xs" compact mt="sm" rightIcon={<IconArrowRight size={14} />} onClick={onSeeMonth} sx={{ alignSelf: 'flex-start' }}>
+        Lihat kalender bulan ini
+      </Button>
       <AgendaForm opened={adding} onClose={() => setAdding(false)} onSave={save} defaultDate={selected} selfNipp={selfNipp} />
     </Paper>
   );
@@ -706,6 +797,7 @@ export default function PortalHome() {
   const [missing, setMissing] = useState(null);
   const [notice, setNotice] = useState(true);
   const modulesRef = useRef(null);
+  const agendaRef = useRef(null);
   const phone = useMediaQuery(PHONE);
 
   // Portal dibuka sebagai pegawai (peserta contoh, atau atasan bila sedang dipilih).
@@ -741,11 +833,12 @@ export default function PortalHome() {
       { date: dayjs(e.cls.startDate).format('YYYY-MM-DD'), title: `Mulai: ${e.course.title}`, type: 'learning' },
       ...(e.cls.endDate ? [{ date: dayjs(e.cls.endDate).format('YYYY-MM-DD'), title: `Berakhir: ${e.course.title}`, type: 'learning' }] : []),
     ]);
+  const agenda = useAgenda(learningAgenda);
   const balance = wallets.data?.wallets?.personal?.balance;
   const quarter = Math.ceil((dayjs().month() + 1) / 3);
 
   return (
-    <Box sx={{ minHeight: '100vh', background: '#F3F5F8', '@keyframes portalFade': { from: { opacity: 0, transform: 'translateY(6px)' }, to: { opacity: 1, transform: 'none' } } }}>
+    <Box sx={{ minHeight: '100vh', background: '#F3F5F8', '@keyframes portalFade': { from: { opacity: 0, transform: 'translateY(6px)' }, to: { opacity: 1, transform: 'none' } }, '@keyframes portalFloat': { '0%, 100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-6px)' } } }}>
       <TopBar user={user} query={query} setQuery={setQuery} onSearch={onSearch} />
 
       {/* Hero */}
@@ -762,33 +855,40 @@ export default function PortalHome() {
         <Box sx={{ position: 'absolute', right: -80, bottom: -120, width: 360, height: 360, borderRadius: '50%', border: '48px solid rgba(255,255,255,0.06)' }} />
         <Container size={1440} pt={phone ? 20 : 40}>
           <SimpleGrid cols={2} spacing={phone ? 20 : 32} breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
-            <Stack spacing={phone ? 6 : 14} justify="center">
-              <Text size="sm" sx={{ opacity: 0.8 }}>
-                {dayjs().format('dddd, D MMMM YYYY')}
-              </Text>
-              <Title order={1} sx={{ fontSize: 34, lineHeight: 1.2, letterSpacing: -0.4, '@media (max-width: 600px)': { fontSize: 26 } }}>
-                {greeting()}, {user.firstName}!
-              </Title>
-              <Text sx={{ opacity: 0.85 }}>Menghubungkan BUMN 1 Pelabuhan bersama Portaverse.</Text>
-              {/* Di ponsel nama sudah ada di sapaan dan avatar bilah atas. */}
-              <Group spacing={12} noWrap mt="xs" p="sm" sx={{ '@media (max-width: 600px)': { display: 'none' }, background: 'rgba(255,255,255,0.1)', borderRadius: 14, border: '1px solid rgba(255,255,255,0.18)', maxWidth: 460 }}>
-                <Avatar size={48} radius="xl" sx={{ border: '2px solid rgba(255,255,255,0.6)' }} color="pelindo" variant="filled">
-                  {initials(user.name)}
-                </Avatar>
-                <Box sx={{ minWidth: 0 }}>
-                  <Text weight={700} lineClamp={1}>
-                    {user.name}
-                  </Text>
-                  <Text size="xs" sx={{ opacity: 0.85 }} lineClamp={1}>
-                    NIPP {user.nipp} · {user.title}
-                  </Text>
-                  <Text size="xs" sx={{ opacity: 0.85 }} lineClamp={1}>
-                    {user.org}
-                  </Text>
-                </Box>
-              </Group>
-            </Stack>
-            <ReminderCarousel onOpen={open} />
+            <Group noWrap spacing="xl" align="center">
+              <Stack spacing={phone ? 6 : 14} justify="center" sx={{ flex: 1, minWidth: 0 }}>
+                <Text size="sm" sx={{ opacity: 0.8 }}>
+                  {dayjs().format('dddd, D MMMM YYYY')}
+                </Text>
+                <Title order={1} sx={{ fontSize: 34, lineHeight: 1.2, letterSpacing: -0.4, '@media (max-width: 600px)': { fontSize: 26 } }}>
+                  {greeting()}, {user.firstName}!
+                </Title>
+                <Text sx={{ opacity: 0.85 }}>Menghubungkan BUMN 1 Pelabuhan bersama Portaverse.</Text>
+                {/* Di ponsel nama sudah ada di sapaan dan avatar bilah atas. */}
+                <Group spacing={12} noWrap mt="xs" p="sm" sx={{ '@media (max-width: 600px)': { display: 'none' }, background: 'rgba(255,255,255,0.1)', borderRadius: 14, border: '1px solid rgba(255,255,255,0.18)', maxWidth: 460 }}>
+                  <Avatar size={48} radius="xl" sx={{ border: '2px solid rgba(255,255,255,0.6)' }} color="pelindo" variant="filled">
+                    {initials(user.name)}
+                  </Avatar>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Text weight={700} lineClamp={1}>
+                      {user.name}
+                    </Text>
+                    <Text size="xs" sx={{ opacity: 0.85 }} lineClamp={1}>
+                      NIPP {user.nipp} · {user.title}
+                    </Text>
+                    <Text size="xs" sx={{ opacity: 0.85 }} lineClamp={1}>
+                      {user.org}
+                    </Text>
+                  </Box>
+                </Group>
+              </Stack>
+              <ShipCard />
+            </Group>
+            <WeekAgendaCard
+              agenda={agenda}
+              selfNipp={user.nipp}
+              onSeeMonth={() => agendaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            />
           </SimpleGrid>
         </Container>
       </Box>
@@ -862,11 +962,11 @@ export default function PortalHome() {
 
         {/* Agenda & pemberitahuan */}
         <SimpleGrid cols={2} spacing="lg" mt={40} breakpoints={[{ maxWidth: 'md', cols: 1 }]} sx={{ alignItems: 'stretch' }}>
-          <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+          <Box ref={agendaRef} sx={{ display: 'flex', flexDirection: 'column', scrollMarginTop: 80 }}>
             <Title order={3} mb="md">
               Agenda
             </Title>
-            <AgendaCard learningAgenda={learningAgenda} selfNipp={user.nipp} />
+            <AgendaCard agenda={agenda} selfNipp={user.nipp} />
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column' }}>
             <Group position="apart" mb="md">
