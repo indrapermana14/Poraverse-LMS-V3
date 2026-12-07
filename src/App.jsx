@@ -22,6 +22,7 @@ import { ADMIN_NAV, LEARNER_NAV, TEAM_NAV } from '@/layouts/navConfig';
 import { useCourses, useSubmissions } from '@/data/hooks';
 import { STATUS } from '@/data/rules';
 import Landing from '@/modules/Landing';
+import PortalHome from '@/modules/portal/PortalHome';
 import SubmissionList from '@/modules/vendor/pages/SubmissionList';
 import SubmissionEditor from '@/modules/vendor/pages/SubmissionEditor';
 import SubmissionDetail from '@/modules/vendor/pages/SubmissionDetail';
@@ -165,7 +166,8 @@ export default function App() {
       limit={12}
     >
       <Routes>
-        <Route path="/" element={<Landing />} />
+        <Route path="/" element={<PortalHome />} />
+        <Route path="/masuk" element={<Landing />} />
         {/* Dokumentasi berdiri sendiri, dibuka di tab baru. */}
         <Route path="/panduan" element={<GuidePage />} />
         <Route path="/surat/:id" element={<LetterPage />} />

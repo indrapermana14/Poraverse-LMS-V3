@@ -198,7 +198,7 @@ export default function LearnerLayout() {
                   icon={<IconLogout size={16} />}
                   onClick={() => {
                     dispatch(setRole(null));
-                    navigate('/');
+                    navigate('/masuk');
                   }}
                 >
                   Keluar

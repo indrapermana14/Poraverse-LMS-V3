@@ -101,7 +101,7 @@ export default function TourHost() {
 
   // Muncul otomatis sekali per peran, saat sudah masuk halaman perannya.
   useEffect(() => {
-    if (!role || !tours.length || location.pathname === '/' || location.pathname.startsWith('/panduan')) return;
+    if (!role || !tours.length || location.pathname === '/' || location.pathname === '/masuk' || location.pathname.startsWith('/panduan')) return;
     // Dibuka dari "Coba langsung di aplikasi": tutorial tautan yang dipakai, bukan daftar otomatis.
     const fromGuide = new URLSearchParams(location.search).has('tutorial');
     let seen = true;

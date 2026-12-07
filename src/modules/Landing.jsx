@@ -1,5 +1,5 @@
-import { Badge, Box, Container, Group, SimpleGrid, Stack, Text, ThemeIcon, Title, UnstyledButton } from '@mantine/core';
-import { IconArrowRight, IconBooks, IconBuildingStore, IconSchool, IconShieldCheck, IconSitemap, IconUserCheck, IconUserShield } from '@tabler/icons-react';
+import { Anchor, Badge, Box, Container, Group, SimpleGrid, Stack, Text, ThemeIcon, Title, UnstyledButton } from '@mantine/core';
+import { IconArrowLeft, IconArrowRight, IconBooks, IconBuildingStore, IconSchool, IconShieldCheck, IconSitemap, IconUserCheck, IconUserShield } from '@tabler/icons-react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { setRole } from '@/app/sessionSlice';
@@ -59,6 +59,9 @@ export default function Landing() {
   return (
     <Box sx={{ minHeight: '100vh', background: '#F3F5F8', display: 'flex', alignItems: 'center' }}>
       <Container size={1040} py={48}>
+        <Anchor component="button" size="sm" mb="md" onClick={() => navigate('/')} sx={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <IconArrowLeft size={16} /> Kembali ke Beranda Portaverse
+        </Anchor>
         <Stack spacing={6} mb={36}>
           <Group spacing={10}>
             <Box

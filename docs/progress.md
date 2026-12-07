@@ -11,6 +11,7 @@ project: rebuild-lms-v2
 
 - **Sedang dikerjakan:** catatan user setelah demo, 4 fase ([[2026-11-18-catatan-user-dan-fase-1]]). Fase 1–4 selesai (Fase 4: [[2026-11-19-fase-4-master-vendor-dan-subcon]]).
 - **Langkah berikutnya:**
+  - Beranda Portaverse (`/`) selesai ([[2026-12-07-beranda-portaverse]]); belum commit. Tunggu masukan user atas tampilannya.
   - Tunggu catatan user berikutnya; semua 19 catatan demo sudah dibangun.
   - Dokumen teknis perlu ditambah kolom Master Vendor (tipe, masa berlaku, status, riwayat).
   - Dokumentasi teknis draft pertama selesai di `docs/teknis/` ([[README]]); menunggu keputusan tech lead di dokumen 05 bagian 10.
@@ -20,7 +21,7 @@ project: rebuild-lms-v2
 - **Prototype tayang:** https://poraverse-lms-v3.vercel.app (deploy otomatis dari `main`).
 - **Figma:** file "Portaverse LMS – Redesign UI": fondasi, 11 komponen, layar 01–06. Ikon SVG ada di `design/icons/`. Layar 07–10 tertunda karena batas Figma MCP Starter.
 - **Versi prototype:** lihat `CHANGELOG.md` / menu Riwayat Versi ([[2026-11-30-versioning]]).
-- **Terakhir diperbarui:** 2026-12-03 (pengajuan dari portofolio Subcon, versi 1.19.0)
+- **Terakhir diperbarui:** 2026-12-07 (Beranda Portaverse dengan kartu modul, versi 1.20.0)
 
 ## Log
 
@@ -44,6 +45,15 @@ project: rebuild-lms-v2
 - hal yang perlu ditanyakan ke tim/klien
 
 -->
+
+### 2026-12-07 — Beranda Portaverse dengan kartu modul (versi 1.20.0)
+
+- Keputusan: [[2026-12-07-beranda-portaverse]]. `/` kini Beranda Portaverse (`src/modules/portal/PortalHome.jsx`); pemilih peran pindah ke `/masuk` (`Landing.jsx`, tautan kembali ke portal).
+- 7 kartu modul (ikon + singkatan + nama); LMS → `/belajar` sebagai peserta, modul lain → dialog "belum ada di prototype". Cari modul: kartu tak cocok diredupkan, Enter membuka bila satu cocok.
+- Bagian lain: sapaan + profil, pengingat bergeser (6 detik, berhenti saat disorot), pengumuman bisa ditutup, Statistik Penting dengan angka beranimasi, kalender agenda (filter jenis, klik tanggal, Buat Agenda → localStorage `portal-agenda`), Pemberitahuan (`NotificationList`), Proses Kursus (`MyCourseCard`), footer.
+- Keluar di `AdminLayout`/`LearnerLayout` → `/masuk`; `TourHost` tidak muncul di `/masuk`; `AppsPopover` punya "Beranda Portaverse".
+- Dicek di browser (port 5174): desktop 1440 dan ponsel 375 (tanpa gulir samping; tombol pengingat sempat terpotong, diperbaiki), dialog KMS, cari "talent" + Enter → TMS, kartu LMS → `/belajar` peran peserta, Portaverse Apps → `/`, `/masuk` → kembali, Buat Agenda tersimpan. Build lolos.
+- Belum: Nilai Kinerja, Point, KPI, dan agenda Komunitas masih data contoh; Keluar dari LMS tidak diklik langsung (hanya perubahan tujuan navigasi). Belum commit.
 
 ### 2026-12-03 — Pengajuan dari portofolio Subcon, filter Dashboard (versi 1.19.0)
 
