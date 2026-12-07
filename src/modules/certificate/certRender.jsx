@@ -4,6 +4,7 @@ import dayjs from 'dayjs';
 import { TEMPLATE_CATEGORIES } from '@/data/seedExtra';
 import { validityLabel } from '@/data/rules';
 import {
+  QR_SIGNATURE_CAPTION,
   SAMPLE_DATA,
   SOCIAL_KEYS,
   addValidity,
@@ -11,6 +12,7 @@ import {
   createDefaultDesign,
   fillVars,
   fontFamily,
+  isQrSignature,
   pageSize,
 } from '@/data/certDesign';
 
@@ -168,7 +170,8 @@ function Placeholder({ el, label, hint = 'Klik dua kali untuk unggah' }) {
 function ImageBody({ el, ctx, preview }) {
   const img = useImg(el.src);
   if (img) return <FitImage img={img} w={el.w} h={el.h} fit={el.fit} />;
-  // Tanda tangan tanpa gambar: nama dengan huruf script sebagai pengganti.
+  // Sertifikat lama (sebelum tanda tangan QR) dan pratinjau kanal lain: gambar tanda
+  // tangan, atau nama dengan huruf script bila gambarnya tidak ada.
   if (el.slot === 'signature' && el.text) {
     const text = fillVars(el.text, ctx);
     // Huruf script ± 0,45 × tinggi huruf per karakter; perkecil supaya nama panjang tetap muat.
@@ -282,11 +285,16 @@ function Body({ el, ctx, preview, showTokens }) {
     case 'image':
       return <ImageBody el={el} ctx={ctx} preview={preview} />;
     case 'qr': {
-      const size = Math.min(el.w, el.h);
+      // QR tanda tangan: keterangan kecil di bawah QR, keduanya di dalam kotak elemen.
+      const cap = isQrSignature(el) ? Math.max(7, Math.min(10, el.h * 0.13)) : 0;
+      const size = Math.max(8, Math.min(el.w, el.h - (cap ? cap + 3 : 0)));
       return (
-        <Group x={(el.w - size) / 2} y={(el.h - size) / 2} listening={false}>
-          <QrCells size={size} seed={ctx.data?.qr_seed} />
-        </Group>
+        <>
+          <Group x={(el.w - size) / 2} y={cap ? 0 : (el.h - size) / 2} listening={false}>
+            <QrCells size={size} seed={ctx.data?.qr_seed} />
+          </Group>
+          {cap > 0 && <Text y={size + 3} width={el.w} text={QR_SIGNATURE_CAPTION} align="center" fontSize={cap} fontFamily={fontFamily('sans')} fill="#64748b" wrap="none" listening={false} />}
+        </>
       );
     }
     case 'shape':
@@ -422,8 +430,8 @@ const CHANNEL_BG = { LMS: 'ornamen', SAP: 'gradasi', THANOS: 'guilloche', ISMA: 
 // desain umum dengan penerbit sebagai penandatangan.
 export function channelTemplate(record) {
   const issuer = record.issuer || record.channel?.label || 'Penerbit';
-  const signer = { name: issuer, title: 'Lembaga penerbit', heading: issuer.toUpperCase(), signatureImage: null };
-  const design = createDefaultDesign({ category: 'kehadiran', signer, bgPreset: CHANNEL_BG[record.source] || 'gradasi' });
+  const signer = { name: issuer, title: 'Lembaga penerbit', heading: issuer.toUpperCase() };
+  const design = createDefaultDesign({ category: 'kehadiran', signer, bgPreset: CHANNEL_BG[record.source] || 'gradasi', legacy: true });
   // Id tetap supaya elemen tidak dipasang ulang setiap render.
   design.elements = design.elements.map((e, i) => ({ ...e, id: `ch-${record.source}-${i}` }));
   return {

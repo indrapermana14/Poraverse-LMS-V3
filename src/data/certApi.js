@@ -8,6 +8,7 @@ import { CERT_CHANNELS, SYNC_POOL, TEMPLATE_CATEGORIES, defaultDesign } from './
 import { formatDetik } from './format';
 import { CERT_TYPES, certRecordStatus, entityName, expiryFrom, inScope, resolveTemplate } from './rules';
 import { snapshotIfChanged, snapshotTemplate, versionAsTemplate } from './templateVersions';
+import { hasQrSignature, toQrSignatureDesign } from './certDesign';
 
 const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms));
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -95,7 +96,7 @@ export function newTemplateDraft({ scope }) {
     size: 'A4',
     margin: { top: 15, right: 15, bottom: 15, left: 15 },
     validity: { lifetime: false, value: 4, unit: 'YEAR' },
-    signer: { mode: 'manual', presetId: null, name: '', title: '', heading: '', signatureImage: null },
+    signer: { mode: 'manual', presetId: null, name: '', nipp: '', title: '', heading: '' },
     design: defaultDesign({ category: 'kehadiran', official: true }),
   };
 }
@@ -111,8 +112,12 @@ export async function saveCertTemplate({ scope, template }) {
     if ((t.desc || '').length > 200) fail('Deskripsi template maksimal 200 karakter.');
     if (!TEMPLATE_CATEGORIES[t.category]) fail('Pilih kategori template.');
     if (!(t.signer?.name || '').trim()) fail('Isi nama penandatangan.');
+    if (!(t.signer?.title || '').trim()) fail('Isi jabatan penandatangan.');
+    if ((t.signer?.nipp || '').trim() && !/^\d{4,10}$/.test(t.signer.nipp.trim())) fail('NIPP penandatangan berisi 4 sampai 10 angka.');
     if (!t.validity?.lifetime && !(Number(t.validity?.value) > 0)) fail('Isi masa aktif sertifikat atau pilih seumur hidup.');
     if (!t.design?.elements?.length) fail('Desain sertifikat masih kosong.');
+    // Setiap sertifikat ditandatangani dengan QR; pastikan komponennya selalu ada.
+    t.design = toQrSignatureDesign(t.design, t);
     db.certTemplates = db.certTemplates || [];
     const actor = scope?.kind === 'vendor' ? 'Vendor' : 'Admin Corpu';
     if (t.id) {
@@ -212,6 +217,7 @@ function lmsRecords(db) {
         kind: CERT_TYPES[c.type]?.label || 'Sertifikat',
         source: 'LMS',
         issuedAt: issued,
+        signedAt: c.issuedAt || issued,
         expiresAt: expiryFrom(issued, tpl?.validity),
         templateId: tpl?.id || null,
         templateVersionId: tpl?.versionId || null,
@@ -340,6 +346,38 @@ export async function getSapSyncOverview() {
   });
 }
 
+// ---------- Verifikasi sertifikat (tujuan QR tanda tangan) ----------
+
+// Alamat yang dibuka saat QR di sertifikat dipindai.
+export const verifyPath = (number) => `/verifikasi/${String(number || '').split('/').map(encodeURIComponent).join('/')}`;
+
+// Halaman publik: hanya sertifikat terbitan Portaverse yang bisa diverifikasi.
+// NIPP pemegang tidak dikirim; yang tampil hanya data penandatangan.
+export async function verifyCertificate({ number }) {
+  await wait(60);
+  const db = loadDb();
+  const key = String(number || '').trim().toUpperCase();
+  const r = key ? allRecords(db).find((x) => x.source === 'LMS' && String(x.number || '').toUpperCase() === key) : null;
+  if (!r) return { found: false, number: String(number || '').trim() };
+  const { template } = recordTemplate(db, r);
+  const s = template?.signer || {};
+  const preset = (db.signatures || []).find((sg) => sg.id === s.presetId);
+  return clone({
+    found: true,
+    number: r.number,
+    name: r.name,
+    title: r.title,
+    className: r.className || '',
+    kind: r.kind,
+    issuedAt: r.issuedAt,
+    expiresAt: r.expiresAt || null,
+    status: r.status || 'ACTIVE',
+    signedAt: r.signedAt || r.issuedAt,
+    qrSigned: hasQrSignature(template?.design),
+    signer: { name: s.name || '', nipp: s.nipp || preset?.nipp || '', title: s.title || '', heading: s.heading || '' },
+  });
+}
+
 // Penerbitan manual oleh Admin (mis. pelatihan di luar kelas LMS).
 export async function issueCertificates({ templateId, title, className, issuedAt, participantIds = [], scope }) {
   await wait();
@@ -363,6 +401,7 @@ export async function issueCertificates({ templateId, title, className, issuedAt
         kind: TEMPLATE_CATEGORIES[tpl.category].label,
         source: 'LMS',
         issuedAt,
+        signedAt: now(),
         expiresAt: expiryFrom(issuedAt, tpl.validity),
         templateId: tpl.id,
         templateVersionId: tpl.versionId || snapshotTemplate(db, tpl, now()),

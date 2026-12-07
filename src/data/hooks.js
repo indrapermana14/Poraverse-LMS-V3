@@ -351,6 +351,7 @@ export const useMyCertificates = () => {
   return useQuery(k('myCerts', user?.id), () => api.getMyCertificates({ userId: user?.id }), { enabled: !!user });
 };
 export const useCertRecord = (id) => useQuery(k('certRecord', id), () => api.getCertRecord({ id }), { enabled: !!id });
+export const useVerifyCertificate = (number) => useQuery(k('certVerify', number), () => api.verifyCertificate({ number }), { enabled: !!number });
 export const useSyncCertificates = () => useApiMutation(api.syncCertificates);
 export const useIssueCertificates = () => useApiMutation(api.issueCertificates, { success: (n) => `${n} sertifikat diterbitkan` });
 export const useAddExternalCertificate = () => useApiMutation(api.addExternalCertificate);
@@ -427,21 +428,14 @@ export const useIwPolicy = () => useQuery(k('iwPolicy'), () => api.getIwPolicy()
 export const useSetIwInitialBalance = () => useApiMutation(api.setIwInitialBalance, { success: 'Saldo awal Individual Wallet disimpan' });
 export const useSimulateIwRollover = () => useApiMutation(api.simulateIwRollover, { success: (y) => `Pergantian tahun disimulasikan: periode ${y} dimulai` });
 
-// ---------- Manajemen Tanda Tangan ----------
+// ---------- Penandatangan sertifikat ----------
 export const useSignatures = (opts = {}) => {
   const scope = useScope();
   return useQuery(k('signatures', scope.role, opts.activeOnly ? 'active' : 'all'), () => api.getSignatures({ scope, ...opts }));
 };
-export const useSaveSignature = () =>
-  useApiMutation(api.saveSignature, { success: (_, v) => (v.method === 'invite' ? 'Undangan dikirim ke pemilik tanda tangan' : 'Tanda tangan disimpan') });
-export const useReinviteSignature = () => useApiMutation(api.reinviteSignature, { success: 'Undangan dikirim ulang' });
+export const useSaveSignature = () => useApiMutation(api.saveSignature, { success: 'Penandatangan disimpan' });
 export const useSetSignatureStatus = () =>
-  useApiMutation(api.setSignatureStatus, { success: (_, v) => (v.active ? 'Tanda tangan diaktifkan' : 'Tanda tangan dinonaktifkan') });
-export const useMySignature = () => {
-  const user = useCurrentUser();
-  return useQuery(k('mySignature', user?.id), () => api.getMySignature({ userId: user?.id }), { enabled: !!user });
-};
-export const useCompleteMySignature = () => useApiMutation(api.completeMySignature, { success: 'Tanda tangan dan PIN Anda tersimpan' });
+  useApiMutation(api.setSignatureStatus, { success: (_, v) => (v.active ? 'Penandatangan diaktifkan' : 'Penandatangan dinonaktifkan') });
 
 // ---------- Learning Analytics & Download ----------
 export const useLearningAnalytics = (period = {}) => {

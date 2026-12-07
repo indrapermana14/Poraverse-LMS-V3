@@ -187,8 +187,8 @@ export const ADMIN_NAV = {
       perm: 'wallet',
     },
     {
-      label: 'Tanda Tangan',
-      description: 'Penandatangan sertifikat',
+      label: 'Penandatangan',
+      description: 'Pejabat penandatangan sertifikat',
       icon: IconSignature,
       to: '/crpu/tanda-tangan',
       perm: 'signature',

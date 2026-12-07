@@ -93,16 +93,6 @@ const PESERTA = [
     ],
     tips: ['Saldo yang tidak terpakai hangus di akhir tahun. Anda diingatkan sebelumnya.'],
   },
-  {
-    id: 'p-ttd', title: 'Mengisi tanda tangan', path: '/belajar/tanda-tangan',
-    intro: 'Hanya bila Anda diundang sebagai penandatangan sertifikat.',
-    flow: [['Admin', 'Mengundang'], ['Anda', 'Unggah atau gambar tanda tangan'], ['Anda', 'Buat PIN'], ['Sistem', 'Tanda tangan siap dipakai']],
-    shots: [{ title: 'Isi tanda tangan', path: '/belajar/tanda-tangan', marks: [
-      ['Unggah gambar', 'Pilih cara', 'Unggah gambar atau gambar langsung.'],
-      ['PIN tanda tangan', 'PIN', 'Enam angka. Jangan diberitahukan ke orang lain.'],
-      ['Simpan tanda tangan dan PIN', 'Simpan', 'Tanda tangan langsung bisa dipakai.'],
-    ] }],
-  },
 ];
 
 const VENDOR = [
@@ -384,12 +374,12 @@ const ADMIN = [
     table: ['Siapa yang menanggung', [['Corporate Wallet', 'PT Pelabuhan Indonesia (Persero).'], ['Group Wallet', 'Anak perusahaan atau Regional pemilik wallet.'], ['Individual Wallet', 'Pegawai sendiri.']]],
   },
   {
-    id: 'a-sertifikat', title: 'Sertifikat dan tanda tangan', path: '/crpu/sertifikat', match: '/crpu/tanda-tangan',
+    id: 'a-sertifikat', title: 'Sertifikat dan penandatangan', path: '/crpu/sertifikat', match: '/crpu/tanda-tangan',
     intro: 'Terbitkan sertifikat, atur template, dan kelola penandatangan.',
-    flow: [['Admin', 'Undang penandatangan'], ['Pemilik', 'Isi tanda tangan dan PIN'], ['Admin', 'Buat template'], ['Sistem', 'Terbit otomatis saat peserta selesai']],
+    flow: [['Admin', 'Daftarkan penandatangan'], ['Admin', 'Buat template dan pilih penandatangan'], ['Sistem', 'Terbit otomatis dengan tanda tangan QR Code'], ['Siapa pun', 'Pindai QR untuk mengecek keaslian']],
     shots: [
       { title: 'Semua sertifikat', path: '/crpu/sertifikat', marks: [['Template', 'Template', 'Desain sertifikat.'], ['Menunggu persetujuan', 'Menunggu persetujuan', 'Unggahan pegawai.'], ['Buat sertifikat', 'Buat sertifikat', 'Terbitkan di luar kelas.'], ['Lihat rekap', 'Rekap', 'Sertifikat yang akan kadaluarsa.']] },
-      { title: 'Tanda tangan', path: '/crpu/tanda-tangan', marks: [['Tambah tanda tangan', 'Tambah', 'Isi sendiri atau undang pemilik.'], ['Undang ulang', 'Undang ulang', 'Bila pemilik belum mengisi.']] },
+      { title: 'Penandatangan', path: '/crpu/tanda-tangan', marks: [['Tambah penandatangan', 'Tambah', 'Pegawai terdaftar atau pejabat eksternal.'], ['Ubah', 'Ubah', 'Nama, NIPP, jabatan, dan instansi.'], ['Nonaktifkan', 'Nonaktifkan', 'Tidak bisa dipilih di template baru.']] },
     ],
   },
   {
@@ -544,7 +534,7 @@ export const GROUPS = [
   { key: 'materi', name: 'Materi kelas', desc: 'Susun, periksa, dan konfirmasi materi', ids: ['v-materi', 's-materi'] },
   { key: 'isian', name: 'Kamus isian form', desc: 'Arti setiap isian, syarat, dan kondisinya', ids: ['f-kursus', 'f-kelas', 'f-materi'] },
   { key: 'mitra', name: 'Mitra dan trainer', desc: 'Vendor, Subcon, dan pengajar', ids: ['s-portofolio', 'v-mitra', 's-trainer', 'a-mitra'] },
-  { key: 'sertifikat', name: 'Sertifikat', desc: 'Sertifikat, LH, dan tanda tangan', ids: ['p-sertifikat', 'p-ttd', 'a-sertifikat'] },
+  { key: 'sertifikat', name: 'Sertifikat', desc: 'Sertifikat, LH, dan penandatangan', ids: ['p-sertifikat', 'a-sertifikat'] },
   { key: 'wallet', name: 'Wallet dan pembayaran', desc: 'Saldo, top up, dan pembayaran kelas', ids: ['p-wallet', 'a-wallet'] },
   { key: 'laporan', name: 'Laporan', desc: 'Lihat dan unduh data', ids: ['v-laporan', 'a-laporan'] },
   { key: 'bantuan', name: 'Bantuan', desc: 'Tiket, tutorial, dan tanya jawab', ids: ['b-peserta', 'b-vendor', 'b-subcon', 'b-atasan', 'b-crpu', 'a-tiket', 'a-bantuan'] },

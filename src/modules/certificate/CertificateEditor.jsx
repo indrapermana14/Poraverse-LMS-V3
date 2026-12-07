@@ -98,6 +98,7 @@ import {
   addValidity,
   createDefaultDesign,
   fillVars,
+  isQrSignature,
   fontFamily,
   formatDateFmt,
   makeBgPreset,
@@ -364,7 +365,9 @@ export default function CertificateEditor({ template, onChange, onError = () => 
     setTab('props');
   };
   const removeEls = (all) => {
-    const ids = all.filter((id) => !fixed(find(id) || {}));
+    // Tanda tangan QR wajib ada di setiap template, jadi tidak ikut terhapus.
+    if (all.some((id) => isQrSignature(find(id)))) onNotify('Tanda Tangan QR wajib ada di sertifikat, jadi tidak bisa dihapus.');
+    const ids = all.filter((id) => !fixed(find(id) || {}) && !isQrSignature(find(id)));
     if (!ids.length) return;
     commit({ ...designRef.current, elements: designRef.current.elements.filter((e) => !ids.includes(e.id)) });
     setSelectedIds((s) => s.filter((id) => !ids.includes(id)));
@@ -372,7 +375,7 @@ export default function CertificateEditor({ template, onChange, onError = () => 
   const duplicateEls = (ids) => {
     if (restricted) return;
     const copies = designRef.current.elements
-      .filter((e) => ids.includes(e.id))
+      .filter((e) => ids.includes(e.id) && !isQrSignature(e))
       .map((src) => ({ ...src, id: uid(), slot: undefined, name: `${src.name} (Salinan)`, x: src.x + 20, y: src.y + 20, locked: false }));
     if (!copies.length) return;
     commit({ ...designRef.current, elements: [...designRef.current.elements, ...copies] });
@@ -1213,7 +1216,7 @@ function PropsPanel({ api }) {
         <TB size={30} label="Ke paling belakang" onClick={() => reorder(el.id, 'back')}>
           <IconChevronsDown size={15} />
         </TB>
-        {!restricted && (
+        {!restricted && !isQrSignature(el) && (
           <TB size={30} label="Hapus (Del)" danger onClick={() => removeEl(el.id)}>
             <IconTrash size={15} />
           </TB>
@@ -1315,11 +1318,10 @@ function PropsPanel({ api }) {
         </Box>
       )}
 
-      {el.slot === 'signature' && !el.src && (
-        <Section title="Tanda tangan (teks)">
-          <TextInput size="xs" value={el.text ?? ''} onChange={(e) => p({ text: e.currentTarget.value }, 'sig')} aria-label="Teks tanda tangan" />
+      {isQrSignature(el) && (
+        <Section title="Tanda tangan QR">
           <Text size={11} color="dimmed">
-            Ditampilkan dengan huruf script selama gambar tanda tangan belum diunggah.
+            QR Code dibuat otomatis saat sertifikat terbit dan unik untuk tiap sertifikat. Bila dipindai, QR membuka halaman verifikasi berisi data sertifikat dan penandatangan. Komponen ini bisa digeser dan diubah ukurannya, tetapi tidak bisa dihapus.
           </Text>
         </Section>
       )}

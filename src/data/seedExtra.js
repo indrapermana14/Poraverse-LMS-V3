@@ -4,7 +4,7 @@
 
 // ---------- Template sertifikat ----------
 
-import { convertLegacyDesign, createDefaultDesign } from './certDesign';
+import { convertLegacyDesign, createDefaultDesign, toQrSignatureDesign } from './certDesign';
 
 export const PAGE_SIZES = {
   A4: { label: 'A4 (210 × 297 mm)', w: 1123, h: 794 },
@@ -31,6 +31,7 @@ export const SIGNER_PRESETS = [
   { id: 'sg3', name: 'Robert Santoso Ibrahim', title: 'Manager Trainer', heading: 'PELINDO CORPORATE UNIVERSITY' },
   { id: 'sg4', name: 'Andi Pratama, S.T.', title: 'Manager Pendidikan dan Pelatihan', heading: 'PT PELINDO MULTI TERMINAL' },
 ];
+const SIGNER_NIPP = { sg1: '100342', sg2: '100118', sg3: '102771', sg4: '103905' };
 
 export const CERT_VARIABLES = [
   { key: 'nama_peserta', label: 'Nama peserta', sample: 'Dewi Anggraini' },
@@ -104,11 +105,11 @@ const template = (id, props) => {
     size,
     margin: { top: 15, right: 15, bottom: 15, left: 15 },
     validity: { lifetime: false, value: 4, unit: 'YEAR' },
-    signer: { mode: 'preset', presetId: signer.id, name: signer.name, title: signer.title, heading: signer.heading, signatureImage: null },
+    signer: { mode: 'preset', presetId: signer.id, name: signer.name, nipp: SIGNER_NIPP[signer.id] || '', title: signer.title, heading: signer.heading },
     updatedAt: '2026-10-18T10:00:00',
     updatedBy: 'Admin Corpu',
     ...props,
-    design: convertLegacyDesign(legacyDesign({ title: props.designTitle || 'SERTIFIKAT', orientation, size, theme: props.theme || 0 })),
+    design: toQrSignatureDesign(convertLegacyDesign(legacyDesign({ title: props.designTitle || 'SERTIFIKAT', orientation, size, theme: props.theme || 0 })), { orientation, size }),
   };
 };
 
@@ -540,56 +541,36 @@ export function buildLmsWallets() {
   ];
 }
 
-// ---------- Manajemen Tanda Tangan ----------
-
-// Ukuran huruf mengecil untuk nama panjang supaya tidak terpotong di kotak 420 px.
-export const sigSvg = (name, color = '#1E3A8A') => {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="140" viewBox="0 0 420 140"><text x="210" y="88" text-anchor="middle" font-family="'Brush Script MT','Segoe Script','Snell Roundhand',cursive" font-size="${Math.min(56, Math.round(760 / Math.max(name.length, 1)))}" fill="${color}">${name}</text><path d="M60 104 C 150 120, 270 92, 360 108" stroke="${color}" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-};
+// ---------- Penandatangan sertifikat ----------
+// Tanda tangan memakai QR Code yang dibuat sistem (2026-12-07), jadi data
+// penandatangan hanya nama, NIPP, jabatan, dan instansi: tanpa gambar, PIN,
+// atau undangan ke pemilik.
 
 export const SIGNATURE_STATUS = {
   ACTIVE: { label: 'Aktif', color: 'teal' },
-  INVITED: { label: 'Menunggu pemilik', color: 'yellow' },
   INACTIVE: { label: 'Nonaktif', color: 'gray' },
 };
 
-// PIN data contoh semua penandatangan awal: 123456 (prototype).
-export const SAMPLE_SIGNATURE_PIN = '123456';
 
 export function buildSignatures() {
   const base = (p, extra) => ({
     id: p.id,
     ownerId: null,
     name: p.name,
-    nipp: '',
+    nipp: SIGNER_NIPP[p.id] || '',
     title: p.title,
     heading: p.heading,
     entityId: 'e0',
-    image: sigSvg(p.name.split(',')[0]),
-    pin: SAMPLE_SIGNATURE_PIN,
     status: 'ACTIVE',
-    invitedAt: null,
     updatedAt: '2026-10-01T09:00:00',
-    history: [{ at: '2026-10-01T09:00:00', actor: 'Admin Corpu', action: 'Tanda tangan ditambahkan dan PIN dibuat' }],
+    history: [{ at: '2026-10-01T09:00:00', actor: 'Admin Corpu', action: 'Penandatangan ditambahkan' }],
     ...extra,
   });
   return [
-    ...SIGNER_PRESETS.map((p) => base(p, { nipp: { sg1: '100342', sg2: '100118', sg3: '102771', sg4: '103905' }[p.id], entityId: p.id === 'sg4' ? 'e1' : 'e0' })),
-    {
-      id: 'sg5',
-      ownerId: 'u-peserta',
-      name: 'Dewi Anggraini',
-      nipp: '118734',
-      title: 'Koordinator K3 Regional 2',
-      heading: 'PELINDO REGIONAL 2 TANJUNG PRIOK',
-      entityId: 'e0',
-      image: null,
-      pin: null,
-      status: 'INVITED',
-      invitedAt: '2026-11-15T10:00:00',
-      updatedAt: '2026-11-15T10:00:00',
-      history: [{ at: '2026-11-15T10:00:00', actor: 'Bagus Prasetyo', action: 'Pemilik diundang untuk mengisi tanda tangan dan PIN' }],
-    },
+    ...SIGNER_PRESETS.map((p) => base(p, { entityId: p.id === 'sg4' ? 'e1' : 'e0' })),
+    base(
+      { id: 'sg5', name: 'Dewi Anggraini', title: 'Koordinator K3 Regional 2', heading: 'PELINDO REGIONAL 2 TANJUNG PRIOK' },
+      { ownerId: 'u-peserta', nipp: '118734', updatedAt: '2026-11-15T10:00:00', history: [{ at: '2026-11-15T10:00:00', actor: 'Bagus Prasetyo', action: 'Penandatangan ditambahkan' }] },
+    ),
   ];
 }

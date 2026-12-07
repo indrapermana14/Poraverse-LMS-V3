@@ -12,7 +12,6 @@ import { useAchievements, useGrowthProfile, useHomeCatalog, useLearnerCourses, u
 import { CoverArt, PageLoader } from '@/components/ui';
 import { enrollmentStatusByCourse, rowBadge } from '../components/CuratedCourses';
 import { CourseRow, MyCourseCard, RowHeader, Scroller, relatedCourses } from '../components/HomeRows';
-import { SignatureInviteBanner } from '@/modules/signature/SignaturePages';
 import CertificateSummaryCard from '../components/CertificateSummary';
 import InterestPicker from '../components/InterestPicker';
 import IwExpiryAlert from '../components/IwExpiryAlert';
@@ -187,7 +186,6 @@ export default function LearnerHome() {
           </Paper>
         </UnstyledButton>
       )}
-      <SignatureInviteBanner />
 
       <Stack spacing={40} mt="md">
         {mine.length > 0 && (
