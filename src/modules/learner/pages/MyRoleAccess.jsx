@@ -52,7 +52,7 @@ export default function MyRoleAccess() {
   const waiting = data.requests.some((r) => r.status === 'WAITING');
 
   return (
-    <Container size={1280}>
+    <Container size={1440}>
       <Group position="apart" align="flex-end" mb="lg">
         <div>
           <Text weight={700} sx={{ fontSize: 28 }}>

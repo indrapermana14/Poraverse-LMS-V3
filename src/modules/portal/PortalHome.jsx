@@ -157,7 +157,7 @@ function TopBar({ user, query, setQuery, onSearch }) {
   const navigate = useNavigate();
   return (
     <Box sx={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(255,255,255,0.92)', backdropFilter: 'blur(8px)', borderBottom: '1px solid #E4E8EE' }}>
-      <Container size={1200} py={10}>
+      <Container size={1440} py={10}>
         <Group position="apart" noWrap spacing="md">
           <Group spacing={10} noWrap>
             <Logo />
@@ -446,7 +446,7 @@ function AgendaCard({ learningAgenda }) {
   };
 
   return (
-    <Paper p="lg" sx={{ border: '1px solid #E4E8EE', borderRadius: 18, height: '100%' }}>
+    <Paper p="lg" sx={{ border: '1px solid #E4E8EE', borderRadius: 18, flex: 1, display: 'flex', flexDirection: 'column' }}>
       <Group position="apart" mb="sm">
         <Group spacing={4}>
           <ActionIcon onClick={() => setMonth(month.subtract(1, 'month'))} aria-label="Bulan sebelumnya">
@@ -534,7 +534,7 @@ function AgendaCard({ learningAgenda }) {
           );
         })}
       </Box>
-      <Box mt="md" pt="sm" sx={{ borderTop: '1px solid #EEF1F5' }}>
+      <Box mt="md" pt="sm" sx={{ borderTop: '1px solid #EEF1F5', flex: 1 }}>
         <Text size="sm" weight={600} mb={6}>
           {dayjs(selected).format('dddd, D MMMM YYYY')}
         </Text>
@@ -588,7 +588,7 @@ function Footer() {
   ];
   return (
     <Box sx={(t) => ({ background: t.colors.pelindo[9], color: '#fff' })} mt={56}>
-      <Container size={1200} py={36}>
+      <Container size={1440} py={36}>
         <SimpleGrid cols={3} spacing={32} breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
           <Box>
             <Group spacing={10}>
@@ -692,7 +692,7 @@ export default function PortalHome() {
         })}
       >
         <Box sx={{ position: 'absolute', right: -80, bottom: -120, width: 360, height: 360, borderRadius: '50%', border: '48px solid rgba(255,255,255,0.06)' }} />
-        <Container size={1200} pt={40}>
+        <Container size={1440} pt={40}>
           <SimpleGrid cols={2} spacing={32} breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
             <Stack spacing={14} justify="center">
               <Text size="sm" sx={{ opacity: 0.8 }}>
@@ -724,7 +724,7 @@ export default function PortalHome() {
         </Container>
       </Box>
 
-      <Container size={1200} sx={{ marginTop: -64, position: 'relative' }}>
+      <Container size={1440} sx={{ marginTop: -64, position: 'relative' }}>
         {/* Modul */}
         <Paper ref={modulesRef} p="lg" sx={{ borderRadius: 22, boxShadow: '0 16px 40px -20px rgba(6,58,102,0.35)' }}>
           <Group position="apart" mb="md" align="flex-end">
@@ -793,7 +793,7 @@ export default function PortalHome() {
 
         {/* Agenda & pemberitahuan */}
         <SimpleGrid cols={2} spacing="lg" mt={40} breakpoints={[{ maxWidth: 'md', cols: 1 }]} sx={{ alignItems: 'stretch' }}>
-          <Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column' }}>
             <Title order={3} mb="md">
               Agenda
             </Title>
@@ -806,8 +806,17 @@ export default function PortalHome() {
                 Lihat semua
               </Button>
             </Group>
-            <Paper sx={{ border: '1px solid #E4E8EE', borderRadius: 18, overflow: 'hidden', flex: 1 }}>
-              <NotificationList maxHeight={340} limit={8} />
+            <Paper
+              sx={(t) => ({
+                border: '1px solid #E4E8EE',
+                borderRadius: 18,
+                flex: '1 1 0',
+                minHeight: 0,
+                overflowY: 'auto',
+                [t.fn.smallerThan('md')]: { flex: 'none', maxHeight: 520 },
+              })}
+            >
+              <NotificationList limit={8} />
             </Paper>
           </Box>
         </SimpleGrid>

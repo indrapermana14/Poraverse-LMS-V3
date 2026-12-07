@@ -311,7 +311,7 @@ export default function App() {
           <Route index element={<LearnerHome />} />
           <Route path="notifikasi" element={<NotificationPage />} />
           <Route path="jelajah" element={<Explore />} />
-          <Route path="tiket" element={<Container size={1280}><SubmitTicketPage /></Container>} />
+          <Route path="tiket" element={<Container size={1440}><SubmitTicketPage /></Container>} />
           <Route path="kursus/:id" element={<CourseDetail />} />
           <Route path="kursus-saya" element={<Navigate to="/belajar/jelajah?saya=1" replace />} />
           <Route path="kelas/:enrollmentId" element={<Classroom />} />

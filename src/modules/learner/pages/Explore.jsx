@@ -43,7 +43,7 @@ export default function Explore() {
   const picked = pilihan ? catalog.data[pilihan] || [] : [];
 
   return (
-    <Container size={1280}>
+    <Container size={1440}>
       <Group position="apart" align="flex-end" mb="lg" spacing="sm">
         <Box>
           <Text weight={700} sx={{ fontSize: 28 }}>

@@ -547,7 +547,7 @@ export default function MyGrowth() {
   const taken = takenIds(enr.data);
 
   return (
-    <Container size={1280}>
+    <Container size={1440}>
       <Group position="apart" align="flex-end" mb="md" spacing="sm">
         <Box>
           <Text weight={700} sx={{ fontSize: 28 }}>

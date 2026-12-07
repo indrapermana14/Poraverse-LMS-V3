@@ -16,7 +16,9 @@ export function Scroller({ children, width = 280 }) {
       sx={{
         display: 'grid',
         gridAutoFlow: 'column',
-        gridAutoColumns: `minmax(${width}px, calc((100% - 48px) / 4))`,
+        // Lebar tetap (¼ baris, minimal `width`): minmax hanya melebar bila ada sisa
+        // ruang, jadi baris berisi sedikit kartu dulu tampil lebih lebar dari baris penuh.
+        gridAutoColumns: `max(${width}px, calc((100% - 48px) / 4))`,
         gap: 16,
         overflowX: 'auto',
         scrollSnapType: 'x mandatory',

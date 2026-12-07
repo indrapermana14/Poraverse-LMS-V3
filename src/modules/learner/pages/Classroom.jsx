@@ -640,7 +640,7 @@ export default function Classroom() {
   };
 
   return (
-    <Container size={1280}>
+    <Container size={1440}>
       <Button variant="subtle" leftIcon={<IconArrowLeft size={16} />} px={0} mb="sm" onClick={() => navigate('/belajar/jelajah?saya=1')}>
         Kursus Saya
       </Button>
