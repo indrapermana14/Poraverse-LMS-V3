@@ -30,7 +30,6 @@ import {
   IconBrandInstagram,
   IconBrandX,
   IconBrandYoutube,
-  IconBulbFilled,
   IconCalendarEvent,
   IconCalendarPlus,
   IconChartBar,
@@ -42,6 +41,7 @@ import {
   IconLogout,
   IconMail,
   IconMapPin,
+  IconPlus,
   IconSearch,
   IconTrash,
   IconUserCircle,
@@ -58,9 +58,9 @@ import { setRole } from '@/app/sessionSlice';
 import { learner } from '@/data/learner';
 import { useAchievements, useMyEnrollments, useWallets } from '@/data/hooks';
 import { formatLH, initials, rupiah } from '@/data/format';
-import { MyCourseCard, Scroller } from '@/modules/learner/components/HomeRows';
 import { EMPLOYEES } from '@/data/seed';
 import AgendaForm from './AgendaForm';
+import CourseProgress from './CourseProgress';
 import { MODULES } from './modules';
 import { NotifCard, NotifDrawer, PortalBell, usePortalNotifs } from './PortalNotifications';
 
@@ -403,6 +403,12 @@ function useAgenda(learningAgenda) {
   };
 }
 
+// Jarak dari hari ini untuk agenda mendatang: "Besok", "5 hari lagi".
+function relDay(date) {
+  const d = dayjs(date).diff(dayjs().startOf('day'), 'day');
+  return d === 0 ? 'Hari ini' : d === 1 ? 'Besok' : d > 1 ? `${d} hari lagi` : null;
+}
+
 function groupByDay(items) {
   const map = {};
   items.forEach((a) => {
@@ -411,14 +417,28 @@ function groupByDay(items) {
   return map;
 }
 
-function AgendaItem({ a, onRemove }) {
+function AgendaItem({ a, onRemove, onOpen }) {
   const t = AGENDA_TYPES[a.type];
   const names = (a.people || []).map((n) => EMPLOYEES.find((e) => e.nipp === n)?.name).filter(Boolean);
   const when = a.start ? `${a.start}${a.end ? `–${a.end}` : ''}` : null;
+  // Agenda yang punya tujuan (kelas Learning) bisa diklik seluruh barisnya.
+  const Root = onOpen ? UnstyledButton : Box;
   return (
+    <Root
+      {...(onOpen ? { onClick: onOpen, 'aria-label': `Buka ${a.title}` } : {})}
+      sx={(th) => ({
+        display: 'block',
+        padding: '8px 10px',
+        margin: '0 -10px',
+        borderRadius: 10,
+        width: 'calc(100% + 20px)',
+        transition: 'background 120ms',
+        '&:hover': { background: th.colors.gray[0] },
+      })}
+    >
     <Group spacing={10} noWrap align="flex-start">
       <Box sx={{ width: 4, alignSelf: 'stretch', borderRadius: 2, background: t.color, flexShrink: 0 }} />
-      <Box sx={{ minWidth: 0, flex: 1 }}>
+      <Box sx={{ minWidth: 0, flex: 1, flexGrow: '1 !important' }}>
         <Text size="sm" weight={500} lineClamp={1}>
           {a.title}
         </Text>
@@ -442,6 +462,7 @@ function AgendaItem({ a, onRemove }) {
           </Tooltip>
         )}
       </Box>
+      {onOpen && <IconChevronRight size={16} color="#98A2B3" style={{ alignSelf: 'center', flexShrink: 0 }} />}
       {onRemove && (
         <Tooltip label="Hapus agenda" withArrow>
           <ActionIcon size="sm" color="red" variant="subtle" onClick={onRemove} aria-label={`Hapus agenda ${a.title}`}>
@@ -450,16 +471,18 @@ function AgendaItem({ a, onRemove }) {
         </Tooltip>
       )}
     </Group>
+    </Root>
   );
 }
 
-function AgendaCard({ agenda, selfNipp }) {
+function AgendaCard({ agenda, selfNipp, onOpen }) {
   const [month, setMonth] = useState(dayjs().startOf('month'));
   const [selected, setSelected] = useState(dayjs().format('YYYY-MM-DD'));
   const [hidden, setHidden] = useState({});
   const [adding, setAdding] = useState(false);
 
-  const byDay = groupByDay(agenda.items.filter((a) => !hidden[a.type]));
+  const visible = agenda.items.filter((a) => !hidden[a.type]);
+  const byDay = groupByDay(visible);
 
   const start = month.startOf('month');
   const offset = (start.day() + 6) % 7; // Senin di kolom pertama
@@ -467,6 +490,16 @@ function AgendaCard({ agenda, selfNipp }) {
   const today = dayjs().format('YYYY-MM-DD');
   // Agenda berjam diurutkan menurut waktu mulai; agenda tanpa jam di atas.
   const dayItems = [...(byDay[selected] || [])].sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+  // Tiga agenda terdekat setelah tanggal yang dipilih; klik untuk melompat ke tanggalnya.
+  const upcoming = visible
+    .filter((a) => a.date > selected)
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.start || '').localeCompare(b.start || ''))
+    .slice(0, 3);
+  const jump = (date) => {
+    setSelected(date);
+    setMonth(dayjs(date).startOf('month'));
+  };
+  const monthCount = visible.filter((a) => dayjs(a.date).isSame(month, 'month')).length;
 
   const save = (item) => {
     agenda.add(item);
@@ -482,9 +515,14 @@ function AgendaCard({ agenda, selfNipp }) {
           <ActionIcon onClick={() => setMonth(month.subtract(1, 'month'))} aria-label="Bulan sebelumnya">
             <IconChevronLeft size={18} />
           </ActionIcon>
-          <Text weight={700} sx={{ minWidth: 130, textAlign: 'center' }}>
-            {month.format('MMMM YYYY')}
-          </Text>
+          <Box sx={{ minWidth: 130, textAlign: 'center' }}>
+            <Text weight={700} sx={{ lineHeight: 1.2 }}>
+              {month.format('MMMM YYYY')}
+            </Text>
+            <Text size="xs" color="dimmed">
+              {monthCount ? `${monthCount} agenda` : 'Belum ada agenda'}
+            </Text>
+          </Box>
           <ActionIcon onClick={() => setMonth(month.add(1, 'month'))} aria-label="Bulan berikutnya">
             <IconChevronRight size={18} />
           </ActionIcon>
@@ -521,7 +559,7 @@ function AgendaCard({ agenda, selfNipp }) {
           </Badge>
         ))}
       </Group>
-      <Box sx={{ display: 'grid', gap: 24, '@media (min-width: 992px)': { gridTemplateColumns: '3fr 2fr' } }}>
+      <Box sx={{ display: 'grid', gap: 24 }}>
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4, alignContent: 'start' }}>
           {['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((d) => (
             <Text key={d} size="xs" color="dimmed" weight={600} align="center" py={4}>
@@ -535,8 +573,27 @@ function AgendaCard({ agenda, selfNipp }) {
             const isSel = key === selected;
             const isToday = key === today;
             return (
-              <UnstyledButton
+              <Tooltip
                 key={key}
+                withArrow
+                openDelay={250}
+                disabled={!items.length}
+                label={
+                  <Stack spacing={2}>
+                    {items.slice(0, 3).map((a, k) => (
+                      <Group key={a.id || k} spacing={6} noWrap>
+                        <Box sx={{ width: 6, height: 6, borderRadius: 3, background: AGENDA_TYPES[a.type].color, flexShrink: 0 }} />
+                        <Text size="xs" lineClamp={1} sx={{ maxWidth: 220 }}>
+                          {a.start ? `${a.start} · ` : ''}
+                          {a.title}
+                        </Text>
+                      </Group>
+                    ))}
+                    {items.length > 3 && <Text size="xs">+{items.length - 3} lainnya</Text>}
+                  </Stack>
+                }
+              >
+              <UnstyledButton
                 onClick={() => setSelected(key)}
                 aria-label={`${d.format('D MMMM YYYY')}${items.length ? `, ${items.length} agenda` : ''}`}
                 sx={(t) => ({
@@ -562,6 +619,7 @@ function AgendaCard({ agenda, selfNipp }) {
                   ))}
                 </Group>
               </UnstyledButton>
+              </Tooltip>
             );
           })}
         </Box>
@@ -569,22 +627,75 @@ function AgendaCard({ agenda, selfNipp }) {
           pt="sm"
           sx={{
             borderTop: '1px solid #EEF1F5',
-            '@media (min-width: 992px)': { borderTop: 0, borderLeft: '1px solid #EEF1F5', paddingTop: 0, paddingLeft: 24 },
           }}
         >
-          <Text size="sm" weight={600} mb={6}>
-            {dayjs(selected).format('dddd, D MMMM YYYY')}
-          </Text>
+          <Group position="apart" mb={4} noWrap>
+            <Group spacing={8} noWrap sx={{ minWidth: 0 }}>
+              <Text size="sm" weight={600} lineClamp={1}>
+                {dayjs(selected).format('dddd, D MMMM')}
+              </Text>
+              {selected === today && (
+                <Badge size="xs" variant="light" sx={{ textTransform: 'none', flexShrink: 0 }}>
+                  Hari ini
+                </Badge>
+              )}
+            </Group>
+            <Button variant="subtle" size="xs" compact leftIcon={<IconPlus size={14} />} onClick={() => setAdding(true)} sx={{ flexShrink: 0 }}>
+              Tambah
+            </Button>
+          </Group>
           {dayItems.length ? (
-            <Stack spacing={8}>
+            <Stack spacing={0}>
               {dayItems.map((a, k) => (
-                <AgendaItem key={a.id || k} a={a} onRemove={a.id ? () => agenda.remove(a.id) : null} />
+                <AgendaItem
+                  key={a.id || k}
+                  a={a}
+                  onRemove={a.id && !a.link ? () => agenda.remove(a.id) : null}
+                  onOpen={a.link ? () => onOpen(a.link) : null}
+                />
               ))}
             </Stack>
           ) : (
-            <Text size="sm" color="dimmed">
+            <Text size="sm" color="dimmed" py={6}>
               Tidak ada agenda di tanggal ini.
             </Text>
+          )}
+          {upcoming.length > 0 && (
+            <>
+              <Text size="xs" color="dimmed" weight={600} mt="md" mb={4} sx={{ textTransform: 'uppercase', letterSpacing: 0.4 }}>
+                Berikutnya
+              </Text>
+              <Stack spacing={2}>
+                {upcoming.map((a, k) => (
+                  <UnstyledButton
+                    key={a.id || k}
+                    onClick={() => jump(a.date)}
+                    aria-label={`Lihat ${dayjs(a.date).format('D MMMM')}: ${a.title}`}
+                    sx={(th) => ({ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 10px', margin: '0 -10px', borderRadius: 10, '&:hover': { background: th.colors.gray[0] } })}
+                  >
+                    <Box sx={{ width: 40, flexShrink: 0, textAlign: 'center', borderRadius: 8, background: '#F2F4F7', padding: '3px 0' }}>
+                      <Text weight={700} sx={{ fontSize: 15, lineHeight: 1.1 }}>
+                        {dayjs(a.date).date()}
+                      </Text>
+                      <Text color="dimmed" sx={{ fontSize: 10, lineHeight: 1.2, textTransform: 'uppercase' }}>
+                        {dayjs(a.date).format('MMM')}
+                      </Text>
+                    </Box>
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <Text size="sm" lineClamp={1}>
+                        {a.title}
+                      </Text>
+                      <Group spacing={6} noWrap>
+                        <Box sx={{ width: 6, height: 6, borderRadius: 3, background: AGENDA_TYPES[a.type].color, flexShrink: 0 }} />
+                        <Text size="xs" color="dimmed" lineClamp={1}>
+                          {[a.start, AGENDA_TYPES[a.type].label, relDay(a.date)].filter(Boolean).join(' · ')}
+                        </Text>
+                      </Group>
+                    </Box>
+                  </UnstyledButton>
+                ))}
+              </Stack>
+            </>
           )}
         </Box>
       </Box>
@@ -684,21 +795,28 @@ export default function PortalHome() {
     if (matches.length === 1) open(matches[0].key);
   };
 
-  const ongoing = (enr.data || []).filter((e) => ['ONGOING', 'PENDING_APPROVAL', 'PENDING_TRAVEL'].includes(e.status));
+  const courses = (enr.data || []).filter((e) => ['ONGOING', 'PENDING_APPROVAL', 'PENDING_TRAVEL', 'COMPLETED'].includes(e.status));
   const learningAgenda = (enr.data || [])
     .filter((e) => !['REJECTED', 'CANCELLED'].includes(e.status) && e.cls?.startDate)
-    .flatMap((e) => [
-      { date: dayjs(e.cls.startDate).format('YYYY-MM-DD'), title: `Mulai: ${e.course.title}`, type: 'learning' },
-      ...(e.cls.endDate ? [{ date: dayjs(e.cls.endDate).format('YYYY-MM-DD'), title: `Berakhir: ${e.course.title}`, type: 'learning' }] : []),
-    ]);
+    .flatMap((e) => {
+      // Kelas yang sudah bisa dibuka menuju ruang belajar; yang belum, ke halaman kursus.
+      const link = ['ONGOING', 'COMPLETED'].includes(e.status) ? `/belajar/kelas/${e.id}` : `/belajar/kursus/${e.courseId}`;
+      return [
+        { id: `lrn-s-${e.id}`, date: dayjs(e.cls.startDate).format('YYYY-MM-DD'), title: `Mulai: ${e.course.title}`, type: 'learning', link },
+        ...(e.cls.endDate ? [{ id: `lrn-e-${e.id}`, date: dayjs(e.cls.endDate).format('YYYY-MM-DD'), title: `Berakhir: ${e.course.title}`, type: 'learning', link }] : []),
+      ];
+    });
   const agenda = useAgenda(learningAgenda);
   const notifs = usePortalNotifs();
   // Buka pemberitahuan: LMS ke halamannya; modul lain belum ada di prototype.
+  const goLearn = (link) => {
+    dispatch(setRole(['peserta', 'atasan'].includes(role) ? role : 'peserta'));
+    navigate(link);
+  };
   const openNotif = (n) => {
     if (!n.read) notifs.patch([n.id], { read: true });
     if (n.module === 'lms') {
-      dispatch(setRole(['peserta', 'atasan'].includes(role) ? role : 'peserta'));
-      navigate(n.link);
+      goLearn(n.link);
     } else open(n.module);
   };
   const balance = wallets.data?.wallets?.personal?.balance;
@@ -824,56 +942,33 @@ export default function PortalHome() {
           </Box>
         </Box>
 
-        {/* Agenda (Pemberitahuan ada di bagian atas) */}
-        <Box mt={40}>
-          <Title order={3} mb="md">
-            Agenda
-          </Title>
-          <AgendaCard agenda={agenda} selfNipp={user.nipp} />
-        </Box>
-
-        {/* Lanjutkan belajar */}
-        <Box mt={40}>
-          <Group position="apart" mb="md" align="flex-end" noWrap>
-            <Box>
-              <Title order={3}>Proses Kursus</Title>
+        {/* Agenda dan Proses Kursus berdampingan dengan tinggi sama; bertumpuk di layar sempit */}
+        <SimpleGrid mt={40} cols={2} spacing={32} breakpoints={[{ maxWidth: 'md', cols: 1, spacing: 40 }]}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+            <Box mb="md">
+              <Title order={3}>Agenda</Title>
               <Text size="sm" color="dimmed">
-                Lanjutkan pembelajaran kursus Anda.
+                Jadwal kelas dan kegiatan Anda.
               </Text>
             </Box>
-            <Button variant="subtle" compact={phone} rightIcon={<IconArrowRight size={16} />} onClick={() => open('lms')} sx={{ flexShrink: 0 }}>
-              {phone ? 'Lihat semua' : 'Buka Portaverse Learning'}
-            </Button>
-          </Group>
-          {ongoing.length ? (
-            <Scroller>
-              {ongoing.slice(0, 8).map((e) => (
-                <MyCourseCard key={e.id} enr={e} />
-              ))}
-            </Scroller>
-          ) : (
-            <Paper p={32} sx={{ border: '1px dashed #D0D5DD', borderRadius: 18, textAlign: 'center' }}>
-              <ThemeIcon size={56} radius="xl" variant="light" mx="auto">
-                <IconBulbFilled size={28} />
-              </ThemeIcon>
-              <Text weight={700} mt="sm">
-                Anda belum mengikuti kursus
-              </Text>
-              <Text size="sm" color="dimmed">
-                Temukan kursus yang sesuai dengan jabatan dan minat Anda.
-              </Text>
-              <Button
-                mt="md"
-                onClick={() => {
-                  dispatch(setRole('peserta'));
-                  navigate('/belajar/jelajah');
-                }}
-              >
-                Jelajahi kursus
+            <AgendaCard agenda={agenda} selfNipp={user.nipp} onOpen={goLearn} />
+          </Box>
+
+          <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+            <Group position="apart" mb="md" align="flex-end" noWrap>
+              <Box>
+                <Title order={3}>Proses Kursus</Title>
+                <Text size="sm" color="dimmed">
+                  Lanjutkan pembelajaran kursus Anda.
+                </Text>
+              </Box>
+              <Button variant="subtle" compact={phone} rightIcon={<IconArrowRight size={16} />} onClick={() => open('lms')} sx={{ flexShrink: 0 }}>
+                {phone ? 'Lihat semua' : 'Buka Portaverse Learning'}
               </Button>
-            </Paper>
-          )}
-        </Box>
+            </Group>
+            <CourseProgress enrollments={courses} onExplore={() => goLearn('/belajar/jelajah')} />
+          </Box>
+        </SimpleGrid>
       </Container>
 
       <Footer />
