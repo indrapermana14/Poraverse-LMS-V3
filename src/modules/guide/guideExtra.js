@@ -154,7 +154,7 @@ export const EXTRA = {
   'v-sppd': { process: TRAVEL_PROCESS, rules: TRAVEL_RULES, table: TRAVEL_TABLE, forms: [LETTER({ topic: 'a-sppd', n: 'isian-1' }), ...TRIP_FORMS({ topic: 'a-sppd', n: 'isian-2' })], checks: [...LETTER_CHECKS, TRIP_CHECKS] },
   'p-sppd': { rules: TRAVEL_RULES, table: TRAVEL_TABLE },
   'p-beranda': {
-    forms: [{ title: 'Form: Pilih minat', shot: { path: '/belajar?minat=1' }, fields: [['Rumpun jabatan', 'W', 'Klik satu sampai lima rumpun.', 'Bawaannya dari aspirasi karier. Saat pertama masuk boleh dilewati.', 'Kepatuhan']] }],
+    forms: [{ title: 'Form: Pilih minat', shot: { path: '/belajar?minat=1' }, fields: [['Rumpun jabatan', 'W', 'Klik satu sampai lima rumpun.', 'Bawaannya dari aspirasi karier. Layar ini hanya muncul saat Anda klik Pilih minat.', 'Kepatuhan']] }],
     checks: [{ title: 'Validasi minat', rows: [['Rumpun', 'Tidak ada yang dipilih dan tidak dilewati', 'Pilih minimal satu rumpun, atau klik Lewati.'], ['Rumpun', 'Lebih dari lima', 'Pilih paling banyak 5 rumpun.']] }],
   },
   'p-daftar': {

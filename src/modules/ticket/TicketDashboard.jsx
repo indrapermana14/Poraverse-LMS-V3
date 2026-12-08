@@ -9,6 +9,7 @@ import { OPEN_STATUS, TICKET_CATEGORIES, TICKET_MODULES, TICKET_STATUS, workMinu
 import { formatDate } from '@/data/format';
 import { entityName } from '@/data/rules';
 import { PageHeader, PageLoader, Surface } from '@/components/ui';
+import DataDownload, { col } from '@/components/DataDownload';
 
 // Urutan warna tetap per kategori (tervalidasi untuk buta warna).
 const COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'];
@@ -189,6 +190,48 @@ export default function TicketDashboard() {
   const rows = GROUPS[by].map(([label, test], i) => ({ label, n: within.filter(test).length, color: COLORS[i] }));
   const companies = scope.entityIds || [];
   const perCompany = companies.filter((c) => !company || c === company).map((c) => ({ c, n: open.filter((t) => t.reporter.entityId === c).length })).sort((a, b) => b.n - a.n || entityName(a.c).localeCompare(entityName(b.c), 'id'));
+  const when = (v) => (v ? dayjs(v).format('DD/MM/YYYY HH:mm') : '');
+  const countCols = (first) => [col(first, 'label'), col('Jumlah tiket', 'n')];
+  const summary = [
+    ['Tiket masuk dalam rentang', within.length],
+    ['Terbuka sekarang', open.length],
+    ['Rata-rata selesai (jam kerja)', hours === null ? '' : Math.round(hours * 10) / 10],
+    ['Tiket selesai', done.length],
+    ['Lewat SLA penyelesaian', late.length],
+    ['Terbuka dan sudah lewat SLA', open.filter((t) => t.sla.late).length],
+    ['Nilai rata-rata (dari 5)', rating === null ? '' : Math.round(rating * 10) / 10],
+    ['Jumlah penilaian', rated.length],
+    ['Terverifikasi oleh pelapor', manual.length],
+    ['Terverifikasi otomatis', verified.length - manual.length],
+    ['Menunggu verifikasi', waiting.length],
+  ].map(([label, value]) => ({ label, value }));
+  const group = (key) => GROUPS[key].map(([label, test]) => ({ label, n: within.filter(test).length }));
+  const datasets = [
+    { key: 'summary', label: 'Ringkasan', rows: summary, columns: [col('Ukuran', 'label'), col('Nilai', 'value')] },
+    { key: 'module', label: 'Tiket per modul', rows: group('module'), columns: countCols('Modul') },
+    { key: 'category', label: 'Tiket per kategori', rows: group('category'), columns: countCols('Kategori') },
+    { key: 'status', label: 'Tiket per status', rows: group('status'), columns: countCols('Status') },
+    { key: 'days', label: 'Tiket per hari', rows: days, columns: [col('Tanggal', (d) => formatDate(d.date)), col('Masuk', 'in'), col('Ditutup', 'out'), col('Total terbuka di akhir hari', 'open')] },
+    { key: 'company', label: 'Terbuka per company', rows: perCompany, columns: [col('Company', (r) => entityName(r.c)), col('Tiket terbuka', 'n')] },
+    {
+      key: 'tickets',
+      label: 'Daftar tiket dalam rentang',
+      rows: within,
+      columns: [
+        col('Nomor', 'no'),
+        col('Judul', 'title'),
+        col('Modul', 'module'),
+        col('Kategori', (t) => TICKET_CATEGORIES[t.category]?.label),
+        col('Status', (t) => TICKET_STATUS[t.status]?.label),
+        col('Pelapor', (t) => t.reporter.name),
+        col('Company', (t) => entityName(t.reporter.entityId)),
+        col('Dibuat', (t) => when(t.createdAt)),
+        col('Selesai', (t) => when(t.doneAt)),
+        col('SLA', (t) => (t.sla.late ? 'Lewat SLA' : 'Sesuai SLA')),
+        col('Nilai', 'rating'),
+      ],
+    },
+  ];
   return (
     <>
       <Button variant="default" size="xs" mb="sm" leftIcon={<IconArrowLeft size={14} />} component={Link} to="/crpu/tanya-jawab?tab=tiket">
@@ -201,6 +244,7 @@ export default function TicketDashboard() {
           <>
             <Select aria-label="Company" placeholder="Semua company" clearable data={companies.map((c) => ({ value: c, label: entityName(c) }))} value={company} onChange={setCompany} sx={{ width: 260 }} />
             <SegmentedControl value={span} onChange={setSpan} data={[{ value: '7', label: '7 hari' }, { value: '30', label: '30 hari' }, { value: '90', label: '90 hari' }]} />
+            <DataDownload title="Dashboard Tiket" note={`${span} hari terakhir · ${company ? entityName(company) : 'semua company'}`} datasets={datasets} />
           </>
         }
       />

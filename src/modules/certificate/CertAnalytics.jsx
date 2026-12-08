@@ -1,27 +1,42 @@
-// Analitik sertifikat: ringkasan, kadaluarsa per tahun, terbit per bulan, dan sebaran
-// per entitas, organisasi, rumpun/fungsi jabatan, kanal, jenis, serta kursus.
+// Analitik sertifikat (disusun ulang 2026-12-08): kartu ringkas, status masa berlaku
+// (donat), jadwal kadaluarsa per tahun (batang) atau 12 bulan ke depan (garis), tren
+// terbit per sumber (garis), sumber (donat), jenis (pai), sebaran per entitas /
+// organisasi / rumpun / fungsi dan per kursus (batang bertumpuk menurut status).
 import { useMemo, useState } from 'react';
-import { Alert, Box, Group, Modal, Paper, ScrollArea, SimpleGrid, Table, Text, Tooltip, UnstyledButton } from '@mantine/core';
-import { IconInfoCircle } from '@tabler/icons-react';
-import { certAnalytics } from '@/data/certAnalytics';
+import { Alert, Box, Group, Modal, Paper, ScrollArea, SegmentedControl, SimpleGrid, Table, Text, Tooltip, UnstyledButton } from '@mantine/core';
+import { IconAlertTriangle, IconCalendarDue, IconInfoCircle, IconShieldCheck, IconShieldHalf } from '@tabler/icons-react';
+import { LineChart, PieChart } from '@/components/charts';
+import { StatCard } from '@/components/ui';
+import { CERT_STATES, certAnalytics } from '@/data/certAnalytics';
 import { formatDate } from '@/data/format';
 import { ChannelBadge, RecordStatusBadge } from './CertDialogs';
+import DataDownload from '@/components/DataDownload';
+import { CERT_CHANNELS } from '@/data/seedExtra';
+import { certListColumns } from './certDownloads';
 
 const card = { border: '1px solid #E4E8EE', borderRadius: 16 };
 const BAR = '#2F6FB2';
 const BAR_PAST = '#E5484D';
 const BAR_NOW = '#F2A93B';
+// Angka sumbu: bulat apa adanya, pecahan satu desimal (mis. 1,5), supaya skala tidak menyesatkan.
+const count = (v) => (Number.isInteger(v) ? v : v.toFixed(1).replace('.', ','));
+const KIND_COLORS = ['#0B5FA5', '#12B886', '#FD7E14', '#7048E8', '#15AABF', '#868E96'];
 
-export function Panel({ title, desc, children }) {
+// right: isian kanan judul (mis. pilihan tampilan); wide: memakai dua kolom di grid tiga kolom.
+export function Panel({ title, desc, children, right, wide }) {
   return (
-    <Paper p="md" sx={card}>
-      <Text weight={700}>{title}</Text>
-      {desc && (
-        <Text size="xs" color="dimmed" mb="sm">
-          {desc}
-        </Text>
-      )}
-      {!desc && <Box mb="sm" />}
+    <Paper p="md" sx={{ ...card, display: 'flex', flexDirection: 'column', ...(wide ? { gridColumn: 'span 2', '@media (max-width: 992px)': { gridColumn: 'auto' } } : {}) }}>
+      <Group position="apart" align="flex-start" spacing="sm" mb="sm">
+        <Box sx={{ minWidth: 0, flex: '1 1 220px' }}>
+          <Text weight={700}>{title}</Text>
+          {desc && (
+            <Text size="xs" color="dimmed">
+              {desc}
+            </Text>
+          )}
+        </Box>
+        {right}
+      </Group>
       {children}
     </Paper>
   );
@@ -121,6 +136,14 @@ export function DetailModal({ detail, onClose }) {
         </Box>
       }
     >
+      <Group position="right" mb="xs">
+        <DataDownload
+          size="xs"
+          label="Unduh daftar ini"
+          title={`Sertifikat ${detail?.panel || ''} ${detail?.label || ''}`}
+          datasets={[{ key: 'list', label: `${detail?.panel}: ${detail?.label}`, rows, columns: certListColumns(Object.fromEntries(Object.entries(CERT_CHANNELS).map(([k, c]) => [k, c.label]))) }]}
+        />
+      </Group>
       <ScrollArea.Autosize maxHeight="65vh">
         <Box sx={{ overflowX: 'auto' }}>
           <Table verticalSpacing={8} fontSize="sm" sx={{ minWidth: 820, '& td': { minWidth: '0 !important' }, '& tbody tr td:first-of-type:not(#x)': { minWidth: '0 !important', width: 40 }, '& td:nth-of-type(2)': { minWidth: '160px !important' }, '& td:nth-of-type(5)': { minWidth: '130px !important', whiteSpace: 'nowrap' } }}>
@@ -201,56 +224,170 @@ const Empty = () => (
   </Text>
 );
 
+// Batang horizontal bertumpuk menurut keadaan sertifikat; klik baris untuk daftarnya.
+function StackBars({ data, onOpen, states = CERT_STATES }) {
+  if (!data.length) return <Empty />;
+  // Skala dari baris bernama; baris "Lainnya" (gabungan) tidak membuat yang lain mengecil.
+  const max = Math.max(...data.filter((d) => !d.other).map((d) => d.value), 1);
+  const used = states.filter((s) => data.some((d) => d.parts[s.key]));
+  return (
+    <Box>
+      <Legend items={used.map((s) => [s.color, s.label])} />
+      <Box sx={{ display: 'grid', gap: 8 }} mt="sm">
+        {data.map((d) => (
+          <UnstyledButton
+            key={d.label}
+            onClick={() => onOpen(d)}
+            aria-label={`${d.label}: ${d.value} sertifikat, lihat daftar`}
+            sx={{
+              width: '100%',
+              borderRadius: 8,
+              padding: '2px 4px',
+              '&:hover': { background: '#F1F5F9' },
+              display: 'grid',
+              gridTemplateColumns: 'minmax(0, 34%) minmax(0, 1fr) 36px',
+              alignItems: 'center',
+              gap: 10,
+              '@media (max-width: 600px)': { gridTemplateColumns: 'minmax(0, 1fr) 36px', rowGap: 2, '& > :first-of-type': { gridColumn: '1 / -1' } },
+            }}
+          >
+            <Text size="sm" lineClamp={1} color={d.other ? 'dimmed' : undefined}>
+              {d.label}
+            </Text>
+            <Box sx={{ height: 16, background: '#F1F3F5', borderRadius: 6, overflow: 'hidden' }}>
+              <Box sx={{ display: 'flex', height: '100%', width: `${Math.min(100, Math.max((d.value / max) * 100, 6))}%` }}>
+                {used
+                  .filter((s) => d.parts[s.key])
+                  .map((s) => (
+                    <Tooltip key={s.key} withArrow openDelay={100} label={`${d.label} · ${s.label}: ${d.parts[s.key]} sertifikat. Klik untuk melihat daftarnya.`}>
+                      <Box sx={{ flex: d.parts[s.key], background: s.color, color: '#fff', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 0, overflow: 'hidden' }}>{d.parts[s.key]}</Box>
+                    </Tooltip>
+                  ))}
+              </Box>
+            </Box>
+            <Text size="sm" weight={600} align="right">
+              {d.value}
+            </Text>
+          </UnstyledButton>
+        ))}
+      </Box>
+    </Box>
+  );
+}
+
+const Switch = ({ value, onChange, data, label }) => <SegmentedControl size="xs" aria-label={label} value={value} onChange={onChange} data={data} sx={{ flexShrink: 0, maxWidth: '100%' }} />;
+const SPREAD = [
+  ['byEntity', 'Entitas', 'Entitas tempat pegawai bekerja.'],
+  ['byOrg', 'Organisasi', 'Unit organisasi pegawai.'],
+  ['byRumpun', 'Rumpun', 'Rumpun jabatan pegawai.'],
+  ['byFungsi', 'Fungsi', 'Fungsi jabatan pegawai.'],
+];
+
 export default function CertAnalytics({ rows }) {
   const a = useMemo(() => certAnalytics(rows), [rows]);
   const [detail, setDetail] = useState(null);
-  const open = (panel) => (d) => setDetail({ panel, label: d.label, rows: d.rows });
+  const [expiryView, setExpiryView] = useState('year');
+  const [spread, setSpread] = useState('byEntity');
+  const [courseView, setCourseView] = useState('byCourse');
+  const open = (panel) => (d) => d.rows?.length && setDetail({ panel, label: d.label, rows: d.rows });
   if (!rows.length)
     return (
       <Paper p="md" sx={card}>
         <Empty />
       </Paper>
     );
+  const next12 = a.expiryNext12.reduce((s, m) => s + m.value, 0);
+  const peak = a.expiryNext12.reduce((best, m) => (m.value > best.value ? m : best), a.expiryNext12[0]);
+  const issued12 = a.issuedByMonth.reduce((s, m) => s + m.value, 0);
+  const usedSources = a.sources.filter((x) => a.issuedByMonth.some((m) => m.bySource[x.key]));
+  const spreadMeta = SPREAD.find((x) => x[0] === spread);
+  const kpi = (key, label) => () => a.kpi[key].rows.length && setDetail({ panel: 'Ringkasan', label, rows: a.kpi[key].rows });
   return (
     <Box sx={{ display: 'grid', gap: 16 }}>
-      <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
-        <Panel title="Sertifikat kadaluarsa per tahun" desc="Jumlah sertifikat menurut tahun berakhirnya masa berlaku. Untuk perencanaan TNA dan uji kompetensi ulang.">
-          <VBars onOpen={open('Kadaluarsa tahun')} data={a.expiryByYear} colorOf={(d) => (d.past ? BAR_PAST : d.current ? BAR_NOW : BAR)} />
-          <Legend items={[[BAR_PAST, 'Sudah lewat'], [BAR_NOW, `Tahun ini (${a.year})`], [BAR, 'Tahun berikutnya']]} />
+      <SimpleGrid cols={4} spacing="md" breakpoints={[{ maxWidth: 'md', cols: 2 }]}>
+        <StatCard label="Masih berlaku" value={`${a.kpi.inForce.pct}%`} color="teal" icon={<IconShieldCheck size={20} />} foot={`${a.kpi.inForce.rows.length} dari ${a.kpi.inForce.of} sertifikat`} onClick={kpi('inForce', 'Masih berlaku')} />
+        <StatCard label="Sudah kadaluarsa" value={a.kpi.expired.rows.length} color="red" icon={<IconAlertTriangle size={20} />} foot="Perlu uji ulang atau perpanjangan" onClick={kpi('expired', 'Sudah kadaluarsa')} />
+        <StatCard label={`Berakhir sampai akhir ${a.year}`} value={a.kpi.thisYear.rows.length} color="yellow" icon={<IconCalendarDue size={20} />} foot="Mulai hari ini s.d. 31 Desember" onClick={kpi('thisYear', `Berakhir sampai akhir ${a.year}`)} />
+        <StatCard label="Menunggu persetujuan" value={a.kpi.pending.rows.length} color="gray" icon={<IconShieldHalf size={20} />} foot="Unggahan pegawai yang belum diputuskan" onClick={kpi('pending', 'Menunggu persetujuan')} />
+      </SimpleGrid>
+
+      <SimpleGrid cols={3} spacing="md" breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
+        <Panel title="Status masa berlaku" desc={`${a.total} sertifikat milik ${a.people} pegawai.`}>
+          <Box sx={{ margin: 'auto 0' }}>
+            <PieChart donut data={a.byState} unit="sertifikat" centerLabel="" legend="bottom" onSelect={open('Status')} />
+          </Box>
         </Panel>
-        <Panel title="Sertifikat terbit per bulan" desc="12 bulan terakhir, menurut tanggal terbit.">
-          <VBars onOpen={open('Terbit bulan')} data={a.issuedByMonth} />
+        <Panel
+          wide
+          title="Jadwal kadaluarsa"
+          desc={expiryView === 'year' ? 'Menurut tahun berakhirnya masa berlaku. Untuk perencanaan TNA dan uji kompetensi ulang.' : next12 ? `${next12} sertifikat berakhir dalam 12 bulan ke depan, terbanyak di ${peak.label}.` : 'Tidak ada sertifikat yang berakhir dalam 12 bulan ke depan.'}
+          right={<Switch label="Tampilan jadwal kadaluarsa" value={expiryView} onChange={setExpiryView} data={[{ value: 'year', label: 'Per tahun' }, { value: 'month', label: '12 bulan ke depan' }]} />}
+        >
+          {expiryView === 'year' ? (
+            <>
+              <VBars onOpen={open('Kadaluarsa tahun')} data={a.expiryByYear} colorOf={(d) => (d.past ? BAR_PAST : d.current ? BAR_NOW : BAR)} />
+              <Legend items={[[BAR_PAST, 'Sudah lewat'], [BAR_NOW, `Tahun ini (${a.year})`], [BAR, 'Tahun berikutnya']]} />
+            </>
+          ) : (
+            <LineChart
+              labels={a.expiryNext12.map((m) => m.label)}
+              series={[{ key: 'exp', label: 'Sertifikat berakhir', color: '#FD7E14', values: a.expiryNext12.map((m) => m.value), area: true }]}
+              format={count}
+              height={190}
+              onPoint={(i) => open('Berakhir bulan')(a.expiryNext12[i])}
+            />
+          )}
         </Panel>
       </SimpleGrid>
 
-      <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
-        <Panel title="Per entitas" desc="Entitas tempat pegawai bekerja.">
-          <HBars onOpen={open('Entitas')} data={a.byEntity} total={a.total} />
+      <SimpleGrid cols={3} spacing="md" breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
+        <Panel wide title="Sertifikat terbit per bulan" desc={`${issued12} sertifikat terbit dalam 12 bulan terakhir, menurut sumbernya.`}>
+          <LineChart
+            labels={a.issuedByMonth.map((m) => m.label)}
+            series={[
+              { key: 'all', label: 'Semua sumber', color: '#475467', dashed: true, values: a.issuedByMonth.map((m) => m.value) },
+              ...usedSources.map((x) => ({ key: x.key, label: x.label, color: x.color, values: a.issuedByMonth.map((m) => m.bySource[x.key]) })),
+            ]}
+            format={count}
+            height={200}
+            highlight={11}
+            onPoint={(i) => open('Terbit bulan')(a.issuedByMonth[i])}
+          />
         </Panel>
-        <Panel title="Per organisasi">
-          <HBars onOpen={open('Organisasi')} data={a.byOrg} total={a.total} />
-        </Panel>
-        <Panel title="Per rumpun jabatan">
-          <HBars onOpen={open('Rumpun jabatan')} data={a.byRumpun} total={a.total} />
-        </Panel>
-        <Panel title="Per fungsi jabatan">
-          <HBars onOpen={open('Fungsi jabatan')} data={a.byFungsi} total={a.total} />
-        </Panel>
-        <Panel title="Per sumber sertifikat" desc="Kanal asal sertifikat: LMS, SAP, atau unggahan pegawai.">
-          <HBars onOpen={open('Sumber')} data={a.byChannel} total={a.total} />
-        </Panel>
-        <Panel title="Per jenis sertifikat">
-          <HBars onOpen={open('Jenis')} data={a.byKind} total={a.total} />
+        <Panel title="Sumber sertifikat" desc="Kanal asal: LMS, SAP, unggahan pegawai, atau sertifikat keahlian.">
+          <Box sx={{ margin: 'auto 0' }}>
+            <PieChart donut data={a.sources} unit="sertifikat" centerLabel="" legend="bottom" onSelect={open('Sumber')} />
+          </Box>
         </Panel>
       </SimpleGrid>
 
-      <Panel title="Kursus atau pelatihan terbanyak">
-        <HBars onOpen={open('Kursus')} data={a.byCourse} total={a.total} />
+      <SimpleGrid cols={3} spacing="md" breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
+        <Panel
+          wide
+          title={`Sebaran per ${spreadMeta[1].toLowerCase()}`}
+          desc={`${spreadMeta[2]} Warna menunjukkan status masa berlakunya.`}
+          right={<Switch label="Kelompokkan sebaran menurut" value={spread} onChange={setSpread} data={SPREAD.map(([value, label]) => ({ value, label }))} />}
+        >
+          <StackBars onOpen={open(spreadMeta[1])} data={a[spread]} />
+        </Panel>
+        <Panel title="Jenis sertifikat" desc="Kelulusan, kehadiran, uji kompetensi, dan pelatihan.">
+          <Box sx={{ margin: 'auto 0' }}>
+            <PieChart data={a.byKind.map((d, i) => ({ ...d, color: KIND_COLORS[i % KIND_COLORS.length] }))} unit="sertifikat" legend="bottom" onSelect={open('Jenis')} />
+          </Box>
+        </Panel>
+      </SimpleGrid>
+
+      <Panel
+        title={courseView === 'byCourse' ? 'Kursus atau pelatihan terbanyak' : 'Kursus atau pelatihan yang perlu diperbarui'}
+        desc={courseView === 'byCourse' ? 'Sertifikat terbanyak menurut nama kursus atau pelatihan.' : 'Sertifikat yang sudah atau segera kadaluarsa, sebagai bahan rencana uji ulang.'}
+        right={<Switch label="Tampilan kursus" value={courseView} onChange={setCourseView} data={[{ value: 'byCourse', label: 'Terbanyak' }, { value: 'renewByCourse', label: 'Perlu diperbarui' }]} />}
+      >
+        {a[courseView].length ? <StackBars onOpen={open('Kursus')} data={a[courseView]} /> : <Text size="sm" color="dimmed" py="md" align="center">Tidak ada sertifikat yang sudah atau segera kadaluarsa.</Text>}
       </Panel>
 
       <Alert color="gray" radius="md" icon={<IconInfoCircle size={18} />}>
         <Text size="xs">
-          Klik batang grafik untuk melihat daftar pegawai dan kursus/kelasnya. Prototype: organisasi, rumpun, dan fungsi jabatan memakai data contoh per pegawai seperti Dashboard LMS. Di produk, nilainya diambil dari data pegawai (tb_employee). Semua angka mengikuti filter di atas.
+          Klik kartu, irisan, titik, atau batang grafik untuk melihat daftar pegawai dan kursus/kelasnya; klik legenda untuk menyembunyikan data. Prototype: organisasi, rumpun, dan fungsi jabatan memakai data contoh per pegawai seperti Dashboard LMS. Di produk, nilainya diambil dari data pegawai (tb_employee). Semua angka mengikuti filter di atas.
         </Text>
       </Alert>
       <DetailModal detail={detail} onClose={() => setDetail(null)} />

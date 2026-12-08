@@ -1,5 +1,6 @@
-// Layar pilih minat (catatan user 2026-11-18): muncul saat peserta pertama kali
-// membuka beranda, bisa dilewati, dan dibuka lagi dari menu akun "Minat saya".
+// Layar pilih minat (catatan user 2026-11-18). Catatan user 2026-12-08: tidak lagi
+// muncul sendiri saat beranda dibuka; hanya dibuka dari tombol "Pilih minat" /
+// "Ubah minat" di beranda atau menu akun "Minat saya".
 // Catatan user 2026-11-19: bila belum pernah memilih, isian awal diambil dari
 // aspirasi karyawan (rumpun yang diminati dan rumpun jabatan aspirasi).
 import { useState } from 'react';
@@ -15,12 +16,12 @@ export default function InterestPicker({ opened, onClose, initial = [], firstTim
   const save = useSaveInterests();
   const toggle = (v) =>
     setPicked((p) => (p.includes(v) ? p.filter((x) => x !== v) : p.length >= MAX_INTERESTS ? p : [...p, v]));
-  const submit = (skipped) => save.mutate({ interests: picked, skipped }, { onSuccess: onClose });
+  const submit = () => save.mutate({ interests: picked }, { onSuccess: onClose });
 
   return (
     <Modal
       opened={opened}
-      onClose={() => (firstTime ? submit(true) : onClose())}
+      onClose={onClose}
       size={720}
       centered
       radius="lg"
@@ -80,13 +81,11 @@ export default function InterestPicker({ opened, onClose, initial = [], firstTim
           {picked.length} dari {MAX_INTERESTS} rumpun dipilih
         </Text>
         <Group spacing="sm">
-          {firstTime && (
-            <Button variant="subtle" color="gray" onClick={() => submit(true)} loading={save.isLoading && save.variables?.skipped}>
-              Lewati
-            </Button>
-          )}
-          <Button disabled={!picked.length} onClick={() => submit(false)} loading={save.isLoading && !save.variables?.skipped}>
-            {firstTime ? 'Mulai belajar' : 'Simpan minat'}
+          <Button variant="subtle" color="gray" onClick={onClose}>
+            Batal
+          </Button>
+          <Button disabled={!picked.length} onClick={submit} loading={save.isLoading}>
+            Simpan minat
           </Button>
         </Group>
       </Group>

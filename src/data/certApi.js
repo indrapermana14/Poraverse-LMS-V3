@@ -208,6 +208,7 @@ function lmsRecords(db) {
       const issued = (c.issuedAt || '').slice(0, 10);
       out.push({
         id: `lms-${e.id}-${c.type}`,
+        enrollmentId: e.id,
         ownerId: e.userId,
         name: p.name,
         nipp: p.nipp,
@@ -545,6 +546,7 @@ export async function uploadCompetencyCertificate({ scope, uploaderId, classId, 
       entityId: p.entityId,
       title: title.trim(),
       className: cls.name,
+      classId: cls.id,
       kind: 'Keahlian',
       source: 'KEAHLIAN',
       issuer: issuer.trim(),

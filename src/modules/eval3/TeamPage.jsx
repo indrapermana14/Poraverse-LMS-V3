@@ -1,4 +1,5 @@
-// Tim Saya (atasan): Evaluasi Level 3, izin perjalanan dinas, dan daftar bawahan.
+// Tim Saya (atasan): dashboard perkembangan bawahan, Evaluasi Level 3, izin perjalanan
+// dinas, dan daftar bawahan. Dashboard jadi tab pertama (catatan user 2026-12-08).
 import { useState } from 'react';
 import { Badge, Box, Button, Container, Group, Modal, Select, SimpleGrid, Table, Text, TextInput } from '@mantine/core';
 import dayjs from 'dayjs';
@@ -14,6 +15,7 @@ import { formatDate, formatDateTime } from '@/data/format';
 import SortHead, { sortRows, useSort } from '@/components/SortHead';
 import { EmptyState, PageHeader, PageLoader, SegmentTabs, StatCard, Surface } from '@/components/ui';
 import Eval3Answers from './Eval3Answers';
+import TeamDashboard from './TeamDashboard';
 import TeamRoleTab from './TeamRoleTab';
 
 const ORDER = { LATE: 0, OPEN: 1, UPCOMING: 2, WAITING: 3, DONE: 4 };
@@ -175,15 +177,15 @@ function EvalTab() {
 
 // Catatan user 2026-12-03: tab SPPD dan Permintaan role disembunyikan dulu.
 const HIDDEN = ['sppd', 'role'];
-const TABS = ['evaluasi', 'sppd', 'role', 'bawahan'].filter((t) => !HIDDEN.includes(t));
+const TABS = ['dashboard', 'evaluasi', 'sppd', 'role', 'bawahan'].filter((t) => !HIDDEN.includes(t));
 
 export default function TeamPage() {
   const [params, setParams] = useSearchParams();
   const evals = useTeamEval3();
   const trips = useTeamTravel();
   const roles = useTeamRoleRequests();
-  const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'evaluasi';
-  const setTab = (v) => setParams(v === 'evaluasi' ? {} : { tab: v }, { replace: true });
+  const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'dashboard';
+  const setTab = (v) => setParams(v === 'dashboard' ? {} : { tab: v }, { replace: true });
   const todo = (evals.data || []).filter((r) => ['OPEN', 'LATE'].includes(r.status)).length;
   const waiting = (trips.data || []).filter((r) => r.status === 'WAITING').length;
   const roleWaiting = (roles.data || []).filter((r) => r.status === 'WAITING' && r.currentStep === 'ATASAN').length;
@@ -195,6 +197,7 @@ export default function TeamPage() {
           value={tab}
           onChange={setTab}
           items={[
+            { value: 'dashboard', label: 'Dashboard' },
             { value: 'evaluasi', label: 'Evaluasi Level 3', count: todo || undefined },
             { value: 'sppd', label: 'SPPD', count: waiting || undefined },
             { value: 'role', label: 'Permintaan role', count: roleWaiting || undefined },
@@ -202,6 +205,7 @@ export default function TeamPage() {
           ].filter((t) => TABS.includes(t.value))}
         />
       </Box>
+      {tab === 'dashboard' && <TeamDashboard onTab={setTab} />}
       {tab === 'evaluasi' && <EvalTab />}
       {tab === 'sppd' && <TravelTab />}
       {tab === 'role' && <TeamRoleTab />}

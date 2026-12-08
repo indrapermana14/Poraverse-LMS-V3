@@ -1,6 +1,10 @@
-// Bagian "Dampak pelatihan" di Dashboard Admin dan Vendor.
+// Bagian "Dampak pelatihan" di Dashboard Admin dan Vendor: angka utama, rata-rata
+// nilai per tahap (garis), status penilaian (donat), pernyataan terendah, dan kursus.
 import { Anchor, Badge, Box, Group, Progress, SimpleGrid, Stack, Table, Text } from '@mantine/core';
 import { Link } from 'react-router-dom';
+import { LineChart, PieChart } from '@/components/charts';
+
+const GRID = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 24, '@media (max-width: 1000px)': { gridTemplateColumns: 'minmax(0, 1fr)' } };
 
 const Tile = ({ label, value, sub, color }) => (
   <Box p="md" sx={{ background: '#F8FAFC', borderRadius: 12 }}>
@@ -19,6 +23,7 @@ const Tile = ({ label, value, sub, color }) => (
 export default function Eval3Impact({ data, admin }) {
   if (!data.due && !data.upcoming) return <Text color="dimmed">Belum ada penilaian atasan yang dibuka dalam periode ini.</Text>;
   const { change } = data;
+  const scored = data.stages.filter((s) => s.average !== null);
   return (
     <>
       {data.sample > 0 && (
@@ -32,24 +37,62 @@ export default function Eval3Impact({ data, admin }) {
         <Tile label="Perubahan antar tahap" value={change === null ? '-' : `${change > 0 ? '+' : ''}${change}`} sub={change === null ? 'butuh dua tahap terisi' : `rata-rata ${data.changePeople} peserta, tahap pertama ke terakhir`} color={change < 0 ? '#E03131' : '#0CA678'} />
         <Tile label="Terlambat" value={data.late} sub={`${data.open} perlu dinilai · ${data.upcoming} akan datang`} color={data.late ? '#E03131' : '#101828'} />
       </SimpleGrid>
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 24, '@media (max-width: 1000px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
+      <Box sx={{ ...GRID, marginBottom: 24 }}>
         <Box>
           <Text weight={700} mb="xs">
-            Rata-rata per tahap
+            Rata-rata nilai per tahap
           </Text>
-          <Stack spacing={8} mb="lg">
+          {scored.length > 1 ? (
+            <LineChart
+              labels={data.stages.map((s) => `Tahap ${s.stage}`)}
+              series={[{ key: 'avg', label: 'Rata-rata nilai', color: '#0B5FA5', area: true, values: data.stages.map((s) => s.average) }]}
+              height={190}
+              max={100}
+              inset={data.stages.length < 6 ? 60 : 0}
+            />
+          ) : (
+            <Stack spacing={8}>
+              {data.stages.map((s) => (
+                <Group key={s.stage} spacing="sm" noWrap>
+                  <Text size="sm" sx={{ width: 70, flexShrink: 0 }}>
+                    Tahap {s.stage}
+                  </Text>
+                  <Progress value={s.average || 0} size="xl" radius="xl" color="pelindo" sx={{ flex: 1, flexGrow: '1 !important' }} />
+                  <Text size="sm" weight={700} sx={{ width: 40, textAlign: 'right', flexShrink: 0 }}>
+                    {s.average ?? '-'}
+                  </Text>
+                </Group>
+              ))}
+            </Stack>
+          )}
+          <Group spacing={6} mt="sm">
             {data.stages.map((s) => (
-              <Group key={s.stage} spacing="sm" noWrap>
-                <Text size="sm" sx={{ width: 70, flexShrink: 0 }}>
-                  Tahap {s.stage}
-                </Text>
-                <Progress value={s.average || 0} size="xl" radius="xl" color="pelindo" sx={{ flex: 1, flexGrow: '1 !important' }} />
-                <Text size="sm" weight={700} sx={{ width: 110, textAlign: 'right', flexShrink: 0 }}>
-                  {s.average ?? '-'} · {s.done}/{s.due}
-                </Text>
-              </Group>
+              <Badge key={s.stage} variant="outline" color="gray" sx={{ textTransform: 'none' }}>
+                Tahap {s.stage}: {s.done} dari {s.due} terisi
+              </Badge>
             ))}
-          </Stack>
+          </Group>
+        </Box>
+        <Box>
+          <Text weight={700} mb="xs">
+            Status penilaian
+          </Text>
+          <PieChart
+            donut
+            size={160}
+            unit="penilaian"
+            centerLabel=""
+            data={[
+              { label: 'Sudah dinilai', value: data.done, color: '#12B886' },
+              { label: 'Perlu dinilai', value: data.open, color: '#228BE6' },
+              { label: 'Terlambat', value: data.late, color: '#E03131' },
+              { label: 'Akan datang', value: data.upcoming, color: '#CED4DA' },
+            ]}
+          />
+        </Box>
+      </Box>
+      <Box sx={GRID}>
+        <Box>
           <Text weight={700} mb="xs">
             Pernyataan dengan nilai terendah
           </Text>

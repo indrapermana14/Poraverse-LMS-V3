@@ -4,11 +4,12 @@
 // Tanpa banner promo dan leaderboard.
 import { useState } from 'react';
 import { Badge, Box, Button, Container, Group, Paper, SimpleGrid, Stack, Text, ThemeIcon, UnstyledButton } from '@mantine/core';
-import { IconBriefcase, IconChevronRight, IconChevronUp, IconClock, IconListCheck, IconPencil } from '@tabler/icons-react';
+import dayjs from 'dayjs';
+import { IconChevronRight, IconChevronUp, IconClipboardList, IconClock, IconListCheck, IconPencil } from '@tabler/icons-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CATEGORIES } from '@/data/seed';
 import { learner } from '@/data/learner';
-import { useAchievements, useGrowthProfile, useHomeCatalog, useLearnerCourses, useMyEnrollments } from '@/data/hooks';
+import { useAchievements, useGrowthProfile, useHomeCatalog, useLearnerCourses, useMyCertificates, useMyEnrollments, useWallets } from '@/data/hooks';
 import { CoverArt, PageLoader } from '@/components/ui';
 import { enrollmentStatusByCourse, rowBadge } from '../components/CuratedCourses';
 import { CourseRow, MyCourseCard, RowHeader, Scroller, relatedCourses } from '../components/HomeRows';
@@ -19,6 +20,9 @@ import { courseRumpun } from '@/data/orgData';
 import { coursesFor, isShort, takenIds } from '../growth';
 import { forYouRows, openCount } from '../components/CoursesForYou';
 import BatikPattern from '@/components/BatikPattern';
+import HomeAnalytics from '../components/HomeAnalytics';
+import DataDownload from '@/components/DataDownload';
+import { learnerDatasets } from '../learnerDownloads';
 
 const ORDER = { ONGOING: 0, PENDING_APPROVAL: 1, PENDING_TRAVEL: 1, COMPLETED: 2 };
 
@@ -54,16 +58,21 @@ export default function LearnerHome() {
   const courses = useLearnerCourses();
   const enr = useMyEnrollments();
   const ach = useAchievements();
+  const wallets = useWallets();
+  const certs = useMyCertificates();
   const catalog = useHomeCatalog();
   const growth = useGrowthProfile();
   if (courses.isLoading || enr.isLoading || ach.isLoading || catalog.isLoading || growth.isLoading) return <PageLoader />;
 
   const profile = growth.data;
-  const pickerOpen = !profile.onboarded || params.get('minat') === '1';
+  // Catatan user 2026-12-08: layar minat tidak lagi muncul sendiri saat LMS dibuka,
+  // hanya lewat tombol "Pilih minat" / "Ubah minat" atau menu akun "Minat saya".
+  const pickerOpen = params.get('minat') === '1';
   const closePicker = () => setParams({}, { replace: true });
 
   const mine = enr.data.filter((e) => !['REJECTED', 'CANCELLED'].includes(e.status)).sort((a, b) => ORDER[a.status] - ORDER[b.status]);
-  const ongoing = mine.filter((e) => e.status === 'ONGOING');
+  // Lanjutkan belajar hanya kursus yang sedang diikuti (catatan user 2026-12-08).
+  const current = mine.filter((e) => e.status !== 'COMPLETED');
   const enrStatus = enrollmentStatusByCourse(enr.data);
   const withStatus = (list) => list.map((r) => ({ ...r, status: rowBadge(r, enrStatus) }));
   const taken = takenIds(enr.data);
@@ -76,8 +85,13 @@ export default function LearnerHome() {
   const pos = profile.position;
   // MOM rapat 2026-12-01: kursus Wajib dan Fundamental pindah ke Pengembangan
   // Saya; beranda cukup kartu pengingat. Baris rekomendasi = rumpun sama, fungsi beda.
-  const wajibOpen = openCount(forYouRows(catalog.data, 'wajib', enr.data));
+  const wajibOpen = openCount(forYouRows(catalog.data, 'mandatori', enr.data));
   const fundamentalOpen = openCount(forYouRows(catalog.data, 'fundamental', enr.data));
+  // Kartu "Kursus ditugaskan" (catatan user 2026-12-08, menggantikan Jabatan Anda):
+  // Penugasan dari Admin Corpu dan Target Wajib Kelas.
+  const assignedRows = (catalog.data.assignment || []).map((r) => ({ ...r, done: enrStatus[r.course.id] === 'COMPLETED' }));
+  const assignedOpen = assignedRows.filter((r) => !r.done);
+  const nextDue = assignedOpen.map((r) => r.due).filter(Boolean).sort()[0];
   const recommended = (catalog.data.recommended || []).filter((r) => !taken.has(r.course.id)).slice(0, 8);
   const interestRows = profile.interests.slice(0, 3).map((topic) => ({
     topic,
@@ -118,7 +132,7 @@ export default function LearnerHome() {
 
   return (
     <Container size={1440}>
-      <InterestPicker key={String(pickerOpen)} opened={pickerOpen} onClose={closePicker} initial={profile.interests} firstTime={!profile.onboarded} aspiration={profile.aspiration} />
+      <InterestPicker key={String(pickerOpen)} opened={pickerOpen} onClose={closePicker} initial={profile.interests} firstTime={!profile.interests.length} aspiration={profile.aspiration} />
 
       <Paper
         p="xl"
@@ -131,9 +145,6 @@ export default function LearnerHome() {
         </Box>
         <Text weight={700} sx={{ fontSize: 26, '@media (max-width: 768px)': { fontSize: 21 } }}>
           Halo, {user.firstName}
-        </Text>
-        <Text sx={{ opacity: 0.9 }}>
-          {ongoing.length ? `Anda punya ${ongoing.length} kelas yang sedang berjalan. Ayo lanjutkan.` : 'Mau belajar apa hari ini?'}
         </Text>
         <Group spacing={8} mt="md">
           {(profile.interests.length ? profile.interests : CATEGORIES.slice(0, 4)).map((c) => (
@@ -157,20 +168,22 @@ export default function LearnerHome() {
       <SimpleGrid cols={3} spacing="sm" mb="md" breakpoints={[{ maxWidth: 'xs', cols: 1 }]}>
         <StatCard icon={IconClock} label="Jam belajar (LH) tahun ini" value={`${lhHours.toFixed(1).replace('.', ',')} jam`} onClick={() => navigate('/belajar/perkembangan')}>
           <Text size="xs" color="dimmed" lineClamp={1}>
-            Dari {enr.data.filter((e) => e.learningSeconds > 0).length} kursus{ach.data.externalCount ? ` + ${ach.data.externalCount} sertifikat` : ''} · lihat per bulan
+            Dari {enr.data.filter((e) => e.learningSeconds > 0 && dayjs(e.cls?.startDate || e.enrolledAt).year() === dayjs().year()).length} kursus{ach.data.externalCount ? ` + ${ach.data.externalCount} sertifikat` : ''} · lihat per bulan
           </Text>
         </StatCard>
         <CertificateSummaryCard />
-        <StatCard icon={IconBriefcase} label="Jabatan Anda" value={pos.title} onClick={() => navigate('/belajar/perkembangan?tab=karier')}>
+        <StatCard icon={IconClipboardList} label="Kursus ditugaskan" value={`${assignedRows.length} kursus`} onClick={() => navigate('/belajar/perkembangan?tab=mandatori')}>
           <Text size="xs" color="dimmed" lineClamp={1}>
-            Rumpun {pos.rumpun} · fungsi {pos.fungsi}
+            {assignedRows.length
+              ? `${assignedOpen.length} belum selesai · ${assignedRows.length - assignedOpen.length} selesai${nextDue ? ` · batas terdekat ${dayjs(nextDue).format('D MMM YYYY')}` : ''}`
+              : 'Belum ada kursus yang ditugaskan'}
           </Text>
         </StatCard>
       </SimpleGrid>
 
       <IwExpiryAlert mb="md" />
       {wajibOpen + fundamentalOpen > 0 && (
-        <UnstyledButton onClick={() => navigate('/belajar/perkembangan?tab=kompetensi')} sx={{ width: '100%', display: 'block', marginBottom: 16 }}>
+        <UnstyledButton onClick={() => navigate(`/belajar/perkembangan?tab=${wajibOpen ? 'mandatori' : 'fundamental'}`)} sx={{ width: '100%', display: 'block', marginBottom: 16 }}>
           <Paper p="md" sx={(t) => ({ border: `1px solid ${t.colors.orange[2]}`, background: t.colors.orange[0], borderRadius: 14, '&:hover': { borderColor: t.colors.orange[4] } })}>
             <Group position="apart" noWrap spacing="sm">
               <Group spacing={12} noWrap sx={{ minWidth: 0 }}>
@@ -179,7 +192,7 @@ export default function LearnerHome() {
                 </ThemeIcon>
                 <Box sx={{ minWidth: 0 }}>
                   <Text weight={700} size="sm">
-                    {[wajibOpen && `${wajibOpen} kursus wajib`, fundamentalOpen && `${fundamentalOpen} kursus fundamental`].filter(Boolean).join(' dan ')} belum selesai
+                    {[wajibOpen && `${wajibOpen} kursus mandatori`, fundamentalOpen && `${fundamentalOpen} kursus fundamental`].filter(Boolean).join(' dan ')} belum selesai
                   </Text>
                   <Text size="xs" color="dimmed">
                     Lihat daftar, status, dan batas waktunya di Pengembangan Saya.
@@ -193,11 +206,20 @@ export default function LearnerHome() {
       )}
 
       <Stack spacing={40} mt="md">
-        {mine.length > 0 && (
+        {/* Analitik singkat (catatan user 2026-12-08). Wallet dan sertifikat dimuat terpisah agar beranda tidak menunggu. */}
+        <Box>
+          <RowHeader
+            title="Analitik Anda"
+            subtitle="Kursus yang diambil, pemakaian saldo wallet, dan sertifikat yang akan kadaluarsa"
+            right={<DataDownload title="Analitik saya" datasets={learnerDatasets({ enrollments: enr.data, wallets: wallets.data, certs: certs.data || [] })} />}
+          />
+          <HomeAnalytics enrollments={enr.data} wallets={wallets.data} certs={certs.data || []} />
+        </Box>
+        {current.length > 0 && (
           <Box>
-            <RowHeader title="Lanjutkan belajar" subtitle="Kursus yang sedang dan pernah Anda ikuti" to="/belajar/jelajah?saya=1" />
+            <RowHeader title="Lanjutkan belajar" subtitle="Kursus yang sedang Anda ikuti" to="/belajar/jelajah?saya=1" />
             <Scroller>
-              {mine.slice(0, 8).map((e) => (
+              {current.slice(0, 8).map((e) => (
                 <MyCourseCard key={e.id} enr={e} />
               ))}
             </Scroller>

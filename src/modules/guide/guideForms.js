@@ -315,7 +315,7 @@ export const materialTopic = (path, shotPath = '/vendor/tugas/materi/k87') => [
 // ---- Rincian tambahan untuk artikel yang sudah ada ----
 export const DETAILS = {
   'p-beranda': {
-    process: [['Anda', 'Masuk dan pilih minat', 'Beranda menyesuaikan kursus', 'Bisa dilewati dan diubah kapan saja'], ['Anda', 'Lihat Lanjutkan belajar', 'Langsung ke langkah terakhir', 'Kosong bila belum ikut kursus'], ['Anda', 'Buka Pengembangan Saya', 'Melihat LH, kompetensi, sertifikat, dan CV', '']],
+    process: [['Anda', 'Klik Pilih minat di beranda', 'Beranda menyesuaikan kursus', 'Tidak wajib dan bisa diubah kapan saja'], ['Anda', 'Lihat Lanjutkan belajar', 'Langsung ke langkah terakhir', 'Kosong bila belum ikut kursus'], ['Anda', 'Buka Pengembangan Saya', 'Melihat LH, kompetensi, sertifikat, dan CV', '']],
     forms: [{ title: 'Isian: Minat', fields: [['Rumpun jabatan', 'O', 'Pilih sampai 5 rumpun.', 'Dipilihkan lebih dulu dari aspirasi karier Anda, boleh diubah.', 'Kepatuhan'], ] }],
     faq: [['Kenapa kursus saya berbeda dengan teman?', 'Beranda mengikuti jabatan, minat, dan kursus yang diwajibkan untuk Anda.']],
   },

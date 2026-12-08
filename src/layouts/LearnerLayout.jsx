@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useMediaQuery } from '@mantine/hooks';
 import { ActionIcon, Avatar, Box, Container, Group, Menu, Text, UnstyledButton } from '@mantine/core';
-import { IconBook, IconClock, IconHeart, IconHelpCircle, IconHistory, IconRoute, IconTicket, IconLogout, IconShieldLock } from '@tabler/icons-react';
+import { IconBook, IconHeart, IconHelpCircle, IconHistory, IconRoute, IconTicket, IconLogout, IconShieldLock } from '@tabler/icons-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { setRole } from '@/app/sessionSlice';
@@ -15,13 +15,12 @@ import ErrorBoundary from '@/components/ErrorBoundary';
 import NotificationBell from '@/components/NotificationBell';
 import RoleSwitcher from '@/components/RoleSwitcher';
 import { USERS } from '@/data/seed';
-import { useAchievements, usePermissions } from '@/data/hooks';
-import { formatLH, initials } from '@/data/format';
+import { usePermissions } from '@/data/hooks';
+import { initials } from '@/data/format';
 import { LEARNER_NAV, TEAM_NAV } from './navConfig';
 import PortaverseLogo from '@/components/PortaverseLogo';
 
-// Titik patah header: di layar sedang jarak dirapatkan dan label LH
-// disembunyikan; di layar sempit menu pindah ke baris kedua yang bisa digeser.
+// Titik patah header: di layar sedang jarak dirapatkan; di layar sempit menu pindah ke baris kedua yang bisa digeser.
 // Ponsel (catatan user 2026-11-18): menu pindah ke bilah bawah berikon.
 const MEDIUM = '@media (max-width: 1320px)';
 const NARROW = '@media (max-width: 1180px)';
@@ -35,7 +34,6 @@ export default function LearnerLayout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const ach = useAchievements();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -105,29 +103,6 @@ export default function LearnerLayout() {
           </Group>
 
           <Group spacing={10} noWrap ml="auto">
-            <UnstyledButton
-              onClick={() => navigate('/belajar')}
-              sx={(t) => ({
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '6px 12px',
-                borderRadius: 999,
-                background: t.colors.pelindo[0],
-                color: t.colors.pelindo[8],
-                whiteSpace: 'nowrap',
-                [MEDIUM]: { '& .lh-label': { display: 'none' } },
-                '@media (max-width: 480px)': { display: 'none' },
-              })}
-            >
-              <IconClock size={16} />
-              <Text size="sm" weight={600}>
-                {ach.data ? formatLH(ach.data.totalSeconds) : '…'}
-              </Text>
-              <Text size="xs" className="lh-label" sx={{ opacity: 0.8 }}>
-                LH tahun ini
-              </Text>
-            </UnstyledButton>
             <RoleSwitcher compact={phone} />
             <ActionIcon size={40} radius="md" variant="subtle" color="gray" aria-label="Panduan (tab baru)" title="Panduan halaman ini" component="a" href={guideLink(role, pathname)} target="_blank" sx={{ [PHONE]: { display: 'none' } }}>
               <IconBook size={20} />

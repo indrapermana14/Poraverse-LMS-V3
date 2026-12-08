@@ -16,7 +16,7 @@ import { AddExternalModal, CertDetailModal, ChannelBadge, RecordStatusBadge, hou
 // ringkasan bisa diklik untuk menampilkan sertifikat sesuai kartu itu.
 
 const valid = (r) => !r.verification || r.verification === 'VERIFIED';
-const STATS = [
+export const STATS = [
   { key: 'ALL', label: 'Total sertifikat', icon: IconCertificate, from: '#E8F1FB', to: '#D3E5F8', ink: '#0B5FA5', match: () => true },
   { key: 'ACTIVE', label: 'Aktif', icon: IconCircleCheck, from: '#E6F6F1', to: '#CDEDE3', ink: '#0E7C66', match: (r) => valid(r) && r.status !== 'EXPIRED' },
   { key: 'EXPIRING', label: 'Segera kadaluarsa', icon: IconClockExclamation, from: '#FFF4E5', to: '#FDE3BF', ink: '#B54708', match: (r) => r.status === 'EXPIRING' },
@@ -28,7 +28,7 @@ const ORIGINS = [
   { value: 'EXTERNAL', label: 'Di luar LMS' },
 ];
 
-function StatCard({ s, value, active, onClick }) {
+export function StatCard({ s, value, active, onClick }) {
   const Icon = s.icon;
   return (
     <UnstyledButton

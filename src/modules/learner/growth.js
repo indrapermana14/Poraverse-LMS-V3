@@ -105,6 +105,8 @@ export const SOURCE = {
   TARGET: { label: 'Undangan', color: 'grape' },
   ASSIGNMENT: { label: 'Ditugaskan', color: 'orange' },
   SELF: { label: 'Daftar sendiri', color: 'gray' },
+  EXTERNAL: { label: 'Pelatihan luar LMS', color: 'cyan' },
+  SAP: { label: 'SAP', color: 'violet' },
 };
 
 const dayDiff = (from, to) => dayjs(to).startOf('day').diff(dayjs(from).startOf('day'), 'day');
@@ -199,4 +201,64 @@ export function courseHistory({ enrollments, courses = [], assignments = [], tod
       }),
   );
   return rows.sort((a, b) => TIMELINE[a.timeline.key].order - TIMELINE[b.timeline.key].order || (a.cls?.startDate || '').localeCompare(b.cls?.startDate || ''));
+}
+
+// Riwayat kursus + sertifikat (catatan user 2026-12-08): sertifikat LMS dan
+// sertifikat keahlian (unggahan BNSP/LSP) menempel ke baris kelas Portaverse-nya;
+// pelatihan luar LMS ("Tambah sertifikat") dan data SAP menjadi baris sendiri.
+// Sertifikat Portaverse yang kelasnya tidak ada di riwayat juga menjadi baris sendiri.
+export function withCertificates(rows, certs = []) {
+  const byEnrollment = {};
+  const byClass = {};
+  rows.forEach((r) => {
+    if (r.enrollmentId) byEnrollment[r.enrollmentId] = r;
+    if (r.cls?.id) byClass[r.cls.id] = r;
+  });
+  const owner = (c) =>
+    (c.enrollmentId && byEnrollment[c.enrollmentId]) ||
+    (c.classId && byClass[c.classId]) ||
+    (c.source === 'KEAHLIAN' && rows.find((r) => r.course?.id === c.courseId && r.cls?.name === c.className)) ||
+    null;
+  const out = rows.map((r) => ({ ...r, certs: [] }));
+  const index = Object.fromEntries(out.map((r, i) => [r.id, i]));
+  certs.forEach((c) => {
+    const r = owner(c);
+    if (r) out[index[r.id]].certs.push(c);
+    else out.push(certRow(c));
+  });
+  return out.sort((a, b) => TIMELINE[a.timeline.key].order - TIMELINE[b.timeline.key].order || (b.startDate || '').localeCompare(a.startDate || ''));
+}
+
+function certRow(c) {
+  const sourceKey = c.source === 'SAP' ? 'SAP' : c.source === 'EKSTERNAL' ? 'EXTERNAL' : 'SELF';
+  const detail = c.source === 'SAP' ? 'Dicatat di riwayat kepegawaian' : c.source === 'EKSTERNAL' ? 'Ditambahkan sendiri, disetujui Admin Corpu' : 'Kelas LMS Portaverse';
+  const timeline =
+    c.verification === 'PENDING'
+      ? { key: 'PENDING', note: 'Sertifikat menunggu persetujuan Admin Corpu' }
+      : c.verification === 'REJECTED'
+        ? { key: 'REJECTED', note: c.verificationNote || 'Sertifikat ditolak Admin Corpu' }
+        : { key: 'DONE', note: c.source === 'SAP' ? 'Tercatat dari SAP' : 'Selesai' };
+  return {
+    id: `cert-${c.id}`,
+    enrollmentId: null,
+    course: { id: c.courseId || null, title: c.title },
+    cls: null,
+    subtitle: [c.kind, c.className, c.issuer].filter(Boolean).join(' · '),
+    startDate: c.issuedAt,
+    status: 'CERT',
+    source: { key: sourceKey, detail: c.source === 'EKSTERNAL' && c.verification === 'PENDING' ? 'Ditambahkan sendiri, menunggu persetujuan' : detail },
+    timeline,
+    done: 0,
+    total: 0,
+    learningSeconds: (c.learningMinutes || 0) * 60,
+    claimedSeconds: c.verification === 'PENDING' ? (c.claimedMinutes || 0) * 60 : 0,
+    pre: null,
+    post: null,
+    certificates: 1,
+    pricePaid: 0,
+    enrolledAt: null,
+    completedAt: c.issuedAt,
+    external: true,
+    certs: [c],
+  };
 }
