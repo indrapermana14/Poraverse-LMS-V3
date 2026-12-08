@@ -14,6 +14,8 @@ import { formatDate, toDateString } from '@/data/format';
 import { certBreakdown } from '@/data/certAnalytics';
 import { PageLoader } from '@/components/ui';
 import CertAnalytics, { DetailModal, HBars, Panel } from './CertAnalytics';
+import DataDownload from '@/components/DataDownload';
+import { certDatasets } from './certDownloads';
 import { ChannelBadge } from './CertDialogs';
 
 const card = { border: '1px solid #E4E8EE', borderRadius: 16 };
@@ -152,6 +154,7 @@ export default function CertOverview({ onOpen }) {
   const expiring = rows.filter((r) => r.status === 'EXPIRING');
   const pending = rows.filter((r) => r.verification === 'PENDING').length;
   const filtersOn = entity !== 'ALL' || range[0] || range[1];
+  const periodNote = range[0] || range[1] ? `terbit sejak ${range[0] ? formatDate(toDateString(range[0])) : '-'}, berakhir paling lambat ${range[1] ? formatDate(toDateString(range[1])) : '-'}` : 'semua periode';
   const decemberYear = dayjs().year();
   const opens = [
     { tab: 'semua', icon: IconListDetails, title: 'Semua sertifikat', desc: 'Cari per pegawai atau kursus, filter, dan unduh Excel' },
@@ -223,14 +226,17 @@ export default function CertOverview({ onOpen }) {
         <SummaryCard icon={IconClockExclamation} label="Segera kadaluarsa" value={expiring.length} hint="Berakhir dalam 60 hari" color="orange" onClick={() => setBreakdown({ label: 'Segera kadaluarsa', rows: expiring })} />
       </SimpleGrid>
 
-      <Box mt={4}>
-        <Text weight={700} size="lg">
-          Analitik sertifikat
-        </Text>
-        <Text size="xs" color="dimmed">
-          Mengikuti filter di atas · {range[0] || range[1] ? `terbit sejak ${range[0] ? formatDate(toDateString(range[0])) : '-'}, berakhir paling lambat ${range[1] ? formatDate(toDateString(range[1])) : '-'}` : 'semua periode'}
-        </Text>
-      </Box>
+      <Group position="apart" align="flex-end" spacing="sm" mt={4}>
+        <Box>
+          <Text weight={700} size="lg">
+            Analitik sertifikat
+          </Text>
+          <Text size="xs" color="dimmed">
+            Mengikuti filter di atas · {periodNote}
+          </Text>
+        </Box>
+        <DataDownload title="Analitik sertifikat" note={`Sertifikat ${periodNote}`} datasets={certDatasets(rows)} />
+      </Group>
       <CertAnalytics rows={rows} />
 
       <Text weight={700} size="lg" mt={4}>

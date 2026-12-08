@@ -215,6 +215,8 @@ export async function getDashboard({ scope, filters = {} } = {}) {
   // Tren per bulan dalam periode.
   const trend = monthsOf(period).map((m) => ({
     label: m.format('MMM YY'),
+    // Bulan yang belum tiba: garisnya tidak digambar.
+    future: m.isAfter(dayjs(), 'month'),
     enrolled: ps.filter((p) => p.enrolledAt && dayjs(p.enrolledAt).isSame(m, 'month')).length,
     completed: ps.filter((p) => p.completedAt && dayjs(p.completedAt).isSame(m, 'month')).length,
     learningHours: Math.round(ps.filter((p) => p.startDate && dayjs(p.startDate).isSame(m, 'month')).reduce((s, p) => s + p.learningHours, 0)),
@@ -351,6 +353,8 @@ export async function getDashboard({ scope, filters = {} } = {}) {
     quality: {
       avgPost: avg(withPost.map((p) => p.postTest)),
       passRate: pct(withPost.filter((p) => p.passed).length, withPost.length),
+      passed: withPost.filter((p) => p.passed).length,
+      tested: withPost.length,
       avgPre: avg(withBoth.map((p) => p.preTest)),
       avgPostPaired: avg(withBoth.map((p) => p.postTest)),
       paired: withBoth.length,
@@ -384,6 +388,9 @@ export async function getDashboard({ scope, filters = {} } = {}) {
     courses: courseRows,
     classes: classRows,
     entities: groupBy(ps, 'entityId', entityName),
+    // Daftar lengkap (tanpa batas 10 teratas) untuk unduhan data.
+    rumpuns: groupBy(ps, 'rumpun'),
+    orgs: groupBy(ps, 'org'),
     options,
   });
 }

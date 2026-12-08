@@ -1,10 +1,11 @@
-// Dashboard LMS (menggantikan Learning Analytics, catatan user 2026-11-19).
+// Dashboard LMS (menggantikan Learning Analytics, catatan user 2026-11-19; grafik
+// dibuat beragam 2026-12-08: garis, corong, donat, pai, meteran, dan batang).
 // Ringkas dan bisa dianalisis: filter periode, entitas, dimensi pegawai dan
 // kursus; angka utama dengan perbandingan periode sebelumnya; partisipasi,
 // sebaran, kualitas, penyelenggaraan, biaya; tabel rinci yang bisa diunduh.
 // Admin Corpu (cakupan entitas) dan Vendor (kursus miliknya) memakai halaman ini.
 import { useMemo, useState } from 'react';
-import { Alert, Anchor, Badge, Box, Button, CloseButton, Group, Indicator, Popover, Progress, Select, SimpleGrid, Stack, Text, ThemeIcon, Tooltip, UnstyledButton } from '@mantine/core';
+import { Alert, Anchor, Badge, Box, Button, CloseButton, Group, Indicator, Popover, Progress, SegmentedControl, Select, SimpleGrid, Stack, Text, ThemeIcon, Tooltip, UnstyledButton } from '@mantine/core';
 import PeriodPicker from '@/components/PeriodPicker';
 import {
   IconAdjustmentsHorizontal,
@@ -26,19 +27,25 @@ import { entityName } from '@/data/rules';
 import { formatDate, yearRange } from '@/data/format';
 import { PageHeader, PageLoader, SectionLabel, SegmentTabs, Surface } from '@/components/ui';
 import EntityFilter from '@/components/EntityFilter';
-import { DonutChart } from '@/modules/assessment/AssessmentBits';
+import DataDownload from '@/components/DataDownload';
+import { dashboardDatasets } from './dashboardDownloads';
+import { LineChart, PieChart } from '@/components/charts';
+import { TYPE_META } from '@/modules/wallet/walletBits';
 import ReportTable from '@/modules/downloads/ReportTable';
 import Eval3Impact from '@/modules/eval3/Eval3Impact';
 import ClassDrawer from './ClassDrawer';
 
 const num = (v) => (v === null || v === undefined ? '-' : Number(v).toLocaleString('id-ID'));
 const rupiah = (v) => (v === null || v === undefined ? '-' : `Rp ${Number(v).toLocaleString('id-ID')}`);
+// Angka sumbu: bulat apa adanya, pecahan satu angka di belakang koma.
+const axis = (v) => Number(v).toLocaleString('id-ID', { maximumFractionDigits: 1 });
 const shortRp = (v) => (v >= 1e9 ? `Rp ${(v / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 1 })} M` : v >= 1e6 ? `Rp ${(v / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt` : rupiah(v));
 
 
 const EMPTY = { range: yearRange(), entity: 'all', org: null, rumpun: null, fungsi: null, courseRumpun: null, courseFungsi: null, courseOrg: null, organizer: null, method: null };
 const COURSE_KEYS = ['courseRumpun', 'courseFungsi', 'courseOrg', 'organizer', 'method'];
 const PHASE = { UPCOMING: { label: 'Akan datang', color: '#98A2B3' }, RUNNING: { label: 'Berjalan', color: '#228BE6' }, DONE: { label: 'Selesai', color: '#12B886' } };
+const METHOD_COLORS = ['#0B5FA5', '#15AABF', '#7048E8', '#FD7E14', '#868E96'];
 const SUB_LABEL = { DRAFT: 'Draft', IN_REVIEW: 'Direview', REVISION: 'Revisi', PUBLISHED: 'Terbit', REJECTED: 'Ditolak', CANCELLED: 'Dibatalkan' };
 
 // ---------- Bilah filter ----------
@@ -175,103 +182,104 @@ function Kpi({ icon: Icon, color, label, value, sub, delta, hint }) {
 
 // ---------- Grafik ----------
 
-function TrendChart({ data }) {
-  const w = 640;
-  const h = 210;
-  const pad = 34;
-  const max = Math.max(1, ...data.flatMap((d) => [d.enrolled, d.completed]));
-  const maxLh = Math.max(1, ...data.map((d) => d.learningHours));
-  const bw = (w - pad * 2) / Math.max(1, data.length);
-  const y = (v, m) => pad / 2 + (h - pad) * (1 - v / m);
-  const line = data.map((d, i) => `${pad + i * bw + bw / 2},${y(d.learningHours, maxLh)}`).join(' ');
-  return (
-    <Box>
-      <svg viewBox={`0 0 ${w} ${h + 24}`} width="100%" role="img" aria-label="Tren pendaftaran, penyelesaian, dan Learning Hours per bulan">
-        {[0, 0.5, 1].map((t) => (
-          <g key={t}>
-            <line x1={pad} x2={w - pad} y1={y(max * t, max)} y2={y(max * t, max)} stroke="#EEF1F4" />
-            <text x={pad - 6} y={y(max * t, max) + 4} fontSize="10" textAnchor="end" fill="#98A2B3">
-              {Math.round(max * t)}
-            </text>
-            <text x={w - pad + 6} y={y(maxLh * t, maxLh) + 4} fontSize="10" fill="#F08C00">
-              {Math.round(maxLh * t)}
-            </text>
-          </g>
-        ))}
-        {data.map((d, i) => {
-          const x = pad + i * bw + bw * 0.16;
-          const bar = (v) => ((h - pad) * v) / max;
-          return (
-            <g key={d.label}>
-              <rect x={x} y={y(d.enrolled, max)} width={bw * 0.32} height={bar(d.enrolled)} rx={3} fill="#228BE6">
-                <title>{`${d.label}: ${d.enrolled} pendaftaran`}</title>
-              </rect>
-              <rect x={x + bw * 0.36} y={y(d.completed, max)} width={bw * 0.32} height={bar(d.completed)} rx={3} fill="#12B886">
-                <title>{`${d.label}: ${d.completed} selesai`}</title>
-              </rect>
-              <text x={pad + i * bw + bw / 2} y={h + 14} fontSize="11" textAnchor="middle" fill="#667085">
-                {d.label}
-              </text>
-            </g>
-          );
-        })}
-        <polyline points={line} fill="none" stroke="#F08C00" strokeWidth="2" />
-        {data.map((d, i) => (
-          <circle key={d.label} cx={pad + i * bw + bw / 2} cy={y(d.learningHours, maxLh)} r="3.5" fill="#fff" stroke="#F08C00" strokeWidth="2">
-            <title>{`${d.label}: ${d.learningHours} jam belajar`}</title>
-          </circle>
-        ))}
-      </svg>
-      <Group spacing="lg" mt={4}>
-        {[
-          ['#228BE6', 'Pendaftaran'],
-          ['#12B886', 'Selesai'],
-          ['#F08C00', 'Learning Hours (skala kanan)'],
-        ].map(([c, l]) => (
-          <Group spacing={6} key={l}>
-            <Box sx={{ width: 10, height: 10, borderRadius: 2, background: c }} />
-            <Text size="xs">{l}</Text>
-          </Group>
-        ))}
-      </Group>
-    </Box>
-  );
+// Garis per bulan: pendaftaran dan penyelesaian, atau Learning Hours (skalanya berbeda,
+// jadi dipilih lewat tombol, bukan ditumpuk di satu sumbu).
+function Trend({ data, view }) {
+  const next = data.findIndex((d) => d.future);
+  const series =
+    view === 'lh'
+      ? [{ key: 'lh', label: 'Learning Hours (jam)', color: '#F08C00', area: true, values: data.map((d) => d.learningHours) }]
+      : [
+          { key: 'enrolled', label: 'Pendaftaran', color: '#228BE6', area: true, values: data.map((d) => d.enrolled) },
+          { key: 'completed', label: 'Selesai', color: '#12B886', values: data.map((d) => d.completed) },
+        ];
+  if (!data.some((d) => d.enrolled || d.completed || d.learningHours)) {
+    return (
+      <Text size="sm" color="dimmed">
+        Belum ada pendaftaran pada filter ini.
+      </Text>
+    );
+  }
+  return <LineChart key={view} labels={data.map((d) => d.label)} series={series} height={230} format={axis} until={next === -1 ? null : next - 1} left={40} />;
 }
 
+// Corong: lebar tiap tingkat sebanding dengan jumlah peserta di tahap itu dan menyempit
+// ke jumlah tahap berikutnya.
+const FUNNEL_COLORS = ['#1C7ED6', '#339AF0', '#15AABF', '#12B886', '#F08C00'];
 function Funnel({ steps }) {
   const top = steps[0]?.value || 0;
+  if (!top) {
+    return (
+      <Text size="sm" color="dimmed">
+        Belum ada pendaftaran pada filter ini.
+      </Text>
+    );
+  }
+  const width = (v) => Math.max(5, (v / top) * 100);
   return (
-    <Stack spacing={10}>
+    <Stack spacing={3}>
       {steps.map((s, i) => {
-        const p = top ? Math.round((s.value / top) * 100) : 0;
-        const drop = i > 0 && steps[i - 1].value ? steps[i - 1].value - s.value : 0;
+        const p = Math.round((s.value / top) * 100);
+        const a = width(s.value);
+        const b = width(steps[i + 1]?.value ?? s.value);
+        const drop = i > 0 ? steps[i - 1].value - s.value : 0;
         return (
-          <Box key={s.label}>
-            <Group position="apart" mb={3}>
-              <Text size="sm" weight={600}>
-                {s.label}
-              </Text>
-              <Text size="sm">
-                <b>{num(s.value)}</b>{' '}
-                <Text component="span" size="xs" color="dimmed">
-                  ({p}%)
+          <Box key={s.label} sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(130px, 0.9fr)', gap: 14, alignItems: 'stretch' }}>
+            <Tooltip label={`${s.label}: ${num(s.value)} (${p}% dari terdaftar)`} withArrow>
+              <Box
+                sx={{
+                  minHeight: 46,
+                  background: FUNNEL_COLORS[i % FUNNEL_COLORS.length],
+                  clipPath: `polygon(${50 - a / 2}% 0, ${50 + a / 2}% 0, ${50 + b / 2}% 100%, ${50 - b / 2}% 100%)`,
+                }}
+              />
+            </Tooltip>
+            <Box sx={{ minWidth: 0, alignSelf: 'center', padding: '2px 0' }}>
+              <Group spacing={6} noWrap>
+                <Box sx={{ width: 8, height: 8, borderRadius: 2, flexShrink: 0, background: FUNNEL_COLORS[i % FUNNEL_COLORS.length] }} />
+                <Text size="sm" weight={600} lineClamp={1}>
+                  {s.label}
                 </Text>
+              </Group>
+              <Text size="xs" color="dimmed">
+                <b style={{ color: '#101828' }}>{num(s.value)}</b> · {p}%{drop > 0 ? ` · ${num(drop)} berhenti` : ''}
               </Text>
-            </Group>
-            <Box sx={{ height: 14, borderRadius: 8, background: '#F2F4F7', overflow: 'hidden' }}>
-              <Box sx={{ width: `${p}%`, height: '100%', borderRadius: 8, background: `linear-gradient(90deg, #1C7ED6, ${['#1C7ED6', '#3B9BE8', '#12B886', '#0CA678', '#F08C00'][i]})` }} />
             </Box>
-            {drop > 0 && (
-              <Text size="xs" color="dimmed" mt={2}>
-                {num(drop)} berhenti dari tahap sebelumnya
-              </Text>
-            )}
           </Box>
         );
       })}
     </Stack>
   );
 }
+
+// Meteran setengah lingkaran untuk nilai pada skala tetap (mis. kepuasan 1–5).
+function Gauge({ value, max, label, color = '#F59F00' }) {
+  const len = Math.PI * 38;
+  const frac = Math.max(0, Math.min(1, (value || 0) / max));
+  const arc = 'M12,50 A38,38 0 0 1 88,50';
+  return (
+    <Box sx={{ textAlign: 'center' }}>
+      <Box sx={{ position: 'relative', maxWidth: 120, margin: '0 auto' }}>
+        <svg viewBox="0 0 100 58" width="100%" style={{ display: 'block' }} role="img" aria-label={`${label}: ${value} dari ${max}`}>
+          <path d={arc} fill="none" stroke="#EEF1F5" strokeWidth={10} strokeLinecap="round" />
+          <path d={arc} fill="none" stroke={color} strokeWidth={10} strokeLinecap="round" strokeDasharray={`${frac * len} ${len}`} />
+        </svg>
+        <Text weight={800} sx={{ position: 'absolute', left: 0, right: 0, bottom: 0, fontSize: 18, lineHeight: 1.1 }}>
+          {value === null || value === undefined ? '-' : axis(value)}
+        </Text>
+      </Box>
+      <Text size="xs" mt={2}>
+        {label}
+      </Text>
+    </Box>
+  );
+}
+
+const SubTitle = ({ children }) => (
+  <Text size="xs" weight={700} color="dimmed" mb={8} sx={{ textTransform: 'uppercase' }}>
+    {children}
+  </Text>
+);
 
 function Breakdown({ rows, onPick, picked }) {
   const max = Math.max(1, ...rows.map((r) => r.learners));
@@ -356,15 +364,21 @@ function CourseList({ title, rows, tone }) {
   );
 }
 
-function Section({ title, desc, children, sx }) {
+// right: tombol pilihan di kanan judul; turun ke bawah judul di layar sempit.
+function Section({ title, desc, right, children, sx }) {
   return (
     <Surface sx={{ height: '100%', ...sx }}>
-      <SectionLabel>{title}</SectionLabel>
-      {desc && (
-        <Text size="xs" color="dimmed" mt={-6} mb="sm">
-          {desc}
-        </Text>
-      )}
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', columnGap: 12 }}>
+        <Box sx={{ flex: '1 1 220px', minWidth: 0 }}>
+          <SectionLabel>{title}</SectionLabel>
+          {desc && (
+            <Text size="xs" color="dimmed" mt={-6} mb="sm">
+              {desc}
+            </Text>
+          )}
+        </Box>
+        {right && <Box mb="sm">{right}</Box>}
+      </Box>
       {children}
     </Surface>
   );
@@ -377,6 +391,7 @@ export default function DashboardPage({ top = null }) {
   const admin = scope.kind === 'admin';
   const [f, setF] = useState(EMPTY);
   const [breakdown, setBreakdown] = useState('entitas');
+  const [trend, setTrend] = useState('peserta');
   const [table, setTable] = useState('courses');
   const [classId, setClassId] = useState(null);
   const set = (patch) => setF((x) => ({ ...x, ...patch }));
@@ -437,6 +452,21 @@ export default function DashboardPage({ top = null }) {
     { key: 'contentReady', label: 'Materi', value: (r) => (r.contentReady ? 'Siap' : 'Belum siap') },
     { key: 'avgScore', label: 'Post-test', align: 'right' },
   ];
+  // Keterangan filter yang ikut tertulis di berkas unduhan.
+  const filterNote = [
+    `Periode kelas ${formatDate(data.period.from)} – ${formatDate(data.period.to)}`,
+    f.entity !== 'all' && `Entitas: ${entityName(f.entity)}`,
+    f.org && `Organisasi pegawai: ${f.org}`,
+    f.rumpun && `Rumpun pegawai: ${f.rumpun}`,
+    f.fungsi && `Fungsi pegawai: ${f.fungsi}`,
+    f.courseRumpun && `Rumpun kursus: ${f.courseRumpun}`,
+    f.courseFungsi && `Fungsi kursus: ${f.courseFungsi}`,
+    f.courseOrg && `Organisasi penyelenggara: ${f.courseOrg}`,
+    f.organizer && `Penyelenggara: ${data.options.organizers.find((x) => x.value === f.organizer)?.label || f.organizer}`,
+    f.method && `Metode: ${data.options.methods.find((x) => x.value === f.method)?.label}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const entityCols = [
     { key: 'label', label: 'Entitas' },
     { key: 'learners', label: 'Peserta', align: 'right' },
@@ -450,6 +480,7 @@ export default function DashboardPage({ top = null }) {
       <PageHeader
         title="Dashboard"
         subtitle={admin ? 'Ringkasan seluruh pembelajaran di entitas dalam cakupan Anda' : 'Ringkasan kursus dan kelas yang Anda selenggarakan'}
+        actions={<DataDownload title="Dashboard LMS" note={filterNote} datasets={dashboardDatasets(data, admin)} />}
       />
       {top}
       <FilterBar
@@ -482,10 +513,26 @@ export default function DashboardPage({ top = null }) {
         </SimpleGrid>
 
         <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.6fr) minmax(0, 1fr)', gap: 20, marginBottom: 20, '@media (max-width: 1200px)': { gridTemplateColumns: 'minmax(0,1fr)' } }}>
-          <Section title="Partisipasi per bulan" desc="Pendaftaran dan penyelesaian (batang) serta Learning Hours (garis) dalam periode.">
-            <TrendChart data={data.trend} />
+          <Section
+            title="Partisipasi per bulan"
+            desc={trend === 'lh' ? 'Jam belajar peserta menurut bulan mulai kelasnya.' : 'Pendaftaran baru dan peserta yang menyelesaikan kelas tiap bulan dalam periode.'}
+            right={
+              <SegmentedControl
+                size="xs"
+                aria-label="Data partisipasi yang ditampilkan"
+                value={trend}
+                onChange={setTrend}
+                data={[
+                  { value: 'peserta', label: 'Pendaftaran dan selesai' },
+                  { value: 'lh', label: 'Learning Hours' },
+                ]}
+                sx={{ maxWidth: '100%' }}
+              />
+            }
+          >
+            <Trend data={data.trend} view={trend} />
           </Section>
-          <Section title="Corong pembelajaran" desc="Di tahap mana peserta berhenti.">
+          <Section title="Corong pembelajaran" desc="Dari terdaftar sampai bersertifikat: di tahap mana peserta berhenti.">
             <Funnel steps={data.funnel} />
           </Section>
         </Box>
@@ -497,7 +544,7 @@ export default function DashboardPage({ top = null }) {
             </Box>
             <Breakdown {...pick[bKey]} />
           </Section>
-          <Section title="Kualitas pembelajaran" desc="Nilai tes, kepuasan peserta, dan kursus dengan rating tertinggi/terendah (minimal 3 peserta).">
+          <Section title="Kualitas pembelajaran" desc="Nilai tes, kelulusan, kepuasan peserta, dan kursus dengan rating tertinggi/terendah (minimal 3 peserta).">
             <SimpleGrid cols={3} spacing="sm" mb="md" breakpoints={[{ maxWidth: 'xs', cols: 1 }]}>
               <Mini label="Rata-rata post-test" value={q.avgPost ?? '-'} sub={q.passRate !== null ? `${q.passRate}% lulus` : 'belum ada nilai'} />
               <Mini
@@ -508,29 +555,39 @@ export default function DashboardPage({ top = null }) {
               />
               <Mini label="Responden Eval. L1" value={q.l1 ? num(q.l1.responses) : '-'} sub="skala 1–5" />
             </SimpleGrid>
-            {q.l1 && (
-              <Stack spacing={6} mb="md">
-                {[
-                  ['Materi', q.l1.materi],
-                  ['Trainer', q.l1.trainer],
-                  ['Penyelenggaraan', q.l1.penyelenggaraan],
-                ].map(([label, v]) => (
-                  <Group key={label} spacing="sm" noWrap>
-                    <Text size="sm" sx={{ width: 130, maxWidth: '100%' }}>
-                      {label}
-                    </Text>
-                    <Progress value={(v / 5) * 100} size="lg" radius="xl" color="yellow" sx={{ flex: 1, flexGrow: '1 !important' }} />
-                    <Text size="sm" weight={700} sx={{ width: 30 }}>
-                      {v}
-                    </Text>
-                  </Group>
-                ))}
-              </Stack>
+            <SubTitle>Kepuasan peserta per aspek (skala 1–5)</SubTitle>
+            {q.l1 ? (
+              <SimpleGrid cols={3} spacing="sm" mb="md">
+                <Gauge label="Materi" value={q.l1.materi} max={5} />
+                <Gauge label="Trainer" value={q.l1.trainer} max={5} />
+                <Gauge label="Penyelenggaraan" value={q.l1.penyelenggaraan} max={5} />
+              </SimpleGrid>
+            ) : (
+              <Text size="sm" color="dimmed" mb="md">
+                Belum ada Evaluasi Level 1 yang diisi.
+              </Text>
             )}
-            <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'xs', cols: 1 }]}>
-              <CourseList title="Rating tertinggi" rows={q.top} tone="teal" />
-              <CourseList title="Rating terendah" rows={q.bottom} tone="red" />
-            </SimpleGrid>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 20 }}>
+              <Box>
+                <SubTitle>Kelulusan post-test</SubTitle>
+                <PieChart
+                  donut
+                  size={140}
+                  legend="bottom"
+                  unit="peserta"
+                  centerLabel=""
+                  emptyText="Belum ada nilai post-test."
+                  data={[
+                    { label: 'Lulus', value: q.passed, color: '#12B886' },
+                    { label: 'Belum lulus', value: q.tested - q.passed, color: '#FA5252' },
+                  ]}
+                />
+              </Box>
+              <Stack spacing="md">
+                <CourseList title="Rating tertinggi" rows={q.top} tone="teal" />
+                <CourseList title="Rating terendah" rows={q.bottom} tone="red" />
+              </Stack>
+            </Box>
           </Section>
         </Box>
 
@@ -540,36 +597,36 @@ export default function DashboardPage({ top = null }) {
 
         <Box sx={{ display: 'grid', gridTemplateColumns: admin ? 'minmax(0, 1.4fr) minmax(0, 1fr)' : 'minmax(0,1fr)', gap: 20, marginBottom: 20, '@media (max-width: 1200px)': { gridTemplateColumns: 'minmax(0,1fr)' } }}>
           <Section title="Penyelenggaraan" desc="Kelas dalam periode, kesiapan materi, alur pengajuan, dan permintaan kursus.">
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 20, alignItems: 'center' }}>
-              <DonutChart rows={o.byPhase.map((r) => ({ label: PHASE[r.key].label, count: r.value }))} total={o.classes} centerLabel="Kelas" />
-              <Stack spacing="sm">
-                <Box>
-                  <Group position="apart">
-                    <Text size="sm">Kursi terisi</Text>
-                    <Text size="sm" weight={700}>
-                      {o.occupancy ?? 0}% · {num(o.seats)}/{num(o.quota)}
-                    </Text>
-                  </Group>
-                  <Progress value={o.occupancy || 0} size="lg" radius="xl" color="pelindo" />
-                </Box>
-                <Box>
-                  <Group position="apart">
-                    <Text size="sm">Materi siap</Text>
-                    <Text size="sm" weight={700}>
-                      {o.contentReady}/{o.classes} kelas
-                    </Text>
-                  </Group>
-                  <Progress value={o.classes ? (o.contentReady / o.classes) * 100 : 0} size="lg" radius="xl" color="teal" />
-                </Box>
-                <Group spacing={6}>
-                  {o.byMethod.map((m) => (
-                    <Badge key={m.label} variant="outline" color="gray" sx={{ textTransform: 'none' }}>
-                      {m.label}: {m.value}
-                    </Badge>
-                  ))}
-                </Group>
-              </Stack>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 20, alignItems: 'start' }}>
+              <Box>
+                <SubTitle>Status kelas (jumlah kelas)</SubTitle>
+                <PieChart donut size={140} legend="bottom" centerLabel="kelas" emptyText="Belum ada kelas dalam periode." data={o.byPhase.map((r) => ({ label: PHASE[r.key].label, value: r.value, color: PHASE[r.key].color }))} />
+              </Box>
+              <Box>
+                <SubTitle>Metode belajar (jumlah kelas)</SubTitle>
+                <PieChart size={140} legend="bottom" emptyText="Belum ada kelas dalam periode." data={o.byMethod.map((m, i) => ({ ...m, color: METHOD_COLORS[i % METHOD_COLORS.length] }))} />
+              </Box>
             </Box>
+            <SimpleGrid cols={2} spacing="md" mt="md" breakpoints={[{ maxWidth: 'xs', cols: 1 }]}>
+              <Box>
+                <Group position="apart">
+                  <Text size="sm">Kursi terisi</Text>
+                  <Text size="sm" weight={700}>
+                    {o.occupancy ?? 0}% · {num(o.seats)}/{num(o.quota)}
+                  </Text>
+                </Group>
+                <Progress value={o.occupancy || 0} size="lg" radius="xl" color="pelindo" />
+              </Box>
+              <Box>
+                <Group position="apart">
+                  <Text size="sm">Materi siap</Text>
+                  <Text size="sm" weight={700}>
+                    {o.contentReady}/{o.classes} kelas
+                  </Text>
+                </Group>
+                <Progress value={o.classes ? (o.contentReady / o.classes) * 100 : 0} size="lg" radius="xl" color="teal" />
+              </Box>
+            </SimpleGrid>
             <SimpleGrid cols={2} spacing="md" mt="md" breakpoints={[{ maxWidth: 'xs', cols: 1 }]}>
               <Box>
                 <Text size="xs" weight={700} color="dimmed" mb={6} sx={{ textTransform: 'uppercase' }}>
@@ -604,19 +661,16 @@ export default function DashboardPage({ top = null }) {
                 <Mini label="Per peserta" value={shortRp(data.cost.perLearner || 0)} />
                 <Mini label="Per jam belajar" value={shortRp(data.cost.perHour || 0)} />
               </SimpleGrid>
-              <Stack spacing="sm">
-                {data.cost.byWallet.map((w, i) => (
-                  <Box key={w.label}>
-                    <Group position="apart">
-                      <Text size="sm">{w.label}</Text>
-                      <Text size="sm" weight={700}>
-                        {rupiah(w.value)}
-                      </Text>
-                    </Group>
-                    <Progress value={data.cost.total ? (w.value / data.cost.total) * 100 : 0} size="lg" radius="xl" color={['pelindo', 'grape', 'teal'][i]} />
-                  </Box>
-                ))}
-              </Stack>
+              <SubTitle>Menurut jenis wallet</SubTitle>
+              <PieChart
+                donut
+                size={150}
+                legend="bottom"
+                format={(v) => shortRp(v).replace('Rp ', '')}
+                centerLabel="total biaya"
+                emptyText="Belum ada pembayaran dalam periode."
+                data={data.cost.byWallet.map((w, i) => ({ ...w, color: TYPE_META[['CW', 'GW', 'IW'][i]].color }))}
+              />
             </Section>
           )}
         </Box>
