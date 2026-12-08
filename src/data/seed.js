@@ -2097,6 +2097,9 @@ export function upgradeDb(db) {
   if (seedChapterTypeSamples(db)) changed = true;
   if (seedPendingCertSamples(db)) changed = true;
   if (migrateSubconRequests(db)) changed = true;
+  // Setelah pembatalan otomatis dan contoh lain, supaya batch lampau tidak ikut diproses.
+  if (seedLearnerHistoryV2(db)) changed = true;
+  if (seedCertExpirySamples(db)) changed = true;
   if (backfillNotifications(db)) changed = true;
   return changed;
 }
@@ -2523,6 +2526,81 @@ function seedLearnerHistory(db) {
   return true;
 }
 
+// Contoh riwayat kursus peserta sepanjang tahun (catatan user 2026-12-08) supaya grafik
+// Dashboard Pengembangan Saya punya data di banyak bulan dan status: selesai, ditolak,
+// dibatalkan, serta dua kursus di 2025 untuk navigasi tahun. Memakai kursus lampau
+// tersendiri yang sudah diarsipkan (tidak tampil di katalog, tetap ada di riwayat),
+// supaya status kursus yang sedang berjalan tidak ikut berubah.
+function seedLearnerHistoryV2(db) {
+  if (db.sampleFlags?.learnerHistoryV2) return false;
+  db.sampleFlags = { ...(db.sampleFlags || {}), learnerHistoryV2: true };
+  const uidP = USERS.peserta.id;
+  const day = 864e5;
+  const shift = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * day).toISOString().slice(0, 10);
+  const at = (d, h = '19:30:00') => `${d}T${h}`;
+  const plan = [
+    // [kelas asal, kode, judul, rumpun, nama batch, mulai, selesai, status, pre, post]
+    ['k67', 'etika', 'Etika dan Budaya Kerja AKHLAK', 'Sumber Daya Manusia', 'Batch Agustus 2025', '2025-08-05', '2025-08-29', 'COMPLETED', 60, 90],
+    ['k32', 'darurat', 'Tanggap Darurat Kebakaran di Terminal', 'Kepatuhan', 'Batch November 2025', '2025-11-11', '2025-11-12', 'COMPLETED', 55, 85],
+    ['k20', 'bongkar', 'Dasar Administrasi Bongkar Muat', 'Operasi Terminal', 'Batch Februari', '2026-02-10', '2026-02-12', 'COMPLETED', 60, 85],
+    ['k56', 'spreadsheet', 'Pengolahan Data dengan Spreadsheet', 'Teknologi Informasi dan ICT', 'Batch Maret', '2026-03-02', '2026-03-31', 'REJECTED', null, null],
+    ['k44', 'komunikasi', 'Komunikasi Efektif di Tempat Kerja', 'Sumber Daya Manusia', 'Batch Maret', '2026-03-17', '2026-03-19', 'CANCELLED', null, null],
+    ['k32', 'maritim', 'Pengantar Hukum Maritim', 'Hukum', 'Batch April', '2026-04-14', '2026-04-15', 'COMPLETED', 50, 80],
+    ['k7', 'keluhan', 'Penanganan Keluhan Pengguna Jasa', 'Strategi dan Bisnis', 'Batch Mei', '2026-05-04', '2026-05-29', 'COMPLETED', 70, 95],
+    ['k20', 'alat', 'Pengenalan Alat Bongkar Muat', 'Operasi Terminal', 'Batch Juli', '2026-07-07', '2026-07-09', 'CANCELLED', null, null],
+    ['k56', 'siber', 'Keamanan Informasi untuk Pegawai', 'Teknologi Informasi dan ICT', 'Batch September', '2026-09-01', '2026-09-30', 'REJECTED', null, null],
+  ];
+  plan.forEach(([fromId, code, title, rumpun, name, start, end, status, pre, post]) => {
+    const from = db.classes.find((k) => k.id === fromId);
+    const fromCourse = from && db.courses.find((c) => c.id === from.courseId);
+    const courseId = `c-h-${code}`;
+    const id = `k-h-${code}`;
+    if (!fromCourse || db.courses.some((c) => c.id === courseId)) return;
+    const course = JSON.parse(JSON.stringify(fromCourse));
+    Object.assign(course, { id: courseId, title, category: rumpun, status: 'PUBLISHED', archived: true, archivedAt: at(shift(end, 30), '09:00:00'), enrolledCount: 20, publishedAt: at(shift(start, -30), '09:00:00') });
+    db.courses.push(course);
+    const k = JSON.parse(JSON.stringify(from));
+    Object.assign(k, { id, courseId, name, startDate: start, endDate: end, noEndDate: false, seatsTaken: 20, batch: 0, jobFamilies: [rumpun] });
+    // Batch lampau: bukan undangan/target wajib, dan sudah dianggap berjalan supaya
+    // pembatalan otomatis H-1 (salesClose.js) tidak mengubah status contoh ini.
+    k.target = { individuals: [], groups: [], positions: [] };
+    k.salesResult = { at: at(start, '00:00:00'), result: 'RUN', count: 20, min: Number(k.minParticipants) || 0 };
+    k.chapters = (k.chapters || []).map((ch, i) => ({ ...ch, id: `${ch.id}-${code}`, title: `Materi ${i + 1}` }));
+    db.classes.push(k);
+    const done = status === 'COMPLETED';
+    const chapters = {};
+    if (done) {
+      const span = Math.max(1, Math.round((Date.parse(end) - Date.parse(start)) / day));
+      k.chapters.forEach((ch, i) => {
+        chapters[ch.id] = { at: at(shift(start, Math.round((span * i) / Math.max(1, k.chapters.length)))) };
+      });
+    }
+    const minutes = k.chapters.reduce((sum, ch) => sum + (ch.minutes || 0), 0);
+    db.enrollments.push({
+      id: `e-h2-${code}`,
+      userId: uidP,
+      courseId,
+      classId: id,
+      status,
+      paidWith: null,
+      pricePaid: 0,
+      assigned: false,
+      enrolledAt: at(shift(start, -7), '09:00:00'),
+      completedAt: done ? at(end, '20:00:00') : null,
+      learningSeconds: done ? (minutes || 8 * 60) * 60 : 0,
+      progress: {
+        preTest: pre != null ? { score: pre, passed: null, at: at(start, '08:30:00') } : null,
+        chapters,
+        postTest: post != null ? { score: post, passed: true, attempts: 1, at: at(end, '16:00:00') } : null,
+        evaluation: null,
+      },
+      certificates: [],
+      ...(status === 'REJECTED' ? { decisionNote: 'Kuota kelas sudah dipenuhi peserta prioritas.' } : {}),
+    });
+  });
+  return true;
+}
+
 // Penggolongan asli Portaverse (catatan user 2026-11-19): kategori lama →
 // rumpun jabatan, ditambah fungsi jabatan, organisasi penyelenggara, dan
 // kompetensi kelas dengan nama dari database. Lihat orgData.js.
@@ -2671,6 +2749,35 @@ const PENDING_CERTS = [
   { id: 'cr-pend3', ownerId: 'x2', name: 'Siti Rahmawati', nipp: '108841', entityId: 'e4', title: 'Seminar Keselamatan Navigasi Alur Pelayaran', kind: 'Kehadiran', issuer: 'Kementerian Perhubungan', issuedAt: '2026-11-20', expiresAt: null, number: '-', fileName: 'seminar-navigasi.jpg', claimedMinutes: 240, submittedAt: '2026-11-29T08:05:00' },
   { id: 'cr-pend4', ownerId: 'x6', name: 'Dedi Kurniawan', nipp: '109577', entityId: 'e21', title: 'Ahli K3 Umum (perpanjangan)', kind: 'Uji kompetensi', issuer: 'Kemnaker', issuedAt: '2026-11-10', expiresAt: '2029-11-10', number: 'KEMNAKER/K3U/2026/2231', fileName: 'perpanjangan-ahli-k3.pdf', claimedMinutes: 2400, submittedAt: '2026-11-30T16:20:00' },
 ];
+// Contoh sertifikat SAP yang berakhir Januari–November 2027 (permintaan user 2026-12-08),
+// supaya grafik "Jadwal kadaluarsa · 12 bulan ke depan" di analitik sertifikat terisi.
+// Data karangan prototype: [id, pemilik, nama, NIPP, entitas, sertifikat, jenis, penerbit, terbit, berakhir].
+const EXPIRY_CERTS = [
+  ['cr-exp1', 'x1', 'Hendra Firmawan', '110023', 'e2', 'Operator Reach Stacker', 'Uji kompetensi', 'BNSP', '2023-01-18', '2027-01-18'],
+  ['cr-exp2', 'x12', 'Fajar Nugroho', '112765', 'e1', 'Operator Forklift', 'Uji kompetensi', 'BNSP', '2024-01-27', '2027-01-27'],
+  ['cr-exp3', 'x3', 'Agus Salim', '106620', 'e2', 'Petugas P3K di Tempat Kerja', 'Pelatihan', 'Kemnaker', '2024-02-15', '2027-02-15'],
+  ['cr-exp4', 'x13', 'Lestari Handayani', '114093', 'e0', 'Ahli K3 Umum', 'Uji kompetensi', 'Kemnaker', '2024-03-08', '2027-03-08'],
+  ['cr-exp5', 'x5', 'Bayu Nugraha', '112210', 'e4', 'Basic Safety Training Maritime (BST)', 'Kehadiran', 'PT PMLI', '2022-03-19', '2027-03-19'],
+  ['cr-exp6', 'x14', 'Rudi Hartono', '109284', 'e21', 'Operator Ship-to-Shore Crane', 'Uji kompetensi', 'BNSP', '2023-03-27', '2027-03-27'],
+  ['cr-exp7', 'x4', 'Wulan Sari', '113902', 'e3', 'Penanganan Barang Berbahaya (IMDG Code)', 'Kelulusan kursus', 'Kemenhub', '2024-04-22', '2027-04-22'],
+  ['cr-exp8', 'x15', 'Nur Aini', '116477', 'e11', 'Operator Rubber Tyred Gantry (RTG)', 'Uji kompetensi', 'BNSP', '2023-06-05', '2027-06-05'],
+  ['cr-exp9', 'x2', 'Siti Rahmawati', '108841', 'e4', 'Pemadam Kebakaran Kelas D', 'Kelulusan kursus', 'Kemnaker', '2024-06-24', '2027-06-24'],
+  ['cr-exp10', 'x12', 'Fajar Nugroho', '112765', 'e1', 'Signalman dan Rigger Pelabuhan', 'Uji kompetensi', 'BNSP', '2023-07-14', '2027-07-14'],
+  ['cr-exp11', 'x7', 'Rina Marlina', '114418', 'e11', 'Auditor Internal SMK3', 'Uji kompetensi', 'BNSP', '2024-08-09', '2027-08-09'],
+  ['cr-exp12', 'x13', 'Lestari Handayani', '114093', 'e0', 'Asesor Kompetensi', 'Uji kompetensi', 'BNSP', '2024-08-30', '2027-08-30'],
+  ['cr-exp13', 'x14', 'Rudi Hartono', '109284', 'e21', 'Keselamatan Kerja di Ketinggian', 'Uji kompetensi', 'BNSP', '2023-09-16', '2027-09-16'],
+  ['cr-exp14', 'x15', 'Nur Aini', '116477', 'e11', 'Pelayanan Kapal dan Pandu Pelabuhan', 'Uji kompetensi', 'Kemenhub', '2023-10-21', '2027-10-21'],
+  ['cr-exp15', 'x6', 'Dedi Kurniawan', '109577', 'e21', 'Petugas Penanggulangan Tumpahan Minyak', 'Kelulusan kursus', 'Kemenhub', '2024-11-12', '2027-11-12'],
+];
+function seedCertExpirySamples(db) {
+  if (db.sampleFlags?.certExpiryV1) return false;
+  db.sampleFlags = { ...(db.sampleFlags || {}), certExpiryV1: true };
+  db.certRecords = db.certRecords || [];
+  EXPIRY_CERTS.filter(([id]) => !db.certRecords.some((r) => r.id === id)).forEach(([id, ownerId, name, nipp, entityId, title, kind, issuer, issuedAt, expiresAt]) =>
+    db.certRecords.push({ id, number: `SERT/SAP/${issuedAt.slice(0, 4)}/${id.toUpperCase()}`, ownerId, name, nipp, entityId, title, className: '', kind, source: 'SAP', issuer, issuedAt, expiresAt, templateId: null, verification: null }),
+  );
+  return true;
+}
 function seedPendingCertSamples(db) {
   if (db.sampleFlags?.certPendingV1) return false;
   db.sampleFlags = { ...(db.sampleFlags || {}), certPendingV1: true };

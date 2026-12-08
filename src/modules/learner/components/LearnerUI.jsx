@@ -41,7 +41,7 @@ export function courseBanner(course) {
 
 // `note` = alasan kursus muncul di kategori beranda (mis. "Ditugaskan atasan");
 // `status` = { label, color } bila peserta sudah terdaftar.
-export function CourseCard({ course, onClick, compact, note, status }) {
+export function CourseCard({ course, onClick, compact, note, status, tags = [] }) {
   const navigate = useNavigate();
   const f = courseFacts(course);
   const image = courseBanner(course);
@@ -62,10 +62,14 @@ export function CourseCard({ course, onClick, compact, note, status }) {
     >
       <CoverArt cover={course.cover} image={image} title={image ? undefined : course.title} height={compact ? 120 : 140} radius={0} label={course.category} />
       <Stack spacing={8} p="md" sx={{ flex: 1, flexGrow: '1 !important' }}>
-        {status && (
-          <Badge size="sm" color={status.color} variant="light" sx={{ textTransform: 'none', alignSelf: 'flex-start' }}>
-            {status.label}
-          </Badge>
+        {(status || tags.length > 0) && (
+          <Group spacing={6}>
+            {[...tags, status].filter(Boolean).map((b) => (
+              <Badge key={b.label} size="sm" color={b.color} variant="light" sx={{ textTransform: 'none' }}>
+                {b.label}
+              </Badge>
+            ))}
+          </Group>
         )}
         <Text weight={700} size="sm" lineClamp={2} sx={{ minHeight: 40 }}>
           {course.title}

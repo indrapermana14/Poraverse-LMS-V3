@@ -104,7 +104,7 @@ export async function getGrowthProfile(userId = learner().id) {
 export async function saveInterests({ interests = [], skipped = false, userId = learner().id }) {
   await wait();
   const valid = interests.filter((v) => INTEREST_TOPICS.some((t) => t.value === v));
-  if (!skipped && !valid.length) fail('Pilih minimal satu rumpun, atau klik Lewati.');
+  if (!skipped && !valid.length) fail('Pilih minimal satu rumpun.');
   if (valid.length > MAX_INTERESTS) fail(`Pilih paling banyak ${MAX_INTERESTS} rumpun.`);
   return mutate((db) => {
     const prev = profileOf(db, userId);

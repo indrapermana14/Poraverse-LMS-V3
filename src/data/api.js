@@ -1312,7 +1312,23 @@ export async function getAchievements(userId = learner().id) {
   // LH = belajar di LMS + sertifikat luar LMS yang sudah disetujui Admin, pada tahun terbitnya.
   const externalCerts = approvedExternal(db, userId).filter((r) => dayjs(r.issuedAt).isSame(dayjs(), 'year'));
   const externalSeconds = externalCerts.reduce((s, r) => s + r.learningHours * 3600, 0);
-  const totalSeconds = mine.reduce((s, e) => s + (e.learningSeconds || 0), 0) + externalSeconds;
+  // Hanya jam belajar tahun berjalan (sama dengan lhByMonth di growth.js): chapter dihitung
+  // pada tahun selesainya, sisa waktu (mis. tes) pada tahun pendaftaran.
+  const year = dayjs().year();
+  const yearSeconds = (e) => {
+    if (['REJECTED', 'CANCELLED'].includes(e.status)) return 0;
+    let counted = 0;
+    let inYear = 0;
+    Object.entries(e.progress?.chapters || {}).forEach(([id, v]) => {
+      const ch = (e.cls?.chapters || []).find((c) => c.id === id);
+      if (!ch || !v?.at) return;
+      counted += ch.minutes * 60;
+      if (dayjs(v.at).year() === year) inYear += ch.minutes * 60;
+    });
+    const rest = (e.learningSeconds || 0) - counted;
+    return inYear + (rest > 0 && dayjs(e.enrolledAt).year() === year ? rest : 0);
+  };
+  const totalSeconds = mine.reduce((s, e) => s + yearSeconds(e), 0) + externalSeconds;
   const certificates = mine.flatMap((e) =>
     e.certificates.map((c) => ({
       ...c,

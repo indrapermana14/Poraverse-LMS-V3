@@ -715,7 +715,7 @@ function Footer() {
   return (
     <Box sx={(t) => ({ background: t.colors.pelindo[9], color: '#fff' })} mt={56}>
       <Container size={1440} py={36}>
-        <SimpleGrid cols={3} spacing={32} breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
+        <SimpleGrid cols={2} spacing={32} breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
           <Box>
             <Group spacing={10}>
               <Box sx={{ width: 32, height: 32, borderRadius: 10, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -724,20 +724,12 @@ function Footer() {
               <Text weight={700}>Portaverse</Text>
             </Group>
             <Text size="sm" mt="sm" sx={{ opacity: 0.75 }}>
-              People Development Super Apps PT Pelabuhan Indonesia (Persero): pengetahuan, pembelajaran, talenta, dan kinerja dalam satu tempat.
-            </Text>
-          </Box>
-          <Box>
-            <Text weight={700} size="sm">
-              Kantor Pusat
-            </Text>
-            <Text size="sm" mt="sm" sx={{ opacity: 0.75 }}>
               PT Pelabuhan Indonesia (Persero)
               <br />
               Jl. Pasoso No.1, Tanjung Priok, Jakarta Utara 14310
             </Text>
           </Box>
-          <Box>
+          <Box sx={{ justifySelf: 'end', '@media (max-width: 768px)': { justifySelf: 'start' } }}>
             <Text weight={700} size="sm">
               Ikuti kami
             </Text>

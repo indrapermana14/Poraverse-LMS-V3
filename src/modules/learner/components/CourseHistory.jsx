@@ -2,16 +2,19 @@
 // 2026-11-19): asal kursus (undangan Target Wajib Kelas dari Admin Corpu atau
 // Vendor, penugasan, daftar sendiri) dan status waktu (segera dimulai,
 // berlangsung, dikerjakan, selesai, terlewat, dan lainnya).
+// Catatan user 2026-12-08: sertifikat tampil di baris kursusnya; pelatihan luar LMS
+// dan SAP menjadi baris sendiri. Dashboard: tahun berjalan; tab Sertifikat: semua tahun.
 import { useEffect, useMemo, useState } from 'react';
-import { Badge, Box, Button, Group, Menu, Pagination, Paper, Progress, Select, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { Badge, Box, Button, Group, Menu, Pagination, Paper, Progress, Select, Stack, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { IconDownload, IconSearch } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
-import { formatDateRange } from '@/data/format';
+import { formatDate, formatDateRange } from '@/data/format';
 import { METHODS } from '@/data/rules';
 import { exportTable } from '@/data/exportTable';
 import PeriodPicker from '@/components/PeriodPicker';
-import { SOURCE, TIMELINE, courseHistory } from '../growth';
+import { CertDetailModal } from '@/modules/certificate/CertDialogs';
+import { SOURCE, TIMELINE, courseHistory, withCertificates } from '../growth';
 
 const card = { border: '1px solid #E4E8EE', borderRadius: 16 };
 const hours = (sec) => (sec / 3600).toFixed(1).replace('.', ',');
@@ -20,9 +23,24 @@ const SOURCE_FILTER = [
   { value: 'TARGET', label: 'Undangan Target Wajib Kelas' },
   { value: 'ASSIGNMENT', label: 'Ditugaskan' },
   { value: 'SELF', label: 'Daftar sendiri' },
+  { value: 'EXTERNAL', label: 'Pelatihan luar LMS' },
+  { value: 'SAP', label: 'SAP' },
 ];
 
+// Status satu sertifikat untuk chip di kolom Sertifikat.
+export function certState(c) {
+  if (c.verification === 'PENDING') return { label: 'Menunggu persetujuan', color: 'yellow' };
+  if (c.verification === 'REJECTED') return { label: 'Ditolak', color: 'red' };
+  if (c.status === 'EXPIRING') return { label: 'Segera kadaluarsa', color: 'orange' };
+  if (c.status === 'EXPIRED') return { label: 'Kadaluarsa', color: 'gray' };
+  return { label: 'Aktif', color: 'teal' };
+}
+// Jadwal kelas, atau tanggal terbit untuk baris sertifikat di luar LMS.
+const startOf = (r) => r.cls?.startDate || r.startDate || null;
+const endOf = (r) => (r.cls ? (r.cls.noEndDate ? null : r.cls.endDate) : r.startDate || null);
+
 function actionOf(r) {
+  if (r.external) return { label: 'Lihat sertifikat', cert: r.certs[0]?.id };
   if (r.status === 'COMPLETED') return { label: 'Lihat hasil', to: `/belajar/kelas/${r.enrollmentId}` };
   if (r.status === 'INVITED') return { label: 'Lihat kursus', to: `/belajar/kursus/${r.course.id}` };
   if (r.status === 'ONGOING' && !['SOON', 'UPCOMING', 'MISSED'].includes(r.timeline.key)) return { label: r.done ? 'Lanjutkan' : 'Mulai belajar', to: `/belajar/kelas/${r.enrollmentId}`, primary: true };
@@ -32,23 +50,30 @@ function actionOf(r) {
 
 const PAGE = 10;
 
-export default function CourseHistory({ enrollments, courses, assignments }) {
+export default function CourseHistory({ enrollments, courses, assignments, certs = [], yearOnly = true, certMatch, actions, subtitle }) {
   const navigate = useNavigate();
   const [timeline, setTimeline] = useState('ALL');
   const [source, setSource] = useState('ALL');
   const [q, setQ] = useState('');
   const [range, setRange] = useState([null, null]);
   const [page, setPage] = useState(1);
-  useEffect(() => setPage(1), [timeline, source, q, range]);
-  const history = useMemo(() => courseHistory({ enrollments, courses, assignments }), [enrollments, courses, assignments]);
+  const [detail, setDetail] = useState(null);
+  useEffect(() => setPage(1), [timeline, source, q, range, certMatch]);
+  // Hanya tahun berjalan: kelas yang jadwalnya beririsan dengan 1 Jan–31 Des tahun ini.
   // Periode: jadwal kelas beririsan dengan rentang. Kelas tanpa tanggal selesai dianggap terus berjalan.
-  const all = range[0]
-    ? history.filter((r) => {
-        const start = r.cls?.startDate;
-        const end = r.cls?.noEndDate ? null : r.cls?.endDate;
-        return (!start || !dayjs(start).isAfter(range[1], 'day')) && (!end || !dayjs(end).isBefore(range[0], 'day'));
-      })
-    : history;
+  const year = dayjs().year();
+  const overlaps = (r, from, to) => {
+    const start = startOf(r);
+    const end = endOf(r);
+    return (!start || !dayjs(start).isAfter(to, 'day')) && (!end || !dayjs(end).isBefore(from, 'day'));
+  };
+  const history = useMemo(() => {
+    const merged = withCertificates(courseHistory({ enrollments, courses, assignments }), certs);
+    return yearOnly ? merged.filter((r) => overlaps(r, dayjs().startOf('year'), dayjs().endOf('year'))) : merged;
+  }, [enrollments, courses, assignments, certs, yearOnly]);
+  // Kartu ringkasan sertifikat (tab Sertifikat) menyaring baris yang punya sertifikat sesuai kartu.
+  const byCert = certMatch ? history.filter((r) => r.certs.some(certMatch)) : history;
+  const all = range[0] ? byCert.filter((r) => overlaps(r, range[0], range[1])) : byCert;
   const counts = all.reduce((acc, r) => ({ ...acc, [r.timeline.key]: (acc[r.timeline.key] || 0) + 1 }), {});
   const rows = all.filter(
     (r) =>
@@ -59,20 +84,20 @@ export default function CourseHistory({ enrollments, courses, assignments }) {
 
   const columns = [
     { key: 'course', label: 'Kursus', value: (r) => r.course.title },
-    { key: 'class', label: 'Kelas/batch', value: (r) => r.cls?.name || '' },
+    { key: 'class', label: 'Kelas/batch', value: (r) => r.cls?.name || r.subtitle || '' },
     { key: 'rumpun', label: 'Rumpun jabatan', value: (r) => r.course.category || '' },
     { key: 'method', label: 'Metode', value: (r) => METHODS[r.cls?.method]?.label || '' },
     { key: 'source', label: 'Asal', value: (r) => SOURCE[r.source.key].label },
     { key: 'sourceDetail', label: 'Keterangan asal', value: (r) => r.source.detail },
-    { key: 'start', label: 'Mulai', value: (r) => (r.cls?.startDate ? dayjs(r.cls.startDate).format('DD/MM/YYYY') : '') },
-    { key: 'end', label: 'Selesai', value: (r) => (r.cls?.noEndDate ? 'Selamanya' : r.cls?.endDate ? dayjs(r.cls.endDate).format('DD/MM/YYYY') : '') },
+    { key: 'start', label: 'Mulai', value: (r) => (startOf(r) ? dayjs(startOf(r)).format('DD/MM/YYYY') : '') },
+    { key: 'end', label: 'Selesai', value: (r) => (r.cls?.noEndDate ? 'Selamanya' : endOf(r) ? dayjs(endOf(r)).format('DD/MM/YYYY') : '') },
     { key: 'status', label: 'Status', value: (r) => TIMELINE[r.timeline.key].label },
     { key: 'statusNote', label: 'Keterangan status', value: (r) => r.timeline.note },
     { key: 'progress', label: 'Materi selesai', value: (r) => `${r.done}/${r.total}` },
     { key: 'lh', label: 'Jam belajar', value: (r) => hours(r.learningSeconds) },
     { key: 'pre', label: 'Nilai pre-test', value: (r) => r.pre ?? '' },
     { key: 'post', label: 'Nilai post-test', value: (r) => r.post ?? '' },
-    { key: 'certs', label: 'Sertifikat', value: (r) => r.certificates },
+    { key: 'certs', label: 'Sertifikat', value: (r) => r.certs.map((c) => `${c.kind} (${certState(c).label})`).join('; ') },
     { key: 'enrolled', label: 'Tanggal daftar', value: (r) => (r.enrolledAt ? dayjs(r.enrolledAt).format('DD/MM/YYYY') : '') },
     { key: 'completed', label: 'Tanggal selesai', value: (r) => (r.completedAt ? dayjs(r.completedAt).format('DD/MM/YYYY') : '') },
     { key: 'paid', label: 'Biaya (Rp)', value: (r) => r.pricePaid },
@@ -86,9 +111,11 @@ export default function CourseHistory({ enrollments, courses, assignments }) {
         <Box>
           <Text weight={700}>Riwayat kursus</Text>
           <Text size="sm" color="dimmed">
-            Semua kursus Anda: undangan dari Admin Corpu atau Vendor, penugasan, dan yang Anda daftar sendiri
+            {subtitle || `Kursus Anda di tahun ${year}: undangan dari Admin Corpu atau Vendor, penugasan, daftar sendiri, dan pelatihan di luar LMS`}
           </Text>
         </Box>
+        <Group spacing="xs">
+        {actions}
         <Menu position="bottom-end" withinPortal>
           <Menu.Target>
             <Button size="xs" variant="default" leftIcon={<IconDownload size={14} />}>
@@ -101,6 +128,7 @@ export default function CourseHistory({ enrollments, courses, assignments }) {
             <Menu.Item onClick={() => download('csv')}>CSV</Menu.Item>
           </Menu.Dropdown>
         </Menu>
+        </Group>
       </Group>
 
       {/* Ringkasan status: klik untuk memfilter. */}
@@ -122,7 +150,7 @@ export default function CourseHistory({ enrollments, courses, assignments }) {
       <Group spacing="sm" mb="sm">
         <TextInput icon={<IconSearch size={16} />} placeholder="Cari kursus atau kelas" value={q} onChange={(e) => setQ(e.currentTarget.value)} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 200, maxWidth: 320 }} />
         <Select data={SOURCE_FILTER} value={source} onChange={(v) => setSource(v || 'ALL')} aria-label="Asal kursus" sx={{ width: 240, '@media (max-width: 576px)': { width: '100%' } }} withinPortal />
-        <PeriodPicker aria-label="Periode jadwal kelas" placeholder="Semua periode" value={range} onChange={setRange} clearable sx={{ width: 250, '@media (max-width: 576px)': { width: '100%' } }} />
+        <PeriodPicker aria-label="Periode jadwal kelas" placeholder={yearOnly ? `Sepanjang ${year}` : 'Semua periode'} value={range} onChange={setRange} clearable sx={{ width: 250, '@media (max-width: 576px)': { width: '100%' } }} />
       </Group>
 
       <Box sx={{ overflowX: 'auto' }}>
@@ -134,7 +162,7 @@ export default function CourseHistory({ enrollments, courses, assignments }) {
               <th>Jadwal</th>
               <th>Status</th>
               <th>Progres</th>
-              <th>Hasil</th>
+              <th>Hasil dan sertifikat</th>
               <th />
             </tr>
           </thead>
@@ -150,7 +178,7 @@ export default function CourseHistory({ enrollments, courses, assignments }) {
                       {r.course.title}
                     </Text>
                     <Text size="xs" color="dimmed" lineClamp={1}>
-                      {r.cls?.name} · {METHODS[r.cls?.method]?.label || '-'}
+                      {r.cls ? `${r.cls.name} · ${METHODS[r.cls.method]?.label || '-'}` : r.subtitle}
                     </Text>
                   </td>
                   <td style={{ minWidth: 180, maxWidth: 240 }}>
@@ -163,7 +191,7 @@ export default function CourseHistory({ enrollments, courses, assignments }) {
                     </Text>
                   </td>
                   <td style={{ whiteSpace: 'nowrap' }}>
-                    <Text size="sm">{r.cls?.startDate ? formatDateRange(r.cls.startDate, r.cls.endDate) : '-'}</Text>
+                    <Text size="sm">{r.cls?.startDate ? formatDateRange(r.cls.startDate, r.cls.endDate) : r.startDate ? `Terbit ${formatDate(r.startDate)}` : '-'}</Text>
                   </td>
                   <td style={{ maxWidth: 220 }}>
                     <Badge size="sm" color={t.color} variant="filled" sx={{ textTransform: 'none' }}>
@@ -174,7 +202,11 @@ export default function CourseHistory({ enrollments, courses, assignments }) {
                     </Text>
                   </td>
                   <td style={{ width: 130 }}>
-                    {r.total ? (
+                    {r.external ? (
+                      <Text size="xs" color="dimmed">
+                        {r.learningSeconds ? `${hours(r.learningSeconds)} jam LH` : r.claimedSeconds ? `${hours(r.claimedSeconds)} jam LH diajukan` : 'Tanpa LH'}
+                      </Text>
+                    ) : r.total ? (
                       <>
                         <Text size="xs" color="dimmed">
                           {r.done}/{r.total} materi · {hours(r.learningSeconds)} jam
@@ -187,16 +219,33 @@ export default function CourseHistory({ enrollments, courses, assignments }) {
                       </Text>
                     )}
                   </td>
-                  <td style={{ whiteSpace: 'nowrap' }}>
-                    <Text size="xs" color="dimmed">
-                      {r.pre != null ? `Pre ${r.pre}` : 'Pre -'} · {r.post != null ? `Post ${r.post}` : 'Post -'}
-                    </Text>
-                    <Text size="xs" color="dimmed">
-                      {r.certificates ? `${r.certificates} sertifikat` : 'Belum ada sertifikat'}
-                    </Text>
+                  <td style={{ minWidth: 200 }}>
+                    {!r.external && (
+                      <Text size="xs" color="dimmed">
+                        {r.pre != null ? `Pre ${r.pre}` : 'Pre -'} · {r.post != null ? `Post ${r.post}` : 'Post -'}
+                      </Text>
+                    )}
+                    {r.certs.length ? (
+                      <Stack spacing={4} mt={r.external ? 0 : 4} align="flex-start">
+                        {r.certs.map((c) => {
+                          const st = certState(c);
+                          return (
+                            <UnstyledButton key={c.id} onClick={() => setDetail(c.id)} aria-label={`Lihat sertifikat ${c.kind}`}>
+                              <Badge size="sm" color={st.color} variant="light" sx={{ textTransform: 'none', cursor: 'pointer', '&:hover': { filter: 'brightness(0.95)' } }}>
+                                {c.kind} · {st.label}
+                              </Badge>
+                            </UnstyledButton>
+                          );
+                        })}
+                      </Stack>
+                    ) : (
+                      <Text size="xs" color="dimmed">
+                        Belum ada sertifikat
+                      </Text>
+                    )}
                   </td>
                   <td style={{ textAlign: 'right' }}>
-                    <Button size="xs" variant={act.primary ? 'filled' : 'default'} onClick={() => navigate(act.to)}>
+                    <Button size="xs" variant={act.primary ? 'filled' : 'default'} onClick={() => (act.cert ? setDetail(act.cert) : navigate(act.to))}>
                       {act.label}
                     </Button>
                   </td>
@@ -216,6 +265,7 @@ export default function CourseHistory({ enrollments, courses, assignments }) {
           </Group>
         )}
       </Box>
+      <CertDetailModal id={detail} onClose={() => setDetail(null)} />
     </Paper>
   );
 }

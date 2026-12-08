@@ -1,103 +1,207 @@
-// Kursus untuk Anda di tab Kompetensi Pengembangan Saya (MOM rapat 2026-12-01): kursus Wajib
-// (Penugasan, Sesuai jabatan, PICA) dan Fundamental dipindah dari beranda ke sini.
-// Wajib sesuai jabatan dihitung otomatis (rumpun dan fungsi sama); Penugasan,
-// PICA, dan Fundamental diatur Admin Corpu.
+// Kategori kursus di Pengembangan Saya (catatan user 2026-12-08, menggantikan tab
+// Jabatan dan Kompetensi). Satu tab per kategori:
+// - Mandatori: sesuai rumpun dan fungsi jabatan, PICA, penugasan / Target Wajib Kelas
+// - Fundamental: ditetapkan manual Admin Corpu saat atau setelah kelas terbit
+// - Rekomendasi: aspirasi karier (IPD), lalu rumpun sama dengan fungsi berbeda
 import { useState } from 'react';
 import dayjs from 'dayjs';
-import { Badge, Box, Group, Paper, SegmentedControl, Stack, Text, UnstyledButton } from '@mantine/core';
-import { IconChevronRight } from '@tabler/icons-react';
-import { useNavigate } from 'react-router-dom';
+import { Box, Group, Paper, Select, SimpleGrid, Text } from '@mantine/core';
 import { EmptyState } from '@/components/ui';
 import { formatDate } from '@/data/format';
-import { ENR_BADGE, enrollmentStatusByCourse } from './CuratedCourses';
+import { CATEGORIES } from '@/data/seed';
+import { courseRumpun } from '@/data/orgData';
+import { enrollmentStatusByCourse } from './CuratedCourses';
+import { CourseCard } from './LearnerUI';
 
 const SOURCES = {
-  assignment: { label: 'Penugasan', color: 'orange' },
-  mandatory: { label: 'Sesuai jabatan', color: 'blue' },
+  assignment: { label: 'Penugasan / target wajib', color: 'orange' },
+  mandatory: { label: 'Sesuai rumpun dan fungsi', color: 'blue' },
   pica: { label: 'PICA', color: 'grape' },
   fundamental: { label: 'Fundamental', color: 'teal' },
+  aspiration: { label: 'Aspirasi karier (IPD)', color: 'violet' },
+  rumpun: { label: 'Rumpun sama, fungsi lain', color: 'cyan' },
+  other: { label: 'Rumpun lain', color: 'gray' },
 };
-const GROUPS = { wajib: ['assignment', 'mandatory', 'pica'], fundamental: ['fundamental'] };
-const DESC = {
-  wajib: 'Kelas target wajib Anda, kursus yang rumpun dan fungsinya sama dengan jabatan Anda, dan kursus PICA dari Admin Corpu.',
-  fundamental: 'Pelatihan dasar untuk seluruh pekerja (K3, regulasi, onboarding, tematik) yang ditetapkan Admin Corpu per periode.',
+
+export const CATEGORY = {
+  mandatori: {
+    title: 'Kursus mandatori',
+    desc: 'Kursus yang rumpun dan fungsinya sama dengan jabatan Anda, kursus PICA, dan kursus yang ditugaskan kepada Anda (Target Wajib Kelas).',
+    keys: ['assignment', 'mandatory', 'pica'],
+    empty: ['Belum ada kursus mandatori', 'Kursus mandatori muncul bila Anda ditugaskan, ada kursus PICA, atau ada kursus untuk rumpun dan fungsi jabatan Anda.'],
+  },
+  fundamental: {
+    title: 'Kursus fundamental',
+    desc: 'Pelatihan dasar untuk seluruh pekerja (K3, regulasi, onboarding, tematik). Ditetapkan Admin Corpu saat kelas terbit atau sesudahnya.',
+    keys: ['fundamental'],
+    empty: ['Belum ada kursus fundamental', 'Kursus fundamental ditetapkan Admin Corpu per kelas.'],
+  },
+  rekomendasi: {
+    title: 'Kursus rekomendasi',
+    desc: 'Kursus sesuai aspirasi karier Anda (IPD), lalu kursus satu rumpun dengan jabatan Anda tetapi fungsinya berbeda.',
+    keys: ['recommended'],
+    empty: ['Belum ada rekomendasi', 'Rekomendasi muncul dari aspirasi karier Anda dan kursus lain di rumpun jabatan Anda.'],
+  },
 };
+// Nama lama tetap diterima.
+const ALIAS = { wajib: 'mandatori' };
+
+// Status kartu dan filter status (catatan user 2026-12-08).
+const STATES = {
+  ongoing: { label: 'Sedang Anda ikuti', color: 'blue' },
+  registered: { label: 'Sudah terdaftar', color: 'indigo' },
+  pending: { label: 'Menunggu persetujuan', color: 'yellow' },
+  notyet: { label: 'Belum mulai', color: 'gray' },
+  done: { label: 'Sudah selesai', color: 'teal' },
+  late: { label: 'Terlewat', color: 'red' },
+};
+const UPCOMING = { label: 'Akan datang', color: 'cyan' };
+
+const srcOf = (r) => (r.key === 'other' ? 'other' : r.key === 'recommended' ? (String(r.note || '').startsWith('Aspirasi') ? 'aspiration' : 'rumpun') : r.key);
+
+// Kelas yang menentukan tanggal: kelas yang Anda ikuti, atau kelas berikutnya
+// yang belum dimulai bila Anda belum terdaftar.
+function classOf(r, enrollments, status, today) {
+  const mine = enrollments.filter((e) => e.courseId === r.course.id && !['REJECTED', 'CANCELLED'].includes(e.status));
+  if (mine.length) return (mine.find((e) => e.status === status) || mine[0]).cls || null;
+  return (r.course.classes || []).filter((k) => k.startDate && k.startDate > today).sort((a, b) => a.startDate.localeCompare(b.startDate))[0] || null;
+}
 
 // Satu baris per kursus; kursus yang muncul di beberapa daftar mengambil sumber pertama.
 export function forYouRows(catalog, group, enrollments = []) {
+  const seen = new Set();
+  const rows = CATEGORY[ALIAS[group] || group].keys
+    .flatMap((key) => (catalog?.[key] || []).map((r) => ({ ...r, key })))
+    .filter((r) => !seen.has(r.course.id) && seen.add(r.course.id));
+  return decorate(rows, enrollments);
+}
+
+// Status, sumber, dan tanggal mulai tiap baris.
+function decorate(rows, enrollments) {
   const status = enrollmentStatusByCourse(enrollments);
   const today = dayjs().format('YYYY-MM-DD');
-  const seen = new Set();
-  return GROUPS[group]
-    .flatMap((key) => (catalog?.[key] || []).map((r) => ({ ...r, key })))
-    .filter((r) => !seen.has(r.course.id) && seen.add(r.course.id))
-    .map((r) => ({ ...r, status: status[r.course.id] || null, late: !!r.due && r.due < today && status[r.course.id] !== 'COMPLETED' }))
+  return rows
+    .map((r) => {
+      const st = status[r.course.id] || null;
+      const late = (!!r.due && r.due < today && st !== 'COMPLETED') || st === 'MISSED';
+      const cls = classOf(r, enrollments, st, today);
+      const startsAt = cls?.startDate && cls.startDate > today && st !== 'COMPLETED' ? cls.startDate : null;
+      const state =
+        st === 'COMPLETED' ? 'done'
+        : late ? 'late'
+        : st === 'PENDING_APPROVAL' || st === 'PENDING_TRAVEL' ? 'pending'
+        : st === 'ONGOING' ? (startsAt ? 'registered' : 'ongoing')
+        : 'notyet';
+      return { ...r, src: srcOf(r), status: st, late, state, startsAt };
+    })
     .sort((a, b) => (a.status === 'COMPLETED') - (b.status === 'COMPLETED') || (a.due || '9999').localeCompare(b.due || '9999'));
 }
 
 export const openCount = (rows) => rows.filter((r) => r.status !== 'COMPLETED').length;
 
-export default function CoursesForYou({ catalog, enrollments }) {
-  const navigate = useNavigate();
-  const [group, setGroup] = useState('wajib');
-  const lists = { wajib: forYouRows(catalog, 'wajib', enrollments), fundamental: forYouRows(catalog, 'fundamental', enrollments) };
-  const rows = lists[group];
+export default function CoursesForYou({ catalog, enrollments, group = 'mandatori', courses = [], ownRumpun }) {
+  const cat = CATEGORY[group];
+  const rec = forYouRows(catalog, group, enrollments);
+  // Rekomendasi: filter rumpun selain rumpun peserta (catatan user 2026-12-08). Memilih
+  // satu rumpun menampilkan rekomendasi di rumpun itu dan kursus terbit lain di rumpun itu.
+  const [rumpun, setRumpun] = useState('ALL');
+  const withRumpun = group === 'rekomendasi';
+  const inRumpun = (c, name) => courseRumpun(c).includes(name);
+  const rumpunRows = (name) => {
+    const own = rec.filter((r) => inRumpun(r.course, name));
+    const ids = new Set(own.map((r) => r.course.id));
+    const extra = courses.filter((c) => inRumpun(c, name) && !ids.has(c.id)).map((course) => ({ course, key: 'other', note: `Rumpun ${name}` }));
+    return [...own, ...decorate(extra, enrollments)];
+  };
+  // Rumpun tanpa kursus tidak ditampilkan.
+  const rumpunOpts = withRumpun
+    ? CATEGORIES.filter((c) => c !== ownRumpun)
+        .map((name) => ({ name, n: rumpunRows(name).length }))
+        .filter((x) => x.n > 0)
+        .map((x) => ({ value: x.name, label: `${x.name} (${x.n})` }))
+    : [];
+  const all = withRumpun && rumpun !== 'ALL' ? rumpunRows(rumpun) : rec;
+  const present = Object.keys(SOURCES).filter((s) => all.some((r) => r.src === s));
+  const [src, setSrc] = useState('ALL');
+  const [state, setState] = useState('ALL');
+  // Filter sumber dan status digabung; jumlah di pil status mengikuti sumber terpilih.
+  const bySrc = src === 'ALL' ? all : all.filter((r) => r.src === src);
+  const inState = (r, k) => (k === 'upcoming' ? !!r.startsAt : r.state === k);
+  const rows = state === 'ALL' ? bySrc : bySrc.filter((r) => inState(r, state));
+  const open = openCount(all);
+  const upcomingCount = all.filter((r) => r.startsAt).length;
+  const stateKeys = ['upcoming', ...Object.keys(STATES)].filter((k) => bySrc.some((r) => inState(r, k)) || state === k);
 
   return (
-    <Paper p="lg" sx={{ border: '1px solid #E4E8EE', borderRadius: 16 }}>
-      <Group position="apart" align="flex-start" mb="xs" spacing="sm">
-        <Box sx={{ minWidth: 0, flex: '1 1 260px' }}>
-          <Text weight={700}>Kursus untuk Anda</Text>
-          <Text size="sm" color="dimmed">
-            {DESC[group]}
-          </Text>
-        </Box>
-        <SegmentedControl
-          value={group}
-          onChange={setGroup}
+    <Box>
+      <Text weight={700} sx={{ fontSize: 19 }}>
+        {cat.title}
+      </Text>
+      <Text size="sm" color="dimmed">
+        {cat.desc}
+      </Text>
+      <Text size="sm" mt={6} mb="sm">
+        <b>{all.length}</b> kursus · {open} belum selesai · {all.length - open} selesai{upcomingCount ? ` · ${upcomingCount} akan datang` : ''}
+      </Text>
+      {/* Filter sumber dan status sebagai dropdown (catatan user 2026-12-08). */}
+      <Group spacing="sm" mb="md" align="flex-end">
+        {withRumpun && (
+          <Select
+            label={ownRumpun ? `Rumpun lain (selain ${ownRumpun})` : 'Rumpun lain'}
+            value={rumpun}
+            onChange={(v) => {
+              setRumpun(v || 'ALL');
+              setSrc('ALL');
+              setState('ALL');
+            }}
+            data={[{ value: 'ALL', label: `Rekomendasi untuk Anda (${rec.length})` }, ...rumpunOpts]}
+            searchable
+            nothingFound="Rumpun tidak ditemukan"
+            sx={{ width: 300, '@media (max-width: 576px)': { width: '100%' } }}
+            withinPortal
+          />
+        )}
+        {present.length > 1 && (
+          <Select
+            label="Sumber"
+            value={src}
+            onChange={(v) => setSrc(v || 'ALL')}
+            data={[{ value: 'ALL', label: `Semua sumber (${all.length})` }, ...present.map((k) => ({ value: k, label: `${SOURCES[k].label} (${all.filter((r) => r.src === k).length})` }))]}
+            sx={{ width: 260, '@media (max-width: 576px)': { width: '100%' } }}
+            withinPortal
+          />
+        )}
+        <Select
+          label="Status"
+          value={state}
+          onChange={(v) => setState(v || 'ALL')}
           data={[
-            { value: 'wajib', label: `Wajib (${openCount(lists.wajib)})` },
-            { value: 'fundamental', label: `Fundamental (${openCount(lists.fundamental)})` },
+            { value: 'ALL', label: `Semua status (${bySrc.length})` },
+            ...stateKeys.map((k) => ({ value: k, label: `${(k === 'upcoming' ? UPCOMING : STATES[k]).label} (${bySrc.filter((r) => inState(r, k)).length})` })),
           ]}
+          sx={{ width: 260, '@media (max-width: 576px)': { width: '100%' } }}
+          withinPortal
         />
       </Group>
-      <Text size="xs" color="dimmed" mb="sm">
-        Angka di tombol = kursus yang belum selesai.
-      </Text>
       {rows.length ? (
-        <Stack spacing={6}>
-          {rows.map((r) => {
-            const badge = r.late ? { label: 'Terlewat', color: 'red' } : r.status ? ENR_BADGE[r.status] : { label: 'Belum mulai', color: 'gray' };
-            return (
-              <UnstyledButton key={r.course.id} onClick={() => navigate(`/belajar/kursus/${r.course.id}`)} sx={{ borderRadius: 10, padding: '10px 12px', border: '1px solid #EEF1F5', '&:hover': { background: '#F8FAFC' } }}>
-                <Group position="apart" noWrap>
-                  <Box sx={{ minWidth: 0 }}>
-                    <Group spacing={6} mb={2}>
-                      <Badge size="xs" variant="light" color={SOURCES[r.key].color} sx={{ textTransform: 'none' }}>
-                        {SOURCES[r.key].label}
-                      </Badge>
-                      {badge && (
-                        <Badge size="xs" variant="filled" color={badge.color} sx={{ textTransform: 'none' }}>
-                          {badge.label}
-                        </Badge>
-                      )}
-                    </Group>
-                    <Text size="sm" weight={600} lineClamp={1}>
-                      {r.course.title}
-                    </Text>
-                    <Text size="xs" color={r.late ? 'red' : 'dimmed'} lineClamp={1}>
-                      {[r.note, r.due && !String(r.note || '').includes('batas') ? `batas ${formatDate(r.due)}` : null].filter(Boolean).join(' · ') || r.course.category}
-                    </Text>
-                  </Box>
-                  <IconChevronRight size={16} color="#98A2B3" style={{ flexShrink: 0 }} />
-                </Group>
-              </UnstyledButton>
-            );
-          })}
-        </Stack>
+        // Kartu kursus seperti di Beranda (catatan user 2026-12-08).
+        <SimpleGrid cols={4} spacing={16} breakpoints={[{ maxWidth: 1200, cols: 3 }, { maxWidth: 900, cols: 2 }, { maxWidth: 560, cols: 1 }]}>
+          {rows.map((r) => (
+            <CourseCard
+              key={r.course.id}
+              course={r.course}
+              compact
+              tags={[SOURCES[r.src], r.startsAt && { label: `${UPCOMING.label} · ${dayjs(r.startsAt).format('D MMM YYYY')}`, color: UPCOMING.color }].filter(Boolean)}
+              status={STATES[r.state]}
+              note={[r.note, r.due && !String(r.note || '').includes('batas') ? `batas ${formatDate(r.due)}` : null].filter(Boolean).join(' · ')}
+            />
+          ))}
+        </SimpleGrid>
       ) : (
-        <EmptyState title={group === 'wajib' ? 'Belum ada kursus wajib' : 'Belum ada kursus fundamental'} body={group === 'wajib' ? 'Kursus wajib muncul bila Anda ditugaskan atau ada kursus untuk rumpun dan fungsi jabatan Anda.' : 'Kursus fundamental ditetapkan Admin Corpu per periode.'} />
+        <Paper p="lg" sx={{ border: '1px solid #E4E8EE', borderRadius: 16 }}>
+          {all.length ? <EmptyState title="Tidak ada kursus untuk filter ini" body="Pilih sumber atau status lain." /> : <EmptyState title={cat.empty[0]} body={cat.empty[1]} />}
+        </Paper>
       )}
-    </Paper>
+    </Box>
   );
 }
