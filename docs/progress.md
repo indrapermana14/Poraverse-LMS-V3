@@ -13,7 +13,7 @@ project: rebuild-lms-v2
 - **Langkah berikutnya:**
   - Analitik, grafik beragam, dan unduh data selesai ([[2026-12-08-analitik-grafik-dan-unduh-data]]); sudah di `main` lewat PR #20. Tunggu masukan user; tanyakan apakah garis akumulasi wallet memang boleh turun saat ada pengembalian dana.
   - Beranda Portaverse (`/`) selesai ([[2026-12-07-beranda-portaverse]]). Tunggu masukan user atas tampilannya.
-  - Tampilan versi 1.20.0 belum dibangun (`npm run snapshots`, commit `dc7e378`), jadi "Lihat versi" belum ada untuk 1.20.0.
+  - Tampilan versi 1.20.0 sudah dibangun (`public/1.20.0/`, dari commit `dc7e378`). Tampilan 1.21.0 dibangun saat versi berikutnya dirilis.
   - Tunggu catatan user berikutnya; semua 19 catatan demo sudah dibangun.
   - Dokumen teknis perlu ditambah kolom Master Vendor (tipe, masa berlaku, status, riwayat).
   - Dokumentasi teknis draft pertama selesai di `docs/teknis/` ([[README]]); menunggu keputusan tech lead di dokumen 05 bagian 10.
@@ -59,6 +59,7 @@ project: rebuild-lms-v2
 - Beranda Portaverse: footer diringkas (`PortalHome.jsx`).
 - Dicek di browser: tiap halaman sebagai Admin Corpu Pusat, Atasan, dan Peserta di 1440 px, sisi peserta juga di ponsel; isi file unduhan diperiksa (termasuk pilihan sebagian dan CSV di Dashboard LMS). Build lolos di tiap commit. Sudah digabung ke `main` lewat PR #20 (commit `f721eb0`, `ada109c`, `dde8045`, `c19fba5`).
 - Belum: file unduhan belum dibuka di Excel; tombol "Unduh daftar ini" di rincian sertifikat dan tampilan Vendor tidak diklik; tur atasan tidak dijalankan ulang setelah tab Dashboard ditambah; tampilan versi 1.20.0 belum dibangun. Garis akumulasi wallet yang turun dijelaskan lewat garis Pengembalian dana (tafsiran, belum dikonfirmasi user).
+- Susulan 2026-12-09: tampilan versi 1.20.0 dibangun dari commit `dc7e378` (`public/1.20.0/`, `src/data/snapshots.js`). Dicek di browser: `/1.20.0/` dan `/1.20.0/belajar/perkembangan` menampilkan versi lama (tab Jabatan dan Kompetensi, tanpa Unduh data); di Riwayat Versi, memilih 1.20.0 mengaktifkan "Lihat versi". Build lolos dan `dist/1.20.0/` ikut tersalin.
 
 ### 2026-12-07 — Beranda Portaverse dengan kartu modul (versi 1.20.0)
 
