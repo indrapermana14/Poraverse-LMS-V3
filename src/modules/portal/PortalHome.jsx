@@ -479,7 +479,9 @@ function AgendaCard({ agenda, selfNipp, onOpen }) {
   const [month, setMonth] = useState(dayjs().startOf('month'));
   const [selected, setSelected] = useState(dayjs().format('YYYY-MM-DD'));
   const [hidden, setHidden] = useState({});
+  // false | true (dari tombol Buat Agenda) | 'day' (dari popup tanggal; batal kembali ke popup)
   const [adding, setAdding] = useState(false);
+  const [dayOpen, setDayOpen] = useState(false);
 
   const visible = agenda.items.filter((a) => !hidden[a.type]);
   const byDay = groupByDay(visible);
@@ -505,6 +507,11 @@ function AgendaCard({ agenda, selfNipp, onOpen }) {
     agenda.add(item);
     setSelected(item.date);
     setMonth(dayjs(item.date).startOf('month'));
+    setAdding(false);
+    setDayOpen(true);
+  };
+  const closeForm = () => {
+    if (adding === 'day') setDayOpen(true);
     setAdding(false);
   };
 
@@ -570,7 +577,7 @@ function AgendaCard({ agenda, selfNipp, onOpen }) {
             const key = d.format('YYYY-MM-DD');
             const items = byDay[key] || [];
             const inMonth = d.isSame(month, 'month');
-            const isSel = key === selected;
+            const isSel = dayOpen && key === selected;
             const isToday = key === today;
             return (
               <Tooltip
@@ -594,7 +601,10 @@ function AgendaCard({ agenda, selfNipp, onOpen }) {
                 }
               >
               <UnstyledButton
-                onClick={() => setSelected(key)}
+                onClick={() => {
+                  setSelected(key);
+                  setDayOpen(true);
+                }}
                 aria-label={`${d.format('D MMMM YYYY')}${items.length ? `, ${items.length} agenda` : ''}`}
                 sx={(t) => ({
                   height: 44,
@@ -623,27 +633,28 @@ function AgendaCard({ agenda, selfNipp, onOpen }) {
             );
           })}
         </Box>
-        <Box
-          pt="sm"
-          sx={{
-            borderTop: '1px solid #EEF1F5',
-          }}
-        >
-          <Group position="apart" mb={4} noWrap>
-            <Group spacing={8} noWrap sx={{ minWidth: 0 }}>
-              <Text size="sm" weight={600} lineClamp={1}>
-                {dayjs(selected).format('dddd, D MMMM')}
-              </Text>
-              {selected === today && (
-                <Badge size="xs" variant="light" sx={{ textTransform: 'none', flexShrink: 0 }}>
-                  Hari ini
-                </Badge>
-              )}
-            </Group>
-            <Button variant="subtle" size="xs" compact leftIcon={<IconPlus size={14} />} onClick={() => setAdding(true)} sx={{ flexShrink: 0 }}>
-              Tambah
-            </Button>
+      </Box>
+      <Text size="xs" color="dimmed" align="center" mt="sm">
+        Klik tanggal untuk melihat atau menambah agenda.
+      </Text>
+      <AgendaForm opened={!!adding} onClose={closeForm} onSave={save} defaultDate={selected} selfNipp={selfNipp} />
+      <Modal
+        opened={dayOpen}
+        onClose={() => setDayOpen(false)}
+        centered
+        radius="lg"
+        size={460}
+        title={
+          <Group spacing={8} noWrap>
+            <Text weight={700}>{dayjs(selected).format('dddd, D MMMM YYYY')}</Text>
+            {selected === today && (
+              <Badge size="xs" variant="light" sx={{ textTransform: 'none' }}>
+                Hari ini
+              </Badge>
+            )}
           </Group>
+        }
+      >
           {dayItems.length ? (
             <Stack spacing={0}>
               {dayItems.map((a, k) => (
@@ -697,9 +708,19 @@ function AgendaCard({ agenda, selfNipp, onOpen }) {
               </Stack>
             </>
           )}
-        </Box>
-      </Box>
-      <AgendaForm opened={adding} onClose={() => setAdding(false)} onSave={save} defaultDate={selected} selfNipp={selfNipp} />
+        <Button
+          fullWidth
+          variant="light"
+          mt="md"
+          leftIcon={<IconPlus size={16} />}
+          onClick={() => {
+            setDayOpen(false);
+            setAdding('day');
+          }}
+        >
+          Tambah agenda di tanggal ini
+        </Button>
+      </Modal>
     </Paper>
   );
 }
