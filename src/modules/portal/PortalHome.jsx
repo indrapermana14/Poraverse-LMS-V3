@@ -25,7 +25,6 @@ import {
 } from '@mantine/core';
 import {
   IconArrowRight,
-  IconAward,
   IconBrandFacebook,
   IconBrandInstagram,
   IconBrandX,
@@ -59,10 +58,11 @@ import { learner } from '@/data/learner';
 import { useAchievements, useMyEnrollments, useWallets } from '@/data/hooks';
 import { formatLH, initials, rupiah } from '@/data/format';
 import { EMPLOYEES } from '@/data/seed';
+import BatikPattern from '@/components/BatikPattern';
+import PortaverseLogo from '@/components/PortaverseLogo';
 import AgendaForm from './AgendaForm';
-import CourseProgress from './CourseProgress';
 import { MODULES } from './modules';
-import { NotifCard, NotifDrawer, PortalBell, usePortalNotifs } from './PortalNotifications';
+import { NotifCard, NotifDrawer, usePortalNotifs } from './PortalNotifications';
 
 dayjs.locale('id');
 
@@ -101,32 +101,10 @@ function useCountUp(target, duration = 900) {
   return value;
 }
 
-function Logo({ size = 36 }) {
-  return (
-    <Box
-      sx={(t) => ({
-        width: size,
-        height: size,
-        borderRadius: size / 3.2,
-        background: t.colors.pelindo[7],
-        color: '#fff',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontWeight: 800,
-        fontSize: size * 0.55,
-        flexShrink: 0,
-      })}
-    >
-      p
-    </Box>
-  );
-}
-
 // Batas layar ponsel; dipakai bersama sx '@media (max-width: 600px)'.
 const PHONE = '(max-width: 600px)';
 
-function TopBar({ user, query, setQuery, onSearch, unread, onBell }) {
+function TopBar({ user, query, setQuery, onSearch }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const phone = useMediaQuery(PHONE);
@@ -135,7 +113,7 @@ function TopBar({ user, query, setQuery, onSearch, unread, onBell }) {
       <Container size={1440} py={10}>
         <Group position="apart" noWrap spacing="md">
           <Group spacing={10} noWrap>
-            <Logo />
+            <PortaverseLogo size={36} />
             <Text weight={700} size="lg" sx={{ '@media (max-width: 600px)': { display: 'none' } }}>
               Portaverse
             </Text>
@@ -157,7 +135,6 @@ function TopBar({ user, query, setQuery, onSearch, unread, onBell }) {
             sx={{ flex: 1, maxWidth: 420 }}
           />
           <Group spacing={6} noWrap>
-            <PortalBell unread={unread} onClick={onBell} />
             <Menu position="bottom-end" width={240} shadow="md">
               <Menu.Target>
                 <UnstyledButton aria-label="Menu profil">
@@ -566,8 +543,9 @@ function AgendaCard({ agenda, selfNipp, onOpen }) {
           </Badge>
         ))}
       </Group>
-      <Box sx={{ display: 'grid', gap: 24 }}>
-        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4, alignContent: 'start' }}>
+      <Box sx={{ display: 'grid', gap: 24, flex: 1 }}>
+        {/* Baris tanggal ikut memanjang setinggi Statistik di sebelahnya. */}
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gridTemplateRows: 'auto repeat(6, minmax(44px, 1fr))', gap: 4 }}>
           {['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((d) => (
             <Text key={d} size="xs" color="dimmed" weight={600} align="center" py={4}>
               {d}
@@ -607,7 +585,8 @@ function AgendaCard({ agenda, selfNipp, onOpen }) {
                 }}
                 aria-label={`${d.format('D MMMM YYYY')}${items.length ? `, ${items.length} agenda` : ''}`}
                 sx={(t) => ({
-                  height: 44,
+                  height: '100%',
+                  minHeight: 44,
                   borderRadius: 10,
                   display: 'flex',
                   flexDirection: 'column',
@@ -739,7 +718,9 @@ function Footer() {
         <SimpleGrid cols={3} spacing={32} breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
           <Box>
             <Group spacing={10}>
-              <Box sx={{ width: 32, height: 32, borderRadius: 10, background: '#fff', color: '#063A66', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800 }}>p</Box>
+              <Box sx={{ width: 32, height: 32, borderRadius: 10, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <PortaverseLogo size={24} />
+              </Box>
               <Text weight={700}>Portaverse</Text>
             </Group>
             <Text size="sm" mt="sm" sx={{ opacity: 0.75 }}>
@@ -816,7 +797,6 @@ export default function PortalHome() {
     if (matches.length === 1) open(matches[0].key);
   };
 
-  const courses = (enr.data || []).filter((e) => ['ONGOING', 'PENDING_APPROVAL', 'PENDING_TRAVEL', 'COMPLETED'].includes(e.status));
   const learningAgenda = (enr.data || [])
     .filter((e) => !['REJECTED', 'CANCELLED'].includes(e.status) && e.cls?.startDate)
     .flatMap((e) => {
@@ -845,7 +825,7 @@ export default function PortalHome() {
 
   return (
     <Box sx={{ minHeight: '100vh', background: '#F3F5F8', '@keyframes portalFade': { from: { opacity: 0, transform: 'translateY(6px)' }, to: { opacity: 1, transform: 'none' } }, '@keyframes portalFloat': { '0%, 100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-6px)' } } }}>
-      <TopBar user={user} query={query} setQuery={setQuery} onSearch={onSearch} unread={notifs.unread} onBell={() => setNotifOpen(true)} />
+      <TopBar user={user} query={query} setQuery={setQuery} onSearch={onSearch} />
 
       {/* Hero */}
       <Box
@@ -858,8 +838,14 @@ export default function PortalHome() {
           overflow: 'hidden',
         })}
       >
-        <Box sx={{ position: 'absolute', right: -80, bottom: -120, width: 360, height: 360, borderRadius: '50%', border: '48px solid rgba(255,255,255,0.06)' }} />
-        <Container size={1440} pt={phone ? 20 : 40}>
+        {/* Ornamen batik di kiri dan kanan, memudar ke tengah; disembunyikan di ponsel. */}
+        <Box sx={{ position: 'absolute', left: -24, top: 16, maskImage: 'linear-gradient(to right, #000 35%, transparent)', WebkitMaskImage: 'linear-gradient(to right, #000 35%, transparent)', '@media (max-width: 600px)': { display: 'none' } }}>
+          <BatikPattern />
+        </Box>
+        <Box sx={{ position: 'absolute', right: -24, top: 16, maskImage: 'linear-gradient(to left, #000 35%, transparent)', WebkitMaskImage: 'linear-gradient(to left, #000 35%, transparent)', '@media (max-width: 600px)': { display: 'none' } }}>
+          <BatikPattern flip />
+        </Box>
+        <Container size={1440} pt={phone ? 20 : 40} sx={{ position: 'relative' }}>
           <SimpleGrid cols={2} spacing={phone ? 20 : 32} breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
             <Group noWrap spacing="xl" align="center">
               <Stack spacing={phone ? 6 : 14} justify="center" sx={{ flex: 1, minWidth: 0 }}>
@@ -869,7 +855,6 @@ export default function PortalHome() {
                 <Title order={1} sx={{ fontSize: 34, lineHeight: 1.2, letterSpacing: -0.4, '@media (max-width: 600px)': { fontSize: 26 } }}>
                   {greeting()}, {user.firstName}!
                 </Title>
-                <Text sx={{ opacity: 0.85 }}>Menghubungkan BUMN 1 Pelabuhan bersama Portaverse.</Text>
                 {/* Di ponsel nama sudah ada di sapaan dan avatar bilah atas. */}
                 <Group spacing={12} noWrap mt="xs" p="sm" sx={{ '@media (max-width: 600px)': { display: 'none' }, background: 'rgba(255,255,255,0.1)', borderRadius: 14, border: '1px solid rgba(255,255,255,0.18)', maxWidth: 460 }}>
                   <Avatar size={48} radius="xl" sx={{ border: '2px solid rgba(255,255,255,0.6)' }} color="pelindo" variant="filled">
@@ -932,19 +917,19 @@ export default function PortalHome() {
         </Alert>
         )}
 
-        {/* Statistik */}
-        <Box mt={40}>
+        {/* Statistik dan Agenda berdampingan dengan tinggi sama; bertumpuk di layar sempit */}
+        <SimpleGrid mt={40} cols={2} spacing={32} breakpoints={[{ maxWidth: 'md', cols: 1, spacing: 40 }]}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
           <Title order={3}>Statistik Penting</Title>
           <Text size="sm" color="dimmed" mb="md">
             Ringkasan kinerja dan pembelajaran Anda.
           </Text>
           <Box
             p={phone ? 'xs' : 'md'}
-            sx={(t) => ({ borderRadius: phone ? 18 : 22, background: `linear-gradient(135deg, ${t.colors.pelindo[7]}, ${t.colors.pelindo[8]})` })}
+            sx={(t) => ({ flex: 1, display: 'flex', borderRadius: phone ? 18 : 22, background: `linear-gradient(135deg, ${t.colors.pelindo[7]}, ${t.colors.pelindo[8]})` })}
           >
-            <SimpleGrid cols={5} spacing={phone ? 8 : 'md'} breakpoints={[{ maxWidth: 'lg', cols: 3 }, { maxWidth: 'sm', cols: 2 }, { maxWidth: 600, cols: 1 }]}>
+            <SimpleGrid cols={2} spacing={phone ? 8 : 'md'} breakpoints={[{ maxWidth: 600, cols: 1 }]} sx={{ flex: 1 }}>
               <StatTile icon={IconChartBar} color="red" row={phone} label="Nilai Kinerja Individu 2024" value={21.59} format={(n) => n.toFixed(2)} foot="Portaverse Performance" hint="Nilai kinerja individu tahun terakhir dari Portaverse Performance." />
-              <StatTile icon={IconAward} color="yellow" row={phone} label="Portaverse Point" value={2} format={(n) => `${Math.round(n)} pts`} foot="Learning 2 pts · KM –" hint="Poin dari aktivitas Learning dan Knowledge Management." />
               <StatTile
                 icon={IconClock}
                 color="teal"
@@ -963,32 +948,15 @@ export default function PortalHome() {
           </Box>
         </Box>
 
-        {/* Agenda dan Proses Kursus berdampingan dengan tinggi sama; bertumpuk di layar sempit */}
-        <SimpleGrid mt={40} cols={2} spacing={32} breakpoints={[{ maxWidth: 'md', cols: 1, spacing: 40 }]}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-            <Box mb="md">
-              <Title order={3}>Agenda</Title>
-              <Text size="sm" color="dimmed">
-                Jadwal kelas dan kegiatan Anda.
-              </Text>
-            </Box>
-            <AgendaCard agenda={agenda} selfNipp={user.nipp} onOpen={goLearn} />
+        <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+          <Box mb="md">
+            <Title order={3}>Agenda</Title>
+            <Text size="sm" color="dimmed">
+              Jadwal kelas dan kegiatan Anda.
+            </Text>
           </Box>
-
-          <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-            <Group position="apart" mb="md" align="flex-end" noWrap>
-              <Box>
-                <Title order={3}>Proses Kursus</Title>
-                <Text size="sm" color="dimmed">
-                  Lanjutkan pembelajaran kursus Anda.
-                </Text>
-              </Box>
-              <Button variant="subtle" compact={phone} rightIcon={<IconArrowRight size={16} />} onClick={() => open('lms')} sx={{ flexShrink: 0 }}>
-                {phone ? 'Lihat semua' : 'Buka Portaverse Learning'}
-              </Button>
-            </Group>
-            <CourseProgress enrollments={courses} onExplore={() => goLearn('/belajar/jelajah')} />
-          </Box>
+          <AgendaCard agenda={agenda} selfNipp={user.nipp} onOpen={goLearn} />
+        </Box>
         </SimpleGrid>
       </Container>
 

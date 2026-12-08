@@ -47,6 +47,7 @@ import { initials } from '@/data/format';
 import HelpButton, { helpBase, openHelp } from '@/modules/guide/HelpButton';
 import ChangelogModal, { openChangelog } from '@/components/ChangelogModal';
 import { openTourChooser } from '@/modules/tour/TourHost';
+import PortaverseLogo from '@/components/PortaverseLogo';
 import { CURRENT_VERSION } from '@/data/changelog';
 import { guideLink } from '@/modules/guide/guideLink';
 import { ADMIN_FOOTER_LINK, ADMIN_NAV } from './navConfig';
@@ -55,25 +56,7 @@ const SIDEBAR_W = 290;
 const RAIL_W = 80;
 
 function LogoMark({ size = 34 }) {
-  return (
-    <Box
-      sx={(t) => ({
-        width: size,
-        height: size,
-        borderRadius: size / 3.4,
-        background: t.colors.pelindo[7],
-        color: '#fff',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontWeight: 800,
-        fontSize: size * 0.55,
-        flexShrink: 0,
-      })}
-    >
-      p
-    </Box>
-  );
+  return <PortaverseLogo size={size} />;
 }
 
 function useIsActive() {

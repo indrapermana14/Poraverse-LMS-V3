@@ -18,6 +18,7 @@ import IwExpiryAlert from '../components/IwExpiryAlert';
 import { courseRumpun } from '@/data/orgData';
 import { coursesFor, isShort, takenIds } from '../growth';
 import { forYouRows, openCount } from '../components/CoursesForYou';
+import BatikPattern from '@/components/BatikPattern';
 
 const ORDER = { ONGOING: 0, PENDING_APPROVAL: 1, PENDING_TRAVEL: 1, COMPLETED: 2 };
 
@@ -122,8 +123,12 @@ export default function LearnerHome() {
       <Paper
         p="xl"
         mb="lg"
-        sx={{ borderRadius: 20, background: 'linear-gradient(120deg, #0B5FA5 0%, #0E7C9A 100%)', color: '#fff', '@media (max-width: 768px)': { padding: 18 } }}
+        sx={{ position: 'relative', overflow: 'hidden', borderRadius: 20, background: 'linear-gradient(120deg, #0B5FA5 0%, #0E7C9A 100%)', color: '#fff', '@media (max-width: 768px)': { padding: 18 }, '& > *:not(.batik)': { position: 'relative' } }}
       >
+        {/* Ornamen batik di sisi kanan, memudar ke kiri; disembunyikan di ponsel. */}
+        <Box className="batik" sx={{ position: 'absolute', right: 0, top: -24, maskImage: 'linear-gradient(to left, #000 30%, transparent)', WebkitMaskImage: 'linear-gradient(to left, #000 30%, transparent)', '@media (max-width: 600px)': { display: 'none' } }}>
+          <BatikPattern flip cell={26} />
+        </Box>
         <Text weight={700} sx={{ fontSize: 26, '@media (max-width: 768px)': { fontSize: 21 } }}>
           Halo, {user.firstName}
         </Text>
