@@ -26,12 +26,10 @@ import {
 import {
   IconArrowRight,
   IconAward,
-  IconBook2,
   IconBrandFacebook,
   IconBrandInstagram,
   IconBrandX,
   IconBrandYoutube,
-  IconBulb,
   IconBulbFilled,
   IconCalendarEvent,
   IconCalendarPlus,
@@ -39,18 +37,14 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconClock,
-  IconHeartHandshake,
   IconInfoCircle,
   IconLink,
   IconLogout,
   IconMail,
   IconMapPin,
-  IconSchool,
   IconSearch,
-  IconTargetArrow,
   IconTrash,
   IconUserCircle,
-  IconUsersGroup,
   IconWallet,
   IconX,
 } from '@tabler/icons-react';
@@ -61,26 +55,17 @@ import 'dayjs/locale/id';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { setRole } from '@/app/sessionSlice';
-import NotificationBell from '@/components/NotificationBell';
-import NotificationList from '@/components/NotificationList';
 import { learner } from '@/data/learner';
 import { useAchievements, useMyEnrollments, useWallets } from '@/data/hooks';
 import { formatLH, initials, rupiah } from '@/data/format';
 import { MyCourseCard, Scroller } from '@/modules/learner/components/HomeRows';
 import { EMPLOYEES } from '@/data/seed';
 import AgendaForm from './AgendaForm';
+import { MODULES } from './modules';
+import { NotifCard, NotifDrawer, PortalBell, usePortalNotifs } from './PortalNotifications';
 
 dayjs.locale('id');
 
-export const MODULES = [
-  { key: 'kms', code: 'KMS', name: 'Knowledge Management', icon: IconBook2, color: '#0E9384', bg: '#E6F6F4' },
-  { key: 'lms', code: 'LMS', name: 'Learning Management', icon: IconSchool, color: '#0B5FA5', bg: '#EAF3FB', to: '/belajar' },
-  { key: 'tms', code: 'TMS', name: 'Talent Management', icon: IconUsersGroup, color: '#7A5AF8', bg: '#F1EEFE' },
-  { key: 'ims', code: 'IMS', name: 'Innovation Management', icon: IconBulb, color: '#DC6803', bg: '#FEF4E6' },
-  { key: 'cms', code: 'CMS', name: 'Culture Management', icon: IconHeartHandshake, color: '#DD2590', bg: '#FDEEF6' },
-  { key: 'pms', code: 'PMS', name: 'Performance Management', icon: IconTargetArrow, color: '#D92D20', bg: '#FEEEEC' },
-  { key: 'em', code: 'EM', name: 'Employee Management', icon: IconUserCircle, color: '#475467', bg: '#F0F2F5' },
-];
 
 const AGENDA_TYPES = {
   pribadi: { label: 'Agenda Pribadi', color: '#0B5FA5' },
@@ -141,7 +126,7 @@ function Logo({ size = 36 }) {
 // Batas layar ponsel; dipakai bersama sx '@media (max-width: 600px)'.
 const PHONE = '(max-width: 600px)';
 
-function TopBar({ user, query, setQuery, onSearch }) {
+function TopBar({ user, query, setQuery, onSearch, unread, onBell }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const phone = useMediaQuery(PHONE);
@@ -172,7 +157,7 @@ function TopBar({ user, query, setQuery, onSearch }) {
             sx={{ flex: 1, maxWidth: 420 }}
           />
           <Group spacing={6} noWrap>
-            <NotificationBell />
+            <PortalBell unread={unread} onClick={onBell} />
             <Menu position="bottom-end" width={240} shadow="md">
               <Menu.Target>
                 <UnstyledButton aria-label="Menu profil">
@@ -418,8 +403,6 @@ function useAgenda(learningAgenda) {
   };
 }
 
-const byStart = (a, b) => `${a.date}${a.start || ''}`.localeCompare(`${b.date}${b.start || ''}`);
-
 function groupByDay(items) {
   const map = {};
   items.forEach((a) => {
@@ -538,198 +521,73 @@ function AgendaCard({ agenda, selfNipp }) {
           </Badge>
         ))}
       </Group>
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
-        {['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((d) => (
-          <Text key={d} size="xs" color="dimmed" weight={600} align="center" py={4}>
-            {d}
-          </Text>
-        ))}
-        {cells.map((d) => {
-          const key = d.format('YYYY-MM-DD');
-          const items = byDay[key] || [];
-          const inMonth = d.isSame(month, 'month');
-          const isSel = key === selected;
-          const isToday = key === today;
-          return (
-            <UnstyledButton
-              key={key}
-              onClick={() => setSelected(key)}
-              aria-label={`${d.format('D MMMM YYYY')}${items.length ? `, ${items.length} agenda` : ''}`}
-              sx={(t) => ({
-                height: 44,
-                borderRadius: 10,
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 3,
-                background: isSel ? t.colors.pelindo[7] : isToday ? t.colors.pelindo[0] : 'transparent',
-                color: isSel ? '#fff' : inMonth ? t.colors.gray[8] : t.colors.gray[4],
-                fontWeight: isToday || isSel ? 700 : 400,
-                '&:hover': { background: isSel ? t.colors.pelindo[7] : t.colors.gray[0] },
-              })}
-            >
-              <Text size="sm" inherit>
-                {d.date()}
-              </Text>
-              <Group spacing={3} sx={{ height: 5 }}>
-                {[...new Set(items.map((a) => a.type))].map((ty) => (
-                  <Box key={ty} sx={{ width: 5, height: 5, borderRadius: 3, background: isSel ? '#fff' : AGENDA_TYPES[ty].color }} />
-                ))}
-              </Group>
-            </UnstyledButton>
-          );
-        })}
-      </Box>
-      <Box mt="md" pt="sm" sx={{ borderTop: '1px solid #EEF1F5', flex: 1 }}>
-        <Text size="sm" weight={600} mb={6}>
-          {dayjs(selected).format('dddd, D MMMM YYYY')}
-        </Text>
-        {dayItems.length ? (
-          <Stack spacing={8}>
-            {dayItems.map((a, k) => (
-              <AgendaItem key={a.id || k} a={a} onRemove={a.id ? () => agenda.remove(a.id) : null} />
-            ))}
-          </Stack>
-        ) : (
-          <Text size="sm" color="dimmed">
-            Tidak ada agenda di tanggal ini.
-          </Text>
-        )}
-      </Box>
-      <AgendaForm opened={adding} onClose={() => setAdding(false)} onSave={save} defaultDate={selected} selfNipp={selfNipp} />
-    </Paper>
-  );
-}
-
-// Kalender mingguan di bagian atas: 7 hari bertanda titik agenda, lalu agenda terdekat
-// mulai hari yang dipilih. Kalender bulanan lengkap ada di bagian Agenda.
-function WeekAgendaCard({ agenda, selfNipp, onSeeMonth }) {
-  const todayKey = dayjs().format('YYYY-MM-DD');
-  const monday = dayjs().startOf('day').subtract((dayjs().day() + 6) % 7, 'day');
-  const [week, setWeek] = useState(monday);
-  const [selected, setSelected] = useState(todayKey);
-  const [adding, setAdding] = useState(false);
-
-  const days = Array.from({ length: 7 }, (_, k) => week.add(k, 'day'));
-  const end = days[6];
-  const range = week.isSame(end, 'month') ? `${week.format('D')}–${end.format('D MMMM YYYY')}` : `${week.format('D MMM')} – ${end.format('D MMM YYYY')}`;
-  const byDay = groupByDay(agenda.items);
-  const upcoming = agenda.items.filter((a) => a.date >= selected).sort(byStart).slice(0, 3);
-  const thisWeek = week.isSame(monday, 'day');
-
-  const shift = (n) => {
-    const next = week.add(n, 'week');
-    setWeek(next);
-    setSelected(next.isSame(monday, 'day') ? todayKey : next.format('YYYY-MM-DD'));
-  };
-  const save = (item) => {
-    agenda.add(item);
-    setAdding(false);
-  };
-
-  return (
-    <Paper
-      p="lg"
-      sx={{ '@media (max-width: 600px)': { padding: 16 } }}
-      style={{ borderRadius: 20, height: '100%', display: 'flex', flexDirection: 'column', boxShadow: '0 12px 32px rgba(6,58,102,0.18)' }}
-    >
-      <Group position="apart" noWrap align="flex-start" spacing="xs">
-        <Box sx={{ minWidth: 0 }}>
-          <Text size="xs" color="dimmed" weight={600}>
-            {thisWeek ? 'Agenda minggu ini' : 'Agenda'}
-          </Text>
-          <Text weight={700} lineClamp={1}>
-            {range}
-          </Text>
+      <Box sx={{ display: 'grid', gap: 24, '@media (min-width: 992px)': { gridTemplateColumns: '3fr 2fr' } }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4, alignContent: 'start' }}>
+          {['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((d) => (
+            <Text key={d} size="xs" color="dimmed" weight={600} align="center" py={4}>
+              {d}
+            </Text>
+          ))}
+          {cells.map((d) => {
+            const key = d.format('YYYY-MM-DD');
+            const items = byDay[key] || [];
+            const inMonth = d.isSame(month, 'month');
+            const isSel = key === selected;
+            const isToday = key === today;
+            return (
+              <UnstyledButton
+                key={key}
+                onClick={() => setSelected(key)}
+                aria-label={`${d.format('D MMMM YYYY')}${items.length ? `, ${items.length} agenda` : ''}`}
+                sx={(t) => ({
+                  height: 44,
+                  borderRadius: 10,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 3,
+                  background: isSel ? t.colors.pelindo[7] : isToday ? t.colors.pelindo[0] : 'transparent',
+                  color: isSel ? '#fff' : inMonth ? t.colors.gray[8] : t.colors.gray[4],
+                  fontWeight: isToday || isSel ? 700 : 400,
+                  '&:hover': { background: isSel ? t.colors.pelindo[7] : t.colors.gray[0] },
+                })}
+              >
+                <Text size="sm" inherit>
+                  {d.date()}
+                </Text>
+                <Group spacing={3} sx={{ height: 5 }}>
+                  {[...new Set(items.map((a) => a.type))].map((ty) => (
+                    <Box key={ty} sx={{ width: 5, height: 5, borderRadius: 3, background: isSel ? '#fff' : AGENDA_TYPES[ty].color }} />
+                  ))}
+                </Group>
+              </UnstyledButton>
+            );
+          })}
         </Box>
-        <Group spacing={4} noWrap>
-          <ActionIcon variant="default" radius="xl" onClick={() => shift(-1)} aria-label="Minggu sebelumnya">
-            <IconChevronLeft size={16} />
-          </ActionIcon>
-          <ActionIcon variant="default" radius="xl" onClick={() => shift(1)} aria-label="Minggu berikutnya">
-            <IconChevronRight size={16} />
-          </ActionIcon>
-          <Tooltip label="Buat Agenda" withArrow>
-            <ActionIcon variant="filled" color="pelindo" radius="xl" onClick={() => setAdding(true)} aria-label="Buat Agenda">
-              <IconCalendarPlus size={16} />
-            </ActionIcon>
-          </Tooltip>
-        </Group>
-      </Group>
-
-      <Box mt="sm" sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
-        {days.map((d) => {
-          const key = d.format('YYYY-MM-DD');
-          const types = [...new Set((byDay[key] || []).map((a) => a.type))];
-          const isSel = key === selected;
-          const isToday = key === todayKey;
-          return (
-            <UnstyledButton
-              key={key}
-              onClick={() => setSelected(key)}
-              aria-label={`${d.format('dddd, D MMMM')}${types.length ? `, ${byDay[key].length} agenda` : ''}`}
-              aria-pressed={isSel}
-              sx={(t) => ({
-                borderRadius: 12,
-                padding: '6px 0 7px',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 2,
-                background: isSel ? t.colors.pelindo[7] : isToday ? t.colors.pelindo[0] : 'transparent',
-                color: isSel ? '#fff' : t.colors.gray[8],
-                '&:hover': { background: isSel ? t.colors.pelindo[7] : t.colors.gray[0] },
-              })}
-            >
-              <Text size={11} sx={{ opacity: isSel ? 0.85 : 0.6 }} inherit={false} color={isSel ? '#fff' : undefined}>
-                {d.format('ddd')}
-              </Text>
-              <Text weight={isToday || isSel ? 700 : 500} size="md">
-                {d.date()}
-              </Text>
-              <Group spacing={3} sx={{ height: 5 }}>
-                {types.map((ty) => (
-                  <Box key={ty} sx={{ width: 5, height: 5, borderRadius: 3, background: isSel ? '#fff' : AGENDA_TYPES[ty].color }} />
-                ))}
-              </Group>
-            </UnstyledButton>
-          );
-        })}
-      </Box>
-
-      <Box mt="sm" pt="sm" sx={{ borderTop: '1px solid #EEF1F5', flex: 1 }}>
-        <Text size="xs" color="dimmed" weight={600} mb={8}>
-          {selected === todayKey ? 'Agenda terdekat' : `Agenda mulai ${dayjs(selected).format('D MMMM')}`}
-        </Text>
-        {upcoming.length ? (
-          <Stack spacing={10}>
-            {upcoming.map((a, k) => (
-              <Group key={a.id || k} spacing={12} noWrap align="flex-start">
-                <Box sx={{ width: 36, textAlign: 'center', flexShrink: 0 }}>
-                  <Text size={11} color="dimmed" sx={{ lineHeight: 1.2 }}>
-                    {dayjs(a.date).format('ddd')}
-                  </Text>
-                  <Text weight={700} sx={{ lineHeight: 1.2 }}>
-                    {dayjs(a.date).format('D')}
-                  </Text>
-                </Box>
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <AgendaItem a={a} />
-                </Box>
-              </Group>
-            ))}
-          </Stack>
-        ) : (
-          <Text size="sm" color="dimmed">
-            Belum ada agenda mendatang.
+        <Box
+          pt="sm"
+          sx={{
+            borderTop: '1px solid #EEF1F5',
+            '@media (min-width: 992px)': { borderTop: 0, borderLeft: '1px solid #EEF1F5', paddingTop: 0, paddingLeft: 24 },
+          }}
+        >
+          <Text size="sm" weight={600} mb={6}>
+            {dayjs(selected).format('dddd, D MMMM YYYY')}
           </Text>
-        )}
+          {dayItems.length ? (
+            <Stack spacing={8}>
+              {dayItems.map((a, k) => (
+                <AgendaItem key={a.id || k} a={a} onRemove={a.id ? () => agenda.remove(a.id) : null} />
+              ))}
+            </Stack>
+          ) : (
+            <Text size="sm" color="dimmed">
+              Tidak ada agenda di tanggal ini.
+            </Text>
+          )}
+        </Box>
       </Box>
-
-      <Button variant="subtle" size="xs" compact mt="sm" rightIcon={<IconArrowRight size={14} />} onClick={onSeeMonth} sx={{ alignSelf: 'flex-start' }}>
-        Lihat kalender bulan ini
-      </Button>
       <AgendaForm opened={adding} onClose={() => setAdding(false)} onSave={save} defaultDate={selected} selfNipp={selfNipp} />
     </Paper>
   );
@@ -796,8 +654,8 @@ export default function PortalHome() {
   const [query, setQuery] = useState('');
   const [missing, setMissing] = useState(null);
   const [notice, setNotice] = useState(true);
+  const [notifOpen, setNotifOpen] = useState(false);
   const modulesRef = useRef(null);
-  const agendaRef = useRef(null);
   const phone = useMediaQuery(PHONE);
 
   // Portal dibuka sebagai pegawai (peserta contoh, atau atasan bila sedang dipilih).
@@ -834,12 +692,21 @@ export default function PortalHome() {
       ...(e.cls.endDate ? [{ date: dayjs(e.cls.endDate).format('YYYY-MM-DD'), title: `Berakhir: ${e.course.title}`, type: 'learning' }] : []),
     ]);
   const agenda = useAgenda(learningAgenda);
+  const notifs = usePortalNotifs();
+  // Buka pemberitahuan: LMS ke halamannya; modul lain belum ada di prototype.
+  const openNotif = (n) => {
+    if (!n.read) notifs.patch([n.id], { read: true });
+    if (n.module === 'lms') {
+      dispatch(setRole(['peserta', 'atasan'].includes(role) ? role : 'peserta'));
+      navigate(n.link);
+    } else open(n.module);
+  };
   const balance = wallets.data?.wallets?.personal?.balance;
   const quarter = Math.ceil((dayjs().month() + 1) / 3);
 
   return (
     <Box sx={{ minHeight: '100vh', background: '#F3F5F8', '@keyframes portalFade': { from: { opacity: 0, transform: 'translateY(6px)' }, to: { opacity: 1, transform: 'none' } }, '@keyframes portalFloat': { '0%, 100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-6px)' } } }}>
-      <TopBar user={user} query={query} setQuery={setQuery} onSearch={onSearch} />
+      <TopBar user={user} query={query} setQuery={setQuery} onSearch={onSearch} unread={notifs.unread} onBell={() => setNotifOpen(true)} />
 
       {/* Hero */}
       <Box
@@ -882,13 +749,10 @@ export default function PortalHome() {
                   </Box>
                 </Group>
               </Stack>
-              <ShipCard />
+              {/* Ilustrasi kapal dinonaktifkan sementara; hapus komentar untuk menampilkannya lagi. */}
+              {/* <ShipCard /> */}
             </Group>
-            <WeekAgendaCard
-              agenda={agenda}
-              selfNipp={user.nipp}
-              onSeeMonth={() => agendaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-            />
+            <NotifCard notifs={notifs} onOpen={openNotif} onSeeAll={() => setNotifOpen(true)} />
           </SimpleGrid>
         </Container>
       </Box>
@@ -960,36 +824,13 @@ export default function PortalHome() {
           </Box>
         </Box>
 
-        {/* Agenda & pemberitahuan */}
-        <SimpleGrid cols={2} spacing="lg" mt={40} breakpoints={[{ maxWidth: 'md', cols: 1 }]} sx={{ alignItems: 'stretch' }}>
-          <Box ref={agendaRef} sx={{ display: 'flex', flexDirection: 'column', scrollMarginTop: 80 }}>
-            <Title order={3} mb="md">
-              Agenda
-            </Title>
-            <AgendaCard agenda={agenda} selfNipp={user.nipp} />
-          </Box>
-          <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-            <Group position="apart" mb="md">
-              <Title order={3}>Pemberitahuan</Title>
-              <Button variant="subtle" size="sm" compact rightIcon={<IconChevronRight size={16} />} onClick={() => navigate('/belajar/notifikasi')}>
-                Lihat semua
-              </Button>
-            </Group>
-            <Paper
-              sx={(t) => ({
-                border: '1px solid #E4E8EE',
-                borderRadius: 18,
-                flex: '1 1 0',
-                minHeight: 0,
-                overflowY: 'auto',
-                [t.fn.smallerThan('md')]: { flex: 'none', maxHeight: 520 },
-                '@media (max-width: 600px)': { maxHeight: 'none', overflowY: 'visible' },
-              })}
-            >
-              <NotificationList limit={phone ? 4 : 8} />
-            </Paper>
-          </Box>
-        </SimpleGrid>
+        {/* Agenda (Pemberitahuan ada di bagian atas) */}
+        <Box mt={40}>
+          <Title order={3} mb="md">
+            Agenda
+          </Title>
+          <AgendaCard agenda={agenda} selfNipp={user.nipp} />
+        </Box>
 
         {/* Lanjutkan belajar */}
         <Box mt={40}>
@@ -1036,6 +877,8 @@ export default function PortalHome() {
       </Container>
 
       <Footer />
+
+      <NotifDrawer opened={notifOpen} onClose={() => setNotifOpen(false)} notifs={notifs} onOpen={openNotif} />
 
       <Modal opened={!!missing} onClose={() => setMissing(null)} centered radius="lg" withCloseButton={false} size={420}>
         {missing && (
