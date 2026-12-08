@@ -6,6 +6,26 @@
 // Tampilan versi lama: src/data/snapshots.js (npm run snapshots).
 export const CHANGELOG = [
   {
+    version: '1.21.0',
+    date: '2026-12-08',
+    title: 'Analitik dengan grafik beragam dan unduh data di setiap dashboard',
+    changes: [
+      { type: 'baru', text: 'Setiap halaman dashboard dan analitik punya tombol "Unduh data": Dashboard LMS, Analitik sertifikat, Analitik wallet, Dashboard Tiket, Dashboard Tim Saya, Beranda peserta, dan Pengembangan Saya. Centang data yang ingin diunduh (atau "Pilih semua"), pilih Excel atau CSV, dan semuanya masuk ke satu file. Isi file mengikuti periode dan saringan yang sedang dipakai. Daftar rincian di Analitik sertifikat dan wallet punya "Unduh daftar ini".' },
+      { type: 'baru', text: 'Beranda peserta punya baris "Analitik Anda": kursus yang diambil tahun ini per bulan, saldo Individual Wallet yang terpakai dan sisanya, serta sertifikat yang akan kadaluarsa dalam 12 bulan ke depan.' },
+      { type: 'ubah', text: 'Tab Jabatan dan Kompetensi di Pengembangan Saya diganti tiga tab kategori kursus: Mandatori (sesuai rumpun dan fungsi jabatan, PICA, penugasan dan Target Wajib Kelas), Fundamental (ditetapkan Admin Corpu), dan Rekomendasi (aspirasi karier, lalu rumpun sama dengan fungsi berbeda; bisa disaring ke rumpun lain). Kursus tampil sebagai kartu seperti di Beranda, dengan saringan status. Tautan lama membuka tab yang sesuai.' },
+      { type: 'baru', text: 'Dashboard Pengembangan Saya bertambah grafik: Kursus per bulan menurut status (batang atau garis, tahun bisa digeser), Jam belajar per bulan beserta akumulasinya, Asal kursus, Metode belajar, Status sertifikat, Bidang yang Anda pelajari (per rumpun), Saldo Individual Wallet per bulan, dan Kursus yang akan berakhir per bulan. Jam belajar per rumpun kini berupa donat.' },
+      { type: 'ubah', text: 'Tab Sertifikat di Pengembangan Saya kini berupa riwayat kursus semua tahun: sertifikat tampil di baris kursusnya, sedangkan pelatihan luar LMS dan data SAP menjadi baris sendiri. Kartu ringkasan di atas menyaring baris, dan sumber serta status dipilih lewat dropdown. Riwayat kursus di tab Dashboard hanya menampilkan tahun berjalan.' },
+      { type: 'baru', text: 'Tim Saya punya tab Dashboard sebagai tab pertama: hal yang perlu perhatian, perkembangan nilai Evaluasi Level 3 per tahap, status penilaian, kursus per bawahan, kursus wajib tim, kursus tim per bulan, serta jam belajar dan sertifikat tiap bawahan. Bisa disaring ke satu bawahan.' },
+      { type: 'ubah', text: 'Grafik Dashboard LMS dibuat beragam: Partisipasi per bulan berupa garis (bisa diganti ke Learning Hours), Corong pembelajaran, meteran penilaian skala 1–5, donat Kelulusan post-test, donat Status kelas, pai Metode belajar, dan donat biaya per jenis wallet. Rata-rata nilai Evaluasi Level 3 per tahap berupa garis, ditambah donat Status penilaian.' },
+      { type: 'ubah', text: 'Analitik sertifikat disusun ulang: kartu ringkas, donat Status masa berlaku, Jadwal kadaluarsa per tahun atau 12 bulan ke depan, Sertifikat terbit per bulan menurut sumber, donat Sumber, pai Jenis, serta sebaran per entitas, organisasi, rumpun, fungsi, dan kursus yang ditumpuk menurut status. Unggahan yang belum disetujui dipisah dari masa berlaku, dan sertifikat tanpa tanggal berakhir dihitung berlaku seumur hidup.' },
+      { type: 'ubah', text: 'Analitik wallet: grafik bulanan menampilkan Akumulasi (setelah pengembalian), Terpakai, Pengembalian dana, dan Ditahan sebagai garis terpisah, dengan keterangan bulan dan jumlah pengembalian, sehingga jelas mengapa akumulasi bisa turun. Kursus yang seluruh pembayarannya sudah dikembalikan (Rp 0) tidak masuk daftar kursus terbesar.' },
+      { type: 'ubah', text: 'Layar pilih minat tidak lagi muncul sendiri saat LMS dibuka. Layar itu hanya dibuka dari tombol "Pilih minat" atau "Ubah minat" di Beranda, atau menu akun "Minat saya"; tombol "Lewati" diganti "Batal".' },
+      { type: 'ubah', text: 'Beranda peserta: kartu "Jabatan Anda" diganti "Kursus ditugaskan" (jumlah yang belum selesai dan batas waktu terdekat), "Lanjutkan belajar" hanya berisi kursus yang sedang diikuti, dan jam belajar hanya menghitung tahun berjalan. Label jam belajar di bilah atas peserta dihapus karena sudah ada di Beranda.' },
+      { type: 'ubah', text: 'Data contoh ditambah supaya grafik terisi: riwayat kursus peserta sepanjang tahun dengan berbagai status (termasuk dua kursus di 2025), dan 15 sertifikat SAP yang berakhir Januari–November 2027.' },
+      { type: 'ubah', text: 'Bagian bawah Beranda Portaverse diringkas: deskripsi panjang dan alamat Kantor Pusat dihapus.' },
+    ],
+  },
+  {
     version: '1.20.0',
     date: '2026-12-07',
     title: 'Beranda Portaverse baru dengan kartu modul',
