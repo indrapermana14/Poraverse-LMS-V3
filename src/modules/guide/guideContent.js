@@ -492,11 +492,11 @@ export const GUIDES = {
     ],
   }, ...formTopics('/vendor/ajukan/kursus'), notif('/vendor', 'vendor'), help('/vendor', 'vendor')] },
   atasan: { name: 'Atasan', hello: 'Belajar seperti pegawai lain, dan menilai hasil pelatihan bawahan Anda.', topics: [{
-    id: 't-nilai', title: 'Menilai bawahan (Evaluasi Level 3)', path: '/tim', match: '/tim/nilai',
+    id: 't-nilai', title: 'Menilai bawahan (Evaluasi Level 3)', path: '/tim?tab=evaluasi', match: '/tim/nilai',
     intro: 'Setelah bawahan menyelesaikan kelas Level 3, Anda menilai perubahan perilakunya sesuai tahap yang dibuka.',
     flow: [['Sistem', 'Tahap dibuka'], ['Atasan', 'Buka Tim Saya'], ['Atasan', 'Jawab pernyataan'], ['Atasan', 'Kirim'], ['Admin', 'Melihat hasil']],
     shots: [
-      { title: 'Tim Saya', path: '/tim', marks: [['Perlu dinilai', 'Kartu', 'Klik untuk menyaring.'], ['Cari nama', 'Cari', 'Cari nama, NIPP, atau kursus.'], ['Nilai', 'Nilai', 'Buka form penilaian.']] },
+      { title: 'Tim Saya', path: '/tim?tab=evaluasi', marks: [['Perlu dinilai', 'Kartu', 'Klik untuk menyaring.'], ['Cari nama', 'Cari', 'Cari nama, NIPP, atau kursus.'], ['Nilai', 'Nilai', 'Buka form penilaian.']] },
       { title: 'Form penilaian', path: '/tim/nilai/e-l3-p3-3', marks: [['Evaluasi Level 3 · tahap', 'Data bawahan', 'Nama, kursus, nilai tes, dan tujuan pelatihan sebagai acuan.'], ['Sangat setuju', 'Jawaban', 'Pilih satu.'], ['Kirim penilaian', 'Kirim', 'Tidak bisa diubah setelah dikirim.']] },
     ],
   }, {

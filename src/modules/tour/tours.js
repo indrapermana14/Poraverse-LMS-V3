@@ -64,13 +64,14 @@ const CONTINUE = {
 const GROWTH = {
   id: 'kembang',
   title: 'Pengembangan diri',
-  desc: 'Jam belajar, hal yang perlu perhatian, jabatan, kompetensi, dan sertifikat.',
+  desc: 'Jam belajar, hal yang perlu perhatian, kursus mandatori, fundamental, rekomendasi, dan sertifikat.',
   steps: [
     { path: '/belajar/perkembangan', target: { text: 'Jam belajar tahun ini' }, title: 'Jam belajar', body: 'Total Learning Hours tahun ini dari kursus dan sertifikat. Klik kartunya untuk rincian per bulan.' },
-    { path: '/belajar/perkembangan', target: { text: 'Perlu perhatian' }, title: 'Perlu perhatian', body: 'Kursus wajib, sertifikat yang segera berakhir, pendaftaran, dan wallet yang perlu Anda tindak lanjuti.' },
-    { path: '/belajar/perkembangan', target: { text: 'Jabatan', sel: '[role=tab], button' }, title: 'Jabatan', body: 'Lihat jabatan Anda sekarang, jabatan berikutnya, dan kursus yang mendukung.' },
-    { path: '/belajar/perkembangan', target: { text: 'Kompetensi', sel: '[role=tab], button' }, title: 'Kompetensi', body: 'Lihat kompetensi Anda dan kursus yang disarankan untuk meningkatkannya.' },
-    { path: '/belajar/perkembangan', target: { text: 'Sertifikat', sel: '[role=tab], button' }, title: 'Sertifikat', body: 'Semua sertifikat Anda. Unduh, atau unggah sertifikat dari luar LMS untuk diverifikasi Admin.' },
+    { path: '/belajar/perkembangan', target: { text: 'Perlu perhatian' }, title: 'Perlu perhatian', body: 'Kursus mandatori, sertifikat yang segera berakhir, pendaftaran, dan wallet yang perlu Anda tindak lanjuti.' },
+    { path: '/belajar/perkembangan', target: { text: 'Mandatori', sel: '[role=tab], button' }, title: 'Mandatori', body: 'Kursus sesuai rumpun dan fungsi jabatan Anda, PICA, dan kursus yang ditugaskan kepada Anda.' },
+    { path: '/belajar/perkembangan', target: { text: 'Fundamental', sel: '[role=tab], button' }, title: 'Fundamental', body: 'Pelatihan dasar untuk seluruh pekerja yang ditetapkan Admin Corpu.' },
+    { path: '/belajar/perkembangan', target: { text: 'Rekomendasi', sel: '[role=tab], button' }, title: 'Rekomendasi', body: 'Kursus sesuai aspirasi karier Anda (IPD) dan kursus satu rumpun dengan fungsi berbeda.' },
+    { path: '/belajar/perkembangan', target: { text: 'Sertifikat', sel: '[role=tab], button' }, title: 'Sertifikat', body: 'Riwayat kursus beserta sertifikatnya. Tambah pelatihan luar LMS atau unggah sertifikat keahlian untuk diverifikasi Admin.' },
   ],
 };
 
@@ -79,9 +80,10 @@ const TEAM = {
   title: 'Tim Saya',
   desc: 'Menilai bawahan dan melihat perkembangan mereka.',
   steps: [
-    { path: '/tim', target: { prefix: 'Evaluasi Level 3', sel: '[role=tab]' }, title: 'Evaluasi Level 3', body: 'Penilaian untuk bawahan yang sudah menyelesaikan kelas, pada periode yang ditentukan pembuat kelas.' },
-    { path: '/tim', target: { text: 'Nilai', sel: 'button' }, title: 'Isi penilaian', body: 'Klik **Nilai** untuk membuka form. Jawaban tersimpan otomatis sampai Anda kirim.' },
-    { path: '/tim', target: { prefix: 'Bawahan', sel: '[role=tab]' }, title: 'Bawahan', body: 'Daftar bawahan beserta kursus dan perkembangannya.' },
+    { path: '/tim', target: { prefix: 'Dashboard', sel: '[role=tab]' }, title: 'Dashboard tim', body: 'Ringkasan perkembangan bawahan: nilai Evaluasi Level 3, kursus yang diikuti, jam belajar, dan hal yang perlu perhatian.' },
+    { path: '/tim?tab=evaluasi', target: { prefix: 'Evaluasi Level 3', sel: '[role=tab]' }, title: 'Evaluasi Level 3', body: 'Penilaian untuk bawahan yang sudah menyelesaikan kelas, pada periode yang ditentukan pembuat kelas.' },
+    { path: '/tim?tab=evaluasi', target: { text: 'Nilai', sel: 'button' }, title: 'Isi penilaian', body: 'Klik **Nilai** untuk membuka form. Jawaban tersimpan otomatis sampai Anda kirim.' },
+    { path: '/tim?tab=evaluasi', target: { prefix: 'Bawahan', sel: '[role=tab]' }, title: 'Bawahan', body: 'Daftar bawahan beserta kursus dan perkembangannya.' },
   ],
 };
 

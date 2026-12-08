@@ -47,7 +47,7 @@ export default function Eval3FormPage() {
         <EmptyState
           title={data ? `Penilaian ini ${EVAL3_STATUS[data.status].label.toLowerCase()}` : 'Penilaian tidak ditemukan'}
           body={data?.status === 'UPCOMING' ? `Dibuka ${formatDate(data.openAt)}.` : 'Buka Tim Saya untuk melihat daftar penilaian.'}
-          action={<Button onClick={() => navigate('/tim')}>Ke Tim Saya</Button>}
+          action={<Button onClick={() => navigate('/tim?tab=evaluasi')}>Ke Tim Saya</Button>}
         />
       </Container>
     );
@@ -65,11 +65,11 @@ export default function Eval3FormPage() {
     if (first) document.getElementById(`soal-${first.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     else setConfirm(true);
   };
-  const send = () => submit.mutate({ userId: user.id, id, answers, note, submit: true }, { onSuccess: () => navigate('/tim'), onError: () => setConfirm(false) });
+  const send = () => submit.mutate({ userId: user.id, id, answers, note, submit: true }, { onSuccess: () => navigate('/tim?tab=evaluasi'), onError: () => setConfirm(false) });
 
   return (
     <Container size={900}>
-      <Button variant="subtle" leftIcon={<IconArrowLeft size={16} />} px={0} mb="sm" onClick={() => navigate('/tim')}>
+      <Button variant="subtle" leftIcon={<IconArrowLeft size={16} />} px={0} mb="sm" onClick={() => navigate('/tim?tab=evaluasi')}>
         Tim Saya
       </Button>
       <Surface mb="lg">
