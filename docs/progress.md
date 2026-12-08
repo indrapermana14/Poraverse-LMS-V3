@@ -11,7 +11,9 @@ project: rebuild-lms-v2
 
 - **Sedang dikerjakan:** catatan user setelah demo, 4 fase ([[2026-11-18-catatan-user-dan-fase-1]]). Fase 1–4 selesai (Fase 4: [[2026-11-19-fase-4-master-vendor-dan-subcon]]).
 - **Langkah berikutnya:**
-  - Beranda Portaverse (`/`) selesai ([[2026-12-07-beranda-portaverse]]); belum commit. Tunggu masukan user atas tampilannya.
+  - Analitik, grafik beragam, dan unduh data selesai ([[2026-12-08-analitik-grafik-dan-unduh-data]]); sudah di `main` lewat PR #20. Tunggu masukan user; tanyakan apakah garis akumulasi wallet memang boleh turun saat ada pengembalian dana.
+  - Beranda Portaverse (`/`) selesai ([[2026-12-07-beranda-portaverse]]). Tunggu masukan user atas tampilannya.
+  - Tampilan versi 1.20.0 belum dibangun (`npm run snapshots`, commit `dc7e378`), jadi "Lihat versi" belum ada untuk 1.20.0.
   - Tunggu catatan user berikutnya; semua 19 catatan demo sudah dibangun.
   - Dokumen teknis perlu ditambah kolom Master Vendor (tipe, masa berlaku, status, riwayat).
   - Dokumentasi teknis draft pertama selesai di `docs/teknis/` ([[README]]); menunggu keputusan tech lead di dokumen 05 bagian 10.
@@ -21,7 +23,7 @@ project: rebuild-lms-v2
 - **Prototype tayang:** https://poraverse-lms-v3.vercel.app (deploy otomatis dari `main`).
 - **Figma:** file "Portaverse LMS – Redesign UI": fondasi, 11 komponen, layar 01–06. Ikon SVG ada di `design/icons/`. Layar 07–10 tertunda karena batas Figma MCP Starter.
 - **Versi prototype:** lihat `CHANGELOG.md` / menu Riwayat Versi ([[2026-11-30-versioning]]).
-- **Terakhir diperbarui:** 2026-12-07 (Beranda Portaverse dengan kartu modul, versi 1.20.0)
+- **Terakhir diperbarui:** 2026-12-08 (analitik, grafik beragam, unduh data, versi 1.21.0)
 
 ## Log
 
@@ -45,6 +47,18 @@ project: rebuild-lms-v2
 - hal yang perlu ditanyakan ke tim/klien
 
 -->
+
+### 2026-12-08 — Analitik, grafik beragam, dan unduh data (versi 1.21.0)
+
+- Keputusan: [[2026-12-08-analitik-grafik-dan-unduh-data]]. Grafik digambar sendiri (`src/components/charts.jsx`: `PieChart`, `LineChart`, `RadarChart`), tanpa dependensi baru.
+- Peserta: baris "Analitik Anda" di Beranda (`HomeAnalytics.jsx`); Pengembangan Saya punya tab Dashboard, Mandatori, Fundamental, Rekomendasi, Sertifikat (`MyGrowth.jsx`, `CoursesForYou.jsx`, `CourseHistory.jsx`, `DashboardCharts.jsx`, `DashboardInsights.jsx`). Tab Jabatan dan Kompetensi disembunyikan. Layar minat tidak muncul sendiri (`InterestPicker.jsx`). Kartu "Jabatan Anda" → "Kursus ditugaskan"; jam belajar Beranda hanya tahun berjalan (`api.js`); label LH di bilah atas dihapus (`LearnerLayout.jsx`).
+- Atasan: tab Dashboard di Tim Saya (`src/modules/eval3/TeamDashboard.jsx`), jadi tab pertama; tautan dan tur daftar penilaian memakai `/tim?tab=evaluasi` (`tours.js`, `Eval3FormPage.jsx`, panduan).
+- Admin: grafik Dashboard LMS beragam (`DashboardPage.jsx`, `Eval3Impact.jsx`), Analitik sertifikat disusun ulang (`CertAnalytics.jsx`, `certAnalytics.js`), Analitik wallet dengan garis Pengembalian dana (`WalletAnalytics.jsx`).
+- Unduh data di semua dashboard dan analitik (`DataDownload.jsx`, `exportSheets` di `exportTable.js`, `dashboardDownloads.js`, `certDownloads.js`, `learnerDownloads.js`, `TicketDashboard.jsx`).
+- Data contoh: riwayat kursus peserta sepanjang tahun dan 15 sertifikat SAP berakhir Januari–November 2027 (`seed.js`).
+- Beranda Portaverse: footer diringkas (`PortalHome.jsx`).
+- Dicek di browser: tiap halaman sebagai Admin Corpu Pusat, Atasan, dan Peserta di 1440 px, sisi peserta juga di ponsel; isi file unduhan diperiksa (termasuk pilihan sebagian dan CSV di Dashboard LMS). Build lolos di tiap commit. Sudah digabung ke `main` lewat PR #20 (commit `f721eb0`, `ada109c`, `dde8045`, `c19fba5`).
+- Belum: file unduhan belum dibuka di Excel; tombol "Unduh daftar ini" di rincian sertifikat dan tampilan Vendor tidak diklik; tur atasan tidak dijalankan ulang setelah tab Dashboard ditambah; tampilan versi 1.20.0 belum dibangun. Garis akumulasi wallet yang turun dijelaskan lewat garis Pengembalian dana (tafsiran, belum dikonfirmasi user).
 
 ### 2026-12-07 — Beranda Portaverse dengan kartu modul (versi 1.20.0)
 
