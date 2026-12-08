@@ -15,6 +15,7 @@ import { IconCheck, IconChevronLeft, IconChevronRight } from '@tabler/icons-reac
 import { COVERS } from '@/data/seed';
 import { STAGES, STATUS } from '@/data/rules';
 import { ui } from '@/app/theme';
+import BatikPattern from './BatikPattern';
 
 // Kartu putih bergaris tipis seperti di Portaverse Performance.
 export function Surface({ children, p = 'lg', sx, ...rest }) {
@@ -310,18 +311,10 @@ export function CoverArt({ cover = 0, title, height = 120, radius = 12, label, i
           {(title || label) && <Box sx={{ position: 'absolute', inset: 0, background: 'linear-gradient(rgba(16,24,40,0.5), rgba(16,24,40,0.2) 45%, rgba(16,24,40,0.75))' }} />}
         </>
       ) : (
-      <Box
-        sx={{
-          position: 'absolute',
-          right: -30,
-          top: -30,
-          width: height * 1.1,
-          height: height * 1.1,
-          borderRadius: '50%',
-          border: `18px solid ${c.fg}`,
-          opacity: 0.12,
-        }}
-      />
+      // Tanpa gambar kelas: ornamen batik di sisi kanan, memudar ke kiri.
+      <Box sx={{ position: 'absolute', right: 0, top: 0, maskImage: 'linear-gradient(to left, #000 30%, transparent 85%)', WebkitMaskImage: 'linear-gradient(to left, #000 30%, transparent 85%)' }}>
+        <BatikPattern flip cell={Math.max(14, Math.round(height / 7))} color={c.fg} fill={0.14} stroke={0.26} />
+      </Box>
       )}
       {label ? (
         <Text size="xs" weight={600} sx={{ position: 'relative', opacity: image ? 1 : 0.85, textTransform: 'uppercase', letterSpacing: 0.5 }}>

@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { setRole } from '@/app/sessionSlice';
 import { ROLE_HOME } from '@/components/RoleSwitcher';
 import { USERS } from '@/data/seed';
+import PortaverseLogo from '@/components/PortaverseLogo';
 
 const OPTIONS = [
   {
@@ -64,22 +65,7 @@ export default function Landing() {
         </Anchor>
         <Stack spacing={6} mb={36}>
           <Group spacing={10}>
-            <Box
-              sx={(t) => ({
-                width: 40,
-                height: 40,
-                borderRadius: 12,
-                background: t.colors.pelindo[7],
-                color: '#fff',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 800,
-                fontSize: 22,
-              })}
-            >
-              p
-            </Box>
+            <PortaverseLogo size={40} />
             <Text weight={700} size="xl">
               Portaverse Learning
             </Text>

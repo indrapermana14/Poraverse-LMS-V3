@@ -18,6 +18,7 @@ import { USERS } from '@/data/seed';
 import { useAchievements, usePermissions } from '@/data/hooks';
 import { formatLH, initials } from '@/data/format';
 import { LEARNER_NAV, TEAM_NAV } from './navConfig';
+import PortaverseLogo from '@/components/PortaverseLogo';
 
 // Titik patah header: di layar sedang jarak dirapatkan dan label LH
 // disembunyikan; di layar sempit menu pindah ke baris kedua yang bisa digeser.
@@ -87,22 +88,7 @@ export default function LearnerLayout() {
         <Container size={1440} sx={{ height: 68, display: 'flex', alignItems: 'center', gap: 28, [MEDIUM]: { gap: 12 }, [NARROW]: { height: 60 } }}>
           <UnstyledButton onClick={() => navigate('/belajar')} sx={{ flexShrink: 0 }}>
             <Group spacing={10} noWrap>
-              <Box
-                sx={(t) => ({
-                  width: 32,
-                  height: 32,
-                  borderRadius: 10,
-                  background: t.colors.pelindo[7],
-                  color: '#fff',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 800,
-                  fontSize: 18,
-                })}
-              >
-                p
-              </Box>
+              <PortaverseLogo size={32} />
               <Box sx={{ '@media (max-width: 480px)': { display: 'none' } }}>
                 <Text weight={700} sx={{ fontSize: 17, lineHeight: 1.1 }}>
                   Portaverse

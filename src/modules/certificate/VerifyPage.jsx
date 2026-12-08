@@ -5,6 +5,7 @@ import { IconCircleCheck, IconClockExclamation, IconFileSearch } from '@tabler/i
 import { useParams } from 'react-router-dom';
 import { useVerifyCertificate } from '@/data/hooks';
 import { formatDate, formatDateTime } from '@/data/format';
+import PortaverseLogo from '@/components/PortaverseLogo';
 
 const VIEW = {
   VALID: { badge: 'Terverifikasi', color: 'teal', icon: IconCircleCheck, title: 'Sertifikat Valid', body: 'Sertifikat ini diterbitkan dan tercatat di Portaverse.' },
@@ -39,11 +40,7 @@ export default function VerifyPage() {
     <Box sx={{ background: '#EEF2F6', minHeight: '100vh', padding: '32px 0 48px' }}>
       <Container size={640}>
         <Group position="center" spacing={10} mb="lg">
-          <Box
-            sx={(t) => ({ width: 36, height: 36, borderRadius: 10, background: t.colors.pelindo[7], color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 20 })}
-          >
-            p
-          </Box>
+          <PortaverseLogo size={36} />
           <Text sx={(t) => ({ fontSize: 24, fontWeight: 700, color: t.colors.pelindo[7], letterSpacing: -0.3 })}>portaverse</Text>
         </Group>
 

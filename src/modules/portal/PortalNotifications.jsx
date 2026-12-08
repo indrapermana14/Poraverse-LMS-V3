@@ -10,7 +10,6 @@ import {
   Checkbox,
   Drawer,
   Group,
-  Indicator,
   Paper,
   SegmentedControl,
   Stack,
@@ -468,13 +467,3 @@ export function NotifDrawer({ opened, onClose, notifs, onOpen }) {
   );
 }
 
-// Lonceng bilah atas Beranda: membuka panel pemberitahuan semua modul.
-export function PortalBell({ unread, onClick }) {
-  return (
-    <Indicator label={unread > 99 ? '99+' : unread} size={16} color="red" disabled={!unread} offset={6}>
-      <ActionIcon size={40} radius="md" variant="subtle" color="gray" onClick={onClick} aria-label={`Pemberitahuan, ${unread} belum dibaca`}>
-        <IconBell size={20} />
-      </ActionIcon>
-    </Indicator>
-  );
-}
