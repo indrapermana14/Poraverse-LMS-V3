@@ -2,6 +2,7 @@
 // pengguna mencentang data yang ingin diunduh, memilih Excel atau CSV, lalu mendapat
 // satu berkas berisi tabel tiap data yang dipilih. Isi berkas mengikuti filter halaman.
 import { useState } from 'react';
+import dayjs from 'dayjs';
 import { Box, Button, Checkbox, Group, Popover, ScrollArea, SegmentedControl, Stack, Text } from '@mantine/core';
 import { IconDownload } from '@tabler/icons-react';
 import { exportSheets } from '@/data/exportTable';
@@ -17,7 +18,8 @@ export default function DataDownload({ title, note, datasets, label = 'Unduh dat
   const toggle = (key) => setOff((x) => (x.includes(key) ? x.filter((k) => k !== key) : [...x, key]));
   const download = () => {
     exportSheets({
-      title: `${title} ${new Date().toISOString().slice(0, 10)}`,
+      // Tanggal lokal (WIB), bukan UTC: unduhan pukul 00.00–07.00 tidak lagi bertanggal kemarin.
+      title: `${title} ${dayjs().format('YYYY-MM-DD')}`,
       note,
       sheets: picked.map((d) => ({ title: d.label, columns: d.columns, rows: d.rows })),
       format,

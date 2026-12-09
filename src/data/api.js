@@ -2195,4 +2195,5 @@ export * from './growthApi';
 export * from './reportApi';
 export * from './dashboardApi';
 export * from './curationApi';
+export * from './competencyApi';
 export * from './contactApi';

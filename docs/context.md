@@ -202,6 +202,7 @@ lihat [[2026-11-12-flow-dan-layout-putaran-1]] dan
 | Catatan user Fase 4: Master Vendor (tipe, masa berlaku, Aktif/Freeze/Nonaktif), Vendor "Kerjakan sendiri"; menu Tugas Saya (permintaan + materi) untuk Vendor, Admin Corpu, Superadmin | Selesai (2026-11-19, [[2026-11-19-fase-4-master-vendor-dan-subcon]]) |
 | Beranda Portaverse (`/`): kartu modul KMS–EM, statistik, agenda, pemberitahuan, proses kursus; pemilih peran di `/masuk` | Selesai (2026-12-07, [[2026-12-07-beranda-portaverse]]) |
 | Analitik peserta (Beranda, Pengembangan Saya: Dashboard, Mandatori, Fundamental, Rekomendasi, Sertifikat) dan Dashboard Tim Saya untuk atasan | Selesai (2026-12-08, [[2026-12-08-analitik-grafik-dan-unduh-data]]) |
+| Manajemen Kompetensi: kamus kompetensi, pemetaan ke fungsi jabatan (rumpun ikut), Inti/Kepemimpinan semua fungsi; Pusat + SA kelola, Entitas lihat; saran kompetensi di form kelas | Selesai (2026-12-09, [[2026-12-09-manajemen-kompetensi]]) |
 | Grafik beragam (garis, donat, pai, radar, corong, meteran) dan "Unduh data" di Dashboard LMS, Analitik sertifikat, Analitik wallet, Dashboard Tiket | Selesai (2026-12-08, [[2026-12-08-analitik-grafik-dan-unduh-data]]) |
 
 ## Belum diputuskan
@@ -234,6 +235,7 @@ Tanyakan dulu sebelum mengasumsikan salah satu dari ini:
 - Isi pilihan "Modul" di assessment (prototype: LMS, KMS, TMS, Performance, EM) dan
   apakah admin juga bisa menjadi responden (prototype: Pegawai, Vendor, Subcon)
 - Sumber data jumlah pegawai per grup/jabatan untuk Target Wajib Kelas (prototype: data contoh)
+- Kompetensi: perlu unggah Excel seperti LMS lama atau tidak; syarat kompetensi per jabatan (`tb_competency_requirement`) dikelola di menu Kompetensi atau tidak ([[2026-12-09-manajemen-kompetensi]])
 - ~~Sumber data jenjang karier, keahlian, KPI~~ → hanya data yang ada di BE; jalur karier, level keahlian, KPI ↔ kursus belum ada sumbernya ([[2026-11-19-data-nyata-rumpun-dan-minat-aspirasi]]). LH tidak punya target
 - ~~Tempat menyimpan minat peserta~~ → tabel baru; aspirasi dipakai sebagai isian awal ([[2026-11-19-struktur-tabel-v3]])
 - ~~Struktur tabel LMS~~ → modul redesign memakai tabel baru `tb_lms_v3_*`, modul lain tetap tabel lama; draft pengajuan JSON (sementara); `waiting shregap` = menunggu Corpu, `waiting stakeholder` = menunggu DH/GH ([[05-rekomendasi-struktur-tabel]], [[2026-11-19-struktur-tabel-v3]])

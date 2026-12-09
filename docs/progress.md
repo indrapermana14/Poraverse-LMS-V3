@@ -11,6 +11,7 @@ project: rebuild-lms-v2
 
 - **Sedang dikerjakan:** catatan user setelah demo, 4 fase ([[2026-11-18-catatan-user-dan-fase-1]]). Fase 1–4 selesai (Fase 4: [[2026-11-19-fase-4-master-vendor-dan-subcon]]).
 - **Langkah berikutnya:**
+  - Manajemen Kompetensi selesai ([[2026-12-09-manajemen-kompetensi]], versi 1.22.0, belum commit). Tunggu masukan user; tanyakan perlu unggah Excel dan syarat kompetensi per jabatan atau tidak.
   - Analitik, grafik beragam, dan unduh data selesai ([[2026-12-08-analitik-grafik-dan-unduh-data]]); sudah di `main` lewat PR #20. Tunggu masukan user; tanyakan apakah garis akumulasi wallet memang boleh turun saat ada pengembalian dana.
   - Beranda Portaverse (`/`) selesai ([[2026-12-07-beranda-portaverse]]). Tunggu masukan user atas tampilannya.
   - Tampilan versi 1.20.0 sudah dibangun (`public/1.20.0/`, dari commit `dc7e378`). Tampilan 1.21.0 dibangun saat versi berikutnya dirilis.
@@ -23,7 +24,7 @@ project: rebuild-lms-v2
 - **Prototype tayang:** https://poraverse-lms-v3.vercel.app (deploy otomatis dari `main`).
 - **Figma:** file "Portaverse LMS – Redesign UI": fondasi, 11 komponen, layar 01–06. Ikon SVG ada di `design/icons/`. Layar 07–10 tertunda karena batas Figma MCP Starter.
 - **Versi prototype:** lihat `CHANGELOG.md` / menu Riwayat Versi ([[2026-11-30-versioning]]).
-- **Terakhir diperbarui:** 2026-12-08 (analitik, grafik beragam, unduh data, versi 1.21.0)
+- **Terakhir diperbarui:** 2026-12-09 (Manajemen Kompetensi, versi 1.22.0)
 
 ## Log
 
@@ -47,6 +48,21 @@ project: rebuild-lms-v2
 - hal yang perlu ditanyakan ke tim/klien
 
 -->
+
+### 2026-12-09 — Manajemen Kompetensi dan pemetaan fungsi jabatan (versi 1.22.0)
+
+- Keputusan: [[2026-12-09-manajemen-kompetensi]]. Kompetensi dipetakan ke **fungsi jabatan** (koreksi user atas usulan rumpun); rumpun ikut dari fungsi. Inti/Kepemimpinan bisa "semua fungsi". Admin Corpu Pusat + Superadmin mengelola, Entitas hanya melihat.
+- Halaman `src/modules/competency/CompetencyPage.jsx` (`/crpu/kompetensi`, menu "Kompetensi"): kartu per klasifikasi + "Belum dipetakan", tab Daftar Kompetensi (cari, saring, detail, ubah, arsip, Unduh data) dan Pemetaan Fungsi Jabatan (tambah/lepas per fungsi).
+- Data dan API: `competencyData.js`, `competencyApi.js` (dibuat lazy di `db.competency`, tanpa ubah `seed.js`); hooks di `hooks.js`; izin `competency` + upgrade Master Role lama sekali (`sampleFlags.competencyPerms`) di `accessApi.js`.
+- Form kelas: `src/modules/vendor/components/CompetencyField.jsx` menggantikan MultiSelect kompetensi di `ClassEditor.jsx`; prop `courseFunctions` diteruskan dari `BatchStep.jsx` dan `SubmissionEditor.jsx` (draft lama memakai `jobFunction` tunggal).
+- Dicek di browser (port 5176, 1440 px): Admin Pusat tambah kompetensi (validasi kosong, kode jadi huruf besar, kelompok baru, rumpun otomatis), petakan dan lepas dari sisi fungsi; Admin Entitas hanya lihat (tanpa tombol ubah, panel detail tanpa aksi); Superadmin bisa mengelola; Vendor di form kelas: urutan grup pilihan, saran tambah fungsi + rumpun. Lewat konsol: ganti nama ikut ke 2 kelas lalu dikembalikan, nama ganda ditolak, Entitas ditolak menyimpan, arsip hilang dari pilihan kelas. Ponsel 375: tanpa gulir samping. Build lolos.
+- Beranda peserta: "Jelajah per rumpun jabatan" menampilkan 12 rumpun dalam kisi (4/3/2 kolom), baris geser dan tombol "Lihat semua"/"Ringkas" dihapus (`LearnerHome.jsx`, catatan user). Dicek 1440 px (3 baris) dan ponsel 375 (2 kolom, tanpa gulir samping).
+- Cek susulan (klik di browser, Admin Corpu Pusat): Ubah dari panel detail (form terisi lengkap, ganti nama ikut ke 2 kelas dan draft PGJ-2026-0044, indikator tetap); Arsipkan (hilang dari daftar aktif, kartu turun, kelas lama tetap menyimpan, tombol Ubah nonaktif di arsip) lalu Pulihkan; Unduh data (2 lembar, kolom benar); form kelas Buat Kursus Admin (fungsi kursus Pengelolaan K3L → HSMS paling atas); pengajuan kelas baru dari kursus c31 (fungsi Manajemen Risiko dikenali, kompetensi warisan tetap).
+- Perbaikan saat cek: Unduh data Kompetensi kini mengikuti filter tab Daftar dan menulis keterangan filternya (sebelumnya selalu semua data, padahal popover bilang mengikuti filter).
+- Perbaikan (atas persetujuan user): tanggal nama file unduhan memakai tanggal lokal (`dayjs().format`) di `DataDownload.jsx` dan `ReportTable.jsx`; sebelumnya UTC (`toISOString`), sehingga unduhan pukul 00.00–07.00 WIB bertanggal kemarin. Dicek pukul 01.07 WIB: `kompetensi-2026-12-09.xls`, `laporan-pegawai-2026-12-09.xls`.
+- Perbaikan (atas persetujuan user): `missingClassAttributes` dan `certRecordStatus` di `rules.js` memakai `todayIso()` (tanggal lokal) alih-alih UTC; batas "segera kadaluarsa" 60 hari dihitung dengan tanggal lokal. Dicek pukul 01.09 WIB (UTC 8 Des): habis 8 Des → Kadaluarsa, habis 9 Des → Segera kadaluarsa, +60 hari → Segera, +61 → Diterbitkan; tanggal mulai kelas 8 Des ditolak, 9 Des diterima. `expiryFrom` dan `certDesign.js` tetap UTC karena masukan dan keluarannya sama-sama UTC.
+- Masih UTC (cap waktu, bukan tanggal "hari ini"): `seed.js`, `targets.js`, `contactApi.js`; tidak memengaruhi aturan.
+- Belum: unggah Excel belum dibangun; file unduhan belum dibuka di Excel. Di-commit dan di-merge tanpa Video singkat (atas pilihan user): bagian Video singkat dari sesi lain di `App.jsx`, `navConfig.js`, `accessApi.js`, `api.js`, `hooks.js`, `LearnerHome.jsx`, `seed.js` dan berkas `shortvideo` tetap belum di-commit.
 
 ### 2026-12-08 — Analitik, grafik beragam, dan unduh data (versi 1.21.0)
 

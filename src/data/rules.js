@@ -360,7 +360,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Atribut kelas yang wajib di pengajuan (Vendor dan Admin Corpu). Tidak dipakai
 // untuk kelas terbit lama (kelas terbit tidak bisa diubah).
-export function missingClassAttributes(cls, siblings = [cls], today = new Date().toISOString().slice(0, 10)) {
+export function missingClassAttributes(cls, siblings = [cls], today = todayIso()) {
   const m = [];
   const add = (field, label) => m.push({ field, label });
   const target = hasTarget(cls);
@@ -869,12 +869,12 @@ export const CERT_RECORD_STATUS = {
   EXPIRED: { label: 'Kadaluarsa', color: 'red' },
 };
 
-export function certRecordStatus(expiresAt, today = new Date().toISOString().slice(0, 10)) {
+// "Hari ini" memakai tanggal lokal (WIB), bukan UTC, supaya pukul 00.00–07.00 tidak terbaca kemarin.
+export function certRecordStatus(expiresAt, today = todayIso()) {
   if (!expiresAt) return 'ACTIVE';
   if (expiresAt < today) return 'EXPIRED';
-  const soon = new Date(today);
-  soon.setDate(soon.getDate() + 60);
-  return expiresAt <= soon.toISOString().slice(0, 10) ? 'EXPIRING' : 'ACTIVE';
+  const [y, m, d] = today.split('-').map(Number);
+  return expiresAt <= isoDate(new Date(y, m - 1, d + 60)) ? 'EXPIRING' : 'ACTIVE';
 }
 
 export function fillVariables(text = '', data = {}) {
