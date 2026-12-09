@@ -146,6 +146,7 @@ Versi teks ada di `docs/Docs-LMS-Old/File MD/`; versi gambar di subfolder
 - **Kanvas sertifikat:** konva + react-konva (disetujui 2026-11-16, [[2026-11-16-sertifikat-trainer-assessment]])
 - **Isian periode:** daterangepicker 4.0.2 (disetujui 2026-11-20, [[2026-11-20-plugin-daterangepicker]])
 - **Text editor deskripsi/outline kursus:** tiptap 2.10.3 (disetujui 2026-11-30, [[2026-11-30-catatan-uji-vendor]])
+- **Kompres video singkat di browser:** mediabunny 1.66.5 (disetujui 2026-12-09, [[2026-12-09-kompres-video-singkat]])
 - **Gaya visual sisi peserta:** mengambil pola dari platform kursus dan
   streaming modern (Coursera, Udemy, Netflix): katalog berbasis kartu,
   baris rekomendasi, "lanjutkan belajar", progres yang jelas. Pola
@@ -203,6 +204,7 @@ lihat [[2026-11-12-flow-dan-layout-putaran-1]] dan
 | Beranda Portaverse (`/`): kartu modul KMS–EM, statistik, agenda, pemberitahuan, proses kursus; pemilih peran di `/masuk` | Selesai (2026-12-07, [[2026-12-07-beranda-portaverse]]) |
 | Analitik peserta (Beranda, Pengembangan Saya: Dashboard, Mandatori, Fundamental, Rekomendasi, Sertifikat) dan Dashboard Tim Saya untuk atasan | Selesai (2026-12-08, [[2026-12-08-analitik-grafik-dan-unduh-data]]) |
 | Manajemen Kompetensi: kamus kompetensi, pemetaan ke fungsi jabatan (rumpun ikut), Inti/Kepemimpinan semua fungsi; Pusat + SA kelola, Entitas lihat; saran kompetensi di form kelas | Selesai (2026-12-09, [[2026-12-09-manajemen-kompetensi]]) |
+| Video singkat di Beranda peserta: ulasan peserta, Kelola Video Admin Corpu/Vendor, sasaran entitas/rumpun, masa tayang, kompres di browser (1 GB → maks. 50 MB, maks. 1 menit) | Selesai (2026-12-09, [[2026-12-09-video-singkat]], [[2026-12-09-kompres-video-singkat]]) |
 | Grafik beragam (garis, donat, pai, radar, corong, meteran) dan "Unduh data" di Dashboard LMS, Analitik sertifikat, Analitik wallet, Dashboard Tiket | Selesai (2026-12-08, [[2026-12-08-analitik-grafik-dan-unduh-data]]) |
 
 ## Belum diputuskan

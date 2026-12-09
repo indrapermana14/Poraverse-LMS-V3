@@ -16,10 +16,11 @@ import CertificateSummaryCard from '../components/CertificateSummary';
 import InterestPicker from '../components/InterestPicker';
 import IwExpiryAlert from '../components/IwExpiryAlert';
 import { courseRumpun } from '@/data/orgData';
-import { coursesFor, isShort, takenIds } from '../growth';
+import { coursesFor, takenIds } from '../growth';
 import { forYouRows, openCount } from '../components/CoursesForYou';
 import BatikPattern from '@/components/BatikPattern';
 import HomeAnalytics from '../components/HomeAnalytics';
+import ShortVideoRow from '@/modules/shortvideo/ShortVideoRow';
 import DataDownload from '@/components/DataDownload';
 import { learnerDatasets } from '../learnerDownloads';
 
@@ -99,7 +100,6 @@ export default function LearnerHome() {
   const afterDone = lastDone ? relatedCourses(lastDone.course, all, taken).slice(0, 8) : [];
 
   // Baris umum.
-  const short = all.filter(isShort).sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 8).map((course) => ({ course, note: 'Selesai dalam 2 jam atau kurang' }));
   const popular = [...all]
     .sort((a, b) => (b.enrolledCount || 0) - (a.enrolledCount || 0))
     .slice(0, 8)
@@ -235,7 +235,8 @@ export default function LearnerHome() {
             {rumpunCards}
           </SimpleGrid>
         </Box>
-        <CourseRow title="Belajar singkat" subtitle="Bisa diselesaikan dalam 2 jam atau kurang" to="/belajar/jelajah?urut=popular" items={withStatus(short)} />
+        {/* Catatan user 2026-12-09: baris "Belajar singkat" diganti video singkat. */}
+        <ShortVideoRow />
         <CourseRow title="Baru di Portaverse" subtitle="Kursus yang baru diterbitkan" to="/belajar/jelajah?urut=newest" items={withStatus((catalog.data.newest || []).slice(0, 8))} />
         <CourseRow title="Populer di Pelindo Group" subtitle="Paling banyak diikuti pekerja lain" to="/belajar/jelajah?urut=popular" items={withStatus(popular)} />
       </Stack>

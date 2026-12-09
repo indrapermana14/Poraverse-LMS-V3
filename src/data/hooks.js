@@ -174,6 +174,25 @@ const useAsScope = (fn, opts) => {
 export const useSaveCompetency = () => useAsScope(api.saveCompetency, { success: (_, v) => (v.item.id ? 'Kompetensi disimpan' : 'Kompetensi ditambahkan') });
 export const useArchiveCompetency = () => useAsScope(api.setCompetencyArchived, { success: (_, v) => (v.archived ? 'Kompetensi diarsipkan' : 'Kompetensi dipulihkan') });
 export const useSetFunctionCompetencies = () => useAsScope(api.setFunctionCompetencies, { success: (n) => (n ? 'Pemetaan fungsi jabatan disimpan' : 'Tidak ada perubahan') });
+// ---------- Video singkat ----------
+// Selama ada video yang "sedang diproses", daftar dimuat ulang supaya statusnya berganti sendiri.
+const whileProcessing = (rows) => ((rows || []).some((r) => r.state === 'PROCESSING') ? 2000 : false);
+export const useShortVideoFeed = () => {
+  const user = useCurrentUser();
+  return useQuery(k('shortVideoFeed', user?.id), () => api.getShortVideoFeed({ user }), { enabled: !!user, refetchInterval: (data) => whileProcessing(data?.mine) });
+};
+export const useShortVideoAdmin = () => {
+  const scope = useScope();
+  return useQuery(k('shortVideoAdmin', scope.role), () => api.getShortVideoAdmin({ scope }), { refetchInterval: (data) => whileProcessing(data?.rows) });
+};
+const useAsActor = (fn, opts) => {
+  const user = useCurrentUser();
+  const scope = useScope();
+  return useApiMutation((v) => fn({ user, scope, ...v }), opts);
+};
+export const useSaveShortVideo = () => useAsActor(api.saveShortVideo, { success: (r) => (r === 'PUBLISHED' ? 'Video diterbitkan' : 'Video disimpan') });
+export const useSetShortVideoActive = () => useAsActor(api.setShortVideoActive, { success: (_, v) => (v.active ? 'Video diaktifkan lagi' : 'Video dinonaktifkan') });
+export const usePinShortVideo = () => useAsActor(api.pinShortVideo, { success: (_, v) => (v.pinned ? 'Video disematkan di depan' : 'Sematan dilepas') });
 // Dashboard LMS: filter ikut kunci query supaya hasil per kombinasi filter tersimpan.
 export const useDashboard = (filters) => {
   const scope = useScope();

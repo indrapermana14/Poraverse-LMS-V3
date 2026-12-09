@@ -9,6 +9,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import TeamPage from './modules/eval3/TeamPage';
 import Eval3FormPage from './modules/eval3/Eval3FormPage';
 import TourHost from './modules/tour/TourHost';
+import ShortVideoManagePage from './modules/shortvideo/ShortVideoManagePage';
+import ShortVideoPage from './modules/shortvideo/ShortVideoPage';
 import { Container } from '@mantine/core';
 import { useEffect, useMemo } from 'react';
 import { SpotlightProvider } from '@mantine/spotlight';
@@ -191,6 +193,7 @@ export default function App() {
           <Route path="pengajuan/:id" element={<SubmissionDetail />} />
           <Route path="pengajuan/:id/ubah" element={<SubmissionEditor />} />
           <Route path="kursus" element={<VendorCourses />} />
+          <Route path="video-singkat" element={<ShortVideoManagePage />} />
           <Route path="ajukan/kursus" element={<NewCourseStart />} />
           {/* Digabung ke Kursus Saya; alamat lama tetap bisa dibuka. */}
           <Route path="ajukan/kelas" element={<Navigate to="/vendor/kursus" replace />} />
@@ -259,6 +262,7 @@ export default function App() {
           <Route path="kursus" element={<AdminCourses />} />
           <Route path="rekomendasi" element={<Recommendations />} />
           <Route path="kompetensi" element={<CompetencyPage />} />
+          <Route path="video-singkat" element={<ShortVideoManagePage />} />
           <Route path="kursus/:id" element={<AdminCourseDetail />} />
           <Route path="buat" element={<AdminNewCourse />} />
           <Route path="buat/:id" element={<SubmissionEditor />} />
@@ -313,6 +317,7 @@ export default function App() {
           <Route index element={<LearnerHome />} />
           <Route path="notifikasi" element={<NotificationPage />} />
           <Route path="jelajah" element={<Explore />} />
+          <Route path="video" element={<ShortVideoPage />} />
           <Route path="tiket" element={<Container size={1440}><SubmitTicketPage /></Container>} />
           <Route path="kursus/:id" element={<CourseDetail />} />
           <Route path="kursus-saya" element={<Navigate to="/belajar/jelajah?saya=1" replace />} />

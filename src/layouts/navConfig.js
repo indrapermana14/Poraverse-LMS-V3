@@ -21,6 +21,7 @@ import {
   IconShieldLock,
   IconRefresh,
   IconTrendingUp,
+  IconVideo,
   IconTargetArrow,
 } from '@tabler/icons-react';
 
@@ -61,6 +62,13 @@ export const ADMIN_NAV = {
       description: 'Kelas baru diajukan dari Kursus Saya',
       icon: IconFilePlus,
       to: '/vendor/ajukan/kursus',
+    },
+    {
+      label: 'Video Singkat',
+      description: 'Video Anda di Beranda peserta',
+      icon: IconVideo,
+      to: '/vendor/video-singkat',
+      perm: 'shortvideo',
     },
     {
       label: 'Subcon Saya',
@@ -154,6 +162,7 @@ export const ADMIN_NAV = {
         { label: 'Semua Kursus', to: '/crpu/kursus' },
         { label: 'Buat Kursus', to: '/crpu/buat' },
         { label: 'Atur Rekomendasi', to: '/crpu/rekomendasi' },
+        { label: 'Video Singkat', to: '/crpu/video-singkat', perm: 'shortvideo' },
       ],
     },
     {
