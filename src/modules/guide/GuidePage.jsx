@@ -5,13 +5,13 @@ import { withTutorial } from '@/modules/tour/tours';
 import { useEffect, useRef, useState } from 'react';
 import { Accordion, ActionIcon, Affix, Anchor, Badge, Box, Breadcrumbs, Button, Drawer, Group, Image, Kbd, Modal, SegmentedControl, SimpleGrid, Stack, Table, Text, TextInput, Transition, UnstyledButton } from '@mantine/core';
 import { useWindowScroll } from '@mantine/hooks';
-import { IconArrowLeft, IconArrowRight, IconAlertTriangle, IconArrowUp, IconBook2, IconBulb, IconCertificate, IconChecklist, IconChevronRight, IconExternalLink, IconFilePlus, IconForms, IconKey, IconMenu2, IconReportAnalytics, IconSchool, IconSearch, IconSettings, IconUsers, IconWallet, IconZoomIn, IconRocket } from '@tabler/icons-react';
+import { IconArrowLeft, IconArrowRight, IconAlertTriangle, IconArrowUp, IconBook2, IconBulb, IconCalendarEvent, IconCertificate, IconChecklist, IconChevronRight, IconExternalLink, IconFilePlus, IconForms, IconKey, IconMenu2, IconReportAnalytics, IconSchool, IconSearch, IconSettings, IconUsers, IconWallet, IconZoomIn, IconRocket } from '@tabler/icons-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useCurrentUser } from '@/data/hooks';
 import BlobImage from '@/components/BlobImage';
 import { guideFor } from './resolve';
 
-const ICONS = { mulai: IconRocket, kursus: IconSchool, pengajuan: IconFilePlus, kelola: IconSettings, review: IconChecklist, eval3: IconReportAnalytics, sppd: IconUsers, materi: IconBook2, mitra: IconUsers, sertifikat: IconCertificate, wallet: IconWallet, laporan: IconReportAnalytics, akses: IconKey, isian: IconForms, bantuan: IconBulb };
+const ICONS = { mulai: IconRocket, kursus: IconSchool, pengajuan: IconFilePlus, kelola: IconSettings, berjalan: IconCalendarEvent, review: IconChecklist, eval3: IconReportAnalytics, sppd: IconUsers, materi: IconBook2, mitra: IconUsers, sertifikat: IconCertificate, wallet: IconWallet, laporan: IconReportAnalytics, akses: IconKey, isian: IconForms, bantuan: IconBulb };
 const HEADER = 68;
 const NARROW = '@media (max-width: 1024px)';
 const SECTION = { scrollMarginTop: HEADER + 20, paddingTop: 28 };
@@ -341,7 +341,7 @@ function Home({ guide, groups, href }) {
           <H2>Pilih kategori</H2>
           <SimpleGrid cols={3} spacing="lg" breakpoints={[{ maxWidth: 'md', cols: 2 }, { maxWidth: 'xs', cols: 1 }]}>
             {groups.map((g) => {
-              const Icon = ICONS[g.key];
+              const Icon = ICONS[g.key] || IconBook2;
               return (
                 <Box key={g.key} p="lg" sx={{ background: '#fff', border: '1px solid #E4E8EE', borderRadius: 14 }}>
                   <Icon size={34} stroke={1.5} color="#0B5FA5" />
