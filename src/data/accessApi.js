@@ -77,6 +77,8 @@ export const FEATURES = [
   { key: 'approval', group: 'Operasional', label: 'Persetujuan (peserta, top up, sertifikat)', def: { view: ADM, approve: ADM } },
   { key: 'help.ticket', group: 'Operasional', label: 'Kelola tiket bantuan', def: { view: ['superadmin', ...ADM], edit: ['superadmin', ...ADM], export: ['superadmin', ...ADM] } },
   { key: 'help.content', group: 'Operasional', label: 'Kelola tutorial dan tanya jawab', def: { view: ['superadmin', 'crpu'], create: ['superadmin', 'crpu'], edit: ['superadmin', 'crpu'] } },
+  // Video singkat (catatan user 2026-12-09): Admin Corpu mengelola, Vendor dan peserta mengirim.
+  { key: 'shortvideo', group: 'Operasional', label: 'Video singkat', def: { view: ALL.filter((r) => r !== 'subcon'), create: ALL.filter((r) => r !== 'subcon'), edit: ['superadmin', ...ADM, 'vendor'], approve: ['superadmin', ...ADM] } },
   { key: 'analytics', group: 'Data', label: 'Learning Analytics', def: { view: ['superadmin', ...ADM, 'vendor'] } },
   { key: 'download', group: 'Data', label: 'Unduhan dan laporan', def: { view: ['superadmin', ...ADM, 'vendor'], export: ['superadmin', ...ADM, 'vendor'] } },
   { key: 'admin.userrole', group: 'Administrasi', label: 'User & Role Management', def: { view: ['superadmin'], create: ['superadmin'], edit: ['superadmin'], approve: ['superadmin'], export: ['superadmin'] } },
@@ -186,6 +188,15 @@ function ensureAccess() {
         const acts = defaultAccess(m.type)[f];
         if (acts && !m.access[f]) m.access[f] = acts;
       }));
+    });
+  // Master Role yang dibuat sebelum Video singkat mendapat izin bawaannya sekali.
+  if (db.masterRoles && !db.sampleFlags?.videoPerms)
+    mutate((d) => {
+      d.sampleFlags = { ...(d.sampleFlags || {}), videoPerms: true };
+      d.masterRoles.forEach((m) => {
+        const acts = defaultAccess(m.type).shortvideo;
+        if (acts && !m.access.shortvideo) m.access.shortvideo = acts;
+      });
     });
   // Master Role yang dibuat sebelum Manajemen Kompetensi mendapat izin bawaannya sekali.
   if (db.masterRoles && !db.sampleFlags?.competencyPerms)

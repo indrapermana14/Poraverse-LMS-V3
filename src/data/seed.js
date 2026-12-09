@@ -14,6 +14,7 @@ import { backfillNotifications } from './notifBackfill';
 import { alignSampleTargets } from './targets';
 import { seedEval3 } from './eval3Data';
 import { seedTickets } from './ticketData';
+import { buildShortVideos } from './shortVideoData';
 import { seedTravel, seedVendorTravel } from './travelData';
 import { ensureVersions, snapshotIfChanged } from './templateVersions';
 import { ensureIwPolicy } from './iwPolicy';
@@ -2026,6 +2027,11 @@ export function upgradeDb(db) {
   });
   if (!db.curation) {
     db.curation = buildCuration(db.courses);
+    changed = true;
+  }
+  // Video singkat di Beranda peserta (catatan user 2026-12-09).
+  if (!db.shortVideos) {
+    db.shortVideos = buildShortVideos();
     changed = true;
   }
   if (!db.courseRequests) {

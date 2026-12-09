@@ -3,6 +3,18 @@
 Dibuat otomatis dari `src/data/changelog.js` (`npm run changelog`); jangan diubah manual.
 Nomor versi: MINOR naik untuk fitur atau perubahan alur, PATCH naik untuk perbaikan kecil.
 
+## 1.23.0 — 9 Desember 2026
+
+**Video singkat di Beranda peserta**
+
+### Baru
+
+- Baris "Video singkat" di Beranda peserta menggantikan baris "Belajar singkat": ulasan peserta, info kelas, pengumuman, dan video lain berdurasi maksimal 1 menit. Halaman Video menampilkan semuanya dan memutarnya satu per satu.
+- Peserta bisa membuat video ulasan untuk kelas yang sudah selesai, satu ulasan per kelas. Ulasan tampil untuk pegawai di entitas dan rumpun jabatan yang sama selama 6 bulan.
+- Menu Video Singkat untuk Admin Corpu (di bawah Kursus dan Kelas) dan Vendor: tambah video, atur sasaran entitas dan rumpun jabatan, atur masa tayang, dan sematkan sampai 3 video di depan. Admin Corpu bisa menonaktifkan video yang tidak sesuai dengan alasan.
+- Video langsung tayang tanpa menunggu persetujuan. Pengirim wajib menyatakan semua orang di video sudah memberi izin, dan Admin Corpu mendapat pemberitahuan setiap ada video baru dari Vendor atau peserta.
+- Video dikompres otomatis di perangkat sebelum diunggah: berkas asli sampai 1 GB menjadi maksimal 50 MB tanpa mengubah resolusi (termasuk 4K). Video yang sudah kecil dikirim apa adanya. Selama proses tampil persentase, perkiraan sisa waktu, dan tombol Batal.
+
 ## 1.22.0 — 9 Desember 2026
 
 **Manajemen Kompetensi dengan pemetaan ke fungsi jabatan**

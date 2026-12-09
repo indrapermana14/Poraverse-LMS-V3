@@ -11,10 +11,11 @@ project: rebuild-lms-v2
 
 - **Sedang dikerjakan:** catatan user setelah demo, 4 fase ([[2026-11-18-catatan-user-dan-fase-1]]). Fase 1–4 selesai (Fase 4: [[2026-11-19-fase-4-master-vendor-dan-subcon]]).
 - **Langkah berikutnya:**
-  - Manajemen Kompetensi selesai ([[2026-12-09-manajemen-kompetensi]], versi 1.22.0, belum commit). Tunggu masukan user; tanyakan perlu unggah Excel dan syarat kompetensi per jabatan atau tidak.
+  - Video singkat + kompres di browser ([[2026-12-09-video-singkat]], [[2026-12-09-kompres-video-singkat]]) dirilis sebagai 1.23.0. Masih perlu diuji di Safari/iOS dan dengan rekaman HP asli (HDR).
+  - Manajemen Kompetensi selesai ([[2026-12-09-manajemen-kompetensi]], versi 1.22.0, sudah di `main` lewat PR #23). Tunggu masukan user; tanyakan perlu unggah Excel dan syarat kompetensi per jabatan atau tidak.
   - Analitik, grafik beragam, dan unduh data selesai ([[2026-12-08-analitik-grafik-dan-unduh-data]]); sudah di `main` lewat PR #20. Tunggu masukan user; tanyakan apakah garis akumulasi wallet memang boleh turun saat ada pengembalian dana.
   - Beranda Portaverse (`/`) selesai ([[2026-12-07-beranda-portaverse]]). Tunggu masukan user atas tampilannya.
-  - Tampilan versi 1.20.0 sudah dibangun (`public/1.20.0/`, dari commit `dc7e378`). Tampilan 1.21.0 dibangun saat versi berikutnya dirilis.
+  - Tampilan versi 1.20.0 sudah dibangun (`public/1.20.0/`, dari commit `dc7e378`). Tampilan 1.21.0 dan 1.22.0 belum dibangun (`npm run snapshots`, perlu entri di `src/data/snapshots.js`).
   - Tunggu catatan user berikutnya; semua 19 catatan demo sudah dibangun.
   - Dokumen teknis perlu ditambah kolom Master Vendor (tipe, masa berlaku, status, riwayat).
   - Dokumentasi teknis draft pertama selesai di `docs/teknis/` ([[README]]); menunggu keputusan tech lead di dokumen 05 bagian 10.
@@ -48,6 +49,23 @@ project: rebuild-lms-v2
 - hal yang perlu ditanyakan ke tim/klien
 
 -->
+
+### 2026-12-09 — Kompres video singkat di browser
+
+**Tujuan:** batas unggah video singkat baru dengan kompres di FE tanpa menurunkan resolusi dan tanpa time out.
+
+**Dikerjakan:**
+- Modul kompres `src/modules/shortvideo/compressVideo.js` (mediabunny, WebCodecs): periksa berkas, tentukan perlu kompres atau tidak, encode H.264 dengan resolusi dan fps asli, ulang sekali bila hasil > 50 MB.
+- `ShortVideoForm.jsx` (`ClipUpload`): tahap Memeriksa → Mengompres (persen, perkiraan sisa waktu, Batal) → Mengunggah; peringatan saat menutup tab; ringkasan "ukuran asli → hasil · durasi · resolusi". Modul kompres dimuat saat dibutuhkan.
+- `VIDEO_LIMITS`: durasi 60 detik, hasil 50 MB, berkas asli 1 GB; teks "90 detik" di `ShortVideoPage.jsx` dan `ShortVideoRow.jsx` jadi "1 menit".
+- Perbaikan layout kotak unggah (teks turun per huruf karena `Group` Mantine).
+
+**Keputusan:**
+- Berkas asli ≤ 1 GB, hasil ≤ 50 MB, durasi ≤ 1 menit, resolusi asli tetap termasuk 4K, library mediabunny disetujui ([[2026-12-09-kompres-video-singkat]]).
+
+**Belum selesai / catatan untuk sesi berikut:**
+- Diuji di Chrome dengan video sintetis (1080p 136 MB → 43,6 MB ±16 dtk; 4K HEVC 361 MB → 46,8 MB ±30 dtk; 720p kecil tanpa kompres; tolak 70 dtk dan 1,1 GB; Batal). Belum diuji di Safari/iOS, Firefox, dan rekaman HP asli (HDR).
+- Dirilis sebagai 1.23.0 atas persetujuan user (commit, PR, merge ke `main`).
 
 ### 2026-12-09 — Manajemen Kompetensi dan pemetaan fungsi jabatan (versi 1.22.0)
 

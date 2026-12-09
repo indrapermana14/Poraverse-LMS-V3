@@ -2189,6 +2189,7 @@ export * from './travelApi';
 export * from './subconApi';
 export * from './trainerApi';
 export * from './ticketApi';
+export * from './shortVideoApi';
 export * from './helpApi';
 export * from './growthApi';
 
