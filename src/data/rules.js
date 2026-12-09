@@ -484,12 +484,32 @@ export function testQuestion(q) {
   if (type === 'mc') return { ...q, type, points: (q.options || []).map((o, i) => (i === q.answer ? 1 : 0)) };
   return { ...q, type, points: type === 'checkbox' ? (q.options || []).map(() => 0) : 0 };
 }
-export function scoreTest(test, answers) {
-  const qs = test.questions.map(testQuestion);
-  const max = qs.reduce((s, q) => s + maxPoints(q), 0);
-  if (!max) return 100;
-  const got = qs.reduce((s, q) => s + pointsOf(q, answers[q.id]), 0);
-  return Math.round(Math.max(0, Math.min(100, (got / max) * 100)));
+// Soal essay dan unggah file yang berpoin dinilai manusia (Vendor atau Admin
+// Corpu, keputusan user 2026-12-09), tidak lagi dianggap benar asal terisi.
+export const isManualQuestion = (q) => ['essay', 'upload'].includes(q.type) && maxPoints(testQuestion(q)) > 0;
+export const needsGrading = (test) => !!test && (test.questions || []).some(isManualQuestion);
+// Rincian poin satu lembar jawaban. `manual` = poin dari penilai per id soal;
+// soal yang belum dinilai dihitung 0 (nilai sementara).
+export function testPoints(test, answers = {}, manual = null) {
+  const qs = (test?.questions || []).map(testQuestion);
+  let max = 0;
+  let auto = 0;
+  let manualMax = 0;
+  let manualGot = 0;
+  qs.forEach((q) => {
+    const m = maxPoints(q);
+    max += m;
+    if (isManualQuestion(q)) {
+      manualMax += m;
+      manualGot += Math.max(0, Math.min(m, Number(manual?.[q.id]) || 0));
+    } else auto += pointsOf(q, answers[q.id]);
+  });
+  const got = auto + manualGot;
+  const score = max ? Math.round(Math.max(0, Math.min(100, (got / max) * 100))) : 100;
+  return { max, auto, manualMax, manualGot, got, score };
+}
+export function scoreTest(test, answers, manual = null) {
+  return testPoints(test, answers, manual).score;
 }
 
 // Langkah ruang belajar, berurutan. status: 'done' | 'current' | 'locked'
@@ -547,7 +567,11 @@ export function certificateStatus(enr, cls) {
       return { type, label: CERT_TYPES[type].label, earned: true, number: issued.number, issuedAt: issued.issuedAt };
     }
     let reason = 'Selesaikan semua langkah kelas.';
-    if (type === 'completion' && enr.status === 'COMPLETED') {
+    // Jawaban essay/unggah file yang belum dinilai menahan Sertifikat Kelulusan.
+    const waiting = gradedTests(cls).filter((t) => p[t]?.review === 'WAITING');
+    if (waiting.length) {
+      reason = `Menunggu penilaian jawaban ${waiting.map((t) => (t === 'preTest' ? 'pre-test' : 'post-test')).join(' dan ')} Anda. Sertifikat terbit setelah nilainya keluar.`;
+    } else if (type === 'completion' && enr.status === 'COMPLETED') {
       const failed = [];
       if (cls.preTest && cls.preTestGraded && !p.preTest?.passed) failed.push('pre-test');
       if (cls.postTest && !p.postTest?.passed) failed.push('post-test');

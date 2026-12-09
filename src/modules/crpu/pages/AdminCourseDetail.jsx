@@ -8,7 +8,7 @@ import {
   Group,
   Image,
   Modal,
-  Progress,
+  SegmentedControl,
   Select,
   SimpleGrid,
   Stack,
@@ -26,13 +26,14 @@ import {
   useUpdateClass,
   useUpdateCourse,
 } from '@/data/hooks';
-import { CONTENT_STATUS, ENROLLMENT_STATUS, METHODS, STATUS, missingClassFields, missingCourseFields, publishState, seatsText } from '@/data/rules';
+import { CONTENT_STATUS, METHODS, STATUS, missingClassFields, missingCourseFields, publishState, seatsText } from '@/data/rules';
 import { STATE_ACTIONS, StateDialog, StateMenu, actionsFor } from '@/components/PublishState';
 import ClassEditor from '@/modules/vendor/components/ClassEditor';
 import { hasTarget } from '@/data/classOptions';
-import { formatDateRange, formatDateTime, formatLH, rupiah } from '@/data/format';
+import { formatDateRange, formatDateTime, rupiah } from '@/data/format';
 import CourseFacts, { PublishStatus, hoursText, outcomeText, periodText } from '@/components/CourseFacts';
 import { ClassSummary, CourseSummary } from '@/components/SubmissionSummary';
+import ForumPanel from '@/modules/forum/ForumPanel';
 import { CoverArt, EmptyState, PageLoader, SectionLabel, StatusBadge, SegmentTabs, Surface } from '@/components/ui';
 import TargetPeople from '@/components/TargetPeople';
 import { WalletPicker } from '@/modules/vendor/components/ClassAttributeInputs';
@@ -45,6 +46,8 @@ import { ItemModal } from './Recommendations';
 import { CURATION_LISTS } from '@/data/curationApi';
 import CourseForm from '@/modules/vendor/components/CourseForm';
 import ContentTable from '@/modules/content/ContentTable';
+import ParticipantManager from '@/modules/classops/ParticipantManager';
+import AttendancePanel, { confirmLeaveAttendance } from '@/modules/classops/AttendancePanel';
 
 // Lebar minimum supaya kolom tidak terhimpit; pembungkus menggulir ke samping.
 const tableSx = {
@@ -309,6 +312,8 @@ export default function AdminCourseDetail() {
   const { data: curation } = useCuration();
   const [confirm, setConfirm] = useState(null); // {kind, id, name, action}
   const [classFilter, setClassFilter] = useState(null);
+  const [peopleView, setPeopleView] = useState('daftar'); // 'daftar' | 'absensi'
+  const [attDirty, setAttDirty] = useState(false); // absensi belum disimpan
   const tab = params.get('tab') || 'kelas';
 
   if (isLoading) return <PageLoader />;
@@ -334,7 +339,7 @@ export default function AdminCourseDetail() {
   const tripClasses = course.classes.filter((k) => isOffline(k.method) && k.city);
   const tripClass = tripClasses.find((k) => k.id === params.get('kelas')) || tripClasses[0];
   const evalClasses = course.classes.filter(isEval3Class);
-  const peopleClass = course.classes.find((k) => k.id === classFilter) || activeClasses[0] || course.classes[0];
+  const peopleClass = course.classes.find((k) => k.id === (classFilter || params.get('kelas'))) || activeClasses[0] || course.classes[0];
 
   const addClass = () =>
     create.mutate(
@@ -416,7 +421,7 @@ export default function AdminCourseDetail() {
       <Box mb="lg">
         <SegmentTabs
           value={tab}
-          onChange={(v) => setParams({ tab: v }, { replace: true })}
+          onChange={(v) => confirmLeaveAttendance(attDirty) && setParams({ tab: v }, { replace: true })}
           items={[
             { value: 'info', label: 'Informasi' },
             { value: 'kelas', label: 'Kelas', count: course.classes.length },
@@ -424,6 +429,7 @@ export default function AdminCourseDetail() {
             ...(evalClasses.length ? [{ value: 'evaluasi', label: 'Evaluasi Level 3' }] : []),
             ...(tripClasses.length ? [{ value: 'perjalanan', label: 'Perjalanan dinas' }] : []),
             { value: 'materi', label: 'Materi', count: activeClasses.filter((k) => k.contentStatus !== 'READY').length || undefined },
+            { value: 'forum', label: 'Forum' },
             { value: 'riwayat', label: 'Riwayat' },
           ]}
         />
@@ -586,65 +592,38 @@ export default function AdminCourseDetail() {
 
       {tab === 'peserta' && (
         <>
-          <Group mb="md">
+          <Group mb="md" spacing="sm">
             <Select
+              aria-label="Kelas"
               data={course.classes.map((k) => ({ value: k.id, label: `${k.name} (${k.participants.length} peserta)` }))}
               value={peopleClass?.id || null}
-              onChange={setClassFilter}
+              onChange={(v) => v && confirmLeaveAttendance(attDirty) && setClassFilter(v)}
               sx={{ width: 380, maxWidth: '100%' }}
             />
+            <SegmentedControl
+              value={peopleView}
+              onChange={(v) => confirmLeaveAttendance(attDirty) && setPeopleView(v)}
+              data={[
+                { value: 'daftar', label: 'Daftar peserta' },
+                { value: 'absensi', label: 'Absensi' },
+              ]}
+            />
           </Group>
-          <Surface p={0} sx={{ overflowX: 'auto' }}>
-            {!peopleClass?.participants.length ? (
-              <EmptyState title="Belum ada peserta di kelas ini" />
-            ) : (
-              <Table verticalSpacing={12} horizontalSpacing={18} sx={tableSx}>
-                <thead>
-                  <tr>
-                    <th>Peserta</th>
-                    <th>Status</th>
-                    <th style={{ width: 220 }}>Progres chapter</th>
-                    <th>Learning Hours</th>
-                    <th>Sertifikat</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {peopleClass.participants.map((e) => {
-                    const total = peopleClass.chapters.length || 1;
-                    return (
-                      <tr key={e.id}>
-                        <td>
-                          <Text size="sm" weight={600}>
-                            {e.person.name}
-                          </Text>
-                          <Text size="xs" color="dimmed">
-                            {e.person.nipp} · {e.person.org}
-                          </Text>
-                        </td>
-                        <td>
-                          <Badge color={ENROLLMENT_STATUS[e.status].color} variant="light" sx={{ textTransform: 'none' }}>
-                            {ENROLLMENT_STATUS[e.status].label}
-                          </Badge>
-                        </td>
-                        <td>
-                          <Progress value={(e.chaptersDone / total) * 100} radius="xl" />
-                          <Text size="xs" color="dimmed" mt={4}>
-                            {e.chaptersDone} dari {peopleClass.chapters.length} chapter
-                          </Text>
-                        </td>
-                        <td>{formatLH(e.learningSeconds)}</td>
-                        <td>{e.certificates.length ? `${e.certificates.length} terbit` : '-'}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </Table>
-            )}
-          </Surface>
+          {!peopleClass ? (
+            <Surface>
+              <EmptyState title="Kursus ini belum punya kelas" />
+            </Surface>
+          ) : peopleView === 'absensi' ? (
+            <AttendancePanel key={peopleClass.id} classId={peopleClass.id} onDirtyChange={setAttDirty} />
+          ) : (
+            <ParticipantManager classId={peopleClass.id} />
+          )}
         </>
       )}
 
       {tab === 'materi' && <ContentTable rows={activeClasses} role="admin" emptyTitle="Tidak ada kelas aktif" />}
+
+      {tab === 'forum' && <CourseForumTab course={course} />}
 
       {tab === 'riwayat' && (
         <Surface>
@@ -680,5 +659,24 @@ export default function AdminCourseDetail() {
       <ClassDrawer cls={editClass} course={course} onClose={() => setEditClass(null)} />
       <StateDialog target={confirm} onClose={() => setConfirm(null)} />
     </>
+  );
+}
+
+
+// Forum kursus dan forum tiap kelas; Admin menulis sebagai Penyelenggara.
+function CourseForumTab({ course }) {
+  const [where, setWhere] = useState('course');
+  return (
+    <Surface p="lg">
+      <Select
+        aria-label="Forum"
+        mb="md"
+        data={[{ value: 'course', label: 'Forum kursus' }, ...course.classes.map((k) => ({ value: k.id, label: `Forum kelas · ${k.name}` }))]}
+        value={where}
+        onChange={(v) => v && setWhere(v)}
+        sx={{ width: 380, maxWidth: '100%' }}
+      />
+      {where === 'course' ? <ForumPanel key="course" level="course" courseId={course.id} withTitle={false} /> : <ForumPanel key={where} level="class" classId={where} withTitle={false} />}
+    </Surface>
   );
 }

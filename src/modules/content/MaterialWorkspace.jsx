@@ -5,6 +5,8 @@ import { uid } from '@/data/db';
 import RevisionNotes from '@/components/RevisionNotes';
 import { Surface } from '@/components/ui';
 import { ChapterForm, Outline, TestForm, newChapter } from './ContentEditor';
+import ImportDialog from './ImportDialog';
+import { cloneChapter } from './contentImport';
 import { VideoJobsContext, useLessonVideoJobs, withVideo } from './VideoUpload';
 
 const reidTest = (t) => (t ? { ...JSON.parse(JSON.stringify(t)), questions: (t.questions || []).map((q) => ({ ...q, id: uid('q') })) } : t);
@@ -24,6 +26,7 @@ export default function MaterialWorkspace({
   const [selected, setSelected] = useState(null);
   const [modalRemove, setModalRemove] = useState(null);
   const [pendingCopy, setPendingCopy] = useState(null);
+  const [importing, setImporting] = useState(false);
 
   useEffect(() => {
     if (!selected) setSelected(content.preTest ? 'pre' : content.chapters[0]?.id || (content.postTest ? 'post' : null));
@@ -38,6 +41,18 @@ export default function MaterialWorkspace({
     const c = newChapter();
     setChapters([...content.chapters, c]);
     setSelected(c.id);
+  };
+  const duplicate = (id) => {
+    const idx = content.chapters.findIndex((c) => c.id === id);
+    if (idx < 0) return;
+    const copy = cloneChapter(content.chapters[idx]);
+    setChapters([...content.chapters.slice(0, idx + 1), copy, ...content.chapters.slice(idx + 1)]);
+    setSelected(copy.id);
+  };
+  const importChapters = ({ values, replace }) => {
+    if (replace) videoJobs.cancelAll(); // chapter lama diganti semuanya
+    setChapters(replace ? values : [...content.chapters, ...values]);
+    if (values[0]) setSelected(values[0].id);
   };
   const reorder = (from, to) => {
     const next = [...content.chapters];
@@ -83,6 +98,7 @@ export default function MaterialWorkspace({
           selected={selected}
           onSelect={setSelected}
           onAdd={addChapter}
+          onImport={() => setImporting(true)}
           onReorder={reorder}
           canEdit={canEdit}
           showErrors={showErrors}
@@ -136,6 +152,7 @@ export default function MaterialWorkspace({
               index={chapterIndex}
               onChange={(c) => setChapters(content.chapters.map((x, j) => (j === chapterIndex ? c : x)))}
               onRemove={() => (modalRemove === selected ? remove(selected) : setModalRemove(selected))}
+              onDuplicate={canEdit ? () => duplicate(selected) : undefined}
               showErrors={showErrors}
               notesSlot={slot(selected)}
             />
@@ -162,6 +179,7 @@ export default function MaterialWorkspace({
           </Surface>
         )}
       </Box>
+      <ImportDialog opened={importing} onClose={() => setImporting(false)} kind="chapter" existingCount={content.chapters.length} onApply={importChapters} />
       <Modal opened={!!pendingCopy} onClose={() => setPendingCopy(null)} centered zIndex={300} title={<Text weight={700}>Salin materi?</Text>}>
         <Text size="sm">
           Chapter dan soal di kelas ini akan diganti dengan salinan dari <b>{pendingCopy?.name}</b>. Materi yang sudah Anda susun di kelas ini akan hilang.

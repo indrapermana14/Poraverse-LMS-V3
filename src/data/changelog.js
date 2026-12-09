@@ -6,6 +6,31 @@
 // Tampilan versi lama: src/data/snapshots.js (npm run snapshots).
 export const CHANGELOG = [
   {
+    version: '1.25.0',
+    date: '2026-12-09',
+    title: 'Forum, penilaian essay, absensi, kelola peserta, kalender, dan profil mitra',
+    changes: [
+      { type: 'baru', text: 'Forum diskusi di tiga tingkat: forum kursus (dibaca peserta semua kelasnya), forum kelas, dan forum per chapter. Peserta terdaftar dan penyelenggara (Admin Corpu, Vendor, Subcon kelas itu) bisa menulis dan membalas. Forum hanya bisa diisi selama kelas berjalan; setelah kelas selesai atau saat Freeze, forum tetap bisa dibaca. Penyelenggara bisa menyembunyikan tulisan dengan alasan, dan penulis diberi tahu saat tulisannya dibalas atau disembunyikan.' },
+      { type: 'baru', text: 'Menu Penilaian Tes untuk Vendor dan Admin Corpu: daftar jawaban essay dan unggah file dari pre-test dan post-test yang perlu dinilai, diurutkan dari yang paling lama menunggu. Penilai mengisi poin per soal dan memilih nama trainer yang menilai. Nilai masih bisa diubah setelah disimpan.' },
+      { type: 'ubah', text: 'Peserta yang mengirim jawaban essay atau unggah file melihat status Menunggu penilaian. Nilai dan sertifikat keluar setelah jawabannya dinilai, dan selama menunggu peserta tidak dihitung belum lulus di laporan.' },
+      { type: 'baru', text: 'Absensi kelas per chapter untuk peserta dan trainer: Hadir, Izin, atau Tidak hadir beserta catatan. Chapter yang sudah diselesaikan peserta terisi Hadir otomatis dan bisa diubah. Ada di tab Peserta (Admin Corpu dan Vendor) dan di halaman kelas trainer.' },
+      { type: 'baru', text: 'Kelola peserta kelas: Admin Corpu dan Vendor bisa menambah peserta, mengeluarkan peserta dengan alasan, dan memindahkan satu atau beberapa peserta ke kelas lain di kursus yang sama. Kelas tujuan harus masih berjalan atau belum mulai, tidak penuh, tidak Freeze, dan memakai metode pembayaran yang sama; peserta yang sudah terdaftar di kelas tujuan tidak ikut dipindah. Peserta dan pihak penyelenggara lain diberi tahu.' },
+      { type: 'baru', text: 'Peserta yang ditambahkan ke kelas Group Wallet tetap menunggu persetujuan approver wallet lalu Admin Corpu, sama dengan pendaftaran biasa. Saldo Individual Wallet peserta yang dikeluarkan atau dipindahkan dikembalikan penuh, kecuali kelas yang sudah selesai.' },
+      { type: 'baru', text: 'Impor chapter dan soal dari berkas CSV yang diisi di Excel. Unduh templatenya, isi, lalu unggah: tiap baris diperiksa dan ditampilkan dalam pratinjau beserta alasan baris yang ditolak sebelum apa pun disimpan. Chapter video dan berkas diimpor kerangkanya, isinya diunggah sesudahnya.' },
+      { type: 'baru', text: 'Chapter bisa diduplikat tepat di bawahnya. Chapter dan tes (pre-test atau post-test) juga bisa disalin ke kelas lain di kursus yang sama lewat tombol Salin ke kelas lain.' },
+      { type: 'baru', text: 'Kalender Pembelajaran untuk Admin Corpu dan Vendor: jadwal kelas mulai dan selesai, tutup pendaftaran, tenggat Evaluasi Level 3, dan masa berlaku Vendor dalam satu kalender bulanan. Bisa disaring per Vendor, entitas, dan metode kelas, dan tiap agenda menaut ke halamannya.' },
+      { type: 'baru', text: 'Atur pengingat (di Kalender, untuk Admin Corpu Pusat dan Superadmin): pengingat otomatis seperti kelas akan dimulai, kelas akan berakhir, batas kursus wajib, materi belum siap, dan Evaluasi Level 3 belum diisi bisa diatur harinya (1 sampai 90 hari) atau dimatikan. Tanpa perubahan, pengingat berjalan seperti sebelumnya.' },
+      { type: 'baru', text: 'Halaman kursus peserta punya daftar ulasan: rata-rata, sebaran bintang yang bisa diklik untuk menyaring, urutan terbaru atau terlama, dan Muat lagi. Yang tampil nama dan entitas peserta, tanpa NIPP.' },
+      { type: 'baru', text: 'Profil Vendor dan Profil Subcon: logo, tentang perusahaan, galeri, dokumen, dan kontak, diisi sendiri oleh Vendor atau Subcon. Admin Corpu dan Vendor membuka profil ini dari menu Mitra.' },
+      { type: 'baru', text: 'Evaluasi mitra di profil: Admin Corpu menilai Vendor dan Vendor menilai Subcon miliknya dengan 11 pertanyaan skala 1 sampai 5, satu evaluasi per bulan. Nilai di profil adalah rata-rata 12 bulan terakhir, dan riwayatnya tetap tersimpan.' },
+      { type: 'baru', text: 'Dashboard Subcon: pemasukan dari kelas yang materinya disusun Subcon (berjalan atau selesai, menunggu, dan batal), grafik per bulan, ringkasan pengadaan dari pengajuan sampai terbit, serta daftar Kursus Diajukan. Bisa disaring per tahun dan bulan, lalu diunduh.' },
+      { type: 'baru', text: 'Klaim Learning Hour kursus eksternal masuk ke alur Tambah sertifikat: pegawai mengisi data kursus, sertifikat, dan flyer. LH baru ditambahkan setelah Admin Corpu menerima klaim, dan Admin boleh mengoreksi jumlah jamnya. Klaim yang ditolak bisa diperbaiki dan dikirim ulang, dengan riwayat penolakan tetap terlihat.' },
+      { type: 'baru', text: 'Saat menerima klaim LH, Admin Corpu mengisi kompetensi terkait, tipe pelatihan, dan sumber pelatihan (Pelindo atau Non-Pelindo; Workshop selalu Non-Pelindo). Penolakan wajib diberi alasan minimal 10 huruf.' },
+      { type: 'baru', text: 'Dashboard Tim Saya punya kartu Group Wallet untuk atasan yang menjadi approver wallet: saldo, dana ditahan, dana tersedia, dan riwayat transaksi per bulan. Kartu ini hanya untuk dilihat; persetujuan tetap di menu Persetujuan.' },
+      { type: 'ubah', text: 'Keterangan soal essay dan unggah file di editor soal kini menyebut penilainya (Vendor atau Admin Corpu), dan isian poinnya bernama Poin maksimal.' },
+    ],
+  },
+  {
     version: '1.24.0',
     date: '2026-12-09',
     title: 'Video materi dikompres otomatis sebelum diunggah',

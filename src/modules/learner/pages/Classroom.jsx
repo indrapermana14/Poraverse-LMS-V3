@@ -52,8 +52,13 @@ import {
   certificateStatus,
   classTotalMinutes,
   enrollmentProgress,
+  gradedTests,
+  needsGrading,
   postTestAttemptsLeft,
 } from '@/data/rules';
+import { useMyTestResults } from '@/data/gradingHooks';
+import { storeAnswerFiles } from '@/modules/grading/answerFiles';
+import ClassroomForum from '@/modules/forum/ClassroomForum';
 import { formatDate, formatDateRange, formatLH, formatMinutes } from '@/data/format';
 import { CoverArt, PageLoader, SectionLabel, Surface } from '@/components/ui';
 import { TestRunner } from '../components/LearnerUI';
@@ -143,30 +148,129 @@ function ScoreRing({ score, passing, passed }) {
   );
 }
 
+const MANUAL_TYPE = { essay: 'Essay', upload: 'Unggah berkas' };
+const MANUAL_NOTE = 'Soal essay dan unggah berkas dinilai oleh penyelenggara kelas, jadi nilai akhir keluar setelah jawaban Anda dinilai.';
+
+// Jawaban terkirim tetapi essay/unggah berkasnya belum dinilai.
+function WaitingGrade({ label, result, children }) {
+  return (
+    <Surface>
+      <Group spacing="xl" align="center" noWrap sx={{ '@media (max-width: 600px)': { flexWrap: 'wrap' } }}>
+        <ThemeIcon size={96} radius={96} color="yellow" variant="light" sx={{ flexShrink: 0 }}>
+          <IconHourglass size={44} />
+        </ThemeIcon>
+        <Box sx={{ flex: 1, flexGrow: '1 !important' }}>
+          <Badge color="yellow" variant="light" radius="sm" sx={{ textTransform: 'none' }}>
+            Menunggu penilaian
+          </Badge>
+          <Text weight={700} size="lg" mt={6}>
+            Jawaban {label} sudah terkirim
+          </Text>
+          <Text size="sm" color="dimmed" mt={4}>
+            Jawaban essay dan unggah berkas Anda sedang dinilai oleh penyelenggara kelas. Anda akan mendapat pemberitahuan saat nilainya
+            keluar; Anda tidak perlu melakukan apa pun.
+            {result ? ` Soal pilihan sudah dinilai otomatis: ${result.autoPoints} dari ${result.autoMax} poin.` : ''}
+          </Text>
+          {children}
+        </Box>
+      </Group>
+    </Surface>
+  );
+}
+
+// Rincian nilai essay/unggah berkas dan catatan penilai, tampil setelah dinilai.
+function GradeDetail({ result }) {
+  if (!result || result.status !== 'GRADED') return null;
+  return (
+    <Surface>
+      <Group position="apart" align="flex-start" spacing="sm">
+        <Box>
+          <Text weight={700}>Rincian penilaian</Text>
+          <Text size="sm" color="dimmed" mt={2}>
+            Dinilai {formatDate(result.gradedAt)}
+            {result.trainerName ? ` oleh trainer ${result.trainerName}` : ' oleh penyelenggara kelas'}
+            {result.regraded ? ' · nilai pernah diperbarui' : ''}
+          </Text>
+        </Box>
+        <Text size="sm" weight={600}>
+          Soal pilihan {result.autoPoints}/{result.autoMax} poin · essay dan berkas {result.manualGot}/{result.manualMax} poin
+        </Text>
+      </Group>
+      <Stack spacing="sm" mt="md">
+        {result.manualQuestions.map((q) => (
+          <Paper key={q.id} p="md" sx={{ border: '1px solid #E4E8EE', borderRadius: 12 }}>
+            <Group position="apart" align="flex-start" noWrap spacing="sm">
+              <Text size="sm" weight={600}>
+                {q.no}. {q.text}
+              </Text>
+              <Badge color={q.points >= q.max ? 'teal' : q.points > 0 ? 'yellow' : 'red'} variant="light" radius="sm" sx={{ textTransform: 'none', flexShrink: 0 }}>
+                {q.points} dari {q.max} poin
+              </Badge>
+            </Group>
+            <Text size="xs" color="dimmed" mt={6}>
+              Jawaban Anda ({MANUAL_TYPE[q.type]})
+            </Text>
+            <Text size="sm" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+              {q.answered ? q.answer : 'Tidak dijawab'}
+            </Text>
+          </Paper>
+        ))}
+      </Stack>
+      {result.note && (
+        <Alert color="blue" mt="md" title="Catatan penilai">
+          <Text size="sm" sx={{ whiteSpace: 'pre-wrap' }}>
+            {result.note}
+          </Text>
+        </Alert>
+      )}
+    </Surface>
+  );
+}
+
 function PreTestView({ enr, cls, onNext }) {
   const submit = useSubmitPreTest();
+  const { data: results } = useMyTestResults(enr.id);
+  const [storing, setStoring] = useState(false);
   const done = enr.progress.preTest;
-  if (done) {
+  const next = (
+    <Button mt="md" rightIcon={<IconArrowRight size={16} />} onClick={onNext}>
+      Mulai Chapter 1
+    </Button>
+  );
+  if (done?.review === 'WAITING') {
     return (
-      <Surface>
-        <Group spacing="xl" align="center">
-          <ScoreRing score={done.score} />
-          <Box sx={{ flex: 1, flexGrow: '1 !important' }}>
-            <Text weight={700} size="lg">
-              Pre-test selesai
-            </Text>
-            <Text size="sm" color="dimmed" mt={4}>
-              Nilai pre-test mengukur pengetahuan awal Anda.{' '}
-              {cls.preTestGraded ? `Nilai minimal ${cls.passingGrade} diperlukan untuk Sertifikat Kelulusan.` : 'Nilai ini tidak menentukan kelulusan.'}
-            </Text>
-            <Button mt="md" rightIcon={<IconArrowRight size={16} />} onClick={onNext}>
-              Mulai Chapter 1
-            </Button>
-          </Box>
-        </Group>
-      </Surface>
+      <WaitingGrade label="pre-test" result={results?.preTest}>
+        <Text size="sm" color="dimmed" mt={4}>
+          Anda tetap bisa langsung mulai belajar.{' '}
+          {cls.preTestGraded ? `Nilai minimal ${cls.passingGrade} diperlukan untuk Sertifikat Kelulusan.` : 'Nilai pre-test tidak menentukan kelulusan.'}
+        </Text>
+        {next}
+      </WaitingGrade>
     );
   }
+  if (done) {
+    return (
+      <Stack spacing="md">
+        <Surface>
+          <Group spacing="xl" align="center">
+            <ScoreRing score={done.score} />
+            <Box sx={{ flex: 1, flexGrow: '1 !important' }}>
+              <Text weight={700} size="lg">
+                Pre-test selesai
+              </Text>
+              <Text size="sm" color="dimmed" mt={4}>
+                Nilai pre-test mengukur pengetahuan awal Anda.{' '}
+                {cls.preTestGraded ? `Nilai minimal ${cls.passingGrade} diperlukan untuk Sertifikat Kelulusan.` : 'Nilai ini tidak menentukan kelulusan.'}
+              </Text>
+              {next}
+            </Box>
+          </Group>
+        </Surface>
+        <GradeDetail result={results?.preTest} />
+      </Stack>
+    );
+  }
+  const manual = needsGrading(cls.preTest);
   return (
     <Stack spacing="md">
       <Surface>
@@ -174,14 +278,27 @@ function PreTestView({ enr, cls, onNext }) {
           Pre-test
         </Text>
         <Text size="sm" color="dimmed" mt={4}>
-          {cls.preTest.questions.length} soal pilihan ganda untuk mengukur pengetahuan awal.{' '}
+          {cls.preTest.questions.length} soal untuk mengukur pengetahuan awal.{' '}
           {cls.preTestGraded ? 'Nilai pre-test ikut menentukan Sertifikat Kelulusan.' : 'Nilainya tidak menentukan kelulusan, jawab sesuai pemahaman Anda.'}
+          {manual ? ` ${MANUAL_NOTE} Anda tetap bisa langsung mulai belajar.` : ''}
         </Text>
       </Surface>
       <TestRunner
         test={cls.preTest}
-        loading={submit.isLoading}
-        onSubmit={(answers) => submit.mutate({ enrollmentId: enr.id, answers })}
+        loading={submit.isLoading || storing}
+        onSubmit={async (answers, picked) => {
+          setStoring(true);
+          const files = await storeAnswerFiles(enr.id, 'preTest', picked);
+          setStoring(false);
+          submit.mutate(
+            { enrollmentId: enr.id, answers, files },
+            {
+              onSuccess: (r) => {
+                if (r.review === 'WAITING') showNotification({ color: 'blue', title: 'Jawaban terkirim', message: 'Nilai akhir keluar setelah essay dan berkas Anda dinilai.' });
+              },
+            },
+          );
+        }}
       />
     </Stack>
   );
@@ -317,41 +434,60 @@ function ChapterView({ enr, cls, chapterId, onNext }) {
 
 function PostTestView({ enr, cls, onNext, onSubmitted, startRetake = false }) {
   const submit = useSubmitPostTest();
+  const { data: results } = useMyTestResults(enr.id);
+  const [storing, setStoring] = useState(false);
   const result = enr.progress.postTest;
   const left = postTestAttemptsLeft(enr, cls);
-  const [retake, setRetake] = useState(startRetake && left > 0 && !result?.passed);
+  const waiting = result?.review === 'WAITING';
+  const [retake, setRetake] = useState(startRetake && left > 0 && !result?.passed && !waiting);
+  const nextStep = !enr.progress.evaluation && (
+    <Button rightIcon={<IconArrowRight size={16} />} onClick={onNext}>
+      Lanjut ke penilaian kelas
+    </Button>
+  );
+
+  if (waiting) {
+    return (
+      <WaitingGrade label="post-test" result={results?.postTest}>
+        <Text size="sm" color="dimmed" mt={4}>
+          Batas lulus {cls.passingGrade}. Kelulusan dan sertifikat ditentukan setelah nilai keluar
+          {result.attempts > 1 ? `; nilai terbaik Anda sejauh ini ${result.score}` : ''}. Sambil menunggu, Anda bisa mengisi penilaian kelas.
+        </Text>
+        {nextStep && <Group mt="md">{nextStep}</Group>}
+      </WaitingGrade>
+    );
+  }
 
   if (result && !retake) {
     return (
-      <Surface>
-        <Group spacing="xl" align="center" noWrap>
-          <ScoreRing score={result.score} passing={cls.passingGrade} passed={result.passed} />
-          <Box sx={{ flex: 1, flexGrow: '1 !important' }}>
-            <Text weight={700} size="lg">
-              {result.passed ? 'Anda lulus post-test' : 'Belum lulus post-test'}
-            </Text>
-            <Text size="sm" color="dimmed" mt={4}>
-              Nilai terbaik {result.score} dari {result.attempts} kali mengerjakan. Batas lulus {cls.passingGrade}.
-              {!result.passed &&
-                (left > 0
-                  ? ` Anda masih punya ${left} kesempatan. Sertifikat Kelulusan hanya diberikan bila lulus.`
-                  : ' Kesempatan mengerjakan sudah habis. Anda tetap bisa mendapat Sertifikat Kehadiran.')}
-            </Text>
-            <Group mt="md" spacing="sm">
-              {!result.passed && left > 0 && (
-                <Button variant="default" leftIcon={<IconRotate size={16} />} onClick={() => setRetake(true)}>
-                  Ulangi post-test
-                </Button>
-              )}
-              {!enr.progress.evaluation && (
-                <Button rightIcon={<IconArrowRight size={16} />} onClick={onNext}>
-                  Lanjut ke penilaian kelas
-                </Button>
-              )}
-            </Group>
-          </Box>
-        </Group>
-      </Surface>
+      <Stack spacing="md">
+        <Surface>
+          <Group spacing="xl" align="center" noWrap>
+            <ScoreRing score={result.score} passing={cls.passingGrade} passed={result.passed} />
+            <Box sx={{ flex: 1, flexGrow: '1 !important' }}>
+              <Text weight={700} size="lg">
+                {result.passed ? 'Anda lulus post-test' : 'Belum lulus post-test'}
+              </Text>
+              <Text size="sm" color="dimmed" mt={4}>
+                Nilai terbaik {result.score} dari {result.attempts} kali mengerjakan. Batas lulus {cls.passingGrade}.
+                {!result.passed &&
+                  (left > 0
+                    ? ` Anda masih punya ${left} kesempatan. Sertifikat Kelulusan hanya diberikan bila lulus.`
+                    : ' Kesempatan mengerjakan sudah habis. Anda tetap bisa mendapat Sertifikat Kehadiran.')}
+              </Text>
+              <Group mt="md" spacing="sm">
+                {!result.passed && left > 0 && (
+                  <Button variant="default" leftIcon={<IconRotate size={16} />} onClick={() => setRetake(true)}>
+                    Ulangi post-test
+                  </Button>
+                )}
+                {nextStep}
+              </Group>
+            </Box>
+          </Group>
+        </Surface>
+        <GradeDetail result={results?.postTest} />
+      </Stack>
     );
   }
 
@@ -363,20 +499,27 @@ function PostTestView({ enr, cls, onNext, onSubmitted, startRetake = false }) {
         </Text>
         <Text size="sm" color="dimmed" mt={4}>
           {cls.postTest.questions.length} soal. Nilai minimal {cls.passingGrade} untuk lulus. Kesempatan tersisa {left} kali;
-          nilai terbaik yang dipakai.
+          nilai terbaik yang dipakai.{needsGrading(cls.postTest) ? ` ${MANUAL_NOTE}` : ''}
         </Text>
       </Surface>
       <TestRunner
         test={cls.postTest}
-        loading={submit.isLoading}
+        loading={submit.isLoading || storing}
         submitLabel="Kirim jawaban"
-        onSubmit={(answers) =>
+        onSubmit={async (answers, picked) => {
+          setStoring(true);
+          const files = await storeAnswerFiles(enr.id, 'postTest', picked);
+          setStoring(false);
           submit.mutate(
-            { enrollmentId: enr.id, answers },
+            { enrollmentId: enr.id, answers, files },
             {
               onSuccess: (r) => {
                 setRetake(false);
                 onSubmitted?.();
+                if (r.review === 'WAITING') {
+                  showNotification({ color: 'blue', title: 'Jawaban terkirim', message: 'Menunggu penilaian essay dan berkas Anda. Nilai akhir menyusul.' });
+                  return;
+                }
                 showNotification({
                   color: r.passed ? 'teal' : 'yellow',
                   title: r.passed ? `Lulus dengan nilai ${r.lastScore}` : `Nilai ${r.lastScore}, belum lulus`,
@@ -384,8 +527,8 @@ function PostTestView({ enr, cls, onNext, onSubmitted, startRetake = false }) {
                 });
               },
             },
-          )
-        }
+          );
+        }}
       />
     </Stack>
   );
@@ -541,7 +684,7 @@ function CompletionView({ enr, cls, onRetake }) {
                 <Text size="sm" color="dimmed">
                   {c.reason}
                 </Text>
-                {c.type === 'completion' && left > 0 && (
+                {c.type === 'completion' && left > 0 && enr.progress.postTest?.review !== 'WAITING' && (
                   <Button variant="default" leftIcon={<IconRotate size={16} />} onClick={onRetake}>
                     Ulangi post-test
                   </Button>
@@ -732,9 +875,33 @@ export default function Classroom() {
                   setRetakeIntent(true);
                 }}
               />
+            ) : gradedTests(cls).some((t) => enr.progress[t]?.review === 'WAITING') ? (
+              <Surface p="xl" sx={{ textAlign: 'center' }}>
+                <ThemeIcon size={60} radius={60} color="yellow" variant="light" mx="auto">
+                  <IconHourglass size={30} />
+                </ThemeIcon>
+                <Text weight={700} size="xl" mt="md">
+                  Sertifikat menunggu penilaian
+                </Text>
+                <Text color="dimmed" mt={6} maw={520} mx="auto">
+                  Semua langkah kelas sudah Anda kerjakan. Kelas dinyatakan selesai dan sertifikat terbit setelah jawaban essay dan unggah
+                  berkas Anda dinilai oleh penyelenggara kelas. Anda akan mendapat pemberitahuan.
+                </Text>
+              </Surface>
             ) : (
               <Alert color="gray">Selesaikan semua langkah untuk melihat sertifikat.</Alert>
             ))}
+          {(() => {
+            const ch = active.type === 'chapter' ? cls.chapters.find((c) => c.id === active.chapterId) : null;
+            return (
+              <ClassroomForum
+                classId={cls.id}
+                chapterId={ch?.id}
+                chapterTitle={ch?.title}
+                hideChapter={ch?.type === 'kuis' && !enr.progress.chapters[ch.id]}
+              />
+            );
+          })()}
         </Box>
       </Box>
       {/* Catatan user: lanjutan dan kursus terkait di bawah ruang belajar. */}

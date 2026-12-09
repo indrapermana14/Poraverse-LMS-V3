@@ -27,7 +27,7 @@ import { useCertRecords, useCertTemplates, useIssueCertificates, useScope } from
 import { formatDate, toDate, toDateString } from '@/data/format';
 import { EmptyState, PageLoader } from '@/components/ui';
 import CertificateStage, { sampleVars } from './certRender';
-import { CertDetailModal, ChannelBadge, DownloadCertButton, RecordStatusBadge, VERIFICATION, lastSyncText } from './CertDialogs';
+import { CertDetailModal, ChannelBadge, DownloadCertButton, RecordStatusBadge, lastSyncText, verificationInfo } from './CertDialogs';
 import { UploadCertificateModal } from './CertUpload';
 import { downloadXls } from '@/components/download';
 import { employeeProfile } from '@/data/dashboardApi';
@@ -41,7 +41,7 @@ const tableSx = {
 
 // Kolom Excel (UAT sertifikat). Pengguna memilih kolom yang diunduh; semua
 // tercentang sejak awal. Tautan sertifikat sengaja tidak dicantumkan.
-const statusText = (r) => (r.verification && r.verification !== 'VERIFIED' ? VERIFICATION[r.verification]?.label : CERT_RECORD_STATUS[r.status || 'ACTIVE']?.label) || '-';
+const statusText = (r) => (r.verification && r.verification !== 'VERIFIED' ? verificationInfo(r)?.label : CERT_RECORD_STATUS[r.status || 'ACTIVE']?.label) || '-';
 const EXPORT_COLUMNS = [
   { key: 'nama', label: 'Nama', get: (r) => r.name },
   { key: 'nipp', label: 'NIPP', get: (r) => r.nipp },
@@ -120,7 +120,7 @@ const STATUS_OPTIONS = (admin) => [
   { value: 'ACTIVE', label: 'Diterbitkan' },
   { value: 'EXPIRING', label: 'Segera kadaluarsa' },
   { value: 'EXPIRED', label: 'Kadaluarsa' },
-  ...(admin ? [{ value: 'PENDING', label: 'Menunggu persetujuan' }] : []),
+  ...(admin ? [{ value: 'PENDING', label: 'Menunggu keputusan Admin' }] : []),
 ];
 
 // Daftar sertifikat lintas kanal (Admin), sertifikat kelas milik Vendor, atau kelas

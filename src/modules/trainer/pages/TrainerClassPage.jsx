@@ -10,6 +10,9 @@ import { CHAPTER_TYPES } from '@/data/rules';
 import { formatDate, formatDateRange, formatDateTime, formatMinutes, initials } from '@/data/format';
 import { downloadXls } from '@/components/download';
 import Eval3Results from '@/modules/eval3/Eval3Results';
+import ParticipantManager from '@/modules/classops/ParticipantManager';
+import AttendancePanel, { confirmLeaveAttendance } from '@/modules/classops/AttendancePanel';
+import ForumPanel from '@/modules/forum/ForumPanel';
 import { EmptyState, PageLoader, SectionLabel, StatCard, Surface } from '@/components/ui';
 
 const STATUS = {
@@ -31,6 +34,7 @@ export default function TrainerClassPage() {
   const root = `/${useLocation().pathname.split('/')[1]}`;
   const { data, isLoading, error } = useTrainerClass(id, classId);
   const [tab, setTab] = useState('silabus');
+  const [attDirty, setAttDirty] = useState(false); // absensi belum disimpan
   const [level, setLevel] = useState('1');
   const [entity, setEntity] = useState('all');
   const [person, setPerson] = useState(null);
@@ -114,13 +118,26 @@ export default function TrainerClassPage() {
         <StatCard label="Rating Kursus" value={data.rating != null ? `${data.rating} / 5.0` : '-'} foot={data.ratingCount ? `Tingkat kepuasan ${Math.round((participants.filter((p) => p.rating >= 4).length / data.ratingCount) * 100)}%` : 'Belum ada evaluasi'} color="yellow" />
       </SimpleGrid>
 
-      <Tabs value={tab} onTabChange={setTab} mb="lg">
+      {/* Tab baru cukup ditambah di daftar ini dan diberi blok `tab === '...'` di bawah. */}
+      <Tabs value={tab} onTabChange={(v) => confirmLeaveAttendance(attDirty) && setTab(v)} mb="lg">
         <Tabs.List>
           <Tabs.Tab value="silabus">Chapter & Silabus Materi ({chapters.length})</Tabs.Tab>
           <Tabs.Tab value="peserta">List Peserta & Progress ({participants.length})</Tabs.Tab>
+          <Tabs.Tab value="absensi">Absensi</Tabs.Tab>
+          <Tabs.Tab value="kelola">Kelola Peserta</Tabs.Tab>
           <Tabs.Tab value="evaluasi">Evaluasi & Ulasan Rating</Tabs.Tab>
+          <Tabs.Tab value="forum">Forum</Tabs.Tab>
         </Tabs.List>
       </Tabs>
+
+      {/* Absensi dan kelola peserta: Vendor penyelenggara dan Admin Corpu mengubah, Subcon hanya melihat (diatur di komponennya). */}
+      {tab === 'absensi' && <AttendancePanel classId={classId} onDirtyChange={setAttDirty} />}
+      {tab === 'kelola' && <ParticipantManager classId={classId} />}
+      {tab === 'forum' && (
+        <Surface p="lg">
+          <ForumPanel level="class" classId={classId} />
+        </Surface>
+      )}
 
       {tab === 'silabus' && (
         <Surface>

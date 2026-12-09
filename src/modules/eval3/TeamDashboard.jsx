@@ -14,6 +14,7 @@ import { Columns, Legend } from '@/modules/learner/components/HomeAnalytics';
 import { CATEGORY_COLOR, CATEGORY_LABEL } from '@/modules/learner/components/CoursesForYou';
 import DataDownload, { col } from '@/components/DataDownload';
 import { MONTHS } from '@/modules/learner/growth';
+import GroupWalletCard from './GroupWalletCard';
 
 const card = { border: '1px solid #E4E8EE', borderRadius: 16, display: 'flex', flexDirection: 'column', height: '100%' };
 const wide = { ...card, gridColumn: 'span 2', '@media (max-width: 992px)': { gridColumn: 'auto' } };
@@ -451,7 +452,13 @@ export default function TeamDashboard({ onTab }) {
   const [status, setStatus] = useState(null);
   if (members.isLoading || evals.isLoading) return <PageLoader />;
   const all = members.data || [];
-  if (!all.length) return <EmptyState icon={<IconUsers size={26} />} title="Belum ada bawahan" body="Data bawahan diatur di TMS." />;
+  if (!all.length)
+    return (
+      <Stack spacing="lg">
+        <EmptyState icon={<IconUsers size={26} />} title="Belum ada bawahan" body="Data bawahan diatur di TMS." />
+        <GroupWalletCard />
+      </Stack>
+    );
   const color = Object.fromEntries(all.map((m, i) => [m.id, PEOPLE[i % PEOPLE.length]]));
   const team = all.filter((m) => !who || m.id === who);
   const rows = (evals.data || []).filter((r) => !who || r.userId === who);
@@ -506,6 +513,8 @@ export default function TeamDashboard({ onTab }) {
         <CoursesByMonth team={team} />
         <HoursByMember team={team} color={color} />
       </SimpleGrid>
+      {/* Kartu Group Wallet untuk atasan yang menjadi approver wallet; baca saja. */}
+      <GroupWalletCard />
       <Text size="xs" color="dimmed">
         Prototype: hubungan atasan dan bawahan adalah data contoh. Di sistem asli diambil dari struktur organisasi.
       </Text>

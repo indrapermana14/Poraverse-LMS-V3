@@ -144,7 +144,192 @@ const TICKET_RULES = [
 const TICKET_CHECKS = [{ title: 'Validasi tiket', rows: [['Judul', 'Kurang dari 10 atau lebih dari 150 karakter', 'Judul 10 sampai 150 karakter.'], ['Deskripsi', 'Kurang dari 40 karakter', 'Deskripsi 40 sampai 2000 karakter.'], ['Lampiran', 'Lebih dari 10 file atau 50 MB', 'Maksimal 10 file. / Total ukuran file maksimal 50 MB.'], ['Verifikasi', 'Belum memberi nilai', 'Tombol Verifikasi selesai tidak bisa diklik']] }];
 const TICKET_X = { forms: [TICKET_FORM], table: TICKET_TABLE, rules: TICKET_RULES, checks: TICKET_CHECKS };
 
+// ---- Rilis 1.25.0: kelas berjalan, penilaian, forum, kalender, profil mitra, klaim LH ----
+const GRADING = (who) => ({
+  process: [
+    ['Peserta', 'Mengirim pre-test atau post-test yang berisi soal essay atau unggah file', 'Status Menunggu penilaian; soal pilihan langsung dinilai', 'Nilai akhir dan kelulusan belum keluar'],
+    ['Sistem', 'Memasukkan jawaban ke Penilaian Tes', 'Tampil di tab Perlu dinilai dan di kartu Perlu dinilai', ''],
+    [who, 'Klik Nilai, baca jawaban, isi poin tiap soal essay dan unggah file', 'Hitungan nilai diperbarui langsung', 'Poin kosong atau di luar 0 sampai poin maksimal ditolak'],
+    [who, 'Pilih trainer penilai, tulis catatan bila perlu, klik Simpan nilai', 'Nilai akhir dan Lulus/Belum lulus tersimpan, peserta diberi tahu', ''],
+    ['Sistem', 'Melanjutkan kelas peserta', 'Post-test lulus: penilaian kelas terbuka; semua langkah selesai: kelas selesai dan sertifikat terbit', 'Belum lulus dan kesempatan masih ada: peserta boleh mengulang'],
+    [who, 'Mengubah nilai dari tab Sudah dinilai (bila perlu)', 'Peserta diberi tahu nilainya diperbarui; perubahan tercatat di riwayat', ''],
+  ],
+  forms: [{ title: 'Form: Nilai jawaban', shot: { path: '/crpu/penilaian?buka=ts-sample-2' }, fields: [
+    ['Jawaban soal pilihan', 'A', 'Sudah dinilai otomatis.', 'Tidak bisa diubah penilai.', ''],
+    ['Poin untuk jawaban ini', 'W', 'Isi poin tiap soal essay dan unggah file.', 'Angka 0 sampai poin maksimal soal yang tertulis di sebelahnya.', '8 dari 10 poin'],
+    ['Buka berkas', 'O', 'Membuka berkas jawaban unggah file.', 'Prototype: berkas contoh belum bisa dibuka.', ''],
+    ['Hitungan nilai', 'A', 'Poin didapat dibagi poin maksimal, dikali 100.', 'Dibandingkan dengan batas lulus kelas.', '85 (lulus)'],
+    ['Trainer penilai', 'W', 'Trainer kelas yang menilai, atau Dinilai langsung oleh saya.', 'Hanya trainer kelas ini yang bisa dipilih. Tercatat di riwayat penilaian.', ''],
+    ['Catatan untuk peserta', 'O', 'Masukan untuk peserta.', 'Dibaca peserta bersama nilainya.', 'Jawaban sudah tepat, tambahkan contoh di lapangan.'],
+  ] }],
+  checks: [{ title: 'Validasi penilaian', rows: [
+    ['Poin', 'Kosong', 'Isi poin untuk soal N.'],
+    ['Poin', 'Kurang dari 0 atau lebih dari poin maksimal', 'Poin soal N harus antara 0 dan (poin maksimal).'],
+    ['Trainer penilai', 'Belum dipilih', 'Pilih trainer penilai, atau pilih "Dinilai langsung oleh saya".'],
+    ['Trainer penilai', 'Bukan trainer kelas ini', 'Trainer penilai harus trainer kelas ini.'],
+    ['Jawaban', 'Di luar cakupan Anda', 'Jawaban tidak ditemukan atau di luar cakupan Anda.'],
+  ] }],
+  rules: [
+    ['Soal pilihan ganda dan pilihan lebih dari satu', 'Dinilai otomatis saat tes dikirim. Tes yang hanya berisi soal pilihan tidak masuk Penilaian Tes.'],
+    ['Nilai akhir', 'Poin didapat ÷ poin maksimal × 100, lalu dibandingkan dengan batas lulus kelas.'],
+    ['Nilai sudah disimpan', 'Masih bisa diubah dari tab Sudah dinilai. Peserta diberi tahu; setiap perubahan tercatat.'],
+    ['Siapa yang menilai', 'Vendor penyelenggara kursus dan Admin Corpu dalam cakupannya. Nama trainer penilai dipilih penilai.'],
+    ['Cakupan Admin', 'Admin Corpu Pusat: semua kursus. Admin Corpu Entitas: kursus entitasnya dan entitas di bawahnya.'],
+    ['Pemberitahuan', 'Penilai tidak mendapat notifikasi saat jawaban masuk; periksa kartu Perlu dinilai secara berkala. Peserta diberi tahu saat nilai keluar atau diperbarui.'],
+    ['Peserta menunggu penilaian', 'Pre-test yang menunggu tidak mengunci chapter. Post-test yang menunggu belum bisa diulang sampai nilainya keluar.'],
+  ],
+  table: ['Yang dilihat peserta', [['Menunggu penilaian', 'Jawaban sudah terkirim, nilai belum keluar.'], ['Lulus', 'Nilai akhir mencapai batas lulus.'], ['Belum lulus', 'Nilai akhir di bawah batas lulus; boleh mengulang bila kesempatan masih ada.']]],
+  faq: [['Siapa yang menilai essay dan unggah file?', 'Vendor penyelenggara atau Admin Corpu, di menu Penilaian Tes. Nama trainer penilai dipilih saat menyimpan nilai.'], ['Bisakah nilai diubah setelah disimpan?', 'Bisa, dari tab Sudah dinilai. Peserta diberi tahu dan perubahan tercatat.'], ['Kenapa trainer yang saya cari tidak ada?', 'Hanya trainer kelas itu yang bisa dipilih. Bila kelas belum punya trainer, pilih Dinilai langsung oleh saya.']],
+});
+
+const REMOVE_RULE = ['Keluarkan peserta', 'Alasan wajib, minimal 10 huruf; dikirim ke peserta dan tercatat di Riwayat kursus. Kelas Individual Wallet yang belum selesai: pembayaran dikembalikan penuh ke Individual Wallet. Kelas yang sudah selesai: saldo tidak dikembalikan.'];
+const MOVE_RULE = ['Pindahkan peserta', 'Hanya ke kelas lain di kursus yang sama dengan metode pembayaran yang sama. Progres belajar dimulai dari awal: chapter, nilai tes, dan absensi tidak ikut pindah. Kelas Individual Wallet: pembayaran lama dikembalikan, harga kelas tujuan dipotong; peserta yang saldonya kurang tetap di kelas asal.'];
+const PEOPLE = (who, path) => ({
+  process: [
+    [who, 'Buka daftar peserta kelas', 'Status, progres chapter, waktu belajar, dan sertifikat tiap peserta', ''],
+    [who, 'Tambah peserta: cari pegawai, centang, Tambahkan peserta', 'Corporate Wallet: langsung terdaftar tanpa bayar. Group Wallet: mengikuti alur pendaftaran Group Wallet', 'Kelas tatap muka di luar kota kantor: menunggu izin atasan lebih dulu'],
+    [who, 'Keluarkan peserta dengan alasan', 'Peserta keluar dari kelas dan diberi tahu', 'Peserta yang sudah selesai kelas tidak bisa dikeluarkan'],
+    [who, 'Centang peserta, Pindahkan, pilih kelas tujuan, centang persetujuan', 'Peserta pindah dan diberi tahu', 'Kelas tujuan yang tidak memenuhi syarat tidak bisa dipilih; alasannya tertulis'],
+    [who, 'Absensi: pilih chapter, isi Hadir/Izin/Tidak hadir, Simpan absensi', 'Absensi tersimpan; bisa diunduh', 'Chapter yang sudah diselesaikan peserta otomatis Hadir'],
+  ],
+  forms: [
+    { title: 'Form: Tambah peserta', shot: { path, prep: ['Tambah peserta'] }, fields: [
+      ['Cari nama, NIPP, atau unit kerja', 'O', 'Cari pegawai.', '', '118734'],
+      ['Pegawai', 'W', 'Centang satu atau lebih pegawai.', 'Pegawai bertanda Sudah terdaftar tidak bisa dipilih. Jumlahnya tidak boleh melebihi sisa kuota.', ''],
+    ] },
+    { title: 'Form: Keluarkan peserta dari kelas', shot: { path, prep: ['Keluarkan'] }, fields: [
+      ['Alasan mengeluarkan', 'W', 'Kenapa peserta dikeluarkan.', 'Minimal 10 huruf. Dikirim ke peserta dan tercatat di Riwayat kursus.', 'Peserta dimutasi ke unit lain'],
+    ] },
+    { title: 'Form: Pindahkan peserta ke kelas lain', fields: [
+      ['Kelas tujuan (kursus yang sama)', 'W', 'Klik satu kelas.', 'Tidak bisa: kelas asal, diarsipkan, Freeze, sudah selesai, dibatalkan, metode pembayaran berbeda, atau kuota penuh.', 'Batch 2 — Surabaya'],
+      ['Saya paham progres belajar peserta dimulai dari awal di kelas tujuan.', 'W', 'Centang.', 'Tombol Pindahkan N peserta aktif setelah dicentang.', ''],
+    ] },
+    { title: 'Isian: Absensi per chapter', fields: [
+      ['Peserta / Trainer', 'W', 'Pilih absensi peserta atau trainer.', '', ''],
+      ['Chapter', 'W', 'Pilih chapter.', 'Absensi diisi per chapter.', '1. Mengenal area kerja'],
+      ['Kehadiran', 'W', 'Hadir, Izin, atau Tidak hadir.', 'Kosong = belum diisi. Chapter yang selesai dihitung Hadir (otomatis); isian manual lebih diutamakan.', 'Hadir'],
+      ['Keterangan', 'O', 'Catatan singkat.', 'Maksimal 200 karakter.', 'Sakit, ada surat dokter'],
+    ] },
+  ],
+  checks: [{ title: 'Validasi peserta dan absensi', rows: [
+    ['Tambah peserta', 'Belum ada pegawai dipilih', 'Pilih minimal satu pegawai.'],
+    ['Tambah peserta', 'Melebihi sisa kuota', 'Sisa kuota … kursi, sedangkan Anda memilih … pegawai baru. Kurangi pilihan.'],
+    ['Tambah peserta', 'Semua sudah terdaftar', 'Semua pegawai yang dipilih sudah terdaftar di kelas ini.'],
+    ['Keluarkan', 'Alasan kurang dari 10 huruf', 'Tuliskan alasan mengeluarkan peserta, minimal 10 huruf.'],
+    ['Keluarkan', 'Peserta sudah selesai kelas', 'Peserta sudah menyelesaikan kelas. Sertifikat dan Learning Hour-nya tetap tercatat, jadi tidak bisa dikeluarkan.'],
+    ['Pindahkan', 'Kelas tujuan belum dipilih', 'Pilih kelas tujuan.'],
+    ['Pindahkan', 'Kelas tujuan tidak memenuhi syarat', 'Kelas tujuan tidak bisa dipilih: (alasannya).'],
+    ['Pindahkan', 'Kursi tujuan kurang', 'Kelas tujuan hanya punya … kursi kosong, sedangkan Anda memilih … peserta.'],
+    ['Simpan absensi', 'Tidak ada yang berubah', 'Belum ada perubahan absensi.'],
+    ['Simpan absensi', 'Subcon', 'Anda hanya bisa melihat absensi.'],
+  ] }],
+  rules: [
+    ['Tambah peserta', 'Hanya kelas Corporate Wallet atau Group Wallet yang belum selesai, tidak Freeze, dan tidak dibatalkan. Kelas Individual Wallet: peserta mendaftar sendiri dari katalog.'],
+    REMOVE_RULE, MOVE_RULE,
+    ['Aturan saldo wallet', 'Aturan pengembalian dan pemotongan saldo di atas masih menunggu keputusan BPO.'],
+    ['Absensi', 'Tidak memengaruhi kelulusan atau sertifikat. Perubahan yang belum disimpan tetap ada saat pindah halaman, chapter, atau tampilan, sampai Anda klik Simpan absensi atau Batalkan.'],
+    ['Siapa yang bisa mengubah', 'Admin Corpu dalam cakupannya dan Vendor penyelenggara. Subcon hanya melihat.'],
+  ],
+  faq: [['Kenapa tombol Tambah peserta tidak bisa diklik?', 'Kelas memakai Individual Wallet, sudah selesai, sedang Freeze, atau dibatalkan. Alasannya tertulis di dekat tombol.'], ['Apa yang terjadi pada progres peserta yang dipindahkan?', 'Dimulai dari awal di kelas tujuan. Chapter, nilai tes, dan absensi di kelas asal tidak ikut pindah.'], ['Apakah absensi menentukan kelulusan?', 'Tidak. Kelulusan dan sertifikat tetap mengikuti chapter, tes, dan penilaian kelas.']],
+});
+
+const FORUM_X = {
+  rules: [['Panjang tulisan', 'Paling banyak 1.000 karakter.'], ['Balasan', 'Hanya satu tingkat: balasan tidak bisa dibalas lagi.'], ['Kapan bisa menulis', 'Forum kelas dan chapter: selama kelas berjalan. Forum kursus: selama ada kelas yang berjalan. Setelah itu atau selama Freeze, hanya bisa dibaca.'], ['Menyembunyikan', 'Hanya penyelenggara kursus (Admin Corpu dalam cakupan, Vendor penyelenggara, Subcon kelas itu). Alasan minimal 10 karakter, terlihat oleh penulis.'], ['Menghapus', 'Penulis bisa menghapus tulisannya sendiri selama forum masih terbuka.']],
+  checks: [{ title: 'Validasi forum', rows: [['Tulisan', 'Kosong', 'Tulis dulu pertanyaan atau tanggapan Anda.'], ['Tulisan', 'Lebih dari 1.000 karakter', 'Tulisan terlalu panjang. Maksimal 1000 karakter.'], ['Sembunyikan', 'Alasan kurang dari 10 karakter', 'Tulis alasan minimal 10 karakter supaya penulis tahu apa yang perlu diperbaiki.'], ['Sembunyikan', 'Bukan penyelenggara', 'Hanya penyelenggara kursus ini yang bisa menyembunyikan tulisan.'], ['Hapus', 'Tulisan orang lain', 'Anda hanya bisa menghapus tulisan Anda sendiri.'], ['Hapus', 'Forum sudah ditutup', 'Forum sudah ditutup, tulisan tidak bisa dihapus lagi.'], ['Balas', 'Tulisan yang dibalas sudah dihapus', 'Tulisan yang dibalas sudah tidak tersedia.']] }],
+};
+const FORUM_MOD = { ...FORUM_X, forms: [{ title: 'Form: Sembunyikan tulisan', fields: [['Alasan', 'W', 'Kenapa tulisan disembunyikan.', 'Minimal 10 karakter. Terlihat oleh penulis.', 'Berisi nomor telepon pribadi']] }] };
+
+const CALENDAR_X = {
+  rules: [['Cakupan', 'Admin Corpu Pusat dan Superadmin: semua entitas. Admin Corpu Entitas: entitasnya dan di bawahnya. Vendor: kelas kursus miliknya dan kontraknya sendiri.'], ['Kelas diarsipkan', 'Tidak tampil.'], ['Kelas Freeze', 'Tampil dengan tanda Freeze.'], ['Jenis agenda disembunyikan', 'Klik lagi untuk menampilkannya.']],
+};
+const REMINDER_FORM = { title: 'Form: Atur pengingat', shot: { path: '/crpu/kalender', prep: ['Atur pengingat'] }, fields: [
+  ['Kelas akan dimulai', 'W', 'Hari sebelum kelas mulai.', 'Bawaan H-7 dan H-1, ke peserta terdaftar.', '7, 1'],
+  ['Kelas akan berakhir', 'W', 'Hari sebelum kelas selesai.', 'Bawaan H-7 dan H-1.', '7, 1'],
+  ['Batas kursus wajib', 'W', 'Hari sebelum batas kursus wajib.', 'Bawaan H-30, H-7, dan H-1.', '30, 7, 1'],
+  ['Materi belum siap', 'W', 'Hari sebelum kelas mulai.', 'Bawaan H-14, H-7, dan H-1, ke Subcon, Vendor, dan Admin.', '14, 7, 1'],
+  ['Surat perjalanan dinas belum terbit', 'W', 'Hari sebelum kelas mulai.', 'Bawaan H-7.', '7'],
+  ['Menunggu keputusan', 'W', 'Hari sejak pengajuan menunggu.', 'Bawaan 3 hari. Hanya satu angka.', '3'],
+  ['Evaluasi Level 3 belum diisi', 'W', 'Hari sejak tahap dibuka.', 'Bawaan 14 hari.', '14'],
+  ['Masa berlaku Vendor berakhir', 'W', 'Hari sebelum kontrak berakhir.', 'Bawaan H-30 dan H-7.', '30, 7'],
+  ['Tambah hari / Hapus hari ini', 'O', 'Menambah atau menghapus satu batas hari.', 'Angka bulat 1 sampai 90, tidak boleh sama dua kali.', ''],
+  ['Dimatikan', 'O', 'Matikan pengingat itu.', 'Pengingat yang dimatikan tidak dikirim.', ''],
+  ['Kembalikan ke bawaan', 'O', 'Per pengingat atau Kembalikan semua ke bawaan.', 'Yang sudah diubah bertanda Diubah dari bawaan.', ''],
+] };
+const REMINDER_X = {
+  forms: [REMINDER_FORM],
+  checks: [{ title: 'Validasi pengingat', rows: [['Hari', 'Tidak ada satu pun', 'Isi minimal satu hari.'], ['Hari', 'Ada kotak kosong', 'Isi semua kotak hari atau hapus yang kosong.'], ['Hari', 'Bukan angka bulat 1 sampai 90', 'Isi angka bulat 1 sampai 90 hari.'], ['Hari', 'Sama dua kali', 'Hari yang sama tidak boleh diisi dua kali.'], ['Menunggu keputusan', 'Lebih dari satu hari', 'Pengingat ini hanya punya satu batas hari.'], ['Simpan', 'Bukan Admin Pusat atau Superadmin', 'Pengingat hanya bisa diatur Superadmin atau Admin Corpu Pusat.']] }],
+  rules: [['Siapa yang mengatur', 'Hanya Admin Corpu Pusat dan Superadmin. Berlaku untuk semua entitas.'], ['Pengingat yang sudah terkirim', 'Tidak dikirim ulang setelah jadwal diubah.'], ['Yang tidak diatur di sini', 'Batas beli kelas dan aturan wallet.']],
+};
+
+const PROFILE_FORMS = (path, owner) => [
+  { title: 'Form: Ubah profil', shot: { path, prep: ['Ubah profil'] }, fields: [
+    ['Logo dan Gambar sampul', 'O', 'Unggah gambar.', 'PNG atau JPG, maksimal 5 MB.', ''],
+    ['Tentang', 'O', 'Profil singkat.', 'Maksimal 2.000 karakter.', ''],
+    ['Alamat kantor', 'O', 'Alamat lengkap.', 'Maksimal 200 karakter.', ''],
+    ['Situs web', 'O', 'Alamat situs.', 'Maksimal 120 karakter.', 'https://…'],
+    ['Rumpun jabatan dan Bidang terkait', 'O', 'Bidang keahlian Anda.', 'Pilih dari daftar.', 'Keselamatan Kerja'],
+    ['Nama, PIC, email, telepon, tipe, masa berlaku', 'A', `Diatur ${owner}.`, 'Tidak bisa diubah di sini.', ''],
+  ] },
+  { title: 'Form: Tambah kontak', shot: { path, prep: ['Tambah kontak'] }, fields: [['Nama kontak', 'W', 'Nama orang yang bisa dihubungi.', '', 'Rina Kartika'], ['Email', 'O', 'Email kontak.', 'Format harus benar.', ''], ['Telepon', 'O', 'Nomor telepon.', '8 sampai 15 angka.', '081234567890']] },
+  { title: 'Form: Tambah galeri', shot: { path: `${path}?tab=galeri`, prep: ['Tambah galeri'] }, fields: [['Gambar', 'W', 'Pilih satu gambar.', '', ''], ['Judul', 'W', 'Judul gambar.', '3 sampai 80 huruf.', 'Pelatihan K3 Regional 2'], ['Deskripsi', 'O', 'Keterangan.', 'Maksimal 300 huruf.', '']] },
+  { title: 'Form: Unggah dokumen', shot: { path: `${path}?tab=dokumen`, prep: ['Unggah dokumen'] }, fields: [['Berkas', 'W', 'PDF, DOC, DOCX, JPG, atau PNG.', 'Maksimal 10 MB per berkas. Nama dokumen tidak boleh sama.', 'company-profile.pdf']] },
+];
+const PROFILE_CHECKS = { title: 'Validasi profil', rows: [['Ubah profil', 'Bukan pemilik profil', 'Profil hanya bisa diubah oleh pemiliknya.'], ['Kontak', 'Nama kosong', 'Nama kontak wajib diisi.'], ['Kontak', 'Email salah', 'Email kontak tidak valid.'], ['Kontak', 'Telepon bukan 8 sampai 15 angka', 'Nomor telepon kontak tidak valid.'], ['Kontak', 'Sudah 10', 'Maksimal 10 kontak.'], ['Galeri', 'Gambar belum dipilih', 'Pilih satu gambar untuk galeri.'], ['Galeri', 'Judul di luar 3 sampai 80 huruf', 'Judul galeri 3–80 huruf.'], ['Galeri', 'Deskripsi lebih dari 300 huruf', 'Deskripsi maksimal 300 huruf.'], ['Galeri', 'Sudah 24 gambar', 'Galeri maksimal 24 gambar. Hapus yang lama dulu.'], ['Dokumen', 'Sudah 10 dokumen', 'Maksimal 10 dokumen. Hapus yang lama dulu.'], ['Dokumen', 'Nama sudah ada', 'Dokumen dengan nama ini sudah ada.']] };
+const EVAL_FORM = (path) => ({ title: 'Form: Evaluasi mitra', shot: { path, prep: ['Beri evaluasi'] }, fields: [
+  ['Periode evaluasi', 'W', 'Bulan yang dinilai.', 'Bulan berjalan atau 11 bulan sebelumnya, tidak sebelum mitra terdaftar. Satu evaluasi per bulan; memilih bulan yang sudah dinilai berarti memperbarui.', 'Desember 2026'],
+  ['11 pertanyaan', 'W', 'Pilih Sangat kurang sampai Sangat baik.', 'Empat bagian: SLA (3), Pelaporan (3), Komunikasi (3), Dokumen penagihan (2). Semua wajib dijawab.', 'Baik'],
+  ['Catatan untuk mitra', 'O', 'Masukan untuk mitra.', 'Maksimal 1.000 huruf. Dibaca mitra.', ''],
+] });
+const EVAL_CHECKS = { title: 'Validasi evaluasi', rows: [['Pertanyaan', 'Ada yang belum dijawab', 'Jawab semua 11 pertanyaan dulu.'], ['Periode', 'Di luar 12 bulan terakhir', 'Periode evaluasi tidak tersedia. Pilih bulan berjalan atau 11 bulan sebelumnya.'], ['Periode', 'Sebelum mitra terdaftar', 'Periode ini sebelum mitra terdaftar.'], ['Catatan', 'Lebih dari 1.000 huruf', 'Catatan maksimal 1000 huruf.']] };
+const EVAL_RULES = [['Siapa memberi evaluasi', 'Admin Corpu untuk Vendor dan Subcon dalam cakupannya; Vendor untuk Subcon-nya sendiri.'], ['Satu per bulan', 'Memilih bulan yang sudah dievaluasi akan memperbarui evaluasi itu. Klik Ubah di Riwayat evaluasi untuk membukanya.'], ['Nilai di ringkasan', 'Evaluasi Admin Corpu adalah rata-rata 12 bulan terakhir; Penilaian peserta dari penilaian kelas.']];
+
+const CONTENT_TOOLS = {
+  rules: [
+    ['Impor chapter', 'Satu baris per chapter. Kolom: No, Nama chapter, Tipe chapter (Artikel / Link / Video / Dokumen / Kuis), Learning Hours (menit), Isi artikel atau tautan materi, Ringkasan, Poin penting (pisahkan dengan |).'],
+    ['Video, Dokumen, Kuis lewat impor', 'Hanya kerangkanya (nama, Learning Hours, ringkasan). Berkas dan soalnya dilengkapi di halaman materi. Video tidak bisa diimpor lewat tautan.'],
+    ['Impor soal', 'Satu baris per soal. Kolom: No, Tipe soal, Pertanyaan, Pilihan A sampai F, Jawaban benar (huruf, misalnya B atau A,C). Pre-test dan post-test juga punya kolom Poin (0 sampai 100) dan Wajib diisi (Ya/Tidak).'],
+    ['Berkas impor', 'CSV dari Excel (File > Save As > CSV UTF-8). Berkas .xlsx ditolak dengan petunjuk cara menyimpannya. Jangan ubah judul kolom templat.'],
+    ['Pratinjau impor', 'Baris yang siap dan baris yang perlu diperbaiki ditampilkan dulu. Baris contoh di templat dilewati. Baris yang salah tidak ikut diimpor.'],
+    ['Bagian sudah berisi', 'Pilih Tambahkan ke yang ada (di urutan paling akhir) atau Ganti semua (yang lama dihapus, ada konfirmasi).'],
+    ['Duplikat', 'Salinan chapter atau soal ditambahkan tepat di bawah aslinya.'],
+    ['Salin ke kelas lain', 'Hanya ke kelas di kursus yang sama yang materinya masih bisa Anda ubah. Chapter ditambahkan di urutan paling akhir. Untuk soal tes, pilih soal di kelas tujuan tetap ada (soal salinan di bawahnya) atau diganti (durasi tes ikut disalin).'],
+  ],
+  checks: [{ title: 'Validasi impor', rows: [
+    ['Tipe chapter', 'Tidak dikenali', 'Tipe chapter "…" tidak dikenali.'],
+    ['Learning Hours', 'Bukan angka', 'Learning Hours "…" bukan angka menit. Tulis angkanya saja, misalnya 45.'],
+    ['Pertanyaan', 'Kosong', 'Pertanyaan wajib diisi.'],
+    ['Pilihan', 'Kurang dari 2', 'Isi minimal 2 pilihan jawaban.'],
+    ['Jawaban benar', 'Kosong', 'Jawaban benar wajib diisi dengan huruf pilihan yang terisi.'],
+    ['Jawaban benar', 'Bukan huruf A sampai F', 'Jawaban benar "…" bukan huruf pilihan. Tulis huruf A sampai F.'],
+    ['Jawaban benar', 'Menunjuk pilihan kosong', 'Jawaban benar … menunjuk pilihan yang masih kosong.'],
+    ['Tipe soal', 'Tidak dikenali', 'Tipe soal "…" tidak dikenali. Pilih salah satu: ….'],
+    ['Poin', 'Bukan 0 sampai 100', 'Poin "…" harus angka bulat 0 sampai 100.'],
+    ['Essay atau Unggah file', 'Kolom pilihan diisi', 'Kolom pilihan dan jawaban benar tidak dipakai untuk soal ….'],
+    ['Berkas', 'Masih .xlsx', 'Berkas ini masih berformat Excel (.xlsx). … pilih jenis "CSV UTF-8 (Comma delimited)", lalu unggah berkas .csv-nya.'],
+  ] }],
+  forms: [{ title: 'Form: Impor chapter dari berkas', shot: { path: '/subcon/materi/k79', prep: ['Impor chapter dari berkas'] }, fields: [
+    ['Unduh templat', 'O', 'Templat Excel berisi judul kolom dan baris contoh.', 'Isi satu baris untuk satu chapter.', ''],
+    ['Pilih berkas CSV', 'W', 'Berkas yang sudah diisi.', 'Disimpan sebagai CSV UTF-8.', 'chapter.csv'],
+    ['Tambahkan / Ganti semua', 'K', 'Cara memasukkan hasil impor.', 'Muncul bila bagian ini sudah berisi.', 'Tambahkan ke yang ada'],
+  ] }, { title: 'Form: Salin chapter ke kelas lain', shot: { path: '/subcon/materi/k79', prep: ['1. Persiapan inspeksi', 'Salin ke kelas lain'] }, fields: [
+    ['Yang disalin', 'A', 'Isi chapter seperti yang terlihat sekarang, termasuk ringkasan dan poin penting.', '', ''],
+    ['Kelas tujuan di kursus ini', 'W', 'Klik satu kelas.', 'Hanya kelas yang materinya masih bisa Anda ubah.', 'Batch 3 — Januari'],
+  ] }],
+};
+
 export const EXTRA = {
+  'a-penilaian': GRADING('Admin Corpu'),
+  'v-penilaian': { ...GRADING('Vendor'), forms: GRADING('Vendor').forms.map((f) => ({ ...f, shot: { topic: 'a-penilaian', n: 'isian-1' } })) },
+  'a-peserta': PEOPLE('Admin', '/crpu/kursus/c43?tab=peserta'),
+  'v-peserta': { ...PEOPLE('Vendor'), forms: PEOPLE('Vendor').forms.map((f, i) => ({ ...f, shot: i < 2 ? { topic: 'a-peserta', n: `isian-${i + 1}` } : undefined })) },
+  'p-forum': { ...FORUM_X, faq: [['Siapa yang bisa membaca tulisan saya?', 'Forum chapter dan kelas: peserta kelas Anda dan penyelenggara. Forum kursus: peserta semua batch dan pegawai yang membuka halaman kursus.'], ['Kenapa tidak bisa menulis di forum?', 'Kelas belum dimulai, sudah selesai, atau sedang Freeze. Tulisan lama tetap bisa dibaca.'], ['Kenapa tulisan saya disembunyikan?', 'Penyelenggara menilainya tidak sesuai. Alasannya tampil di tulisan Anda.']] },
+  'a-forum': FORUM_MOD, 'v-forum': FORUM_MOD, 's-forum': FORUM_MOD,
+  'a-kalender': { ...CALENDAR_X, ...REMINDER_X, rules: [...CALENDAR_X.rules, ...REMINDER_X.rules] },
+  'v-kalender': CALENDAR_X,
+  'v-profil': { forms: [...PROFILE_FORMS('/vendor/profil', 'Admin Corpu'), EVAL_FORM('/vendor/subcon/s1')], checks: [PROFILE_CHECKS, EVAL_CHECKS], rules: EVAL_RULES },
+  's-profil': { forms: PROFILE_FORMS('/subcon/profil', 'Vendor induk atau Admin Corpu').map((f) => ({ ...f, shot: undefined })), checks: [PROFILE_CHECKS], rules: EVAL_RULES },
+  's-dashboard': { rules: [['Periode', 'Kelas dihitung menurut bulan mulainya; pengajuan menurut tanggal dibuat.'], ['Unduh', 'Unduh data menyimpan angka dashboard; Unduh di Rincian kelas menyimpan tabelnya sesuai kolom yang dipilih.'], ['Grafik', 'Arahkan kursor ke titik atau bagian grafik untuk melihat nilainya.']] },
+  't-wallet': { rules: [['Kartu tampil', 'Bila Anda admin atau approver sebuah Group Wallet di entitas Anda.'], ['Hanya dilihat', 'Saldo dan aturan wallet tidak bisa diubah dari Tim Saya.']] },
   'b-peserta': TICKET_X, 'b-vendor': TICKET_X, 'b-subcon': TICKET_X, 'b-atasan': TICKET_X, 'b-crpu': TICKET_X,
   'a-tiket': { table: TICKET_TABLE, rules: [...TICKET_RULES, ['Prioritas belum diisi', 'Target selesai memakai Sedang (3 hari kerja).'], ['Status Butuh Info', 'Waktunya tidak dihitung ke target selesai.']] },
   'a-bantuan': { rules: [['Artikel atau tanya jawab bawaan', 'Bisa diubah, disembunyikan, diurutkan, dan dikembalikan ke aslinya; tidak bisa dihapus.'], ['Isian form, aturan, dan validasi artikel bawaan', 'Terkunci karena mengikuti sistem.'], ['Draf', 'Tidak tampil ke pengguna sampai diterbitkan.']] },
@@ -175,10 +360,21 @@ export const EXTRA = {
     checks: [{ title: 'Validasi top up', rows: [['Jumlah', 'Kosong atau 0', 'Isi jumlah top up.']] }],
   },
   'p-sertifikat': {
-    shotForms: { path: '/belajar/perkembangan?tab=sertifikat', prep: ['Tambah sertifikat', 'Tambah pelatihan luar LMS'] },
-    checks: [{ title: 'Validasi sertifikat luar LMS', rows: [
-      ['Nama pelatihan', 'Kosong', 'Isi nama pelatihan atau sertifikasi'], ['Lembaga penerbit', 'Kosong', 'Isi lembaga penerbit'], ['Tanggal terbit', 'Kosong', 'Isi tanggal terbit'],
-      ['Berlaku hingga', 'Sebelum tanggal terbit', 'Tidak boleh sebelum tanggal terbit'], ['Learning Hour', 'Kosong, kurang dari 1, atau lebih dari 30.000 menit', 'Isi 1 sampai 30.000 menit'], ['Berkas', 'Belum diunggah', 'Unggah berkas sertifikat'],
+    shotForms: { path: '/belajar/perkembangan?tab=sertifikat', prep: ['Tambah sertifikat', 'Klaim Learning Hour'] },
+    checks: [{ title: 'Validasi Klaim Learning Hour', rows: [
+      ['Nama kursus atau pelatihan', 'Kosong', 'Isi nama kursus atau pelatihan.'], ['Penyelenggara', 'Kosong', 'Isi penyelenggara.'],
+      ['Tanggal kursus', 'Tanggal mulai atau selesai kosong', 'Isi tanggal mulai dan tanggal selesai kursus.'],
+      ['Tanggal selesai kursus', 'Sebelum tanggal mulai', 'Tanggal selesai tidak boleh sebelum tanggal mulai.'],
+      ['Tanggal selesai kursus', 'Setelah hari ini', 'Klaim hanya untuk kursus yang sudah selesai.'],
+      ['Deskripsi kursus', 'Kosong', 'Ceritakan singkat apa yang dipelajari di kursus ini.'],
+      ['Tanggal terbit sertifikat', 'Kosong', 'Isi tanggal terbit sertifikat.'],
+      ['Tanggal terbit sertifikat', 'Sebelum kursus dimulai', 'Tanggal terbit sertifikat tidak boleh sebelum kursus dimulai.'],
+      ['Berlaku hingga', 'Sebelum tanggal terbit', 'Tanggal berakhir tidak boleh sebelum tanggal terbit.'],
+      ['Jumlah Learning Hour', 'Kosong, kurang dari 1, atau lebih dari 30.000 menit', 'Isi jumlah Learning Hour, 1 sampai 30.000 menit.'],
+      ['Sertifikat', 'Belum diunggah', 'Unggah berkas sertifikat (PDF atau gambar).'],
+      ['Klaim', 'Nomor sertifikat sudah tercatat', 'Nomor sertifikat ini sudah tercatat atas nama Anda (…). Satu pelatihan hanya bisa menambah Learning Hour satu kali.'],
+      ['Klaim', 'Nama sama dan tanggalnya bertumpuk dengan klaim lain', 'Pelatihan "…" pada tanggal yang sama sudah pernah Anda klaim. Satu pelatihan hanya bisa menambah Learning Hour satu kali.'],
+      ['Perbaiki dan kirim ulang', 'Klaim tidak sedang ditolak', 'Hanya klaim yang ditolak yang bisa diperbaiki.'],
     ] }],
   },
   'p-role': {
@@ -194,8 +390,8 @@ export const EXTRA = {
     forms: [{ title: 'Form: Batalkan atau tolak permintaan', shot: { path: '/vendor/pengajuan/PGJ-2026-0038', prep: ['Batalkan pengajuan'] }, ...REASON('Dibaca Admin Corpu. Hapus draft dan Tarik kembali tidak meminta alasan.') }],
     checks: [{ title: 'Validasi pengajuan', rows: [['Alasan', 'Kurang dari 10 huruf', 'Tombol tidak bisa diklik'], ['Ubah isian', 'Sedang direview', 'Pengajuan ini sedang direview dan tidak bisa diubah.'], ['Tarik kembali', 'Admin sudah memutuskan', 'Tahap pengajuan ini sudah berubah. Muat ulang halaman.'], ['Hapus draft', 'Bukan draft', 'Hanya draft yang bisa dihapus.'], ['Kirim', 'Ada isian kosong', 'Masih ada … isian wajib yang belum lengkap.']] }],
   },
-  'v-materi': { ...materialParts, checks: [{ title: 'Validasi materi', rows: [...MATERIAL_ROWS, ['Konfirmasi', 'Masih ada bagian belum lengkap', 'Masih ada … isian materi yang belum lengkap.'], ['Konfirmasi', 'Belum dikirim Subcon atau sudah siap', 'Materi ini tidak sedang menunggu konfirmasi.'], ['Ubah materi', 'Materi sudah siap', 'Materi kelas ini sedang tidak bisa diubah.'], ['Video', 'Berkas asli lebih dari 2 GB', 'Ukuran video … Berkas asli maksimal 2 GB.']] }] },
-  's-materi': { ...materialParts, checks: [{ title: 'Validasi materi', rows: [...MATERIAL_ROWS, ['Kirim ke Vendor', 'Masih ada bagian belum lengkap', 'Masih ada … isian materi yang belum lengkap.'], ['Ubah materi', 'Sudah dikirim', 'Materi kelas ini sedang tidak bisa diubah.'], ['Video', 'Berkas asli lebih dari 2 GB', 'Ukuran video … Berkas asli maksimal 2 GB.']] }] },
+  'v-materi': { forms: [...materialParts.forms, ...CONTENT_TOOLS.forms.map((f, i) => ({ ...f, shot: { topic: 's-materi', n: `isian-${i + 3}` } }))], rules: CONTENT_TOOLS.rules, checks: [{ title: 'Validasi materi', rows: [...MATERIAL_ROWS, ['Konfirmasi', 'Masih ada bagian belum lengkap', 'Masih ada … isian materi yang belum lengkap.'], ['Konfirmasi', 'Belum dikirim Subcon atau sudah siap', 'Materi ini tidak sedang menunggu konfirmasi.'], ['Ubah materi', 'Materi sudah siap', 'Materi kelas ini sedang tidak bisa diubah.'], ['Video', 'Berkas asli lebih dari 2 GB', 'Ukuran video … Berkas asli maksimal 2 GB.']] }, ...CONTENT_TOOLS.checks] },
+  's-materi': { forms: [...materialParts.forms, ...CONTENT_TOOLS.forms], rules: CONTENT_TOOLS.rules, checks: [{ title: 'Validasi materi', rows: [...MATERIAL_ROWS, ['Kirim ke Vendor', 'Masih ada bagian belum lengkap', 'Masih ada … isian materi yang belum lengkap.'], ['Ubah materi', 'Sudah dikirim', 'Materi kelas ini sedang tidak bisa diubah.'], ['Video', 'Berkas asli lebih dari 2 GB', 'Ukuran video … Berkas asli maksimal 2 GB.']] }, ...CONTENT_TOOLS.checks] },
   'v-mitra': { forms: [subconForm('/vendor/subcon'), ...trainerForms('/vendor/trainer', 't4')], checks: [{ title: 'Validasi Subcon', rows: [['Nama', 'Kosong', 'Nama wajib diisi.'], ['Email', 'Formatnya salah', 'Pesan format email di bawah isian'], ['Tambah', 'Status Vendor bukan Aktif', 'Tombol Tambah Subcon tidak bisa diklik']] }, TRAINER_CHECKS] },
   's-trainer': { forms: trainerForms('/subcon/trainer', 't4'), checks: [TRAINER_CHECKS] },
   'v-laporan': { forms: reportForms('/vendor/laporan'), checks: [{ title: 'Validasi unduhan', rows: [['Unduh', 'Tidak ada data', 'Tombol Unduh tidak bisa diklik'], ['Unduh baris terpilih', 'Tidak ada baris dicentang', 'Pilihannya tidak bisa diklik']] }] },
@@ -213,19 +409,26 @@ export const EXTRA = {
   },
   'a-kursus': {
     forms: [
-      { title: 'Form: Ubah info kursus', shot: { path: '/crpu/kursus/c88', prep: ['Ubah info'] }, fields: [['Data kursus', 'W', 'Isiannya sama dengan langkah 1 pembuatan kursus.', 'Semua isian wajib kursus harus tetap terisi. Vendor diberi tahu bagian yang diubah.', ''], ['Data kelas', 'A', 'Tidak bisa diubah di sini.', 'Kelas terbit terkunci.', '']] },
+      { title: 'Form: Ubah info kursus', shot: { path: '/crpu/kursus/c88', prep: ['Ubah info'] }, fields: [['Data kursus', 'W', 'Isiannya sama dengan langkah 1 pembuatan kursus.', 'Semua isian wajib kursus harus tetap terisi. Vendor diberi tahu bagian yang diubah.', ''], ['Data kelas', 'A', 'Tidak diubah di sini.', 'Kelas terbit diubah lewat tombol Ubah di tab Kelas.', '']] },
       { title: 'Form: Ganti wallet pembayar', shot: { path: '/crpu/kursus/c88?tab=kelas', prep: ['Ganti wallet'], setup: "const k = d.classes.find((x) => x.courseId === 'c88'); Object.assign(k, { paymentMethod: 'GW', walletId: 'wl3', priceVendor: 1000000, walletPayment: { walletId: 'wl3', status: 'REJECTED', amount: 1000000, note: 'Anggaran dialihkan' } })" }, fields: [['Wallet pengganti', 'K', 'Pilih wallet lain.', 'Muncul hanya bila pembayaran kelas ditolak. Wallet harus aktif, sejenis, dan saldonya cukup.', '']] },
     ],
-    checks: [{ title: 'Validasi kursus terbit', rows: [['Ubah info', 'Isian wajib kosong', 'Lengkapi dulu: (nama isian).'], ['Ubah kelas', 'Kelas sudah terbit', 'Kelas sudah terbit dan tidak bisa diubah.'], ['Ganti wallet', 'Wallet belum dipilih', 'Tombol simpan tidak bisa diklik'], ['Ganti wallet', 'Saldo kurang', 'Saldo tersedia "…" tidak cukup untuk Harga Vendor'], ['Ganti wallet', 'Jenisnya berbeda dari metode kelas', 'Wallet "…" bukan Corporate/Group Wallet.']] }],
+    checks: [{ title: 'Validasi kursus terbit', rows: [['Ubah info', 'Isian wajib kosong', 'Lengkapi dulu: (nama isian).'], ['Ubah kelas', 'Kelas diarsipkan', 'Tombol Ubah tidak ada; pulihkan kelas dulu.'],['Ganti wallet', 'Wallet belum dipilih', 'Tombol simpan tidak bisa diklik'], ['Ganti wallet', 'Saldo kurang', 'Saldo tersedia "…" tidak cukup untuk Harga Vendor'], ['Ganti wallet', 'Jenisnya berbeda dari metode kelas', 'Wallet "…" bukan Corporate/Group Wallet.']] }],
   },
   'a-setuju': {
     forms: [
-      { title: 'Form: Persetujuan sertifikat luar LMS', shot: { path: '/crpu/persetujuan?sertifikat=contoh', clip: 'Setujui dan tambahkan', setup: "d.certRecords.push({ ...d.certRecords[0], id: 'contoh', title: 'Sertifikasi K3 Umum', kind: 'Pelatihan', source: 'EKSTERNAL', templateId: null, number: '-', className: '', fileName: 'sertifikat-k3.pdf', claimedMinutes: 120, verification: 'PENDING', submittedAt: d.certRecords[0].issuedAt })" }, fields: [['Learning Hour disetujui (menit)', 'W', 'Terisi dari pengajuan, boleh dikoreksi.', '1 sampai 30.000 menit.', '120'], ['Catatan', 'K', 'Catatan untuk pegawai.', 'Wajib minimal 10 huruf bila ditolak.', '']] },
+      { title: 'Form: Peninjauan Klaim Learning Hour', shot: { path: '/crpu/persetujuan?sertifikat=contoh', setup: "d.certRecords.push({ ...d.certRecords[0], id: 'contoh', title: 'Sertifikasi K3 Umum', kind: 'Pelatihan', source: 'EKSTERNAL', templateId: null, number: '-', className: '', issuer: 'BNSP', description: 'Pelatihan dan uji kompetensi K3 umum.', startDate: '2026-11-02', endDate: '2026-11-06', fileName: 'sertifikat-k3.pdf', claimedMinutes: 120, verification: 'PENDING', submittedAt: d.certRecords[0].issuedAt })" }, fields: [
+        ['Data kursus, sertifikat, dan dokumen', 'A', 'Isian pegawai: nama, penyelenggara, tanggal, deskripsi, nomor, LH yang diklaim, berkas sertifikat, dan flyer.', 'Baca dan buka berkasnya sebelum memutuskan.', ''],
+        ['Learning Hour disetujui (menit)', 'W', 'Terisi dari klaim, boleh dikoreksi.', '1 sampai 30.000 menit.', '120'],
+        ['Kompetensi terkait', 'W', 'Pilih kompetensi yang dilatih.', 'Minimal satu.', 'Keselamatan Kerja'],
+        ['Tipe pelatihan', 'W', 'Pelatihan, Seminar, Workshop, Sertifikasi, atau Penjenjangan.', '', 'Sertifikasi'],
+        ['Sumber pelatihan', 'W', 'Pelindo atau Non-Pelindo.', 'Workshop selalu Non-Pelindo.', 'Non-Pelindo'],
+        ['Catatan untuk pegawai', 'K', 'Alasan atau masukan.', 'Wajib minimal 10 huruf bila ditolak. Pegawai bisa memperbaiki lalu kirim ulang.', ''],
+      ] },
       { title: 'Form: Tolak pendaftaran', shot: { path: '/crpu/persetujuan', prep: ['Tolak', 'Tolak'] }, fields: [['Alasan penolakan', 'W', 'Kenapa ditolak.', 'Minimal 10 huruf, dikirim ke peserta. Kursi dan uang dikembalikan.', '']] },
       { title: 'Form: Pembayaran kelas dari wallet', shot: { path: '/crpu/persetujuan', prep: ['Tolak'], setup: "d.lmsWallets.find((w) => w.id === 'wl2').transactions.push({ ...d.lmsWallets.find((w) => w.id === 'wl2').transactions[1], id: 'contoh', status: 'PENDING', steps: ['HO'], approvals: [], approver: '' })" }, fields: [['Diputuskan oleh', 'W', 'Pilih approver.', 'Corporate Wallet dan Group Wallet Kantor Pusat: Admin Corpu Pusat. Group Wallet anak usaha: satu GH atau DH.', ''], ['Alasan penolakan', 'K', 'Kenapa ditolak.', 'Wajib bila ditolak. Saldo yang ditahan dilepas; peserta wajib tetap terdaftar.', '']] },
       { title: 'Form: Top up', shot: { path: '/crpu/persetujuan', scroll: 'Permintaan top up wallet' }, fields: [['Setujui atau Tolak', 'W', 'Klik tombolnya.', 'Tidak meminta alasan. Saldo bertambah setelah disetujui.', '']] },
     ],
-    checks: [{ title: 'Validasi persetujuan', rows: [['Sertifikat', 'Ditolak tanpa catatan 10 huruf', 'Tuliskan alasan penolakan, minimal 10 huruf.'], ['Sertifikat', 'Menit di luar 1–30.000', 'Isi Learning Hour yang disetujui, 1 sampai 30.000 menit.'], ['Sertifikat', 'Sudah diputuskan orang lain', 'Sertifikat ini sudah diputuskan.'], ['Pendaftaran', 'Alasan kurang dari 10 huruf', 'Tombol tolak tidak bisa diklik'], ['Pembayaran', 'Ditolak tanpa alasan', 'Isi alasan penolakan'], ['Pembayaran', 'Corporate Wallet, bukan Admin Pusat', 'Pembayaran dari Corporate Wallet hanya bisa diputuskan Admin Corpu Pusat.'], ['Trainer', 'Sudah diputuskan', 'Trainer ini tidak menunggu verifikasi.']] }],
+    checks: [{ title: 'Validasi persetujuan', rows: [['Klaim LH', 'Ditolak tanpa catatan 10 huruf', 'Tuliskan alasan penolakan, minimal 10 huruf.'], ['Klaim LH', 'Menit di luar 1–30.000', 'Isi Learning Hour yang disetujui, 1 sampai 30.000 menit.'], ['Klaim LH', 'Kompetensi belum dipilih', 'Pilih minimal satu kompetensi terkait.'], ['Klaim LH', 'Tipe pelatihan kosong', 'Pilih tipe pelatihan.'], ['Klaim LH', 'Sumber pelatihan kosong', 'Pilih sumber pelatihan.'], ['Klaim LH', 'Workshop dengan sumber Pelindo', 'Workshop hanya bisa bersumber dari Non-Pelindo.'], ['Klaim LH', 'Sudah diputuskan orang lain', 'Sertifikat ini sudah diputuskan.'], ['Pendaftaran', 'Alasan kurang dari 10 huruf', 'Tombol tolak tidak bisa diklik'], ['Pembayaran', 'Ditolak tanpa alasan', 'Isi alasan penolakan'], ['Pembayaran', 'Corporate Wallet, bukan Admin Pusat', 'Pembayaran dari Corporate Wallet hanya bisa diputuskan Admin Corpu Pusat.'], ['Trainer', 'Sudah diputuskan', 'Trainer ini tidak menunggu verifikasi.']] }],
   },
   'a-rekomendasi': {
     shotForms: { path: '/crpu/rekomendasi', prep: ['Tambah kursus'] },

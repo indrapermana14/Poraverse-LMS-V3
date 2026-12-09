@@ -208,7 +208,7 @@ export const useApprovals = () => {
 };
 
 // refetchOnError: muat ulang data bila ditolak (layar mungkin sudah usang). Tidak untuk form yang isiannya diambil dari data.
-function useApiMutation(fn, { success, silent, refetchOnError } = {}) {
+export function useApiMutation(fn, { success, silent, refetchOnError } = {}) {
   const qc = useQueryClient();
   return useMutation(fn, {
     onSuccess: (data, vars) => {

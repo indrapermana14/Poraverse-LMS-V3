@@ -34,6 +34,18 @@ function materialPath({ db, user }) {
   return k ? `/subcon/materi/${k.id}` : null;
 }
 
+// Kursus terbit yang punya peserta, untuk tur kelas berjalan Admin. Admin Entitas
+// diarahkan ke kursus entitasnya bila ada; bila tidak, langkah dilewati.
+function adminCoursePath(tab) {
+  return ({ db, user }) => {
+    const live = (db.courses || []).filter((c) => c.status === 'PUBLISHED' && !c.archived && (db.enrollments || []).some((e) => e.courseId === c.id));
+    const pick = user?.role === 'entitas' ? live.find((c) => c.entityId === user.entityId) : live.find((c) => c.id === 'c6') || live[0];
+    return pick ? `/crpu/kursus/${pick.id}?tab=${tab}` : null;
+  };
+}
+// Atur pengingat hanya untuk Admin Corpu Pusat dan Superadmin.
+const pusatOnly = (path) => ({ user }) => (user?.role === 'entitas' ? null : path);
+
 // ---------- Peserta dan Atasan ----------
 const BUY = {
   id: 'beli',
@@ -44,6 +56,8 @@ const BUY = {
     { path: buyCoursePath, target: { text: 'Pilih batch' }, title: 'Pilih batch', body: 'Pilih jadwal kelas yang cocok. Tanggal, cara belajar, harga, dan sisa kursi terlihat di sini.' },
     { path: buyCoursePath, target: { text: 'Bayar dengan' }, title: 'Cara bayar', body: 'Kursus berbayar memakai **Individual Wallet** Anda. Kelas yang dibayar perusahaan (Corporate/Group Wallet) tidak memotong saldo Anda.' },
     { path: buyCoursePath, target: { text: 'Daftar dan bayar' }, title: 'Daftar dan bayar', body: 'Klik untuk mendaftar. Ringkasan harga muncul dulu sebelum saldo dipotong. Beberapa kelas perlu persetujuan Admin atau izin atasan.' },
+    { path: buyCoursePath, target: { text: 'Ulasan peserta' }, title: 'Ulasan peserta', body: 'Baca pengalaman peserta yang sudah menyelesaikan kelas. Urutkan **Terbaru** atau **Terlama**, atau klik baris bintang untuk menyaring.' },
+    { path: buyCoursePath, target: { text: 'Forum kursus' }, title: 'Forum kursus', body: 'Tanya jawab peserta semua batch dengan penyelenggara. Bisa dibaca sebelum mendaftar; menulis setelah Anda terdaftar dan kelas berjalan.' },
     { path: '/belajar/perkembangan', target: { text: 'Individual Wallet' }, title: 'Saldo dan top up', body: 'Cek saldo wallet di sini. Bila kurang, ajukan **Minta top up** ke Admin Corpu.' },
   ],
 };
@@ -57,6 +71,8 @@ const CONTINUE = {
     { path: classroomPath, target: { prefix: 'Progres ' }, title: 'Progres Anda', body: 'Jumlah langkah yang sudah selesai: pre-test, chapter, post-test, penilaian kelas, sampai sertifikat.' },
     { path: classroomPath, target: { text: 'Pre-test', sel: 'button, a' }, title: 'Urutan belajar', body: 'Kerjakan berurutan dari atas. Langkah berikutnya terbuka setelah langkah sebelumnya selesai.' },
     { path: classroomPath, target: { text: 'Tandai selesai', sel: 'button' }, title: 'Tandai selesai', body: 'Setelah mempelajari chapter, klik **Tandai selesai**. Jam belajar (LH) Anda bertambah otomatis.' },
+    { path: classroomPath, target: { text: 'Forum chapter' }, title: 'Forum chapter dan kelas', body: 'Ada yang belum jelas? Tulis di **Forum chapter** untuk materi ini, atau **Forum kelas** untuk semua peserta kelas Anda. Penyelenggara ikut menjawab dan Anda diberi tahu bila dibalas.' },
+    { path: classroomPath, target: { text: 'Post-test', sel: 'button, a' }, title: 'Menunggu penilaian', body: 'Tes yang berisi soal essay atau unggah file berstatus **Menunggu penilaian** setelah dikirim. Nilai akhir keluar setelah dinilai Vendor atau Admin Corpu, dan Anda diberi tahu.' },
     { path: '/belajar/perkembangan', target: { text: 'Riwayat kursus' }, title: 'Semua kursus Anda', body: 'Semua kursus ada di Riwayat kursus, termasuk yang menunggu persetujuan. Saring per status dan klik **Lanjutkan**.' },
   ],
 };
@@ -71,7 +87,8 @@ const GROWTH = {
     { path: '/belajar/perkembangan', target: { text: 'Mandatori', sel: '[role=tab], button' }, title: 'Mandatori', body: 'Kursus sesuai rumpun dan fungsi jabatan Anda, PICA, dan kursus yang ditugaskan kepada Anda.' },
     { path: '/belajar/perkembangan', target: { text: 'Fundamental', sel: '[role=tab], button' }, title: 'Fundamental', body: 'Pelatihan dasar untuk seluruh pekerja yang ditetapkan Admin Corpu.' },
     { path: '/belajar/perkembangan', target: { text: 'Rekomendasi', sel: '[role=tab], button' }, title: 'Rekomendasi', body: 'Kursus sesuai aspirasi karier Anda (IPD) dan kursus satu rumpun dengan fungsi berbeda.' },
-    { path: '/belajar/perkembangan', target: { text: 'Sertifikat', sel: '[role=tab], button' }, title: 'Sertifikat', body: 'Riwayat kursus beserta sertifikatnya. Lewat tombol Tambah sertifikat, tambah pelatihan luar LMS atau unggah sertifikat keahlian untuk diverifikasi Admin.' },
+    { path: '/belajar/perkembangan', target: { text: 'Sertifikat', sel: '[role=tab], button' }, title: 'Sertifikat', body: 'Riwayat kursus beserta sertifikatnya, termasuk sertifikat dari luar Portaverse.' },
+    { path: '/belajar/perkembangan?tab=sertifikat', target: { text: 'Tambah sertifikat', sel: 'button' }, title: 'Klaim Learning Hour', body: 'Ikut kursus di luar Portaverse? Klik **Tambah sertifikat**, pilih **Klaim Learning Hour**, isi data kursus, sertifikat, dan menit LH. LH bertambah setelah disetujui Admin Corpu.' },
   ],
 };
 
@@ -84,6 +101,7 @@ const TEAM = {
     { path: '/tim?tab=evaluasi', target: { prefix: 'Evaluasi Level 3', sel: '[role=tab]' }, title: 'Evaluasi Level 3', body: 'Penilaian untuk bawahan yang sudah menyelesaikan kelas, pada periode yang ditentukan pembuat kelas.' },
     { path: '/tim?tab=evaluasi', target: { text: 'Nilai', sel: 'button' }, title: 'Isi penilaian', body: 'Klik **Nilai** untuk membuka form. Jawaban tersimpan otomatis sampai Anda kirim.' },
     { path: '/tim?tab=evaluasi', target: { prefix: 'Bawahan', sel: '[role=tab]' }, title: 'Bawahan', body: 'Daftar bawahan beserta kursus dan perkembangannya.' },
+    { path: '/tim', target: { text: 'Group Wallet' }, title: 'Group Wallet', body: 'Bila Anda admin atau approver Group Wallet, kartu ini menampilkan saldo, **dana ditahan**, **dana tersedia**, dan riwayat transaksi. Hanya untuk dilihat.' },
   ],
 };
 
@@ -110,7 +128,7 @@ const ADMIN_APPROVAL = {
     { path: '/crpu/review', target: { prefix: 'Menunggu review', sel: '[role=tab]' }, title: 'Antrean Review', body: 'Pengajuan kursus dan kelas dari Vendor yang menunggu review Anda.' },
     { path: '/crpu/review', target: { text: 'Review', sel: 'button, a' }, title: 'Review pengajuan', body: 'Buka pengajuan, beri catatan per bagian, lalu **Setujui dan terbitkan** atau minta revisi ke Vendor.' },
     { path: '/crpu/persetujuan', target: { text: 'Pendaftaran menunggu persetujuan' }, title: 'Pendaftaran peserta', body: 'Pegawai di luar target kelas yang ingin ikut. Kelas Corporate Wallet diputuskan Admin Corpu Pusat.' },
-    { path: '/crpu/persetujuan', target: { text: 'Sertifikat luar LMS' }, title: 'Sertifikat luar LMS', body: 'Sertifikat unggahan pegawai. Klik **Periksa**, sesuaikan Learning Hour bila perlu, lalu setujui atau tolak.' },
+    { path: '/crpu/persetujuan', target: { text: 'Klaim Learning Hour dan sertifikat keahlian' }, title: 'Klaim Learning Hour', body: 'Kursus di luar Portaverse dan sertifikat keahlian dari pegawai. Klik **Periksa**, tentukan Learning Hour, kompetensi, tipe, dan sumber pelatihan, lalu **Setujui dan tambahkan LH** atau tolak dengan catatan.' },
     { path: '/crpu/persetujuan', target: { text: 'Permintaan top up wallet' }, title: 'Top up wallet', body: 'Permintaan tambah saldo Individual Wallet dari peserta.' },
   ],
 };
@@ -124,6 +142,33 @@ const reportSteps = (root, withWallet) => [
 ];
 
 const ADMIN_REPORT = { id: 'laporan', title: 'Laporan', desc: 'Dashboard LMS, laporan, dan analitik sertifikat.', steps: reportSteps('/crpu', true) };
+
+const ADMIN_RUN = {
+  id: 'berjalan',
+  title: 'Kelas berjalan',
+  desc: 'Peserta dan absensi, penilaian tes essay, forum, kalender, dan pengingat.',
+  steps: [
+    { path: adminCoursePath('peserta'), target: { text: 'Daftar peserta' }, title: 'Peserta kelas', body: 'Di tab **Peserta** detail kursus, pilih kelas lalu lihat status dan progres pesertanya. **Keluarkan** atau **Pindahkan** peserta dari baris tabel; alasan wajib saat mengeluarkan.' },
+    { path: adminCoursePath('peserta'), target: { text: 'Tambah peserta', sel: 'button' }, title: 'Tambah peserta', body: 'Untuk kelas Corporate atau Group Wallet. Cari pegawai lalu centang. Kelas Individual Wallet diikuti lewat pendaftaran sendiri.' },
+    { path: adminCoursePath('peserta'), target: { text: 'Absensi' }, title: 'Absensi', body: 'Isi Hadir, Izin, atau Tidak hadir per chapter untuk peserta dan trainer. Chapter yang sudah diselesaikan peserta otomatis dihitung Hadir.' },
+    { path: '/crpu/penilaian', target: { prefix: 'Perlu dinilai (', sel: '[role=tab], button' }, title: 'Penilaian Tes', body: 'Jawaban essay dan unggah file yang menunggu nilai. Soal pilihan sudah dinilai otomatis.' },
+    { path: '/crpu/penilaian', target: { text: 'Nilai', sel: 'button' }, title: 'Beri nilai', body: 'Isi poin tiap jawaban, pilih **Trainer penilai**, lalu **Simpan nilai**. Peserta langsung diberi tahu nilainya.' },
+    { path: adminCoursePath('forum'), target: { text: 'Forum', sel: 'button, [role=tab]' }, title: 'Forum kursus dan kelas', body: 'Jawab pertanyaan peserta sebagai Penyelenggara. Tulisan yang tidak pantas bisa **Sembunyikan** dengan alasan.' },
+    { path: '/crpu/kalender', target: { text: 'Hari ini', sel: 'button' }, title: 'Kalender Pembelajaran', body: 'Jadwal kelas, tutup pendaftaran, tenggat Evaluasi Level 3, dan kontrak Vendor berakhir. Klik tanggal untuk rinciannya.' },
+    { path: pusatOnly('/crpu/kalender'), target: { text: 'Atur pengingat', sel: 'button' }, title: 'Atur pengingat', body: 'Ubah berapa hari sebelumnya pengingat otomatis dikirim, matikan, atau kembalikan ke bawaan. Hanya Admin Corpu Pusat dan Superadmin.' },
+  ],
+};
+
+const ADMIN_PARTNER = {
+  id: 'mitra',
+  title: 'Profil dan evaluasi mitra',
+  desc: 'Membuka profil Vendor atau Subcon dan memberi evaluasi bulanan.',
+  steps: [
+    { path: '/crpu/vendor', target: { text: 'Tambah Vendor', sel: 'button' }, title: 'Daftar Vendor', body: 'Klik nama Vendor di tabel untuk membuka profilnya. Subcon dibuka dari menu Subcon dengan cara yang sama.' },
+    { path: pusatOnly('/crpu/vendor/v1'), target: { text: 'Beri evaluasi', sel: 'button' }, title: 'Beri evaluasi', body: 'Satu evaluasi per bulan: 11 pertanyaan dalam 4 bagian (SLA, pelaporan, komunikasi, dokumen penagihan). Mitra diberi tahu hasilnya.' },
+    { path: pusatOnly('/crpu/vendor/v1'), target: { prefix: 'Evaluasi', sel: '[role=tab]' }, title: 'Riwayat evaluasi', body: 'Rata-rata per bagian dan riwayat evaluasi per bulan. Klik **Ubah** untuk memperbarui evaluasi bulan itu.' },
+  ],
+};
 
 // ---------- Vendor ----------
 const VENDOR_SUBMIT = {
@@ -165,6 +210,30 @@ const VENDOR_APPROVAL = {
 
 const VENDOR_REPORT = { id: 'laporan', title: 'Laporan', desc: 'Dashboard, laporan kelas Anda, dan analitik sertifikat.', steps: reportSteps('/vendor', false) };
 
+const VENDOR_RUN = {
+  id: 'berjalan',
+  title: 'Kelas berjalan',
+  desc: 'Peserta dan absensi, penilaian tes essay, dan kalender.',
+  steps: [
+    { path: '/vendor/kursus', target: { text: 'Peserta dan absensi', sel: 'button' }, title: 'Peserta dan absensi', body: 'Buka daftar peserta kelas: tambah peserta kelas Corporate atau Group Wallet, keluarkan atau pindahkan peserta, dan isi absensi per chapter.' },
+    { path: '/vendor/penilaian', target: { prefix: 'Perlu dinilai (', sel: '[role=tab], button' }, title: 'Penilaian Tes', body: 'Jawaban essay dan unggah file dari kelas Anda yang menunggu nilai. Soal pilihan sudah dinilai otomatis.' },
+    { path: '/vendor/penilaian', target: { text: 'Nilai', sel: 'button' }, title: 'Beri nilai', body: 'Isi poin tiap jawaban, pilih **Trainer penilai**, lalu **Simpan nilai**. Nilai masih bisa diubah dari tab Sudah dinilai.' },
+    { path: '/vendor/kalender', target: { text: 'Hari ini', sel: 'button' }, title: 'Kalender', body: 'Jadwal kelas Anda, tutup pendaftaran, tenggat Evaluasi Level 3, dan tanggal kontrak Anda berakhir. Klik tanggal untuk rinciannya.' },
+  ],
+};
+
+const VENDOR_PROFILE = {
+  id: 'profil',
+  title: 'Profil dan evaluasi',
+  desc: 'Mengisi profil Vendor, membaca evaluasi Admin Corpu, dan mengevaluasi Subcon.',
+  steps: [
+    { path: '/vendor/profil', target: { text: 'Ubah profil', sel: 'button' }, title: 'Profil Vendor', body: 'Lengkapi logo, sampul, tentang, alamat, situs web, rumpun jabatan, dan bidang. Profil ini dilihat Admin Corpu.' },
+    { path: '/vendor/profil', target: { prefix: 'Galeri', sel: '[role=tab]' }, title: 'Galeri dan dokumen', body: 'Tambahkan foto kegiatan (maksimal 24) dan dokumen pendukung (maksimal 10 berkas, 10 MB).' },
+    { path: '/vendor/profil', target: { prefix: 'Evaluasi', sel: '[role=tab]' }, title: 'Evaluasi dari Admin Corpu', body: 'Evaluasi bulanan Admin Corpu, rata-rata per bagian, dan jawaban per pertanyaan.' },
+    { path: '/vendor/subcon/s1', target: { text: 'Beri evaluasi', sel: 'button' }, title: 'Evaluasi Subcon', body: 'Buka Subcon Saya, klik nama Subcon, lalu **Beri evaluasi**. Satu evaluasi per bulan.' },
+  ],
+};
+
 // ---------- Subcon ----------
 const SUBCON_MATERIAL = {
   id: 'materi',
@@ -174,7 +243,8 @@ const SUBCON_MATERIAL = {
     { path: '/subcon', target: { prefix: 'Perlu dikerjakan', sel: '[role=tab]' }, title: 'Tugas materi', body: 'Kelas yang materinya ditugaskan Vendor kepada Anda.' },
     { path: materialPath, target: { text: 'Kerangka kelas' }, title: 'Kerangka kelas', body: 'Susun pre-test, chapter, dan post-test berurutan. Tanda di setiap bagian menunjukkan yang belum lengkap.' },
     { path: materialPath, target: { text: 'Tambah chapter', sel: 'button' }, title: 'Tambah chapter', body: 'Chapter bisa berupa video, artikel, dokumen, tautan, atau kuis.' },
-    { path: materialPath, target: { text: 'Salin dari kelas lain', sel: 'button' }, title: 'Salin dari kelas lain', body: 'Pakai ulang materi dari kelas lain supaya tidak menyusun dari awal.' },
+    { path: materialPath, target: { text: 'Impor chapter dari berkas', sel: 'button' }, title: 'Impor dari berkas', body: 'Banyak chapter sekaligus: unduh templat, isi di Excel, simpan sebagai CSV UTF-8, lalu pilih berkasnya. Soal tes juga bisa diimpor lewat **Impor soal dari berkas**.' },
+    { path: materialPath, target: { text: 'Salin dari kelas lain', sel: 'button' }, title: 'Salin dari kelas lain', body: 'Pakai ulang materi dari kelas lain supaya tidak menyusun dari awal. Satu chapter bisa juga **Duplikat** atau **Salin ke kelas lain** dari chapter itu.' },
     { path: materialPath, target: { text: 'Kirim ke Vendor', sel: 'button' }, title: 'Kirim ke Vendor', body: 'Setelah lengkap, kirim ke Vendor untuk dikonfirmasi. Materi terkunci selama ditinjau.' },
   ],
 };
@@ -209,13 +279,24 @@ const SUBCON_PORTFOLIO = {
   ],
 };
 
+const SUBCON_DASHBOARD = {
+  id: 'dashboard',
+  title: 'Dashboard dan profil',
+  desc: 'Pemasukan, pengajuan, rincian kelas, dan profil Subcon.',
+  steps: [
+    { path: '/subcon/dashboard', target: { text: 'Unduh data', sel: 'button' }, title: 'Dashboard Subcon', body: 'Pemasukan dari kelas yang materinya Anda susun, per bulan, metode pembayaran, metode kelas, dan kursus. Atur tahun dan rentang bulan di atas.' },
+    { path: '/subcon/dashboard', target: { text: 'Lihat semua di Portofolio' }, title: 'Kursus diajukan', body: 'Pengajuan Anda, statusnya, dan **siapa yang sedang ditunggu**.' },
+    { path: '/subcon/profil', target: { text: 'Ubah profil', sel: 'button' }, title: 'Profil Subcon', body: 'Lengkapi profil, kontak, galeri, dan dokumen. Evaluasi bulanan dari Vendor induk atau Admin Corpu ada di tab **Evaluasi**.' },
+  ],
+};
+
 export const TOURS_BY_ROLE = {
   peserta: [BUY, CONTINUE, GROWTH],
   atasan: [BUY, CONTINUE, GROWTH, TEAM],
-  crpu: [ADMIN_CREATE, ADMIN_APPROVAL, ADMIN_REPORT],
-  entitas: [ADMIN_CREATE, ADMIN_APPROVAL, ADMIN_REPORT],
-  vendor: [VENDOR_SUBMIT, VENDOR_RECEIVE, VENDOR_APPROVAL, VENDOR_REPORT],
-  subcon: [SUBCON_MATERIAL, SUBCON_CLASS, SUBCON_COURSE, SUBCON_PORTFOLIO],
+  crpu: [ADMIN_CREATE, ADMIN_APPROVAL, ADMIN_RUN, ADMIN_PARTNER, ADMIN_REPORT],
+  entitas: [ADMIN_CREATE, ADMIN_APPROVAL, ADMIN_RUN, ADMIN_REPORT],
+  vendor: [VENDOR_SUBMIT, VENDOR_RECEIVE, VENDOR_APPROVAL, VENDOR_RUN, VENDOR_PROFILE, VENDOR_REPORT],
+  subcon: [SUBCON_MATERIAL, SUBCON_CLASS, SUBCON_COURSE, SUBCON_PORTFOLIO, SUBCON_DASHBOARD],
 };
 
 // Langkah siap jalan: path dihitung dari data, langkah tanpa data dilewati.
@@ -228,11 +309,13 @@ export function resolveTour(tour, ctx) {
 // Topik Panduan → tutorial yang dijalankan saat "Coba langsung di aplikasi" diklik.
 // Topik tanpa pasangan membuka daftar tutorial ('pilih').
 const GUIDE_TOURS = {
-  'p-beranda': 'beli', 'p-daftar': 'beli', 'p-wallet': 'beli', 'p-belajar': 'lanjut', 'p-sertifikat': 'kembang',
+  'p-beranda': 'beli', 'p-daftar': 'beli', 'p-wallet': 'beli', 'p-belajar': 'lanjut', 'p-forum': 'lanjut', 'p-sertifikat': 'kembang',
   'v-mulai': 'laporan', 'v-kursus': 'ajukan', 'v-kelas': 'ajukan', 'v-permintaan': 'terima', 'v-status': 'approval', 'v-materi': 'approval', 'v-laporan': 'laporan',
-  's-tugas': 'materi', 's-materi': 'materi', 's-portofolio': 'portofolio',
+  'v-peserta': 'berjalan', 'v-penilaian': 'berjalan', 'v-kalender': 'berjalan', 'v-profil': 'profil',
+  's-tugas': 'materi', 's-materi': 'materi', 's-portofolio': 'portofolio', 's-dashboard': 'dashboard', 's-profil': 'dashboard',
   'a-mulai': 'approval', 'a-review': 'approval', 'a-setuju': 'approval', 'a-tugas': 'approval', 'a-buat': 'buat', 'a-vendor': 'buat', 'a-kelas': 'buat', 'a-kursus': 'buat', 'a-laporan': 'laporan',
-  't-nilai': 'tim', 't-sppd': 'tim', 't-bawahan': 'tim',
+  'a-peserta': 'berjalan', 'a-penilaian': 'berjalan', 'a-forum': 'berjalan', 'a-kalender': 'berjalan', 'a-mitra': 'mitra',
+  't-nilai': 'tim', 't-sppd': 'tim', 't-bawahan': 'tim', 't-wallet': 'tim',
 };
 export const guideTourFor = (topicId) => GUIDE_TOURS[topicId] || 'pilih';
 

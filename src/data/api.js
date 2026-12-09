@@ -21,7 +21,6 @@ import {
   requestClass,
   enrollmentProgress,
   missingForSubmission,
-  scoreTest,
   gradedTests,
   certificateStatus,
   submissionTitle,
@@ -47,6 +46,7 @@ import { CURATION_LISTS, CURATION_MAX, curatedFor, upsertCurationRow } from './c
 import { aspirationOf, positionOf } from './growthApi';
 import { notifyTravelRequest, requestTravel } from './travelApi';
 import { learner } from './learner';
+import { applyTestProgress, ensureGrading, recordSubmission } from './gradingData';
 
 const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms));
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -1134,6 +1134,7 @@ export async function getMyEnrollments(userId = learner().id) {
 
 export async function getEnrollment(id) {
   await wait();
+  ensureGrading();
   const db = loadDb();
   const e = db.enrollments.find((x) => x.id === id);
   if (!e) fail('Data belajar tidak ditemukan.');
@@ -1253,12 +1254,15 @@ export async function requestTopup({ wallet, amount, note, userId = learner().id
   });
 }
 
-function finishIfReady(db, enr) {
+// Diekspor untuk penilaian essay/unggah file (gradingApi.js): kelas baru dinyatakan
+// selesai dan sertifikat baru terbit setelah jawaban yang menentukan kelulusan dinilai.
+export function finishIfReady(db, enr) {
   const cls = db.classes.find((k) => k.id === enr.classId);
   const p = enr.progress;
   const chaptersDone = cls.chapters.every((c) => p.chapters[c.id]);
   const testsDone = (!cls.preTest || p.preTest) && (!cls.postTest || p.postTest);
-  if (enr.status === 'ONGOING' && chaptersDone && testsDone && p.evaluation) {
+  const waitingGrade = gradedTests(cls).some((t) => p[t]?.review === 'WAITING');
+  if (enr.status === 'ONGOING' && chaptersDone && testsDone && p.evaluation && !waitingGrade) {
     enr.status = 'COMPLETED';
     enr.completedAt = now();
     notify(db, { category: 'KURSUS', to: enr.userId, title: 'Kursus selesai', subject: db.courses.find((c) => c.id === enr.courseId)?.title || '', link: `/belajar/kelas/${enr.id}` });
@@ -1294,19 +1298,20 @@ function getOwnEnrollment(db, id) {
   return enr;
 }
 
-export async function submitPreTest({ enrollmentId, answers }) {
+// Jawaban disimpan per percobaan (gradingData.js). Tes yang memuat essay atau
+// unggah file berpoin berstatus "Menunggu penilaian": soal pilihan dinilai
+// otomatis, nilai akhir dan kelulusan ditentukan setelah Vendor atau Admin Corpu
+// menilai. Pre-test yang menunggu penilaian tidak mengunci chapter.
+export async function submitPreTest({ enrollmentId, answers, files }) {
   await wait();
+  ensureGrading();
   return mutate((db) => {
     const enr = getOwnEnrollment(db, enrollmentId);
     const cls = db.classes.find((k) => k.id === enr.classId);
     if (enr.progress.preTest) fail('Pre-test sudah dikerjakan.');
-    const score = scoreTest(cls.preTest, answers);
-    enr.progress.preTest = {
-      score,
-      passed: cls.preTestGraded ? score >= cls.passingGrade : null,
-      at: now(),
-    };
-    return clone(enr.progress.preTest);
+    const course = db.courses.find((c) => c.id === enr.courseId);
+    recordSubmission(db, { enr, cls, course, test: 'preTest', answers, files });
+    return clone(applyTestProgress(db, enr, cls, 'preTest'));
   });
 }
 
@@ -1330,8 +1335,9 @@ export async function completeChapter({ enrollmentId, chapterId }) {
   });
 }
 
-export async function submitPostTest({ enrollmentId, answers }) {
+export async function submitPostTest({ enrollmentId, answers, files }) {
   await wait();
+  ensureGrading();
   return mutate((db) => {
     const enr = getOwnEnrollment(db, enrollmentId);
     const cls = db.classes.find((k) => k.id === enr.classId);
@@ -1340,18 +1346,13 @@ export async function submitPostTest({ enrollmentId, answers }) {
     const prev = enr.progress.postTest;
     const max = cls.postTest.maxAttempts || 1;
     if (prev?.passed) fail('Post-test sudah lulus.');
+    if (prev?.review === 'WAITING') fail('Jawaban post-test Anda masih menunggu penilaian. Tunggu nilainya keluar sebelum mengulang.');
     if ((prev?.attempts || 0) >= max) fail('Kesempatan mengerjakan post-test sudah habis.');
-    const score = scoreTest(cls.postTest, answers);
-    const best = Math.max(score, prev?.score || 0);
-    enr.progress.postTest = {
-      score: best,
-      lastScore: score,
-      passed: best >= cls.passingGrade,
-      attempts: (prev?.attempts || 0) + 1,
-      at: now(),
-    };
-    const passed = enr.progress.postTest.passed;
-    notify(db, { category: 'KURSUS', to: enr.userId, title: passed ? `Post-test lulus, nilai ${best}` : `Post-test belum lulus, nilai ${score}`, subject: db.courses.find((c) => c.id === enr.courseId)?.title || '', link: `/belajar/kelas/${enr.id}` });
+    const course = db.courses.find((c) => c.id === enr.courseId);
+    recordSubmission(db, { enr, cls, course, test: 'postTest', answers, files });
+    const result = applyTestProgress(db, enr, cls, 'postTest');
+    const title = result.review === 'WAITING' ? 'Post-test terkirim, menunggu penilaian' : result.passed ? `Post-test lulus, nilai ${result.score}` : `Post-test belum lulus, nilai ${result.lastScore}`;
+    notify(db, { category: 'KURSUS', to: enr.userId, title, subject: course?.title || '', link: `/belajar/kelas/${enr.id}` });
     finishIfReady(db, enr);
     return clone(enr.progress.postTest);
   });

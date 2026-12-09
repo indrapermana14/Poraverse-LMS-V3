@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { ActionIcon, Badge, Box, Button, Checkbox, Group, NumberInput, Paper, Radio, Select, Stack, Text, TextInput, Textarea, Tooltip } from '@mantine/core';
-import { IconPlus, IconTrash, IconX } from '@tabler/icons-react';
+import { IconCopy, IconFileImport, IconPlus, IconTrash, IconX } from '@tabler/icons-react';
 import { uid } from '@/data/db';
 import { QUESTION_TYPES, missingQuestion, missingTestQuestion, testQuestion } from '@/data/rules';
 import { hasOptions, isRequired, maxPoints, optionPoints } from '@/data/eval3Data';
 import { PointInput } from '@/modules/eval3/Eval3QuestionsEditor';
+import ImportDialog from './ImportDialog';
+import { cloneQuestion } from './contentImport';
 
 export function newQuestion(type = 'mc', scoring = false) {
   if (!scoring) return type === 'mc' ? { id: uid('q'), type, text: '', options: ['', '', ''], answer: null } : { id: uid('q'), type, text: '' };
@@ -18,6 +21,9 @@ export default function QuestionsEditor({ questions, onChange, types, showErrors
   const allowed = types || (scoring ? ['mc', 'checkbox', 'essay', 'upload'] : ['mc', 'essay', 'upload']);
   const update = (i, next) => onChange(questions.map((q, j) => (j === i ? next : q)));
   const remove = (i) => onChange(questions.filter((_, j) => j !== i));
+  // Salinan soal diletakkan tepat di bawah soal aslinya.
+  const duplicate = (i) => onChange([...questions.slice(0, i + 1), cloneQuestion(questions[i]), ...questions.slice(i + 1)]);
+  const [importing, setImporting] = useState(false);
   const total = scoring ? questions.reduce((s, q) => s + maxPoints(testQuestion(q)), 0) : 0;
 
   return (
@@ -66,6 +72,11 @@ export default function QuestionsEditor({ questions, onChange, types, showErrors
               </Group>
               <Group spacing="sm" noWrap>
                 {scoring && <Checkbox size="xs" label="Wajib diisi" checked={isRequired(q)} onChange={(e) => update(i, { ...q, required: e.currentTarget.checked })} />}
+                <Tooltip label="Duplikat soal" withArrow>
+                  <ActionIcon variant="subtle" onClick={() => duplicate(i)} aria-label={`Duplikat soal ${i + 1}`}>
+                    <IconCopy size={16} />
+                  </ActionIcon>
+                </Tooltip>
                 <Tooltip label="Hapus soal" withArrow>
                   <ActionIcon variant="subtle" color="red" onClick={() => remove(i)} aria-label="Hapus soal">
                     <IconTrash size={16} />
@@ -186,9 +197,9 @@ export default function QuestionsEditor({ questions, onChange, types, showErrors
               <Group spacing="sm" mt="sm" noWrap>
                 <Text size="xs" color="dimmed" sx={{ flex: 1, flexGrow: '1 !important' }}>
                   {type === 'essay' ? 'Peserta menjawab dengan teks.' : 'Peserta mengunggah berkas PDF, JPG, atau PNG.'}{' '}
-                  {scoring ? 'Poin diberikan bila diisi.' : 'Dihitung “dikerjakan”, tidak dinilai otomatis.'}
+                  {scoring ? 'Dinilai Vendor atau Admin Corpu setelah peserta mengirim jawaban.' : 'Dihitung “dikerjakan”, tidak dinilai otomatis.'}
                 </Text>
-                {scoring && <PointInput label="Poin bila diisi" value={Number(q.points) || 0} onChange={(v) => update(i, { ...q, points: v })} />}
+                {scoring && <PointInput label="Poin maksimal" value={Number(q.points) || 0} onChange={(v) => update(i, { ...q, points: v })} />}
               </Group>
             )}
           </Paper>
@@ -200,7 +211,19 @@ export default function QuestionsEditor({ questions, onChange, types, showErrors
             {allowed.length > 1 ? QUESTION_TYPES[t] : 'Tambah soal'}
           </Button>
         ))}
+        <Button size="xs" variant="subtle" leftIcon={<IconFileImport size={14} />} onClick={() => setImporting(true)}>
+          Impor soal dari berkas
+        </Button>
       </Group>
+      <ImportDialog
+        opened={importing}
+        onClose={() => setImporting(false)}
+        kind="question"
+        scoring={scoring}
+        allowed={allowed}
+        existingCount={questions.length}
+        onApply={({ values, replace }) => onChange(replace ? values : [...questions, ...values])}
+      />
     </Stack>
   );
 }

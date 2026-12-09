@@ -26,8 +26,40 @@ const TICKET_ADMIN = { name: 'Mengelola bantuan', items: [
 const MATERIAL = [
   ['Jenis materi apa saja yang bisa dibuat?', 'Video (MP4, WEBM, MOV, berkas sampai 2 GB dan dikompres otomatis di perangkat Anda), Artikel, Dokumen (PDF, PPTX, DOCX), Link, dan Kuis.', 'f-materi', ''],
   ['Apa yang harus diisi di setiap chapter?', 'Nama, tipe, Learning Hours lebih dari 0 menit, dan isi sesuai tipenya. Ringkasan dan poin penting opsional.', 'f-materi', ''],
-  ['Bagaimana soal dinilai?', 'Pilihan ganda dinilai otomatis. Essay dan unggah file hanya dihitung sudah dikerjakan; penilaiannya di luar sistem.', 'f-materi', ''],
+  ['Bagaimana soal dinilai?', 'Pilihan ganda dan pilihan lebih dari satu dinilai otomatis. Essay dan unggah file dinilai Vendor penyelenggara atau Admin Corpu di menu Penilaian Tes, sampai Poin maksimal soal itu.', 'f-materi', ''],
   ['Kenapa soal pilihan ganda dianggap belum lengkap?', 'Pertanyaan harus terisi dan pilihan minimal dua. Di pre-test dan post-test minimal satu pilihan harus diberi poin; di kuis chapter satu jawaban benar harus ditandai.', 'f-materi', ''],
+  ['Bagaimana mengisi banyak chapter atau soal sekaligus?', 'Klik Impor chapter dari berkas (di bawah daftar chapter) atau Impor soal dari berkas (di bawah daftar soal). Unduh templat, isi di Excel, simpan sebagai CSV UTF-8, lalu pilih berkasnya. Pratinjau tampil dulu sebelum diimpor.', 'f-materi', ''],
+  ['Kenapa berkas impor saya ditolak?', 'Berkas masih .xlsx, atau judul kolom templat diubah. Simpan lewat File > Save As > CSV UTF-8. Baris yang salah disebut alasannya per baris dan tidak ikut diimpor.', 'f-materi', ''],
+  ['Kenapa video dan dokumen hanya terimpor namanya?', 'Video, Dokumen, dan Kuis hanya diimpor kerangkanya. Unggah berkas atau susun soalnya di chapter itu setelah impor.', 'f-materi', ''],
+  ['Bagaimana memakai chapter yang sama di kelas lain?', 'Buka chapter, klik Salin ke kelas lain, lalu pilih kelas tujuan di kursus yang sama. Untuk salinan di kelas yang sama, klik Duplikat.', 'f-materi', ''],
+];
+const GRADING = (topic, page) => [
+  ['Di mana menilai jawaban essay dan unggah file?', 'Di menu Penilaian Tes, tab Perlu dinilai. Klik Nilai, isi poin tiap jawaban, pilih trainer penilai, lalu Simpan nilai.', topic, page],
+  ['Siapa yang dicatat sebagai penilai?', 'Trainer yang Anda pilih di Trainer penilai, atau Anda sendiri bila memilih Dinilai langsung oleh saya. Hanya trainer kelas itu yang bisa dipilih.', topic, ''],
+  ['Bisakah nilai diubah setelah disimpan?', 'Bisa, dari tab Sudah dinilai. Peserta diberi tahu nilainya diperbarui dan setiap perubahan tercatat.', topic, ''],
+  ['Apa yang terjadi setelah nilai disimpan?', 'Nilai akhir dan status lulus keluar, peserta diberi tahu, dan bila semua langkah lain selesai, kelas selesai dan sertifikat terbit.', topic, ''],
+  ['Apakah saya diberi tahu saat ada jawaban baru?', 'Tidak lewat lonceng. Pantau kartu Perlu dinilai dan Paling lama menunggu di halaman Penilaian Tes.', topic, page],
+];
+const PEOPLE = (topic) => [
+  ['Bagaimana menambah peserta ke kelas?', 'Buka daftar peserta kelas, klik Tambah peserta, cari dan centang pegawai, lalu Tambahkan peserta. Hanya untuk kelas Corporate Wallet atau Group Wallet.', topic, ''],
+  ['Kenapa Tambah peserta tidak bisa diklik?', 'Kelas memakai Individual Wallet (peserta mendaftar sendiri), sudah selesai, sedang Freeze, atau dibatalkan. Alasannya tertulis di dekat tombol.', topic, ''],
+  ['Bagaimana mengeluarkan peserta?', 'Klik Keluarkan di baris peserta dan tulis alasan minimal 10 huruf. Peserta yang sudah menyelesaikan kelas tidak bisa dikeluarkan.', topic, ''],
+  ['Bagaimana memindahkan peserta ke kelas lain?', 'Centang pesertanya, klik Pindahkan, pilih kelas tujuan di kursus yang sama, lalu centang pernyataan bahwa progres dimulai dari awal.', topic, ''],
+  ['Kenapa kelas tujuan tidak bisa dipilih?', 'Kelas itu diarsipkan, Freeze, sudah selesai, dibatalkan, kuotanya penuh, atau metode pembayarannya berbeda. Alasannya tertulis di samping nama kelas.', topic, ''],
+  ['Bagaimana saldo wallet saat peserta dikeluarkan atau dipindahkan?', 'Prototype: kelas Individual Wallet yang belum selesai dikembalikan penuh; pindah kelas mengembalikan harga lama dan memotong harga tujuan. Aturan ini masih menunggu keputusan BPO.', topic, ''],
+  ['Bagaimana mengisi absensi?', 'Pilih tampilan Absensi, pilih Peserta atau Trainer dan chapter-nya, isi Hadir, Izin, atau Tidak hadir, lalu Simpan absensi.', topic, ''],
+  ['Apa arti tanda otomatis di absensi?', 'Peserta sudah menyelesaikan chapter itu, jadi dihitung Hadir. Isian yang Anda ubah sendiri lebih diutamakan.', topic, ''],
+  ['Apakah absensi memengaruhi sertifikat?', 'Tidak. Kelulusan dan sertifikat mengikuti chapter, tes, dan penilaian kelas.', topic, ''],
+];
+const FORUM_MOD = (topic) => [
+  ['Bagaimana menjawab pertanyaan peserta di forum?', 'Klik Balas di tulisan peserta. Balasan Anda bertanda Penyelenggara dan penulisnya diberi tahu.', topic, ''],
+  ['Bagaimana menyembunyikan tulisan yang tidak pantas?', 'Klik Sembunyikan di tulisan itu dan tulis alasan minimal 10 karakter. Penulis tetap melihat tulisannya beserta alasan. Klik Tampilkan lagi untuk membatalkan.', topic, ''],
+  ['Kenapa forum tidak bisa ditulisi?', 'Kelas belum dimulai, sudah selesai, atau sedang Freeze. Tulisan lama tetap bisa dibaca.', topic, ''],
+];
+const PROFILE = (topic, page) => [
+  ['Apa yang bisa saya ubah di profil?', 'Logo, gambar sampul, tentang, alamat kantor, situs web, rumpun jabatan, bidang terkait, kontak (maksimal 10), galeri (maksimal 24 gambar), dan dokumen (maksimal 10 berkas, 10 MB).', topic, page],
+  ['Kenapa nama dan PIC tidak bisa diubah di profil?', 'Data itu diatur Admin Corpu (untuk Vendor) atau Vendor induk dan Admin Corpu (untuk Subcon).', topic, ''],
+  ['Di mana melihat evaluasi untuk saya?', 'Di profil, tab Evaluasi: rata-rata per bagian, riwayat per bulan, dan jawaban per pertanyaan. Anda diberi tahu setiap ada evaluasi baru.', topic, page ? `${page}?tab=evaluasi` : ''],
 ];
 const TRAINER = [
   ['Apa bedanya trainer internal dan eksternal?', 'Internal dipilih dari data pegawai, eksternal diisi sendiri. Keduanya langsung aktif dan tercatat milik Subcon yang dipilih.', '', ''],
@@ -45,7 +77,7 @@ const CLASS_FORM = [
   ['Kenapa pre-test dan post-test terkunci?', 'Level evaluasi 1 mematikan tes, dan Level 4 mewajibkan keduanya. Pilih Level 2 atau 3 bila ingin mengatur sendiri.', 'f-kelas', ''],
   ['Apa syarat Sertifikat Kelulusan?', 'Post-test harus menyala, batas nilai lulus diisi 1 sampai 100, dan level evaluasi bukan 1.', 'f-kelas', ''],
   ['Berapa ukuran gambar kelas dan dokumen?', 'Gambar 1 sampai 3 buah, JPG atau PNG, maksimal 2 MB. Dokumen maksimal 3 berkas, masing-masing 10 MB.', 'f-kelas', ''],
-  ['Apakah kelas terbit bisa diubah?', 'Tidak. Hanya wallet pembayar yang bisa diganti Admin bila pembayarannya ditolak.', 'f-kelas', ''],
+  ['Apakah kelas terbit bisa diubah?', 'Vendor dan Subcon tidak bisa. Admin Corpu bisa mengubahnya lewat tombol Ubah di tab Kelas pada detail kursus, termasuk jadwal, trainer, harga, dan pembayaran.', 'f-kelas', ''],
 ];
 
 const FAQ = {
@@ -68,11 +100,25 @@ const FAQ = {
       ['Tidak lulus post-test, apakah tetap dapat sertifikat?', 'Anda tetap bisa mendapat Sertifikat Kehadiran bila kelas menyediakannya, tetapi tidak Sertifikat Kelulusan.', 'p-belajar', ''],
       ['Kenapa kelas saya belum selesai padahal materi sudah habis?', 'Penilaian kelas belum diisi. Isi bintang dan semua pertanyaannya.', 'p-belajar', ''],
       ['Apa arti Materi sedang disiapkan?', 'Anda sudah terdaftar, tetapi materinya belum siap. Anda diberi tahu saat bisa dimulai.', 'p-belajar', ''],
+      ['Apa arti Menunggu penilaian?', 'Tes Anda berisi soal essay atau unggah file. Jawaban sudah terkirim; nilai akhir dan kelulusan keluar setelah dinilai Vendor atau Admin Corpu, dan Anda diberi tahu lewat lonceng.', 'p-belajar', ''],
+      ['Kenapa post-test belum bisa diulang?', 'Jawaban post-test sebelumnya masih menunggu penilaian. Tunggu nilainya keluar dulu.', 'p-belajar', ''],
+      ['Apakah pre-test yang menunggu penilaian mengunci chapter?', 'Tidak. Anda tetap bisa mempelajari chapter.', 'p-belajar', ''],
+    ] },
+    { name: 'Forum dan ulasan', items: [
+      ['Di mana bertanya tentang materi?', 'Di ruang belajar, di bawah materi: Forum chapter untuk chapter itu, atau Forum kelas untuk semua peserta kelas Anda. Forum kursus ada di halaman kursus.', 'p-forum', '/belajar/jelajah?saya=1'],
+      ['Siapa yang menjawab pertanyaan di forum?', 'Peserta lain dan penyelenggara (Vendor, Subcon, atau Admin Corpu). Jawaban penyelenggara bertanda Penyelenggara. Anda diberi tahu bila tulisan Anda dibalas.', 'p-forum', ''],
+      ['Kenapa forum tidak bisa ditulisi?', 'Kelas belum dimulai, sudah selesai, atau sedang Freeze. Tulisan lama tetap bisa dibaca.', 'p-forum', ''],
+      ['Berapa panjang tulisan di forum?', 'Paling banyak 1.000 karakter. Balasan hanya satu tingkat.', 'p-forum', ''],
+      ['Bisakah menghapus tulisan saya?', 'Bisa, lewat Hapus di tulisan Anda, selama forum masih terbuka.', 'p-forum', ''],
+      ['Di mana membaca ulasan kursus?', 'Di halaman kursus, bagian Ulasan peserta. Urutkan Terbaru atau Terlama, atau klik baris bintang untuk menyaring.', 'p-daftar', ''],
+      ['Kapan ulasan saya tampil?', 'Setelah Anda menyelesaikan kelas dan mengisi penilaian kelas.', 'p-daftar', ''],
     ] },
     { name: 'Sertifikat dan Learning Hour', items: [
-      ['Kapan Learning Hour bertambah?', 'Saat chapter ditandai selesai, dan saat sertifikat luar LMS disetujui Admin.', 'p-sertifikat', '/belajar/perkembangan'],
-      ['Bagaimana menambah sertifikat dari luar LMS?', 'Buka Pengembangan Saya, bagian Sertifikat, klik Tambah sertifikat, pilih Tambah pelatihan luar LMS, isi formulir, dan unggah berkas.', 'p-sertifikat', '/belajar/perkembangan?tab=sertifikat'],
-      ['Kenapa LH dari sertifikat saya belum bertambah?', 'Admin belum menyetujuinya. LH ditambahkan setelah disetujui, dan Admin boleh mengoreksi menitnya.', 'p-sertifikat', ''],
+      ['Kapan Learning Hour bertambah?', 'Saat chapter ditandai selesai, dan saat Klaim Learning Hour disetujui Admin Corpu.', 'p-sertifikat', '/belajar/perkembangan'],
+      ['Bagaimana mengklaim Learning Hour dari kursus di luar Portaverse?', 'Buka Pengembangan Saya, tab Sertifikat, klik Tambah sertifikat, pilih Klaim Learning Hour. Isi data kursus, sertifikat, menit LH, unggah sertifikat, klik Lanjut, lalu kirim.', 'p-sertifikat', '/belajar/perkembangan?tab=sertifikat'],
+      ['Kursus apa saja yang bisa diklaim?', 'Kursus atau pelatihan di luar Portaverse yang sudah selesai dan punya sertifikat. Satu kursus hanya bisa diklaim sekali.', 'p-sertifikat', ''],
+      ['Kenapa LH dari klaim saya belum bertambah?', 'Klaim masih Menunggu peninjauan Admin Corpu. LH ditambahkan setelah disetujui, dan Admin boleh mengoreksi menitnya.', 'p-sertifikat', ''],
+      ['Klaim saya ditolak, apa yang bisa dilakukan?', 'Baca catatan Admin, klik Perbaiki dan kirim ulang, ubah isiannya, lalu kirim lagi. Riwayat penolakan tetap tersimpan.', 'p-sertifikat', ''],
       ['Learning Hour diisi dalam apa?', 'Menit, 1 sampai 30.000. Contoh: 2 jam ditulis 120.', 'p-sertifikat', ''],
       ['Sertifikat tahun lalu menambah LH tahun ini?', 'Tidak. LH dihitung pada tahun terbit sertifikat.', 'p-sertifikat', ''],
       ['Bagaimana mengecek keaslian sertifikat saya?', 'Sertifikat terbitan Portaverse ditandatangani dengan QR Code. Pindai QR di sertifikat, atau buka detail sertifikat lalu klik Buka halaman verifikasi. Halaman itu menampilkan data sertifikat dan penandatangannya.', 'p-sertifikat', '/belajar/perkembangan?tab=sertifikat'],
@@ -145,7 +191,15 @@ const FAQ = {
       ['Apa yang saya lengkapi dari pengajuan Subcon?', 'Harga Vendor dan katalog, jadwal, metode pembayaran, serta isian kelas lain. Data kursus dan kelas dari Subcon boleh Anda ubah sebelum dikirim ke Admin Corpu.', 'v-mitra', '/vendor/tugas?jenis=permintaan'],
       ['Apa arti status Freeze?', 'Anda bisa masuk dan menyelesaikan kelas berjalan, tetapi tidak bisa mengajukan atau menerima pekerjaan baru.', 'v-mulai', ''],
       ['Masa berlaku Vendor habis, apa yang terjadi?', 'Status otomatis Freeze. Hubungi Admin Corpu untuk memperpanjang.', 'v-mulai', ''],
+      ['Bagaimana memberi evaluasi Subcon?', 'Buka Subcon Saya, klik nama Subcon, lalu Beri evaluasi. Jawab 11 pertanyaan, satu evaluasi per bulan.', 'v-profil', '/vendor/subcon'],
       ...TRAINER,
+    ] },
+    { name: 'Peserta, absensi, dan penilaian tes', items: [...PEOPLE('v-peserta').map(([q, a, t]) => [q, a.replace('Buka daftar peserta kelas', 'Di Kursus Saya, klik Peserta dan absensi'), t, '/vendor/kursus']), ...GRADING('v-penilaian', '/vendor/penilaian')] },
+    { name: 'Forum, kalender, dan profil', items: [
+      ...FORUM_MOD('v-forum'),
+      ['Apa isi Kalender?', 'Tanggal mulai dan selesai kelas Anda, tutup pendaftaran, tenggat Evaluasi Level 3, dan tanggal kontrak Anda berakhir.', 'v-kalender', '/vendor/kalender'],
+      ['Bisakah Vendor mengatur jadwal pengingat?', 'Tidak. Pengingat diatur Admin Corpu Pusat dan Superadmin.', 'v-kalender', ''],
+      ...PROFILE('v-profil', '/vendor/profil'),
     ] },
   ],
   atasan: [
@@ -169,6 +223,11 @@ const FAQ = {
       ['Apakah bawahan melihat jawaban dan catatan saya?', 'Tidak. Bawahan hanya melihat rata-rata. Catatan dibaca Admin Corpu.', 't-nilai', ''],
       ['Kenapa bawahan saya tidak ada di daftar?', 'Belum mengikuti kelas Level 3, atau data atasannya belum tercatat di TMS.', 't-nilai', ''],
     ] },
+    { name: 'Group Wallet', items: [
+      ['Kenapa ada kartu Group Wallet di Tim Saya?', 'Anda ditetapkan sebagai admin atau approver Group Wallet. Kartu menampilkan saldo, dana ditahan, dana tersedia, dan riwayat transaksi.', 't-wallet', '/tim'],
+      ['Apa arti dana ditahan?', 'Harga Vendor kelas terbit yang masih menunggu persetujuan pembayaran. Dipotong bila disetujui, dilepas bila ditolak.', 't-wallet', '/tim'],
+      ['Bisakah saya mengubah saldo dari kartu ini?', 'Tidak. Kartu hanya untuk dilihat. Perubahan saldo dilakukan Admin Corpu Pusat di Manajemen Wallet.', 't-wallet', ''],
+    ] },
   ],
   subcon: [
     { name: 'Tugas', items: [
@@ -187,6 +246,15 @@ const FAQ = {
     ] },
     { name: 'Materi dan soal', items: MATERIAL },
     { name: 'Trainer', items: TRAINER.map(([q, a]) => [q, a, 's-trainer', '/subcon/trainer']) },
+    { name: 'Dashboard, profil, dan forum', items: [
+      ['Dari mana angka pemasukan di Dashboard?', 'Harga Subcon dikali peserta kelas yang berjalan atau selesai, dihitung menurut bulan kelas mulai. Kelas Corporate Wallet tidak menambah pemasukan karena Harga Subcon-nya Rp 0.', 's-dashboard', '/subcon/dashboard'],
+      ['Apa arti Pemasukan menunggu dan Pemasukan batal?', 'Menunggu: kelas yang belum berjalan. Batal: kelas yang dibatalkan.', 's-dashboard', '/subcon/dashboard'],
+      ['Apa arti baris bertanda contoh dan perkiraan?', 'Prototype: contoh adalah riwayat kelas contoh supaya grafik terisi; perkiraan berarti Harga Subcon belum diisi sehingga diperkirakan 70% dari harga katalog.', 's-dashboard', ''],
+      ['Di mana melihat pengajuan saya sedang menunggu siapa?', 'Di Dashboard, bagian Kursus diajukan, kolom Menunggu siapa. Lihat semua di Portofolio.', 's-dashboard', '/subcon/dashboard'],
+      ...PROFILE('s-profil', '/subcon/profil'),
+      ['Bisakah Subcon mengubah absensi?', 'Tidak. Subcon hanya melihat absensi; yang mengisi Vendor dan Admin Corpu.', '', ''],
+      ...FORUM_MOD('s-forum'),
+    ] },
   ],
   crpu: [
     { name: 'Review dan persetujuan', items: [
@@ -198,8 +266,18 @@ const FAQ = {
       ['Apa beda Minta revisi dan Tolak?', 'Revisi mengembalikan ke Vendor untuk diperbaiki, wajib satu catatan. Tolak menutup pengajuan, wajib alasan minimal 10 huruf.', 'a-review', ''],
       ['Siapa yang menyetujui pembayaran kelas?', 'Corporate Wallet dan Group Wallet Kantor Pusat: Admin Corpu Pusat. Group Wallet anak usaha: cukup satu approver, GH atau DH.', 'a-setuju', '/crpu/persetujuan'],
       ['Pembayaran wallet ditolak, bagaimana pesertanya?', 'Peserta wajib tetap terdaftar dan tidak membayar. Ganti wallet di detail kursus.', 'a-setuju', '/crpu/kursus'],
-      ['Pendaftaran mana yang perlu saya setujui?', 'Pembayaran kelas dari wallet, sertifikat luar LMS, dan top up. Kelas penugasan tidak menerima peserta di luar target; yang tersisa hanya pengajuan lama. Individual Wallet langsung terdaftar.', 'a-setuju', '/crpu/persetujuan'],
-      ['Bolehkah mengoreksi LH sertifikat pegawai?', 'Boleh. Ubah menitnya saat menyetujui, 1 sampai 30.000 menit.', 'a-setuju', '/crpu/persetujuan'],
+      ['Pendaftaran mana yang perlu saya setujui?', 'Pembayaran kelas dari wallet, Klaim Learning Hour dan sertifikat keahlian, dan top up. Kelas penugasan tidak menerima peserta di luar target; yang tersisa hanya pengajuan lama. Individual Wallet langsung terdaftar.', 'a-setuju', '/crpu/persetujuan'],
+      ['Bolehkah mengoreksi LH klaim pegawai?', 'Boleh. Ubah menitnya saat meninjau, 1 sampai 30.000 menit.', 'a-setuju', '/crpu/persetujuan'],
+      ['Apa yang diisi saat menyetujui Klaim Learning Hour?', 'Learning Hour disetujui (menit), Kompetensi terkait (minimal satu), Tipe pelatihan, dan Sumber pelatihan. Workshop selalu Non-Pelindo.', 'a-setuju', '/crpu/persetujuan'],
+      ['Klaim saya tolak, apa yang terjadi?', 'Catatan Anda (minimal 10 huruf) dikirim ke pegawai. Pegawai bisa memperbaiki lalu kirim ulang; riwayat penolakan tetap tersimpan.', 'a-setuju', ''],
+    ] },
+    { name: 'Peserta, absensi, dan penilaian tes', items: [...PEOPLE('a-peserta').map(([q, a, t]) => [q, a.replace('Buka daftar peserta kelas', 'Buka detail kursus, tab Peserta, pilih kelas'), t, '']), ...GRADING('a-penilaian', '/crpu/penilaian')] },
+    { name: 'Forum, kalender, dan pengingat', items: [
+      ...FORUM_MOD('a-forum'),
+      ['Di mana forum sebuah kursus?', 'Di detail kursus, tab Forum. Pilih Forum kursus atau forum salah satu kelas.', 'a-forum', '/crpu/kursus'],
+      ['Apa isi Kalender Pembelajaran?', 'Kelas mulai, kelas selesai, tutup pendaftaran, tenggat Evaluasi Level 3, dan kontrak Vendor berakhir, dalam cakupan entitas Anda.', 'a-kalender', '/crpu/kalender'],
+      ['Bagaimana mengubah jadwal pengingat otomatis?', 'Di Kalender Pembelajaran, klik Atur pengingat. Isi hari (angka bulat 1 sampai 90), matikan, atau kembalikan ke bawaan, lalu Simpan. Hanya Admin Corpu Pusat dan Superadmin.', 'a-kalender', '/crpu/kalender'],
+      ['Apakah pengingat yang sudah terkirim dikirim ulang setelah jadwal diubah?', 'Tidak. Jadwal baru berlaku untuk pengingat berikutnya.', 'a-kalender', ''],
     ] },
     { name: 'Membuat dan mengelola kursus', items: [
       ['Apakah kursus buatan Admin perlu direview?', 'Tidak, langsung terbit. Kecuali penyelenggaranya Vendor: dikirim sebagai permintaan dan direview setelah dilengkapi.', 'a-buat', '/crpu/buat'],
@@ -242,6 +320,9 @@ const FAQ = {
     { name: 'Vendor, Subcon, dan trainer', items: [
       ['Apa beda Freeze dan Nonaktif?', 'Freeze masih bisa masuk tetapi tanpa pekerjaan baru. Nonaktif tidak bisa masuk. Berlaku juga untuk Subcon di bawahnya.', 'a-mitra', '/crpu/vendor'],
       ['Kenapa Vendor tidak bisa diaktifkan?', 'Masa berlakunya sudah habis. Perpanjang tanggal berakhir lewat Ubah data.', 'a-mitra', '/crpu/vendor'],
+      ['Bagaimana memberi evaluasi Vendor atau Subcon?', 'Buka Vendor atau Subcon, klik namanya, lalu Beri evaluasi. Pilih periode (bulan ini atau 11 bulan sebelumnya), jawab 11 pertanyaan, tulis catatan bila perlu, lalu Simpan evaluasi.', 'a-mitra', '/crpu/vendor'],
+      ['Bisakah mengevaluasi bulan yang sama dua kali?', 'Tidak. Satu evaluasi per bulan; memilih bulan yang sudah dievaluasi akan memperbarui isinya. Mitra diberi tahu.', 'a-mitra', ''],
+      ['Apa arti angka Evaluasi Admin Corpu di profil mitra?', 'Rata-rata evaluasi 12 bulan terakhir, skala 1 sampai 5.', 'a-mitra', ''],
       ...TRAINER.map(([q, a]) => [q, a, 'a-mitra', '/crpu/trainer']),
     ] },
     { name: 'Wallet', items: [

@@ -126,11 +126,11 @@ export default function MyCertificates() {
             />
           </Group>
           <Group spacing="xs" sx={{ '@media (max-width: 576px)': { width: '100%', '& > *': { flex: 1 } } }}>
-            <Button variant="default" leftIcon={<IconCloudUpload size={16} />} onClick={() => setUploadOpen(true)}>
-              Unggah sertifikat
+            <Button variant="default" leftIcon={<IconCloudUpload size={16} />} onClick={() => setUploadOpen(true)} title="Sertifikat BNSP/LSP dari kelas Portaverse yang Anda ikuti">
+              Unggah sertifikat keahlian
             </Button>
-            <Button leftIcon={<IconCirclePlus size={16} />} onClick={() => setAddOpen(true)}>
-              Tambah sertifikat
+            <Button leftIcon={<IconCirclePlus size={16} />} onClick={() => setAddOpen(true)} title="Kursus atau pelatihan di luar Portaverse beserta sertifikatnya">
+              Klaim Learning Hour
             </Button>
           </Group>
         </Group>
@@ -141,7 +141,7 @@ export default function MyCertificates() {
 
       {rows.length === 0 ? (
         <Paper sx={{ border: '1px solid #E4E8EE', borderRadius: 16 }}>
-          <EmptyState title="Belum ada sertifikat di sini" body="Selesaikan kelas, jalankan sinkronisasi, atau tambahkan sertifikat pelatihan mandiri." />
+          <EmptyState title="Belum ada sertifikat di sini" body="Selesaikan kelas, atau klaim Learning Hour untuk pelatihan di luar Portaverse." />
         </Paper>
       ) : (
         <SimpleGrid cols={3} spacing="lg" breakpoints={[{ maxWidth: 'lg', cols: 2 }, { maxWidth: 'sm', cols: 1 }]}>
@@ -177,6 +177,11 @@ export default function MyCertificates() {
                       <Badge color="red" variant="light" sx={{ textTransform: 'none', whiteSpace: 'normal', height: 'auto' }}>
                         {r.verificationNote}
                       </Badge>
+                    )}
+                    {r.verification === 'REJECTED' && r.source === 'EKSTERNAL' && (
+                      <Text size="xs" weight={600} color="red">
+                        Buka untuk memperbaiki dan mengirim ulang
+                      </Text>
                     )}
                   </Stack>
                 </Paper>

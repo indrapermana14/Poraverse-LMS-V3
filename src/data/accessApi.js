@@ -65,10 +65,15 @@ export const FEATURES = [
   { key: 'course.manage', group: 'Pembuatan konten', label: 'Kursus dan kelas', def: { view: [...ADM, 'vendor'], create: ADM, edit: ADM } },
   // Manajemen Kompetensi (catatan user 2026-12-09): Corpu Entitas hanya melihat.
   { key: 'competency', group: 'Pembuatan konten', label: 'Kompetensi dan pemetaan fungsi jabatan', def: { view: ['superadmin', ...ADM], create: ['superadmin', 'crpu'], edit: ['superadmin', 'crpu'], export: ['superadmin', ...ADM] } },
+  // Penilaian essay dan unggah file (catatan user 2026-12-09): Vendor penyelenggara dan Admin Corpu.
+  { key: 'grading', group: 'Pembuatan konten', label: 'Penilaian tes (essay dan unggah file)', def: { view: ['superadmin', ...ADM, 'vendor'], edit: ['superadmin', ...ADM, 'vendor'] } },
   { key: 'content.material', group: 'Pembuatan konten', label: 'Materi kelas (chapter dan tes)', def: { view: [...ADM, 'vendor', 'subcon'], create: ['vendor', 'subcon'], edit: [...ADM, 'vendor', 'subcon'], approve: ['vendor'] } },
   { key: 'course.request', group: 'Pembuatan konten', label: 'Permintaan kursus ke Vendor', def: { view: [...ADM, 'vendor'], approve: [...ADM, 'vendor'] } },
   { key: 'partner.vendor', group: 'Mitra dan pengajar', label: 'Vendor', def: { view: ['superadmin', ...ADM], create: ['superadmin', ...ADM], edit: ['superadmin', ...ADM] } },
   { key: 'partner.subcon', group: 'Mitra dan pengajar', label: 'Subcon', def: { view: [...ADM, 'vendor'], create: [...ADM, 'vendor'], edit: [...ADM, 'vendor'] } },
+  // Profil mitra: Vendor dan Subcon mengisi profilnya sendiri; evaluasi oleh Admin Corpu (Vendor) dan Vendor (Subcon).
+  { key: 'partner.profile', group: 'Mitra dan pengajar', label: 'Profil Vendor/Subcon (profil sendiri)', def: { view: ['vendor', 'subcon'], edit: ['vendor', 'subcon'] } },
+  { key: 'partner.dashboard', group: 'Mitra dan pengajar', label: 'Dashboard Subcon', def: { view: ['subcon'], export: ['subcon'] } },
   // Corpu Entitas hanya melihat ([[2026-11-26-manajemen-trainer-acuan]]).
   { key: 'trainer', group: 'Mitra dan pengajar', label: 'Trainer', def: { view: ['superadmin', ...ADM, 'vendor', 'subcon'], create: ['superadmin', 'crpu', 'vendor', 'subcon'], edit: ['superadmin', 'crpu', 'vendor', 'subcon'] } },
   { key: 'certificate', group: 'Operasional', label: 'Sertifikat dan template', def: { view: [...ADM, 'vendor', 'subcon'], create: [...ADM, 'vendor'], edit: [...ADM, 'vendor'], export: [...ADM, 'vendor'] } },
@@ -79,6 +84,8 @@ export const FEATURES = [
   { key: 'help.content', group: 'Operasional', label: 'Kelola tutorial dan tanya jawab', def: { view: ['superadmin', 'crpu'], create: ['superadmin', 'crpu'], edit: ['superadmin', 'crpu'] } },
   // Video singkat (catatan user 2026-12-09): Admin Corpu mengelola, Vendor dan peserta mengirim.
   { key: 'shortvideo', group: 'Operasional', label: 'Video singkat', def: { view: ALL.filter((r) => r !== 'subcon'), create: ALL.filter((r) => r !== 'subcon'), edit: ['superadmin', ...ADM, 'vendor'], approve: ['superadmin', ...ADM] } },
+  // Kalender Pembelajaran; pengingat diatur Corpu Pusat dan Superadmin.
+  { key: 'calendar', group: 'Operasional', label: 'Kalender Pembelajaran dan pengingat', def: { view: ['superadmin', ...ADM, 'vendor'], edit: ['superadmin', 'crpu'] } },
   { key: 'analytics', group: 'Data', label: 'Learning Analytics', def: { view: ['superadmin', ...ADM, 'vendor'] } },
   { key: 'download', group: 'Data', label: 'Unduhan dan laporan', def: { view: ['superadmin', ...ADM, 'vendor'], export: ['superadmin', ...ADM, 'vendor'] } },
   { key: 'admin.userrole', group: 'Administrasi', label: 'User & Role Management', def: { view: ['superadmin'], create: ['superadmin'], edit: ['superadmin'], approve: ['superadmin'], export: ['superadmin'] } },
@@ -206,6 +213,15 @@ function ensureAccess() {
         const acts = defaultAccess(m.type).competency;
         if (acts && !m.access.competency) m.access.competency = acts;
       });
+    });
+  // Master Role yang dibuat sebelum rilis 1.25.0 mendapat izin bawaan menu barunya sekali.
+  if (db.masterRoles && !db.sampleFlags?.opsPerms125)
+    mutate((d) => {
+      d.sampleFlags = { ...(d.sampleFlags || {}), opsPerms125: true };
+      d.masterRoles.forEach((m) => ['grading', 'partner.profile', 'partner.dashboard', 'calendar'].forEach((f) => {
+        const acts = defaultAccess(m.type)[f];
+        if (acts && !m.access[f]) m.access[f] = acts;
+      }));
     });
   // Data lama belum punya contoh atasan.
   const supervisor = db.users?.[0]?.roleIds && !db.users.some((u) => u.id === 'u-atasan');

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Alert,
   Badge,
@@ -20,7 +21,7 @@ import {
 } from '@mantine/core';
 import { DatePicker } from '@mantine/dates';
 import dayjs from 'dayjs';
-import { IconBriefcase, IconPlus, IconSearch } from '@tabler/icons-react';
+import { IconBriefcase, IconId, IconPlus, IconSearch } from '@tabler/icons-react';
 import { usePartners, useSavePartner, useScope, useSetPartnerStatus, useSubconPortfolio } from '@/data/hooks';
 import { PortfolioView } from '@/modules/subcon/pages/SubconPortfolio';
 import { PARTNER_STATUS, VENDOR_SOON_DAYS, VENDOR_STATUS_EFFECT, VENDOR_TYPE, entityTree, vendorDaysLeft } from '@/data/rules';
@@ -291,6 +292,7 @@ function PartnerForm({ kind, opened, onClose, initial, vendors, fixedVendorId })
 // mode 'admin' = Admin Corpu; mode 'vendor' = Subcon Saya milik Vendor.
 export default function Partners({ kind, mode = 'admin' }) {
   const scope = useScope();
+  const navigate = useNavigate();
   const { data, isLoading } = usePartners();
   const setStatus = useSetPartnerStatus();
   const [entity, setEntity] = useState('all');
@@ -314,6 +316,8 @@ export default function Partners({ kind, mode = 'admin' }) {
   const current = detail && (isVendorKind ? data.vendors : data.subcons).find((x) => x.id === detail);
   const vendorSubcons = current && isVendorKind ? data.subcons.filter((s) => s.vendorId === current.id) : [];
   const title = isVendorKind ? 'Vendor' : mode === 'vendor' ? 'Subcon Saya' : 'Subcon';
+  // Halaman profil mitra: galeri, dokumen, dan evaluasi (catatan user 2026-12-09).
+  const profilePath = (x) => (mode === 'vendor' ? `/vendor/subcon/${x.id}` : `/crpu/${kind}/${x.id}`);
   const subtitle = isVendorKind
     ? 'Vendor yang terdaftar di entitas Anda dan entitas di bawahnya'
     : mode === 'vendor'
@@ -575,6 +579,9 @@ export default function Partners({ kind, mode = 'admin' }) {
                 : 'Aktifkan kembali untuk mengizinkan pengajuan atau penugasan baru.'}
             </Text>
             )}
+            <Button leftIcon={<IconId size={16} />} onClick={() => navigate(profilePath(current))}>
+              Lihat profil{isVendorKind || mode === 'vendor' ? ' dan evaluasi' : ''}
+            </Button>
             {!isVendorKind && (
               <Button variant="light" leftIcon={<IconBriefcase size={16} />} onClick={() => setPortfolio(current.id)}>
                 Lihat portofolio

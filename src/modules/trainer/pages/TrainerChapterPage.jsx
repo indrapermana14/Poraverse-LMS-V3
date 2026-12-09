@@ -23,6 +23,7 @@ import { CHAPTER_TYPES } from '@/data/rules';
 import { formatDateRange } from '@/data/format';
 import { VideoPlayer } from '@/modules/content/VideoUpload';
 import { EmptyState, PageLoader, SectionLabel, Surface } from '@/components/ui';
+import ForumPanel from '@/modules/forum/ForumPanel';
 
 const TYPE_ICON = { video: IconPlayerPlay, artikel: IconArticle, dokumen: IconFileText, link: IconExternalLink, kuis: IconListNumbers };
 const hms = (min) => {
@@ -332,6 +333,9 @@ export default function TrainerChapterPage() {
           </Text>
         )}
       </Group>
+      <Surface p="lg" mt="lg">
+        <ForumPanel key={ch.id} level="chapter" classId={classId} chapterId={ch.id} />
+      </Surface>
     </>
   );
 }

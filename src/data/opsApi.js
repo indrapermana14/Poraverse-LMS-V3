@@ -702,8 +702,10 @@ export function classParticipants(db, k, today = dayjs().format('YYYY-MM-DD')) {
         completedAt: (e.completedAt || '').slice(0, 10),
         progress: e.status === 'COMPLETED' ? 100 : Math.round((done / total) * 100),
         preTest: e.progress?.preTest?.score ?? null,
-        postTest: e.progress?.postTest?.score ?? null,
-        passed: e.progress?.postTest?.passed ?? null,
+        // Jawaban essay/unggah yang belum dinilai: nilai dan kelulusan belum ada,
+        // jadi tidak ikut dihitung "belum lulus" di laporan sampai nilainya keluar.
+        postTest: e.progress?.postTest?.review === 'WAITING' ? null : (e.progress?.postTest?.score ?? null),
+        passed: e.progress?.postTest?.review === 'WAITING' ? null : (e.progress?.postTest?.passed ?? null),
         learningHours: Math.round(((e.learningSeconds || 0) / 3600) * 10) / 10,
         l1: e.progress?.evaluation?.l1 || null,
         rating: e.progress?.evaluation?.rating ?? null,
