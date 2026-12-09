@@ -25,6 +25,7 @@ kelas, dan chapter, serta pengalaman peserta.
 | Kode LMS v1 (lama) | `~/Documents/src/ilcs/portaverse/FE/lms-frontend` | Hanya dibaca sebagai referensi; jangan diubah |
 | Prototype yang sudah tayang | https://poraverse-lms-v3.vercel.app/ | Prototype Vite ini; proyek Vercel `poraverse-lms-v3`, otomatis deploy dari `main` repo Poraverse-LMS-V3 (sejak 2026-11-17) |
 | Prototype acuan Next.js | https://enhancement-lms.vercel.app/ | Proyek `Enhancement-LMS-V2-Nextjs`, bukan prototype ini |
+| Selisih fitur v1, v2, v3 | `docs/analisis/2026-12-09-selisih-fitur-v1-v2-v3.md` | Fitur v2 yang belum ada di v3 dan fitur v1 yang hilang di v2; dari pembacaan kode 2026-12-09 |
 
 Urutan membaca saat butuh memahami fitur lama: dokumentasi modul → diagram
 teks di `docs/Docs-LMS-Old/File MD/` → kode lama. Gambar PNG hanya dibuka
