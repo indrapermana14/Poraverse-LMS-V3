@@ -15,7 +15,7 @@ project: rebuild-lms-v2
   - Manajemen Kompetensi selesai ([[2026-12-09-manajemen-kompetensi]], versi 1.22.0, sudah di `main` lewat PR #23). Tunggu masukan user; tanyakan perlu unggah Excel dan syarat kompetensi per jabatan atau tidak.
   - Analitik, grafik beragam, dan unduh data selesai ([[2026-12-08-analitik-grafik-dan-unduh-data]]); sudah di `main` lewat PR #20. Tunggu masukan user; tanyakan apakah garis akumulasi wallet memang boleh turun saat ada pengembalian dana.
   - Beranda Portaverse (`/`) selesai ([[2026-12-07-beranda-portaverse]]). Tunggu masukan user atas tampilannya.
-  - Tampilan versi 1.20.0 sudah dibangun (`public/1.20.0/`, dari commit `dc7e378`). Tampilan 1.21.0 dan 1.22.0 belum dibangun (`npm run snapshots`, perlu entri di `src/data/snapshots.js`).
+  - Tampilan versi 1.20.0 sudah dibangun (`public/1.20.0/`, dari commit `dc7e378`). Tampilan 1.21.0 (`29f8478`) dan 1.22.0 (`a7c96ff`) sudah dibangun ke `public/`. Tampilan 1.23.0 dibangun saat versi berikutnya dirilis.
   - Tunggu catatan user berikutnya; semua 19 catatan demo sudah dibangun.
   - Dokumen teknis perlu ditambah kolom Master Vendor (tipe, masa berlaku, status, riwayat).
   - Dokumentasi teknis draft pertama selesai di `docs/teknis/` ([[README]]); menunggu keputusan tech lead di dokumen 05 bagian 10.
@@ -66,6 +66,7 @@ project: rebuild-lms-v2
 **Belum selesai / catatan untuk sesi berikut:**
 - Diuji di Chrome dengan video sintetis (1080p 136 MB → 43,6 MB ±16 dtk; 4K HEVC 361 MB → 46,8 MB ±30 dtk; 720p kecil tanpa kompres; tolak 70 dtk dan 1,1 GB; Batal). Belum diuji di Safari/iOS, Firefox, dan rekaman HP asli (HDR).
 - Dirilis sebagai 1.23.0 atas persetujuan user (commit, PR, merge ke `main`).
+- Susulan: tampilan versi 1.21.0 (commit `29f8478`, isi sama dengan rilis `eab2b54` ditambah tampilan 1.20.0) dan 1.22.0 (`a7c96ff`) dibangun ke `public/` dan dicatat di `src/data/snapshots.js`. Dicek: `/1.21.0/belajar` masih punya "Lihat semua" di rumpun; `/1.22.0/belajar` kisi rumpun tanpa Video singkat; `/1.22.0/crpu/kompetensi` terbuka; Riwayat Versi mengaktifkan "Lihat versi" untuk keduanya; `dist/` ikut menyalin keduanya.
 
 ### 2026-12-09 — Manajemen Kompetensi dan pemetaan fungsi jabatan (versi 1.22.0)
 
