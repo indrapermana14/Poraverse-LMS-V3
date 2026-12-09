@@ -11,6 +11,9 @@ export const SNAPSHOTS = {
   '1.19.0': '8a2024f',
   // Commit terakhir sebelum perubahan 1.21.0 (analitik dan unduh data).
   '1.20.0': 'dc7e378',
+  // Commit terakhir sebelum 1.22.0 (isi sama dengan rilis eab2b54, ditambah tampilan 1.20.0).
+  '1.21.0': '29f8478',
+  '1.22.0': 'a7c96ff',
 };
 
 const num = (v) => v.split('.').map(Number);
