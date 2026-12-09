@@ -3,6 +3,46 @@
 Dibuat otomatis dari `src/data/changelog.js` (`npm run changelog`); jangan diubah manual.
 Nomor versi: MINOR naik untuk fitur atau perubahan alur, PATCH naik untuk perbaikan kecil.
 
+## 1.24.0 — 9 Desember 2026
+
+**Video materi dikompres otomatis sebelum diunggah**
+
+### Baru
+
+- Selama video materi diproses tampil persentase, perkiraan sisa waktu, dan tombol Batal. Keterangan berkas menampilkan ukuran sebelum dan sesudah kompres serta resolusinya.
+- Proses video materi tetap berjalan saat Anda pindah ke chapter lain, dan beberapa chapter bisa diproses sekaligus. Daftar chapter menampilkan persentasenya, dan ada pemberitahuan saat video selesai atau gagal. Keluar dari halaman materi saat video masih diproses meminta konfirmasi lebih dulu.
+- Pengembangan Saya punya tab General di sebelah Rekomendasi. Isinya kursus terbit yang tidak termasuk mandatori, fundamental, atau rekomendasi Anda, dengan filter status dan filter rumpun bila kursusnya dari beberapa rumpun.
+- Dashboard Pengembangan Saya punya grafik pai Kursus per kategori: jumlah kursus yang pernah Anda ambil menurut Mandatori, Fundamental, Rekomendasi, dan General. Klik salah satu kategori untuk membuka daftar kursus dan kelas yang Anda ikuti di kategori itu, lengkap dengan status dan tombol untuk membukanya. Unduhan Kursus saya mendapat kolom Kategori.
+- Dashboard Tim Saya punya grafik pai Kursus per kategori untuk bawahan Anda. Klik salah satu kategori untuk melihat kursus dan kelas yang diikuti tiap bawahan beserta statusnya; grafik mengikuti pilihan bawahan. Unduhan Kursus bawahan mendapat kolom Kategori.
+- Semua Kursus (Admin Corpu) punya dashboard di atas tabel: jumlah kursus Terbit, Freeze, dan Diarsipkan, jumlah kelas, peserta, dan materi yang belum siap, serta grafik kursus per status, rumpun jabatan, dan penyelenggara. Klik kartu atau status di grafik untuk menyaring tabel; grafik bisa disembunyikan.
+- Kursus dan kelas bisa di-Freeze (ditutup sementara) atau diarsipkan langsung dari tabel Semua Kursus lewat tombol titik tiga, juga dari halaman detail kursus. Keduanya meminta alasan, yang dikirim ke Vendor penyelenggara dan tercatat di riwayat.
+- Selama Freeze, kursus atau kelas hilang dari katalog dan tidak bisa didaftari. Peserta yang sudah terdaftar tetap bisa belajar sampai selesai.
+- Saat kelas terbit diubah, harga katalog baru hanya berlaku untuk pendaftar berikutnya. Bila wallet pembayar atau Harga Vendor diubah, permintaan pembayaran lama dibatalkan dan yang baru dikirim ke approver. Bila pembayaran lama sudah disetujui, saldo yang sudah dipotong dikembalikan ke wallet lama dan tercatat sebagai Pengembalian. Metode pembayaran terkunci bila kelas sudah punya peserta.
+- Kelas yang sudah selesai tidak mengembalikan saldo wallet: bila pembayarannya sudah dipotong, jadwal, metode pembayaran, wallet pembayar, dan Harga Vendor terkunci. Data lain tetap bisa diubah.
+- Selama kursus Freeze, tidak ada kelas baru di kursus itu. Vendor dan Subcon tidak bisa mengajukan kelas (tombol Ajukan kelas baru nonaktif), Admin Corpu tidak bisa menambah atau menerbitkan kelas (tombol Tambah kelas nonaktif), dan pengajuan kelas yang menunggu review baru bisa disetujui setelah kursus diaktifkan kembali. Draft yang sudah ada tetap tersimpan.
+- Peserta yang sedang mengikuti kelas atau menunggu persetujuan mendapat notifikasi saat jadwal atau lokasi kelasnya diubah, lengkap dengan jadwal atau tempat yang baru.
+- Antrean Review bisa disaring menurut jenis pengajuan (Kursus baru atau Kelas baru) dan periode tanggal dikirim, dengan tombol Hapus filter. Tabelnya mendapat kolom Dikirim di sebelah Diperbarui.
+
+### Perubahan
+
+- Unggah video materi chapter kini memakai proses yang sama dengan video singkat: video diperiksa, dikompres otomatis di perangkat, lalu diunggah. Berkas asli boleh sampai 2 GB (sebelumnya 500 MB tanpa kompres).
+- Resolusi dan durasi video materi tidak diubah. Hasil kompres diusahakan di bawah 100 MB dan paling besar 200 MB selama gambar masih tajam; video panjang (misalnya kelas 2 sampai 5 jam) boleh lebih besar supaya gambar tidak pecah. Video yang sudah hemat dikirim apa adanya.
+- Tab Mandatori, Fundamental, Rekomendasi, dan General kini memisahkan kursus menjadi dua bagian, Belum Anda ambil dan Sudah Anda ambil, dengan jumlah masing-masing dan filter Keikutsertaan.
+- Di Riwayat kursus (Pengembangan Saya, tab Sertifikat), tombol Unggah sertifikat keahlian dan Tambah pelatihan luar LMS digabung menjadi satu tombol Tambah sertifikat dengan dua pilihan.
+- Baris Rekomendasi untuk Anda dikeluarkan dari Beranda peserta, karena daftarnya sudah ada di Pengembangan Saya, tab Rekomendasi.
+- Di Jelajah kursus, filter organisasi, metode, dan sertifikat dikeluarkan. Tersisa rumpun jabatan, fungsi jabatan, harga, dan urutan dalam satu baris; penyelenggara tetap bisa dicari lewat kotak pencarian.
+- Di Beranda peserta, baris Video singkat pindah ke tepat di bawah Analitik Anda.
+- Kelas yang sudah terbit bisa diubah Admin Corpu langsung lewat tombol Ubah di tab Kelas, tanpa harus Freeze dulu: data kelas, jadwal, peserta target, trainer, harga, dan pembayaran. Perubahan langsung berlaku dan Vendor penyelenggara mendapat notifikasi. Kelas yang diarsipkan harus dipulihkan dulu.
+- Cakupan Admin untuk kursus dan kelas terbit (termasuk buatan Vendor) kini dijaga di semua aksi: Admin Corpu Pusat mengelola semua kursus; Admin Corpu Entitas hanya kursus entitasnya dan anak perusahaannya. Kursus entitas lain yang dibuka lewat tautan langsung menampilkan penjelasan dan tidak bisa diubah, di-freeze, atau diarsipkan.
+- Vendor melihat tanda Freeze dan alasannya di Kursus Saya. Panduan dan Tanya Jawab Admin Corpu menjelaskan beda Freeze dengan Arsipkan.
+- Panduan dan Tanya Jawab Admin Corpu menjelaskan beda Antrean Review dengan Tugas Saya serta cara menyaring Antrean Review. Panduan Jelajah kursus dan Sertifikat peserta disesuaikan dengan tampilan terbaru.
+
+### Perbaikan
+
+- Di layar Kelas selesai, pratinjau sertifikat tidak lagi keluar dari kartunya di layar sempit, dan kartu sertifikat yang belum didapat rata tengah.
+- Halaman Tim Saya tidak lagi bisa digeser ke samping di layar lebar; penyebabnya grafik Perkembangan nilai Evaluasi Level 3.
+- Kartu ringkasan sertifikat (Total, Aktif, Segera kadaluarsa, Kadaluarsa) kini sejajar walau judulnya dua baris.
+
 ## 1.23.0 — 9 Desember 2026
 
 **Video singkat di Beranda peserta**

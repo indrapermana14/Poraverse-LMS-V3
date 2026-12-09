@@ -16,18 +16,20 @@ import {
   Text,
   Timeline,
 } from '@mantine/core';
-import { IconArchive, IconArrowLeft, IconExternalLink, IconPencil, IconPlus, IconRestore, IconUsers } from '@tabler/icons-react';
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { IconArrowLeft, IconExternalLink, IconPencil, IconPlayerPause, IconPlus, IconUsers } from '@tabler/icons-react';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   useAdminCourse,
   useCreateSubmission,
   useCuration,
   useCurrentUser,
-  useSetArchived,
   useUpdateClass,
   useUpdateCourse,
 } from '@/data/hooks';
-import { CONTENT_STATUS, ENROLLMENT_STATUS, METHODS, STATUS, missingCourseFields, seatsText } from '@/data/rules';
+import { CONTENT_STATUS, ENROLLMENT_STATUS, METHODS, STATUS, missingClassFields, missingCourseFields, publishState, seatsText } from '@/data/rules';
+import { STATE_ACTIONS, StateDialog, StateMenu, actionsFor } from '@/components/PublishState';
+import ClassEditor from '@/modules/vendor/components/ClassEditor';
+import { hasTarget } from '@/data/classOptions';
 import { formatDateRange, formatDateTime, formatLH, rupiah } from '@/data/format';
 import CourseFacts, { PublishStatus, hoursText, outcomeText, periodText } from '@/components/CourseFacts';
 import { ClassSummary, CourseSummary } from '@/components/SubmissionSummary';
@@ -112,6 +114,95 @@ function WalletModal({ cls, onClose }) {
   );
 }
 
+// Kelas atau kursus yang sedang Freeze boleh diubah datanya (catatan user 2026-12-09):
+// data kelas, jadwal, peserta target, dan trainer. Harga dan pembayaran tetap terkunci.
+function ClassDrawer({ cls, course, onClose }) {
+  const update = useUpdateClass();
+  const [value, setValue] = useState(null);
+  const [showErrors, setShowErrors] = useState(false);
+  useEffect(() => {
+    // Kelas lama tanpa metode pembayaran dianggap Individual Wallet.
+    setValue(cls ? { ...cls, key: cls.id, paymentMethod: cls.paymentMethod || 'IW', hasPreTest: !!cls.preTest, hasPostTest: !!cls.postTest } : null);
+    setShowErrors(false);
+  }, [cls]);
+  // Kelas yang sudah punya peserta tidak bisa ganti metode pembayaran. Pembayaran wallet
+  // yang sudah disetujui boleh diubah: saldonya dikembalikan dulu (dikonfirmasi user
+  // 2026-12-09), kecuali kelasnya sudah selesai: saldo tidak dikembalikan, isiannya terkunci.
+  const paid = !!cls?.walletPayment?.txId && cls.walletPayment.status === 'PAID';
+  const spent = paid && cls?.facts?.phase === 'DONE';
+  const frozen = !!(cls?.frozen || course?.frozen);
+  const lock = spent ? 'paid' : cls?.participants?.length ? 'method' : false;
+  const missing = value
+    ? [
+        ...missingClassFields(value),
+        ...(!value.paymentMethod ? [{ field: 'paymentMethod', label: 'Metode pembayaran' }] : []),
+        ...(value.paymentMethod === 'CW' && !hasTarget(value) ? [{ field: 'target', label: 'Target Wajib Kelas (wajib untuk Corporate Wallet)' }] : []),
+        ...(['CW', 'GW'].includes(value.paymentMethod) && !value.walletId ? [{ field: 'walletId', label: 'Wallet pembayar' }] : []),
+      ]
+    : [];
+  const save = () => {
+    setShowErrors(true);
+    if (!missing.length) update.mutate({ id: cls.id, patch: value }, { onSuccess: onClose });
+  };
+
+  return (
+    <Drawer opened={!!cls} onClose={onClose} position="right" size={820} padding="lg" title={<Text weight={700}>Ubah kelas</Text>}>
+      {value && (
+        <>
+          <Box sx={{ height: 'calc(100vh - 140px)', overflowY: 'auto', paddingRight: 8 }}>
+            <Stack spacing="md">
+              <Alert color={frozen ? 'yellow' : 'blue'} radius="md" icon={frozen ? <IconPlayerPause size={18} /> : <IconPencil size={18} />} title={frozen ? 'Kelas sedang Freeze' : 'Kelas sudah terbit'}>
+                {frozen ? '' : 'Perubahan langsung berlaku: kelas tetap tampil di katalog dan bisa didaftari. '}
+                {spent
+                  ? 'Data kelas, peserta target, trainer, dan harga katalog bisa diubah. Materi diubah lewat tab Materi.'
+                  : 'Data kelas, jadwal, peserta target, trainer, harga, dan pembayaran bisa diubah. Materi diubah lewat tab Materi.'}
+                {spent
+                  ? ' Kelas ini sudah selesai dan pembayarannya sudah dipotong dari wallet: saldo tidak dikembalikan, jadi jadwal, metode pembayaran, wallet pembayar, dan Harga Vendor terkunci.'
+                  : lock
+                    ? ' Metode pembayaran terkunci karena kelas ini sudah punya peserta; harga baru hanya berlaku untuk pendaftar berikutnya.'
+                    : ''}
+                {spent
+                  ? ''
+                  : paid
+                  ? ` Pembayaran kelas ini sudah disetujui. Bila ${lock ? 'wallet pembayar atau Harga Vendor' : 'metode pembayaran, wallet pembayar, atau Harga Vendor'} diubah, ${rupiah(cls.walletPayment.amount)} dikembalikan ke wallet lama dan permintaan pembayaran baru dikirim ke approver.`
+                  : ['CW', 'GW'].includes(value.paymentMethod)
+                    ? ' Bila wallet pembayar atau Harga Vendor diubah, permintaan pembayaran lama dibatalkan dan yang baru dikirim ke approver.'
+                    : ''}
+              </Alert>
+              <ClassEditor
+                value={value}
+                index={0}
+                onChange={setValue}
+                canRemove={false}
+                lockBatch
+                lockPayment={lock}
+                showErrors={showErrors}
+                requireDetail={false}
+                vendorId={course.organizerType === 'vendor' ? course.vendorId : null}
+                organizerType={course.organizerType}
+                courseFunctions={course.jobFunctions || []}
+              />
+            </Stack>
+          </Box>
+          <Group position="right" mt="md">
+            {showErrors && missing.length > 0 && (
+              <Text size="sm" color="red" sx={{ flex: 1, flexGrow: '1 !important' }}>
+                Lengkapi dulu: {missing.map((m) => m.label).join(', ')}
+              </Text>
+            )}
+            <Button variant="default" onClick={onClose}>
+              Batal
+            </Button>
+            <Button loading={update.isLoading} onClick={save}>
+              Simpan perubahan
+            </Button>
+          </Group>
+        </>
+      )}
+    </Drawer>
+  );
+}
+
 function ClassDetailDrawer({ cls, course, onClose }) {
   const [peopleOpen, setPeopleOpen] = useState(false);
   useEffect(() => setPeopleOpen(false), [cls]);
@@ -151,9 +242,11 @@ function ClassDetailDrawer({ cls, course, onClose }) {
               </>
             )}
           </Box>
-          <CourseFacts archived={cls.archived} facts={cls.facts} />
+          <CourseFacts archived={cls.archived} frozen={cls.frozen || course.frozen} facts={cls.facts} />
           <Text size="xs" color="dimmed">
-            Kelas sudah terbit, jadi isiannya tidak bisa diubah lagi.
+            {!cls.archived && !course.archived
+              ? 'Isian kelas bisa diubah lewat tombol Ubah di daftar kelas.'
+              : 'Kelas atau kursusnya diarsipkan, jadi isiannya tidak bisa diubah. Pulihkan dulu bila datanya perlu diubah.'}
           </Text>
           {cls.targetInfo && (
             <Group position="apart" p="md" sx={{ border: '1px solid #E4E8EE', borderRadius: 12 }}>
@@ -206,21 +299,38 @@ export default function AdminCourseDetail() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const user = useCurrentUser();
-  const { data: course, isLoading } = useAdminCourse(id);
+  const { data: course, isLoading, error } = useAdminCourse(id);
   const create = useCreateSubmission();
-  const archive = useSetArchived();
   const [editCourse, setEditCourse] = useState(false);
+  const [editClass, setEditClass] = useState(null);
   const [walletClass, setWalletClass] = useState(null);
   const [viewClass, setViewClass] = useState(null);
   const [fundClass, setFundClass] = useState(null);
   const { data: curation } = useCuration();
-  const [confirm, setConfirm] = useState(null); // {kind, id, archived, name}
+  const [confirm, setConfirm] = useState(null); // {kind, id, name, action}
   const [classFilter, setClassFilter] = useState(null);
   const tab = params.get('tab') || 'kelas';
 
   if (isLoading) return <PageLoader />;
+  // Kursus entitas lain (Admin Corpu Entitas) atau kursus yang tidak ada: jelaskan, jangan diam-diam pindah halaman.
+  if (error)
+    return (
+      <EmptyState
+        title="Kursus tidak bisa dibuka"
+        body={error.message}
+        action={
+          <Button component={Link} to="/crpu/kursus" variant="default">
+            Kembali ke Semua Kursus
+          </Button>
+        }
+      />
+    );
   if (!course) return <Navigate to="/crpu/kursus" replace />;
   const activeClasses = course.classes.filter((k) => !k.archived);
+  const state = publishState(course);
+  // Freeze di kursus berlaku untuk semua kelasnya; Freeze di kelas hanya untuk kelas itu.
+  // Kelas terbit bisa diubah tanpa Freeze (dikonfirmasi user 2026-12-09); yang diarsipkan tidak.
+  const editable = (k) => !k.archived && !course.archived;
   const tripClasses = course.classes.filter((k) => isOffline(k.method) && k.city);
   const tripClass = tripClasses.find((k) => k.id === params.get('kelas')) || tripClasses[0];
   const evalClasses = course.classes.filter(isEval3Class);
@@ -249,6 +359,11 @@ export default function AdminCourseDetail() {
                   Diarsipkan
                 </Badge>
               )}
+              {state === 'FROZEN' && (
+                <Badge color="yellow" sx={{ textTransform: 'none' }}>
+                  Freeze
+                </Badge>
+              )}
             </Group>
             <Text weight={700} sx={{ fontSize: 24 }}>
               {course.title}
@@ -261,18 +376,25 @@ export default function AdminCourseDetail() {
             <Button variant="default" leftIcon={<IconPencil size={16} />} onClick={() => setEditCourse(true)}>
               Ubah info
             </Button>
-            <Button variant="default" leftIcon={<IconPlus size={16} />} onClick={addClass} loading={create.isLoading}>
-              Tambah kelas
-            </Button>
             <Button
               variant="default"
-              color={course.archived ? 'teal' : 'red'}
-              leftIcon={course.archived ? <IconRestore size={16} /> : <IconArchive size={16} />}
-              onClick={() => setConfirm({ kind: 'course', id: course.id, archived: !course.archived, name: course.title })}
+              leftIcon={<IconPlus size={16} />}
+              onClick={addClass}
+              loading={create.isLoading}
+              disabled={state === 'FROZEN'}
+              title={state === 'FROZEN' ? 'Kursus sedang Freeze. Aktifkan kembali kursusnya sebelum menambah kelas.' : undefined}
             >
-              {course.archived ? 'Pulihkan' : 'Arsipkan'}
+              Tambah kelas
             </Button>
-            {!course.archived && (
+            {actionsFor(state).map((key) => {
+              const a = STATE_ACTIONS[key];
+              return (
+                <Button key={key} variant="default" leftIcon={<a.icon size={16} />} onClick={() => setConfirm({ kind: 'course', id: course.id, name: course.title, action: key })}>
+                  {a.label}
+                </Button>
+              );
+            })}
+            {state === 'ACTIVE' && (
               <Button variant="subtle" rightIcon={<IconExternalLink size={16} />} onClick={() => navigate(`/belajar/kursus/${course.id}`)}>
                 Lihat di katalog
               </Button>
@@ -280,6 +402,16 @@ export default function AdminCourseDetail() {
           </Group>
         </Group>
       </Surface>
+
+      {state !== 'ACTIVE' && (
+        <Alert mb="lg" radius="md" color={state === 'FROZEN' ? 'yellow' : 'gray'} icon={state === 'FROZEN' ? <IconPlayerPause size={18} /> : undefined} title={state === 'FROZEN' ? 'Kursus sedang Freeze' : 'Kursus diarsipkan'}>
+          {state === 'FROZEN'
+            ? 'Tidak tampil di katalog dan tidak bisa didaftari; peserta terdaftar tetap belajar. Data semua kelasnya bisa diubah lewat tombol Ubah di tab Kelas. Kelas baru belum bisa ditambah atau diterbitkan.'
+            : 'Tidak tampil di katalog dan tidak bisa didaftari; peserta terdaftar tetap bisa menyelesaikan kelasnya.'}
+          {course.stateReason ? ` Alasan: ${course.stateReason}` : ''}
+          {state === 'FROZEN' && course.frozenAt ? ` (${course.frozenBy || 'Admin Corpu'}, ${formatDateTime(course.frozenAt)})` : ''}
+        </Alert>
+      )}
 
       <Box mb="lg">
         <SegmentTabs
@@ -301,7 +433,7 @@ export default function AdminCourseDetail() {
         <Surface>
           <SectionLabel>Status dan riwayat terbit</SectionLabel>
           <Box mb="xl">
-            <CourseFacts archived={course.archived} facts={course.facts} />
+            <CourseFacts archived={course.archived} frozen={course.frozen} facts={course.facts} />
           </Box>
           <SectionLabel>Data kursus</SectionLabel>
           <CourseSummary course={{ ...course, procurementNote: course.procurementNote || '-' }} />
@@ -359,8 +491,13 @@ export default function AdminCourseDetail() {
                     </Text>
                     <Text size="xs" color="dimmed">
                       Batch {k.batch} · {METHODS[k.method]?.label}
-                      {k.archived ? ' · diarsipkan' : ''}
+                      {k.archived ? ' · diarsipkan' : k.frozen ? ' · freeze' : ''}
                     </Text>
+                    {!k.archived && k.frozen && k.stateReason && (
+                      <Text size="xs" color="dimmed" lineClamp={2} title={k.stateReason}>
+                        Alasan: {k.stateReason}
+                      </Text>
+                    )}
                     {(curation?.lists.fundamental || []).some((r) => r.classId === k.id && r.status !== 'ENDED') && (
                       <Badge mt={4} size="xs" color="teal" variant="light" sx={{ textTransform: 'none' }}>
                         Fundamental
@@ -368,7 +505,7 @@ export default function AdminCourseDetail() {
                     )}
                   </td>
                   <td>
-                    <PublishStatus archived={k.archived} facts={k.facts} />
+                    <PublishStatus archived={k.archived} frozen={k.frozen || course.frozen} facts={k.facts} />
                   </td>
                   <td>
                     <Text size="sm">{periodText(k.facts)}</Text>
@@ -412,14 +549,12 @@ export default function AdminCourseDetail() {
                           Ganti wallet
                         </Button>
                       )}
-                      <Button
-                        size="xs"
-                        variant="subtle"
-                        color={k.archived ? 'teal' : 'red'}
-                        onClick={() => setConfirm({ kind: 'class', id: k.id, archived: !k.archived, name: k.name })}
-                      >
-                        {k.archived ? 'Pulihkan' : 'Arsipkan'}
-                      </Button>
+                      {editable(k) && (
+                        <Button size="xs" variant="default" leftIcon={<IconPencil size={14} />} onClick={() => setEditClass(k)}>
+                          Ubah
+                        </Button>
+                      )}
+                      <StateMenu state={publishState(k)} label={`Aksi status ${k.name}`} onPick={(key) => setConfirm({ kind: 'class', id: k.id, name: k.name, action: key })} />
                     </Group>
                   </td>
                 </tr>
@@ -542,31 +677,8 @@ export default function AdminCourseDetail() {
         onClose={() => setViewClass(null)}
       />
       <WalletModal cls={walletClass} onClose={() => setWalletClass(null)} />
-
-      <Modal
-        opened={!!confirm}
-        onClose={() => setConfirm(null)}
-        centered
-        title={<Text weight={700}>{confirm?.archived ? 'Arsipkan' : 'Pulihkan'} “{confirm?.name}”?</Text>}
-      >
-        <Text size="sm">
-          {confirm?.archived
-            ? 'Tidak tampil lagi di katalog dan tidak bisa didaftari. Peserta yang sudah terdaftar tetap bisa menyelesaikan kelasnya. Bisa dipulihkan kapan saja.'
-            : 'Tampil kembali di katalog dan bisa didaftari peserta.'}
-        </Text>
-        <Group position="right" mt="lg">
-          <Button variant="default" onClick={() => setConfirm(null)}>
-            Batal
-          </Button>
-          <Button
-            color={confirm?.archived ? 'red' : 'teal'}
-            loading={archive.isLoading}
-            onClick={() => archive.mutate(confirm, { onSuccess: () => setConfirm(null) })}
-          >
-            {confirm?.archived ? 'Arsipkan' : 'Pulihkan'}
-          </Button>
-        </Group>
-      </Modal>
+      <ClassDrawer cls={editClass} course={course} onClose={() => setEditClass(null)} />
+      <StateDialog target={confirm} onClose={() => setConfirm(null)} />
     </>
   );
 }

@@ -2,6 +2,7 @@
 // Data dari course.facts / cls.facts (recordFacts di api.js); tanpa sumber = "-".
 import { Badge, Box, Group, SimpleGrid, Text } from '@mantine/core';
 import { formatDate, formatDateRange, formatDateTime, formatMinutes } from '@/data/format';
+import { PUBLISH_STATE, publishState } from '@/data/rules';
 
 const OUTCOMES = { knowledge: 'Pengetahuan', skill: 'Keterampilan', behaviour: 'Perilaku' };
 export const outcomeText = (o) =>
@@ -11,11 +12,12 @@ export const outcomeText = (o) =>
     .join(', ') || '-';
 
 const PHASE = { SOON: 'Akan dimulai', RUNNING: 'Sedang berjalan', DONE: 'Sudah selesai' };
-export function PublishStatus({ archived, facts }) {
+export function PublishStatus({ archived, frozen, facts }) {
+  const st = PUBLISH_STATE[publishState({ archived, frozen })];
   return (
     <Box>
-      <Badge color={archived ? 'gray' : 'teal'} variant="light" sx={{ textTransform: 'none' }}>
-        {archived ? 'Diarsipkan' : 'Terbit'}
+      <Badge color={st.color} variant="light" sx={{ textTransform: 'none' }}>
+        {st.label}
       </Badge>
       {PHASE[facts.phase] && (
         <Text size="xs" color="dimmed" mt={2}>
@@ -29,7 +31,7 @@ export function PublishStatus({ archived, facts }) {
 export const periodText = (f) => (f.startDate ? formatDateRange(f.startDate, f.endDate, !!f.noEndDate) : '-');
 export const hoursText = (f) => (f.minutes ? formatMinutes(f.minutes) : '-');
 
-export default function CourseFacts({ archived, facts: f }) {
+export default function CourseFacts({ archived, frozen, facts: f }) {
   const items = [
     ['Periode pelaksanaan', periodText(f)],
     ['Total Learning Hour', hoursText(f)],
@@ -46,7 +48,7 @@ export default function CourseFacts({ archived, facts: f }) {
           Status
         </Text>
         <Group spacing={6}>
-          <PublishStatus archived={archived} facts={f} />
+          <PublishStatus archived={archived} frozen={frozen} facts={f} />
         </Group>
       </Box>
       {items.map(([label, value, sub]) => (

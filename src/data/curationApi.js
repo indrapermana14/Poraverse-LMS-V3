@@ -38,6 +38,8 @@ const ended = (r, today) => !!r.until && r.until < today;
 export function curationStatus(r, course, today = todayIso(), cls = null) {
   if (!course || course.status !== 'PUBLISHED' || course.archived) return 'UNAVAILABLE';
   if (r.classId && (!cls || cls.archived)) return 'UNAVAILABLE';
+  // Freeze: ditutup sementara, kembali tampil begitu diaktifkan lagi.
+  if (course.frozen || (r.classId && cls.frozen)) return 'FROZEN';
   if (ended(r, today)) return 'ENDED';
   return r.from && r.from > today ? 'SCHEDULED' : 'ACTIVE';
 }
@@ -177,7 +179,7 @@ export async function previewCuration({ scope, entityId, rumpun = null, fungsi =
   return CURATION_LISTS.map((l) => ({
     ...l,
     rows: curatedFor(db, l.key, { entityId, rumpun, fungsi })
-      .filter((r) => db.classes.some((k) => k.courseId === r.courseId && !k.archived && k.isPublic !== false))
+      .filter((r) => db.classes.some((k) => k.courseId === r.courseId && !k.archived && !k.frozen && k.isPublic !== false))
       .map((r) => ({ ...r, title: db.courses.find((c) => c.id === r.courseId).title })),
   }));
 }

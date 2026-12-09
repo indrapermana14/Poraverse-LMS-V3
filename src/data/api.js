@@ -5,13 +5,15 @@ import dayjs from 'dayjs';
 import { loadDb, mutate, resetDb, uid } from './db';
 import { EMPLOYEES, PEOPLE, USERS } from './seed';
 import { RESPONDENT_DIRECTORY } from './seedExtra';
-import { TARGET_GROUPS, TARGET_POSITIONS, isTargeted, labelOf, targetCount } from './classOptions';
+import { TARGET_GROUPS, TARGET_POSITIONS, hasTarget, isTargeted, labelOf, targetCount } from './classOptions';
 import { MIN_REASON, getNotifications as readNotifications, notify } from './notify';
 import { ensureReminders } from './reminders';
 import { autoEnrollTargets } from './targets';
+import { formatDateRange } from './format';
+import { METHODS, offCatalog, publishState } from './rules';
 import { courseFunctions, courseRumpun } from './orgData';
 import { addIwExtra, budgetYear } from './walletBudget';
-import { ADMIN_TITLE, CORPORATE_ENTITY_ID, PUSAT_STEPS, approvalSteps, cancelClassWalletRequest, chargeClassWallet, paymentNotice, txStatus, walletAvailable } from './opsApi';
+import { ADMIN_TITLE, CORPORATE_ENTITY_ID, PUSAT_STEPS, approvalSteps, cancelClassWalletRequest, chargeClassWallet, refundClassWallet, paymentNotice, txStatus, walletAvailable } from './opsApi';
 import {
   STATUS,
   isVendorRequest,
@@ -176,7 +178,8 @@ function learnerCourse(db, course, person) {
   return {
     ...full,
     classes: full.classes
-      .filter((k) => classOpenTo(k, person))
+      // Kelas Freeze hanya terlihat oleh peserta yang sudah terdaftar di kelas itu.
+      .filter((k) => (!k.frozen || db.enrollments.some((e) => e.classId === k.id && e.userId === person?.id && !['REJECTED', 'CANCELLED'].includes(e.status))) && classOpenTo(k, person))
       .map((k) => ({ ...k, assignedToMe: isTargeted(k, person), payer: payerOf(db, k), outsideSeats: outsideSeats(db, k) })),
   };
 }
@@ -186,7 +189,8 @@ export async function getCourses({ learner = false } = {}) {
   const db = loadDb();
   return clone(
     db.courses
-      .filter((c) => c.status === 'PUBLISHED' && !c.archived)
+      // Kursus Freeze hilang dari katalog peserta; daftar untuk Admin/Vendor tetap memuatnya.
+      .filter((c) => c.status === 'PUBLISHED' && !c.archived && (!learner || !c.frozen))
       .map((c) => {
         const full = learner ? learnerCourse(db, c, learnerPerson()) : courseWithClasses(db, c);
         const subconNames = [...new Set(full.classes.map((k) => subconOf(db, k.subconId)?.name).filter(Boolean))];
@@ -242,12 +246,20 @@ export async function getSubmission(id) {
   });
 }
 
+const FROZEN_SUBMIT = 'Kursus ini sedang Freeze. Kelas baru bisa diajukan setelah Admin Corpu mengaktifkannya kembali.';
+// Admin Corpu juga tidak boleh menambah kelas di kursus Freeze (dikonfirmasi user 2026-12-09).
+const FROZEN_ADD = 'Kursus ini sedang Freeze. Aktifkan kembali kursusnya sebelum menambah atau menerbitkan kelas baru.';
+const classOfFrozenCourse = (db, sub) => sub.type === 'CLASS' && !!db.courses.find((c) => c.id === sub.courseId)?.frozen;
+
 export async function createSubmission({ type, courseId = null, actor = 'vendor', vendorId = 'v1', adminRole = null, entityId = null, prefill = null, prefillClasses = null, requestId = null, by = null }) {
   await wait();
   return mutate((db) => {
     const isAdmin = actor === 'admin';
     const vendor = !isAdmin ? vendorOf(db, vendorId) : null;
     if (!isAdmin) assertVendorCanStartNew(vendor, 'mengajukan kursus atau kelas baru');
+    // Tidak ada kelas baru di kursus Freeze, baik dari Vendor maupun Admin Corpu
+    // (dikonfirmasi user 2026-12-09). Diperiksa sebelum nomor pengajuan dipakai.
+    if (type !== 'COURSE' && db.courses.find((c) => c.id === courseId)?.frozen) fail(isAdmin ? FROZEN_ADD : FROZEN_SUBMIT);
     db.counters.submission += 1;
     const id = `PGJ-2026-${String(db.counters.submission).padStart(4, '0')}`;
     let course = null;
@@ -409,6 +421,8 @@ export async function submitSubmission(id) {
     if (!sub) fail('Pengajuan tidak ditemukan.');
     if (!['DRAFT', 'REVISION'].includes(sub.status)) fail('Pengajuan ini sudah dikirim.');
     if (sub.vendorId && sub.organizerType !== 'corpu') assertVendorCanStartNew(vendorOf(db, sub.vendorId), 'mengirim pengajuan');
+    // Draft kelas yang dibuat sebelum kursusnya di-freeze tetap tersimpan, tetapi belum bisa dikirim.
+    if (classOfFrozenCourse(db, sub)) fail(sub.createdBy === 'vendor' ? FROZEN_SUBMIT : FROZEN_ADD);
     const missing = missingForSubmission(sub);
     if (missing.total > 0) fail(`Masih ada ${missing.total} isian wajib yang belum lengkap.`);
     const wasRevision = sub.status === 'REVISION';
@@ -489,6 +503,21 @@ const ATTR_FIELDS = [
   'isPublic', 'paymentMethod', 'evaluationLevel', 'evalStages', 'evalPeriod', 'evalQuestions', 'documents', 'contactKind',
   'contactEmail', 'contactPhone', 'competency', 'adminNote',
 ];
+
+// Isian kelas yang boleh diubah saat Freeze: semua isian kelas, termasuk harga
+// dan pembayaran (dikonfirmasi user 2026-12-09). Materi dan tes diubah lewat Materi.
+const FROZEN_EDIT_FIELDS = [
+  'name', 'method', 'startDate', 'endDate', 'location', 'quota', 'price', 'certificates', 'passingGrade', 'trainerIds', 'subconId',
+  'contactPerson', 'description', 'specificInfo', 'specificGoal', 'needApproval', 'needBast',
+  ...ATTR_FIELDS,
+];
+// Mengubah salah satu isian ini berarti saldo wallet yang ditahan harus diajukan ulang.
+const WALLET_HOLD_FIELDS = ['paymentMethod', 'walletId', 'priceVendor'];
+// Jadwal yang ikut terkunci pada kelas selesai yang pembayarannya sudah dipotong.
+const PAID_DONE_LOCK = ['startDate', 'endDate', 'noEndDate', 'startTime', 'endTime'];
+// Perubahan yang diberitahukan ke peserta terdaftar.
+const SCHEDULE_FIELDS = PAID_DONE_LOCK;
+const PLACE_FIELDS = ['method', 'location', 'city'];
 
 function toClass(db, draft, courseId, actor, autoName = '') {
   const self = draft.materialMode === 'self';
@@ -628,6 +657,8 @@ export async function publishDirect({ id, by }) {
     if (!sub || sub.createdBy === 'vendor') fail('Pengajuan ini harus direview.');
     if (!['DRAFT', 'REVISION'].includes(sub.status)) fail('Sudah diterbitkan.');
     if (isVendorRequest(sub)) fail('Kursus yang diserahkan ke Vendor dikirim sebagai permintaan, tidak diterbitkan langsung.');
+    // Draft kelas yang dibuat sebelum kursusnya di-freeze tetap tersimpan, tetapi belum bisa diterbitkan.
+    if (classOfFrozenCourse(db, sub)) fail(FROZEN_ADD);
     const missing = missingForSubmission(sub);
     if (missing.total > 0) fail(`Masih ada ${missing.total} isian wajib yang belum lengkap.`);
     publishSubmission(db, sub, 'Admin Corpu', by);
@@ -645,6 +676,8 @@ export async function reviewDecision({ id, action, notes = [], reason = '', revi
     const sub = db.submissions.find((s) => s.id === id);
     if (!sub) fail('Pengajuan tidak ditemukan.');
     if (sub.status !== 'IN_REVIEW') fail('Pengajuan ini tidak sedang menunggu review.');
+    // Menyetujui berarti menerbitkan kelas baru; revisi dan tolak tetap bisa saat Freeze.
+    if (!['revise', 'reject'].includes(action) && classOfFrozenCourse(db, sub)) fail(FROZEN_ADD);
 
     if (action === 'revise') {
       const clean = notes.filter((n) => n.text?.trim());
@@ -762,6 +795,40 @@ export async function getAdminStats({ scope } = {}) {
 
 // ---------- Peserta ----------
 
+// Kategori satu kursus bagi seorang pekerja: Mandatori, lalu Fundamental, lalu Rekomendasi,
+// sisanya General (urutan disetujui user 2026-12-09). Aturannya sama dengan daftar di
+// getHomeCatalog: Mandatori = Target Wajib Kelas, penugasan, PICA, atau rumpun dan fungsi
+// sama dengan jabatan; Fundamental = ditetapkan Admin Corpu; Rekomendasi = rumpun aspirasi
+// atau rumpun jabatan. Kursus yang sudah tidak tayang membaca daftar kurasi tanpa masa berlaku.
+function categoryRule(db, userId) {
+  const base = learnerPerson(userId);
+  const pos = positionOf(userId);
+  const person = { ...base, rumpun: pos.rumpun, fungsi: pos.fungsi };
+  const aspiration = aspirationOf(userId);
+  const aspiredRumpun = [...aspiration.positions.map((p) => p.rumpun), ...aspiration.jobfams];
+  const active = Object.fromEntries(['assignment', 'pica', 'fundamental'].map((key) => [key, new Set(curatedFor(db, key, person).map((r) => r.courseId))]));
+  const everCurated = (key, id) => (db.curation?.[key] || []).some((r) => r.courseId === id);
+  return (id) => {
+    const raw = db.courses.find((c) => c.id === id);
+    if (!raw) return 'general';
+    const c = learnerCourse(db, raw, base);
+    const live = raw.status === 'PUBLISHED' && !offCatalog(raw) && c.classes.length > 0;
+    const curated = (key) => (live ? active[key].has(id) : everCurated(key, id));
+    const rumpun = courseRumpun(c);
+    const own = rumpun.includes(person.rumpun);
+    if (c.classes.some((k) => k.assignedToMe) || curated('assignment') || (own && courseFunctions(c).includes(person.fungsi)) || curated('pica')) return 'mandatori';
+    if (curated('fundamental')) return 'fundamental';
+    return own || aspiredRumpun.some((r) => rumpun.includes(r)) ? 'rekomendasi' : 'general';
+  };
+}
+
+// Kategori beberapa kursus untuk satu pekerja; dipakai Dashboard Tim Saya (kursus bawahan).
+export async function getCourseCategories({ userId, courseIds = [] }) {
+  await wait();
+  const of = categoryRule(loadDb(), userId);
+  return Object.fromEntries([...new Set(courseIds)].map((id) => [id, of(id)]));
+}
+
 // Kategori kursus di beranda peserta. Daftar kurasi (highlight, wajib,
 // fundamental, rekomendasi) disimpan di db.curation; Terpopuler, Terbaru, dan
 // Segera mulai dihitung dari katalog.
@@ -770,7 +837,7 @@ export async function getHomeCatalog() {
   const db = loadDb();
   const today = dayjs().format('YYYY-MM-DD');
   const published = db.courses
-    .filter((c) => c.status === 'PUBLISHED' && !c.archived)
+    .filter((c) => c.status === 'PUBLISHED' && !offCatalog(c))
     .map((c) => learnerCourse(db, c, learnerPerson()))
     .filter((c) => c.classes.length > 0);
   const byId = Object.fromEntries(published.map((c) => [c.id, c]));
@@ -816,6 +883,11 @@ export async function getHomeCatalog() {
       .filter((c) => !sameFn(c) && !taken.has(c.id))
       .map((course) => ({ course, note: `Rumpun ${person.rumpun}${courseFunctions(course).length ? ` · fungsi ${courseFunctions(course).join(', ')}` : ''}` })),
   ];
+  // Kursus yang pernah diambil tetapi sudah tidak tayang (mis. diarsipkan) tidak ada di daftar
+  // di atas. Kategorinya dihitung dengan aturan yang sama (categoryRule) supaya grafik
+  // "Kursus per kategori" tidak menaruh semuanya di General (catatan user 2026-12-09).
+  const pastOf = categoryRule(db, learner().id);
+  lists.pastCategory = Object.fromEntries([...new Set(db.enrollments.filter((e) => e.userId === learner().id && !byId[e.courseId]).map((e) => e.courseId))].map((id) => [id, pastOf(id)]));
   lists.popular = [...published]
     .sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.enrolledCount || 0) - (a.enrolledCount || 0))
     .slice(0, 8)
@@ -1087,6 +1159,7 @@ export async function enroll({ classId, payWith, userId = learner().id }) {
     const cls = db.classes.find((k) => k.id === classId);
     if (!cls) fail('Kelas tidak ditemukan.');
     if (cls.archived || db.courses.find((c) => c.id === cls.courseId)?.archived) fail('Kelas ini sudah tidak dibuka.');
+    if (cls.frozen || db.courses.find((c) => c.id === cls.courseId)?.frozen) fail('Pendaftaran kelas ini sedang ditutup sementara.');
     if (db.enrollments.some((e) => e.userId === userId && e.classId === classId && !['REJECTED', 'CANCELLED'].includes(e.status))) {
       fail('Anda sudah terdaftar di kelas ini.');
     }
@@ -1912,8 +1985,10 @@ export async function getAdminCourses({ scope } = {}) {
           ...c,
           entityName: entityName(c.entityId),
           facts: courseFacts(db, c),
+          state: publishState(c),
           classCount: classes.filter((k) => !k.archived).length,
           archivedClassCount: classes.filter((k) => k.archived).length,
+          frozenClassCount: classes.filter((k) => !k.archived && k.frozen).length,
           participants: db.enrollments.filter((e) => e.courseId === c.id && !['REJECTED', 'CANCELLED'].includes(e.status)).length,
           contentPending: classes.filter((k) => !k.archived && k.contentStatus !== 'READY').length,
           // Level evaluasi diatur per kelas; '' = tanpa evaluasi. Kursus arsip: semua kelasnya, termasuk yang diarsipkan.
@@ -1941,11 +2016,21 @@ function targetPeople(db, k) {
   return { total, people, sources };
 }
 
-export async function getAdminCourse(id) {
+// Cakupan Admin untuk kursus dan kelas terbit, termasuk yang dibuat Vendor (catatan user
+// 2026-12-09): Admin Corpu Pusat semua kursus; Admin Corpu Entitas hanya kursus entitasnya
+// dan turunannya (anak, cucu, cicit). Peran lain tidak boleh mengubah kursus terbit.
+function assertCourseScope(scope, course) {
+  if (!scope?.kind) return;
+  if (scope.kind !== 'admin') fail('Hanya Admin Corpu yang bisa mengelola kursus dan kelas terbit.');
+  if (!isPusatRole(scope.role) && !inScope(scope, course?.entityId)) fail('Kursus ini milik entitas lain. Anda hanya bisa mengelola kursus entitas Anda dan anak perusahaannya.');
+}
+
+export async function getAdminCourse(id, scope = null) {
   await wait();
   const db = loadDb();
   const course = db.courses.find((c) => c.id === id);
   if (!course) fail('Kursus tidak ditemukan.');
+  assertCourseScope(scope, course);
   const classes = db.classes
     .filter((k) => k.courseId === id)
     .map((k) => ({
@@ -1991,11 +2076,12 @@ const FIELD_NAMES = {
   vendorMgmtFee: 'management fee', vendorLumpsum: 'lumpsum Vendor', vendorPriceFile: 'berkas RAB', contactPhone: 'telepon contact person', competency: 'kompetensi', adminNote: 'catatan administrasi',
 };
 
-export async function updateCourse({ id, patch, by = null }) {
+export async function updateCourse({ id, patch, by = null, scope = null }) {
   await wait();
   return mutate((db) => {
     const c = db.courses.find((x) => x.id === id);
     if (!c) fail('Kursus tidak ditemukan.');
+    assertCourseScope(scope, c);
     const changed = COURSE_FIELDS.filter((f) => patch[f] !== undefined && !sameJson(patch[f], c[f]));
     const missing = missingCourseFields({ ...c, ...patch });
     if (missing.length) fail(`Lengkapi dulu: ${missing.map((m) => m.label).join(', ')}.`);
@@ -2011,25 +2097,96 @@ export async function updateCourse({ id, patch, by = null }) {
   });
 }
 
-export async function updateClass({ id, patch, by = null }) {
+export async function updateClass({ id, patch, by = null, scope = null }) {
   await wait();
   return mutate((db) => {
     const k = db.classes.find((x) => x.id === id);
     if (!k) fail('Kelas tidak ditemukan.');
     const course = db.courses.find((c) => c.id === k.courseId);
-    // Kelas terbit terkunci. Satu-satunya pengecualian: mengganti wallet yang
-    // ditolak approver, supaya biaya kelas tetap ada yang menanggung.
+    assertCourseScope(scope, course);
+    // Kelas terbit bisa diubah Admin Corpu tanpa Freeze (dikonfirmasi user 2026-12-09):
+    // data kelas, jadwal, peserta target, trainer, harga, dan pembayaran. Yang diarsipkan
+    // tetap terkunci, kecuali mengganti wallet yang ditolak approver (supaya biaya kelas
+    // tetap ada yang menanggung).
     const walletFix = k.walletPayment?.status === 'REJECTED' && Object.keys(patch).every((f) => ['walletId', 'paymentMethod'].includes(f));
-    if (!walletFix) fail('Kelas sudah terbit dan tidak bisa diubah.');
-    const changed = Object.keys(patch).filter((f) => patch[f] !== k[f]);
-    Object.assign(k, patch);
-    // Wallet pembayar/metode diganti: batalkan permintaan lama, ajukan yang baru.
-    if (changed.some((f) => ['walletId', 'paymentMethod'].includes(f)) || (patch.walletId && k.walletPayment?.status === 'REJECTED')) {
+    if (!walletFix && (k.archived || course?.archived)) fail(`${k.archived ? 'Kelas' : 'Kursus'} ini diarsipkan. Pulihkan dulu sebelum datanya diubah.`);
+    const live = !k.frozen && !course?.frozen;
+    if (!walletFix) {
+      patch = Object.fromEntries(FROZEN_EDIT_FIELDS.filter((f) => f in patch).map((f) => [f, patch[f]]));
+      if (!(patch.name ?? k.name ?? '').trim()) fail('Nama kelas wajib diisi.');
+    }
+    // Angka dari form bisa berupa teks; kosong, null, dan '' dianggap sama.
+    const norm = (v) => JSON.stringify(v == null || v === '' ? null : typeof v === 'number' ? String(v) : v);
+    ['quota', 'passingGrade', 'minParticipants', 'price'].forEach((f) => {
+      if (f in patch && patch[f] !== '' && patch[f] != null) patch[f] = Number(patch[f]) || 0;
+    });
+    // Kelas lama tanpa metode pembayaran dianggap Individual Wallet.
+    const current = (f) => (f === 'paymentMethod' ? k[f] || 'IW' : k[f]);
+    const changed = Object.keys(patch).filter((f) => norm(patch[f]) !== norm(current(f)));
+    const next = { ...k, ...patch };
+    const holdChanged = changed.some((f) => WALLET_HOLD_FIELDS.includes(f));
+    // Semua pemeriksaan dilakukan sebelum data diubah, supaya gagal tidak meninggalkan perubahan separuh.
+    if (!walletFix) {
+      if (!next.noEndDate && next.startDate && next.endDate && next.endDate < next.startDate) fail('Tanggal selesai tidak boleh sebelum tanggal mulai.');
+      if (changed.includes('price') && Number(next.price) < 0) fail('Harga katalog tidak boleh kurang dari 0.');
+      // Kelas yang sudah selesai tidak mengembalikan saldo wallet (catatan user 2026-12-09):
+      // pembayaran yang sudah dipotong tetap, jadi isian pembayarannya tidak bisa diubah.
+      // Jadwalnya ikut terkunci supaya kunci ini tidak terbuka lagi dengan menggeser tanggal
+      // (dikonfirmasi user 2026-12-09). Dinilai dari jadwal sebelum diubah.
+      const ended = !k.noEndDate && !!k.endDate && k.endDate < now().slice(0, 10);
+      if (ended && k.walletPayment?.txId && k.walletPayment.status === 'PAID') {
+        if (holdChanged) fail('Kelas ini sudah selesai dan pembayarannya sudah dipotong dari wallet. Saldo tidak dikembalikan, jadi metode pembayaran, wallet pembayar, dan Harga Vendor tidak bisa diubah.');
+        if (changed.some((f) => PAID_DONE_LOCK.includes(f))) fail('Kelas ini sudah selesai dan pembayarannya sudah dipotong dari wallet, jadi jadwalnya tidak bisa diubah.');
+      }
+      if (holdChanged) {
+        if (changed.includes('paymentMethod')) {
+          if (!next.paymentMethod) fail('Metode pembayaran wajib diisi.');
+          // Aturan kelas mengikuti metode pembayaran, jadi satu kelas tidak boleh berisi peserta dari dua metode.
+          if (db.enrollments.some((e) => e.classId === k.id && !['REJECTED', 'CANCELLED'].includes(e.status))) fail('Metode pembayaran tidak bisa diganti karena kelas ini sudah punya peserta.');
+        }
+        if (next.paymentMethod === 'CW' && !hasTarget(next)) fail('Corporate Wallet wajib mengisi Target Wajib Kelas.');
+        if (['CW', 'GW'].includes(next.paymentMethod)) {
+          const w = (db.lmsWallets || []).find((x) => x.id === next.walletId);
+          if (!w) fail('Pilih wallet pembayar.');
+          if (w.status !== 'ACTIVE') fail(`Wallet "${w.name}" nonaktif.`);
+          if (w.type !== next.paymentMethod) fail(`Wallet "${w.name}" tidak sesuai dengan metode pembayaran.`);
+          // Saldo kelas ini di wallet yang sama dilepas dulu sebelum ditahan ulang: yang masih
+          // ditahan dibatalkan, yang sudah dipotong dikembalikan.
+          const held = k.walletPayment?.txId && ['PENDING', 'PAID'].includes(k.walletPayment.status) && k.walletPayment.walletId === w.id ? Number(k.walletPayment.amount) || 0 : 0;
+          const short = (Number(next.priceVendor) || 0) - (walletAvailable(w) + held);
+          if (short > 0) fail(`Saldo tersedia "${w.name}" tidak cukup untuk Harga Vendor (kurang Rp ${short.toLocaleString('id-ID')}).`);
+        }
+      }
+    }
+    Object.assign(k, clone(patch));
+    // Wallet, metode, atau Harga Vendor berubah: batalkan permintaan lama (atau kembalikan
+    // saldo yang sudah dipotong), lalu ajukan yang baru.
+    let refunded = 0;
+    if (holdChanged || (patch.walletId && k.walletPayment?.status === 'REJECTED')) {
+      refunded = refundClassWallet(db, k, course?.title || '', by || 'Admin Corpu');
       cancelClassWalletRequest(db, k, 'Admin Corpu');
       if (['CW', 'GW'].includes(k.paymentMethod)) chargeClassWallet(db, k, course?.title || '', 'Admin Corpu');
       else k.walletPayment = null;
     }
-    if (changed.length) logChange(course, by, `Kelas ${k.name} diubah`, changed.map((f) => FIELD_NAMES[f]).join(', '), k.id);
+    const fields = [...new Set(changed.map((f) => FIELD_NAMES[f] || 'atribut kelas'))].join(', ');
+    if (changed.length) logChange(course, by, `Kelas ${k.name} diubah`, refunded ? `${fields}; Rp ${refunded.toLocaleString('id-ID')} dikembalikan ke wallet lama` : fields, k.id);
+    // Kelas yang sedang tampil: peserta target baru langsung didaftarkan (saat Freeze
+    // menunggu diaktifkan kembali), dan Vendor penyelenggara diberi tahu.
+    if (!walletFix && changed.length) {
+      if (live && changed.includes('target')) autoEnrollTargets(db, k, now());
+      if (course?.organizerType !== 'corpu' && course?.vendorId) notify(db, { category: 'KURSUS', to: `vendor:${course.vendorId}`, title: 'Kelas diubah Admin', subject: `${course.title} · ${k.name} · ${fields}`, from: by, link: '/vendor/kursus' });
+      // Peserta terdaftar diberi tahu bila jadwal atau lokasi kelasnya berubah (dikonfirmasi user 2026-12-09).
+      const when = changed.some((f) => SCHEDULE_FIELDS.includes(f));
+      const where = changed.some((f) => PLACE_FIELDS.includes(f));
+      if (when || where) {
+        const info = [`${course?.title || ''} · ${k.name}`];
+        if (when) info.push(`Jadwal baru: ${formatDateRange(k.startDate, k.noEndDate ? null : k.endDate)}${k.startTime ? `, pukul ${k.startTime}${k.endTime && !k.noEndDate ? `–${k.endTime}` : ''}` : ''}`);
+        if (where) info.push(`Tempat: ${[METHODS[k.method]?.label, k.location, k.city].filter(Boolean).join(', ') || '-'}`);
+        db.enrollments
+          .filter((e) => e.classId === k.id && ['ONGOING', 'PENDING_APPROVAL'].includes(e.status))
+          .forEach((e) => notify(db, { category: 'KURSUS', to: e.userId, title: `${when && where ? 'Jadwal dan lokasi' : when ? 'Jadwal' : 'Lokasi'} kelas diubah`, subject: info.join(' · '), link: e.status === 'ONGOING' ? `/belajar/kelas/${e.id}` : `/belajar/kursus/${k.courseId}` }));
+      }
+    }
     return changed.length;
   });
 }
@@ -2044,23 +2201,66 @@ function notifyArchive(db, c, k, archived, by) {
     .forEach((e) => notify(db, { category: 'KURSUS', to: e.userId, title: archived ? `${title}, Anda tetap bisa menyelesaikannya` : title, subject, link: `/belajar/kelas/${e.id}` }));
 }
 
-export async function setArchived({ kind, id, archived, by = null }) {
+const stateReason = (reason, on) => {
+  const text = (reason || '').trim();
+  if (on && text.length < MIN_REASON) fail(`Tuliskan alasannya, minimal ${MIN_REASON} huruf.`);
+  return text;
+};
+
+export async function setArchived({ kind, id, archived, reason = '', by = null, scope = null }) {
   await wait();
   return mutate((db) => {
+    assertCourseScope(scope, db.courses.find((x) => x.id === (kind === 'course' ? id : db.classes.find((q) => q.id === id)?.courseId)));
+    const note = stateReason(reason, archived);
     if (kind === 'course') {
       const c = db.courses.find((x) => x.id === id);
       if (!c) fail('Kursus tidak ditemukan.');
       c.archived = archived;
-      logChange(c, by, archived ? 'Kursus diarsipkan' : 'Kursus dipulihkan dari arsip');
+      // Arsip menggantikan Freeze; dipulihkan = langsung terbit lagi.
+      Object.assign(c, { frozen: false, stateReason: archived ? note : '' });
+      logChange(c, by, archived ? 'Kursus diarsipkan' : 'Kursus dipulihkan dari arsip', note);
       notifyArchive(db, c, null, archived, by);
       return archived;
     }
     const k = db.classes.find((x) => x.id === id);
     if (!k) fail('Kelas tidak ditemukan.');
     k.archived = archived;
-    logChange(db.courses.find((c) => c.id === k.courseId), by, `${archived ? 'Kelas diarsipkan' : 'Kelas dipulihkan'}: ${k.name}`, '', k.id);
+    Object.assign(k, { frozen: false, stateReason: archived ? note : '' });
+    logChange(db.courses.find((c) => c.id === k.courseId), by, `${archived ? 'Kelas diarsipkan' : 'Kelas dipulihkan'}: ${k.name}`, note, k.id);
     notifyArchive(db, db.courses.find((c) => c.id === k.courseId), k, archived, by);
     return archived;
+  });
+}
+
+// Freeze = ditutup sementara (catatan user 2026-12-09): hilang dari katalog dan
+// tidak bisa didaftari, peserta terdaftar tetap belajar, data kelas boleh diubah.
+function notifyFreeze(db, c, k, frozen, by, note) {
+  const title = `${k ? 'Kelas' : 'Kursus'} ${frozen ? 'di-freeze sementara' : 'diaktifkan kembali'}`;
+  const name = k ? `${c.title} · ${k.name}` : c.title;
+  if (c.organizerType !== 'corpu' && c.vendorId) notify(db, { category: 'KURSUS', to: `vendor:${c.vendorId}`, title, subject: frozen && note ? `${name} · Alasan: ${note}` : name, from: by, link: '/vendor/kursus' });
+  db.enrollments
+    .filter((e) => e.status === 'ONGOING' && e.courseId === c.id && (!k || e.classId === k.id))
+    .forEach((e) => notify(db, { category: 'KURSUS', to: e.userId, title: frozen ? `${title}, Anda tetap bisa menyelesaikannya` : title, subject: name, link: `/belajar/kelas/${e.id}` }));
+}
+
+export async function setFrozen({ kind, id, frozen, reason = '', by = null, scope = null }) {
+  await wait();
+  return mutate((db) => {
+    const note = stateReason(reason, frozen);
+    const k = kind === 'class' ? db.classes.find((x) => x.id === id) : null;
+    if (kind === 'class' && !k) fail('Kelas tidak ditemukan.');
+    const c = db.courses.find((x) => x.id === (k ? k.courseId : id));
+    if (!c) fail('Kursus tidak ditemukan.');
+    assertCourseScope(scope, c);
+    const item = k || c;
+    if (item.archived) fail(`${k ? 'Kelas' : 'Kursus'} ini diarsipkan. Pulihkan dulu sebelum di-freeze.`);
+    if (!!item.frozen === frozen) return frozen;
+    Object.assign(item, { frozen, stateReason: frozen ? note : '', frozenAt: frozen ? now() : null, frozenBy: frozen ? by : null });
+    logChange(c, by, k ? `${frozen ? 'Kelas di-freeze' : 'Kelas diaktifkan kembali'}: ${k.name}` : frozen ? 'Kursus di-freeze' : 'Kursus diaktifkan kembali', note, k?.id || null);
+    // Target wajib bisa berubah selama Freeze: peserta target baru didaftarkan saat aktif lagi.
+    if (!frozen && !c.frozen) db.classes.filter((x) => (k ? x.id === k.id : x.courseId === c.id) && !x.archived && !x.frozen).forEach((x) => autoEnrollTargets(db, x, now()));
+    notifyFreeze(db, c, k, frozen, by, note);
+    return frozen;
   });
 }
 

@@ -297,7 +297,7 @@ export async function getTeamMembers({ userId }) {
         courses: enr
           .map((e) => {
             const k = classOf(e);
-            return k && { id: e.id, title: db.courses.find((c) => c.id === e.courseId)?.title || '-', className: k.name, startDate: k.startDate, endDate: k.endDate, noEndDate: !!k.noEndDate, status: e.status, assigned: !!e.assigned, progress: enrollmentProgress(e, k).pct, postTest: e.progress?.postTest?.score ?? null };
+            return k && { id: e.id, courseId: e.courseId, title: db.courses.find((c) => c.id === e.courseId)?.title || '-', className: k.name, startDate: k.startDate, endDate: k.endDate, noEndDate: !!k.noEndDate, status: e.status, assigned: !!e.assigned, progress: enrollmentProgress(e, k).pct, postTest: e.progress?.postTest?.score ?? null };
           })
           .filter(Boolean),
       };

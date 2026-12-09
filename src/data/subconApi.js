@@ -143,6 +143,8 @@ export async function saveSubconRequest({ scope, id = null, values, submit = fal
     if (kind === 'CLASS') {
       const c = values.courseId ? ownCourses(db, s).find((x) => x.id === values.courseId && x.vendorId === s.vendorId) : null;
       if (values.courseId && !c) fail('Kursus ini bukan kursus terbit milik Anda bersama Vendor induk.');
+      // Kursus Freeze: Vendor tidak boleh mengajukan kelas baru, jadi usulan Subcon juga ditutup.
+      if (c && db.courses.find((x) => x.id === c.id)?.frozen) fail('Kursus ini sedang Freeze. Kelas baru bisa diajukan setelah Admin Corpu mengaktifkannya kembali.');
       fields = { courseId: c?.id || null, title: c?.title || '', category: c?.category || '', description: '', objective: '', entityId: c?.entityId || v?.entityId };
     } else {
       fields = { courseId: null, title: (values.title || '').trim(), category: values.category || '', description: (values.description || '').trim(), objective: (values.objective || '').trim() };

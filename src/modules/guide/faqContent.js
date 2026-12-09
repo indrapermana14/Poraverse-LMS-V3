@@ -24,7 +24,7 @@ const TICKET_ADMIN = { name: 'Mengelola bantuan', items: [
 ] };
 
 const MATERIAL = [
-  ['Jenis materi apa saja yang bisa dibuat?', 'Video (MP4, WEBM, MOV, maksimal 500 MB), Artikel, Dokumen (PDF, PPTX, DOCX), Link, dan Kuis.', 'f-materi', ''],
+  ['Jenis materi apa saja yang bisa dibuat?', 'Video (MP4, WEBM, MOV, berkas sampai 2 GB dan dikompres otomatis di perangkat Anda), Artikel, Dokumen (PDF, PPTX, DOCX), Link, dan Kuis.', 'f-materi', ''],
   ['Apa yang harus diisi di setiap chapter?', 'Nama, tipe, Learning Hours lebih dari 0 menit, dan isi sesuai tipenya. Ringkasan dan poin penting opsional.', 'f-materi', ''],
   ['Bagaimana soal dinilai?', 'Pilihan ganda dinilai otomatis. Essay dan unggah file hanya dihitung sudah dikerjakan; penilaiannya di luar sistem.', 'f-materi', ''],
   ['Kenapa soal pilihan ganda dianggap belum lengkap?', 'Pertanyaan harus terisi dan pilihan minimal dua. Di pre-test dan post-test minimal satu pilihan harus diberi poin; di kuis chapter satu jawaban benar harus ditandai.', 'f-materi', ''],
@@ -71,7 +71,7 @@ const FAQ = {
     ] },
     { name: 'Sertifikat dan Learning Hour', items: [
       ['Kapan Learning Hour bertambah?', 'Saat chapter ditandai selesai, dan saat sertifikat luar LMS disetujui Admin.', 'p-sertifikat', '/belajar/perkembangan'],
-      ['Bagaimana menambah sertifikat dari luar LMS?', 'Buka Pengembangan Saya, bagian Sertifikat, klik Tambah sertifikat luar LMS, isi formulir, dan unggah berkas.', 'p-sertifikat', '/belajar/perkembangan?tab=sertifikat'],
+      ['Bagaimana menambah sertifikat dari luar LMS?', 'Buka Pengembangan Saya, bagian Sertifikat, klik Tambah sertifikat, pilih Tambah pelatihan luar LMS, isi formulir, dan unggah berkas.', 'p-sertifikat', '/belajar/perkembangan?tab=sertifikat'],
       ['Kenapa LH dari sertifikat saya belum bertambah?', 'Admin belum menyetujuinya. LH ditambahkan setelah disetujui, dan Admin boleh mengoreksi menitnya.', 'p-sertifikat', ''],
       ['Learning Hour diisi dalam apa?', 'Menit, 1 sampai 30.000. Contoh: 2 jam ditulis 120.', 'p-sertifikat', ''],
       ['Sertifikat tahun lalu menambah LH tahun ini?', 'Tidak. LH dihitung pada tahun terbit sertifikat.', 'p-sertifikat', ''],
@@ -191,6 +191,8 @@ const FAQ = {
   crpu: [
     { name: 'Review dan persetujuan', items: [
       ['Di mana semua pengajuan kursus dan kelas?', 'Di Antrean Review, dikelompokkan menurut tahapnya.', 'a-review', '/crpu/review'],
+      ['Apa bedanya Antrean Review dengan Tugas Saya?', 'Antrean Review berisi semua pengajuan kursus dan kelas yang butuh keputusan Anda, termasuk riwayatnya. Tugas Saya memantau permintaan yang Anda kirim ke Vendor dan materi kelas yang mendekati jadwal. Pengajuan dari permintaan Anda muncul di keduanya; keputusannya diambil di layar review yang sama.', 'a-review', '/crpu/review'],
+      ['Bagaimana menyaring Antrean Review?', 'Pilih Kursus baru atau Kelas baru di Semua pengajuan, dan atur rentang di Semua tanggal dikirim. Tanggalnya tampil di kolom Dikirim. Angka di tab tidak ikut tersaring.', 'a-review', '/crpu/review'],
       ['Apa yang terjadi saat saya klik Setujui dan terbitkan?', 'Kelas langsung tampil, peserta wajib terdaftar otomatis, dan saldo wallet pembayar ditahan.', 'a-review', ''],
       ['Kenapa kursus gagal diterbitkan?', 'Saldo tersedia wallet kurang dari Harga Vendor, atau wallet pembayarnya nonaktif.', 'a-review', ''],
       ['Apa beda Minta revisi dan Tolak?', 'Revisi mengembalikan ke Vendor untuk diperbaiki, wajib satu catatan. Tolak menutup pengajuan, wajib alasan minimal 10 huruf.', 'a-review', ''],
@@ -206,7 +208,14 @@ const FAQ = {
       ['Bagaimana membatalkan permintaan ke Vendor?', 'Bisa selama Vendor belum menjawab, dari Tugas Saya.', 'a-tugas', '/crpu/tugas'],
       ['Bagaimana menambah kelas baru?', 'Buka detail kursus, klik Tambah kelas. Isian kelas terakhir disalin, cukup isi jadwal dan periksa sisanya.', 'a-kelas', '/crpu/kursus'],
       ['Bagaimana mencari kursus dengan Evaluasi Level 3?', 'Di Semua Kursus, pilih filter Level evaluasi. Kursus tampil bila salah satu kelasnya memakai level itu.', 'a-kursus', '/crpu/kursus'],
-      ['Apa yang terjadi bila kursus diarsipkan?', 'Hilang dari katalog dan tidak bisa didaftari. Peserta yang sudah terdaftar tetap bisa menyelesaikan.', 'a-kursus', '/crpu/kursus'],
+      ['Apa yang terjadi bila kursus diarsipkan?', 'Hilang dari katalog dan tidak bisa didaftari. Peserta yang sudah terdaftar tetap bisa menyelesaikan. Data kelasnya tidak bisa diubah.', 'a-kursus', '/crpu/kursus'],
+      ['Apa bedanya Freeze dengan Arsipkan?', 'Freeze menutup sementara: kursus atau kelas hilang dari katalog dan tidak bisa didaftari, datanya tetap bisa diubah, lalu bisa diaktifkan kembali. Arsipkan menutup tetap dan datanya tidak bisa diubah sampai dipulihkan. Di keduanya, peserta yang sudah terdaftar tetap bisa belajar.', 'a-kursus', '/crpu/kursus'],
+      ['Bagaimana mengubah jadwal atau trainer kelas yang sudah terbit?', 'Buka kursusnya dari Semua Kursus, klik Ubah di tab Kelas, lalu simpan. Tidak perlu Freeze; perubahan langsung berlaku dan Vendor penyelenggara diberi tahu. Bila jadwal atau lokasi berubah, peserta terdaftar juga mendapat notifikasi. Pakai Freeze hanya bila kelas perlu ditutup dulu dari pendaftaran.', 'a-kursus', '/crpu/kursus'],
+      ['Bisakah Vendor mengajukan kelas baru di kursus yang sedang Freeze?', 'Tidak. Tombol Ajukan kelas baru di Kursus Saya nonaktif sampai kursus diaktifkan kembali, dan draft pengajuan kelas yang sudah ada belum bisa dikirim.', 'a-kursus', '/crpu/kursus'],
+      ['Kenapa tombol Tambah kelas nonaktif atau pengajuan kelas tidak bisa disetujui?', 'Kursusnya sedang Freeze. Selama Freeze tidak ada kelas baru: Admin Corpu tidak bisa menambah atau menerbitkan kelas, dan pengajuan kelas dari Vendor belum bisa disetujui (revisi dan tolak tetap bisa). Aktifkan kembali kursusnya dulu.', 'a-kursus', '/crpu/kursus'],
+      ['Kursus mana saja yang bisa saya ubah sebagai Admin Corpu?', 'Admin Corpu Pusat bisa mengubah semua kursus dan kelas terbit, termasuk yang dibuat Vendor. Admin Corpu Entitas hanya kursus dan kelas milik entitasnya dan anak perusahaannya (sampai cucu dan cicit). Kursus entitas lain tidak tampil di Semua Kursus dan tidak bisa dibuka lewat tautan langsung.', 'a-kursus', '/crpu/kursus'],
+      ['Bisakah harga atau wallet pembayar kelas terbit diubah?', 'Bisa, lewat tombol Ubah di tab Kelas. Harga katalog baru hanya berlaku untuk pendaftar berikutnya. Bila wallet pembayar atau Harga Vendor diubah, permintaan pembayaran lama dibatalkan dan yang baru dikirim ke approver. Bila pembayaran lama sudah disetujui, saldo yang sudah dipotong dikembalikan ke wallet lama. Metode pembayaran tidak bisa diganti bila kelas sudah punya peserta.', 'a-kursus', '/crpu/kursus'],
+      ['Kenapa jadwal, wallet pembayar, dan Harga Vendor sebuah kelas terkunci?', 'Kelasnya sudah selesai dan pembayarannya sudah dipotong dari wallet. Untuk kelas yang sudah selesai saldo tidak dikembalikan, jadi jadwal, metode pembayaran, wallet pembayar, dan Harga Vendor tidak bisa diubah. Data lain tetap bisa diubah.', 'a-kursus', '/crpu/kursus'],
       ['Bagaimana mengatur kursus di beranda peserta?', 'Buka Atur Rekomendasi. Satu daftar maksimal delapan kursus aktif; daftar Wajib butuh batas waktu.', 'a-rekomendasi', '/crpu/rekomendasi'],
     ] },
     { name: 'Isian kursus dan kelas', items: CLASS_FORM },

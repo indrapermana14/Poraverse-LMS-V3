@@ -22,7 +22,7 @@ import {
   ThemeIcon,
 } from '@mantine/core';
 import { DatePicker } from '@mantine/dates';
-import { useViewportSize } from '@mantine/hooks';
+import { useElementSize, useViewportSize } from '@mantine/hooks';
 import { IconCircleCheck, IconDownload, IconFileUpload, IconQrcode, IconRefresh, IconShieldCheck } from '@tabler/icons-react';
 import { CERT_CHANNELS } from '@/data/seedExtra';
 import { CERT_RECORD_STATUS } from '@/data/rules';
@@ -475,13 +475,21 @@ export function AddExternalModal({ opened, onClose, userId }) {
 export const lastSyncText = (at) => (at ? `Sinkronisasi terakhir ${formatDateTime(at)}` : 'Belum pernah disinkronkan');
 
 // Sertifikat kelas LMS milik peserta, digambar dengan template yang dipilih kelas.
+// `width` adalah lebar paling besar: di kartu yang lebih sempit sertifikat
+// mengecil mengikuti kartunya supaya tidak keluar dari kartu.
 export function EarnedCertificate({ enrollmentId, type, width = 320 }) {
   const { data: r } = useCertRecord(`lms-${enrollmentId}-${type}`);
-  if (!r) return <Box sx={{ height: width * 0.7, background: '#F1F4F8', borderRadius: 8 }} />;
-  const tpl = r.template || channelTemplate(r);
+  const { ref, width: room } = useElementSize();
+  const w = room ? Math.min(width, Math.floor(room) - 2) : 0; // 2 = garis tepi kiri dan kanan
+  const tpl = r ? r.template || channelTemplate(r) : null;
   return (
-    <Box sx={{ border: '1px solid #E4E8EE', display: 'inline-block', lineHeight: 0 }}>
-      <CertificateStage template={tpl} data={certVars(r, tpl)} width={width} />
+    <Box ref={ref} sx={{ width: '100%', textAlign: 'center', lineHeight: 0 }}>
+      {!r && <Box sx={{ height: (w || width) * 0.7, maxWidth: width, margin: '0 auto', background: '#F1F4F8', borderRadius: 8 }} />}
+      {r && w > 0 && (
+        <Box sx={{ border: '1px solid #E4E8EE', display: 'inline-block', lineHeight: 0 }}>
+          <CertificateStage template={tpl} data={certVars(r, tpl)} width={w} />
+        </Box>
+      )}
     </Box>
   );
 }

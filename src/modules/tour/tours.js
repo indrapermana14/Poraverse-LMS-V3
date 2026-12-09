@@ -40,7 +40,7 @@ const BUY = {
   title: 'Membeli kursus',
   desc: 'Mencari kursus, memilih batch, dan membayar dengan wallet.',
   steps: [
-    { path: '/belajar', target: { text: 'Jelajah per rumpun jabatan' }, title: 'Pilih dari beranda', body: 'Pilih rumpun jabatan untuk melihat semua kursusnya, atau klik kartu kursus di baris rekomendasi dan populer untuk membuka detail.' },
+    { path: '/belajar', target: { text: 'Jelajah per rumpun jabatan' }, title: 'Pilih dari beranda', body: 'Pilih rumpun jabatan untuk melihat semua kursusnya, atau klik kartu kursus di baris kursus baru dan populer untuk membuka detail.' },
     { path: buyCoursePath, target: { text: 'Pilih batch' }, title: 'Pilih batch', body: 'Pilih jadwal kelas yang cocok. Tanggal, cara belajar, harga, dan sisa kursi terlihat di sini.' },
     { path: buyCoursePath, target: { text: 'Bayar dengan' }, title: 'Cara bayar', body: 'Kursus berbayar memakai **Individual Wallet** Anda. Kelas yang dibayar perusahaan (Corporate/Group Wallet) tidak memotong saldo Anda.' },
     { path: buyCoursePath, target: { text: 'Daftar dan bayar' }, title: 'Daftar dan bayar', body: 'Klik untuk mendaftar. Ringkasan harga muncul dulu sebelum saldo dipotong. Beberapa kelas perlu persetujuan Admin atau izin atasan.' },
@@ -64,14 +64,14 @@ const CONTINUE = {
 const GROWTH = {
   id: 'kembang',
   title: 'Pengembangan diri',
-  desc: 'Jam belajar, hal yang perlu perhatian, kursus mandatori, fundamental, rekomendasi, dan sertifikat.',
+  desc: 'Jam belajar, hal yang perlu perhatian, kursus mandatori, fundamental, rekomendasi, general, dan sertifikat.',
   steps: [
     { path: '/belajar/perkembangan', target: { text: 'Jam belajar tahun ini' }, title: 'Jam belajar', body: 'Total Learning Hours tahun ini dari kursus dan sertifikat. Klik kartunya untuk rincian per bulan.' },
     { path: '/belajar/perkembangan', target: { text: 'Perlu perhatian' }, title: 'Perlu perhatian', body: 'Kursus mandatori, sertifikat yang segera berakhir, pendaftaran, dan wallet yang perlu Anda tindak lanjuti.' },
     { path: '/belajar/perkembangan', target: { text: 'Mandatori', sel: '[role=tab], button' }, title: 'Mandatori', body: 'Kursus sesuai rumpun dan fungsi jabatan Anda, PICA, dan kursus yang ditugaskan kepada Anda.' },
     { path: '/belajar/perkembangan', target: { text: 'Fundamental', sel: '[role=tab], button' }, title: 'Fundamental', body: 'Pelatihan dasar untuk seluruh pekerja yang ditetapkan Admin Corpu.' },
     { path: '/belajar/perkembangan', target: { text: 'Rekomendasi', sel: '[role=tab], button' }, title: 'Rekomendasi', body: 'Kursus sesuai aspirasi karier Anda (IPD) dan kursus satu rumpun dengan fungsi berbeda.' },
-    { path: '/belajar/perkembangan', target: { text: 'Sertifikat', sel: '[role=tab], button' }, title: 'Sertifikat', body: 'Riwayat kursus beserta sertifikatnya. Tambah pelatihan luar LMS atau unggah sertifikat keahlian untuk diverifikasi Admin.' },
+    { path: '/belajar/perkembangan', target: { text: 'Sertifikat', sel: '[role=tab], button' }, title: 'Sertifikat', body: 'Riwayat kursus beserta sertifikatnya. Lewat tombol Tambah sertifikat, tambah pelatihan luar LMS atau unggah sertifikat keahlian untuk diverifikasi Admin.' },
   ],
 };
 
@@ -97,7 +97,7 @@ const ADMIN_CREATE = {
     { path: '/crpu/buat', target: { text: 'Tentang kursus' }, title: 'Empat tahap', body: '**Tentang kursus**, **Kelas dan jadwal**, **Materi**, lalu **Periksa dan terbitkan**. Draft tersimpan otomatis.' },
     { path: '/crpu/buat', target: { text: 'Perlu diketahui' }, title: 'Perlu diketahui', body: 'Bila penyelenggaranya Vendor, kursus dikirim sebagai permintaan ke Vendor dan Vendor boleh melengkapinya.' },
     { path: '/crpu/buat', target: { text: 'Mulai mengisi', sel: 'button' }, title: 'Mulai mengisi', body: 'Klik untuk mulai. Anda bisa berhenti kapan saja dan melanjutkan dari draft.' },
-    { path: '/crpu/kursus', target: { prefix: 'Terbit (' }, title: 'Semua Kursus', body: 'Kursus yang sudah terbit dikelola di **Semua Kursus**: ubah, tambah kelas, lihat peserta, atau arsipkan.' },
+    { path: '/crpu/kursus', target: { prefix: 'Terbit (' }, title: 'Semua Kursus', body: 'Kursus yang sudah terbit dikelola di **Semua Kursus**: lihat ringkasannya, tambah kelas, lihat peserta, freeze sementara, atau arsipkan.' },
   ],
 };
 

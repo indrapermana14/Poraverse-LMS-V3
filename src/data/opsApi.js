@@ -482,6 +482,35 @@ export function cancelClassWalletRequest(db, cls, actor) {
   }
 }
 
+// Pembayaran kelas yang sudah disetujui (saldo sudah dipotong) diubah saat Freeze
+// (dikonfirmasi user 2026-12-09): seluruh Harga Vendor dikembalikan ke wallet lama,
+// lalu pembayaran baru diajukan lagi ke approver. Mengembalikan jumlahnya.
+export function refundClassWallet(db, cls, courseTitle, actor) {
+  const p = cls.walletPayment;
+  if (!p?.txId || p.status !== 'PAID') return 0;
+  const w = (db.lmsWallets || []).find((x) => x.id === p.walletId);
+  const t = w?.transactions.find((x) => x.id === p.txId);
+  const amount = Number(t?.amount) || 0;
+  if (!w || !t || txStatus(t) !== 'APPROVED' || !amount) return 0;
+  w.balance += amount;
+  w.transactions.push({
+    id: uid('wt'),
+    at: now(),
+    year: budgetYear(db),
+    type: 'REFUND',
+    amount,
+    note: `Pengembalian Harga Vendor kelas · pembayaran diubah ${actor}`,
+    courseTitle,
+    className: cls.name,
+    classId: cls.id,
+    refundOf: t.id,
+    requester: actor,
+    approver: '',
+  });
+  notify(db, { category: 'WALLET', to: `admin:${w.entityId}`, title: 'Harga Vendor kelas dikembalikan ke wallet', subject: `${courseTitle} · ${cls.name} · ${rpText(amount)}`, from: actor, link: '/crpu/wallet' });
+  return amount;
+}
+
 // Permintaan pembayaran kelas yang menunggu persetujuan (halaman Persetujuan).
 export async function getWalletPayments({ scope } = {}) {
   await wait();

@@ -82,7 +82,7 @@ export default function Explore() {
           </Box>
         )
       ) : (
-        <CourseExplorer key={params.toString()} courses={data} pageSize={12} initialCategory={params.get('kategori')} initialSort={params.get('urut') || 'newest'} initialCert={params.get('sertifikat')} initialQuery={params.get('q') || ''} initialPrice={params.get('harga') || 'all'} />
+        <CourseExplorer key={params.toString()} courses={data} pageSize={12} initialCategory={params.get('kategori')} initialSort={params.get('urut') || 'newest'} initialQuery={params.get('q') || ''} initialPrice={params.get('harga') || 'all'} />
       )}
     </Container>
   );

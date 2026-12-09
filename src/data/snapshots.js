@@ -14,6 +14,8 @@ export const SNAPSHOTS = {
   // Commit terakhir sebelum 1.22.0 (isi sama dengan rilis eab2b54, ditambah tampilan 1.20.0).
   '1.21.0': '29f8478',
   '1.22.0': 'a7c96ff',
+  // Commit terakhir sebelum 1.24.0 (rilis 7e66be3 ditambah tampilan 1.21.0 dan 1.22.0).
+  '1.23.0': '2d73858',
 };
 
 const num = (v) => v.split('.').map(Number);
@@ -35,6 +37,6 @@ export function snapshotOf(v) {
 
 // Self-check kecil: dijalankan sekali saat modul dimuat di mode dev.
 if (import.meta.env?.DEV) {
-  const expect = { '1.9.0': null, '1.10.0': '1.10.0', '1.12.1': '1.18.0', '1.18.0': '1.18.0', '1.19.0': '1.19.0', '1.20.0': '1.20.0', '1.21.0': null };
+  const expect = { '1.9.0': null, '1.10.0': '1.10.0', '1.12.1': '1.18.0', '1.18.0': '1.18.0', '1.19.0': '1.19.0', '1.20.0': '1.20.0', '1.22.0': '1.22.0', '1.23.0': '1.23.0', '99.0.0': null }; // 99.0.0 = versi yang lebih baru dari snapshot terakhir
   Object.entries(expect).forEach(([v, s]) => console.assert(snapshotOf(v) === s, `snapshotOf(${v}) harus ${s}`));
 }

@@ -37,9 +37,11 @@ export function applySalesClose(db, today = todayIso()) {
   (db.classes || [])
     // salesCloseDate hanya ada di kelas yang dijual sejak aturan ini berlaku, jadi
     // kelas lama yang sudah lewat tidak ikut diperiksa.
-    .filter((k) => k.salesCloseDate && !k.salesResult && !k.archived && (k.paymentMethod || 'IW') === 'IW' && Number(k.minParticipants) > 0 && k.startDate && addDays(k.startDate, -1) <= today)
+    .filter((k) => k.salesCloseDate && !k.salesResult && !k.archived && !k.frozen && (k.paymentMethod || 'IW') === 'IW' && Number(k.minParticipants) > 0 && k.startDate && addDays(k.startDate, -1) <= today)
     .forEach((k) => {
       const course = (db.courses || []).find((c) => c.id === k.courseId);
+      // Kursus/kelas Freeze: penjualan dijeda, jadi tidak dibatalkan otomatis selama Freeze.
+      if (course?.frozen) return;
       const active = (db.enrollments || []).filter((e) => e.classId === k.id && !ENDED_ENROLLMENT.includes(e.status));
       const min = Number(k.minParticipants) || 0;
       changed = true;

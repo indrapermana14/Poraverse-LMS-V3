@@ -25,6 +25,7 @@ kelas, dan chapter, serta pengalaman peserta.
 | Kode LMS v1 (lama) | `~/Documents/src/ilcs/portaverse/FE/lms-frontend` | Hanya dibaca sebagai referensi; jangan diubah |
 | Prototype yang sudah tayang | https://poraverse-lms-v3.vercel.app/ | Prototype Vite ini; proyek Vercel `poraverse-lms-v3`, otomatis deploy dari `main` repo Poraverse-LMS-V3 (sejak 2026-11-17) |
 | Prototype acuan Next.js | https://enhancement-lms.vercel.app/ | Proyek `Enhancement-LMS-V2-Nextjs`, bukan prototype ini |
+| Selisih fitur v1, v2, v3 | `docs/analisis/2026-12-09-selisih-fitur-v1-v2-v3.md` | Fitur v2 yang belum ada di v3 dan fitur v1 yang hilang di v2; dari pembacaan kode 2026-12-09 |
 
 Urutan membaca saat butuh memahami fitur lama: dokumentasi modul → diagram
 teks di `docs/Docs-LMS-Old/File MD/` → kode lama. Gambar PNG hanya dibuka
@@ -146,7 +147,7 @@ Versi teks ada di `docs/Docs-LMS-Old/File MD/`; versi gambar di subfolder
 - **Kanvas sertifikat:** konva + react-konva (disetujui 2026-11-16, [[2026-11-16-sertifikat-trainer-assessment]])
 - **Isian periode:** daterangepicker 4.0.2 (disetujui 2026-11-20, [[2026-11-20-plugin-daterangepicker]])
 - **Text editor deskripsi/outline kursus:** tiptap 2.10.3 (disetujui 2026-11-30, [[2026-11-30-catatan-uji-vendor]])
-- **Kompres video singkat di browser:** mediabunny 1.66.5 (disetujui 2026-12-09, [[2026-12-09-kompres-video-singkat]])
+- **Kompres video di browser (video singkat dan video materi):** mediabunny 1.66.5 (disetujui 2026-12-09, [[2026-12-09-kompres-video-singkat]], [[2026-12-09-kompres-video-materi]])
 - **Gaya visual sisi peserta:** mengambil pola dari platform kursus dan
   streaming modern (Coursera, Udemy, Netflix): katalog berbasis kartu,
   baris rekomendasi, "lanjutkan belajar", progres yang jelas. Pola
@@ -202,10 +203,13 @@ lihat [[2026-11-12-flow-dan-layout-putaran-1]] dan
 | Kursus buatan Admin dengan penyelenggara Vendor dikirim sebagai permintaan (2 langkah), Vendor boleh mengubah | Selesai (2026-11-25, [[2026-11-25-kursus-vendor-sebagai-permintaan]]) |
 | Catatan user Fase 4: Master Vendor (tipe, masa berlaku, Aktif/Freeze/Nonaktif), Vendor "Kerjakan sendiri"; menu Tugas Saya (permintaan + materi) untuk Vendor, Admin Corpu, Superadmin | Selesai (2026-11-19, [[2026-11-19-fase-4-master-vendor-dan-subcon]]) |
 | Beranda Portaverse (`/`): kartu modul KMS–EM, statistik, agenda, pemberitahuan, proses kursus; pemilih peran di `/masuk` | Selesai (2026-12-07, [[2026-12-07-beranda-portaverse]]) |
-| Analitik peserta (Beranda, Pengembangan Saya: Dashboard, Mandatori, Fundamental, Rekomendasi, Sertifikat) dan Dashboard Tim Saya untuk atasan | Selesai (2026-12-08, [[2026-12-08-analitik-grafik-dan-unduh-data]]) |
+| Analitik peserta (Beranda, Pengembangan Saya: Dashboard, Mandatori, Fundamental, Rekomendasi, General, Sertifikat; General sejak 2026-12-09) dan Dashboard Tim Saya untuk atasan | Selesai (2026-12-08, [[2026-12-08-analitik-grafik-dan-unduh-data]]) |
 | Manajemen Kompetensi: kamus kompetensi, pemetaan ke fungsi jabatan (rumpun ikut), Inti/Kepemimpinan semua fungsi; Pusat + SA kelola, Entitas lihat; saran kompetensi di form kelas | Selesai (2026-12-09, [[2026-12-09-manajemen-kompetensi]]) |
 | Video singkat di Beranda peserta: ulasan peserta, Kelola Video Admin Corpu/Vendor, sasaran entitas/rumpun, masa tayang, kompres di browser (1 GB → maks. 50 MB, maks. 1 menit) | Selesai (2026-12-09, [[2026-12-09-video-singkat]], [[2026-12-09-kompres-video-singkat]]) |
+| Video materi chapter: kompres di browser sebelum diunggah (asli sampai 2 GB; hasil < 100 MB bila bisa, maks. 200 MB selama masih tajam; video panjang boleh lebih; resolusi dan durasi tetap) | Selesai (2026-12-09, [[2026-12-09-kompres-video-materi]]) |
 | Grafik beragam (garis, donat, pai, radar, corong, meteran) dan "Unduh data" di Dashboard LMS, Analitik sertifikat, Analitik wallet, Dashboard Tiket | Selesai (2026-12-08, [[2026-12-08-analitik-grafik-dan-unduh-data]]) |
+| Semua Kursus: dashboard di atas tabel (ringkasan + grafik) dan status Freeze/Arsipkan untuk kursus dan kelas (alasan wajib) | Selesai (2026-12-09, [[2026-12-09-freeze-dan-dashboard-semua-kursus]]) |
+| Admin mengubah kursus dan kelas terbit tanpa Freeze, termasuk buatan Vendor; Pusat semua kursus, Entitas hanya entitasnya dan turunannya | Selesai (2026-12-09, [[2026-12-09-cakupan-admin-ubah-kursus-terbit]]) |
 
 ## Belum diputuskan
 
@@ -228,6 +232,7 @@ Tanyakan dulu sebelum mengasumsikan salah satu dari ini:
   diputuskan untuk prototype: review + publikasi digabung; kelas baru hanya
   direview bagian kelasnya. Rantai pengadaan, persetujuan peserta, dan BAST
   belum diputuskan.
+- ~~Freeze/Arsip: arsip permanen atau tidak, harga dan pembayaran saat Freeze, kelas baru di kursus Freeze~~ → arsip tetap bisa dipulihkan; harga dan pembayaran boleh diubah saat Freeze, termasuk yang sudah disetujui (saldo dikembalikan penuh dan otomatis, kecuali kelas yang sudah selesai: saldo tidak dikembalikan, jadwal dan isian pembayarannya terkunci); metode pembayaran terkunci bila kelas sudah punya peserta; tidak ada kelas baru di kursus Freeze dari Vendor, Subcon, maupun Admin, dan pengajuan kelas yang menunggu review ditahan ([[2026-12-09-freeze-dan-dashboard-semua-kursus]])
 - Apakah pre-test ikut menentukan Sertifikat Kelulusan (prototype: hanya bila
   diberi batas nilai)
 - Apakah materi terkunci untuk Subcon setelah dikirim ke Vendor (prototype: ya)
@@ -242,6 +247,7 @@ Tanyakan dulu sebelum mengasumsikan salah satu dari ini:
 - ~~Tempat menyimpan minat peserta~~ → tabel baru; aspirasi dipakai sebagai isian awal ([[2026-11-19-struktur-tabel-v3]])
 - ~~Struktur tabel LMS~~ → modul redesign memakai tabel baru `tb_lms_v3_*`, modul lain tetap tabel lama; draft pengajuan JSON (sementara); `waiting shregap` = menunggu Corpu, `waiting stakeholder` = menunggu DH/GH ([[05-rekomendasi-struktur-tabel]], [[2026-11-19-struktur-tabel-v3]])
 - Trainer: `tb_lms_v3_trainer` dengan ID dari `tb_lms_trainer` (tafsiran, perlu dikonfirmasi)
+- Kelas terbit diubah Admin (peserta terdaftar diberi tahu saat jadwal/lokasi berubah, dikonfirmasi user): notifikasi ke Vendor tiap perubahan perlu atau tidak (prototype: ya) ([[2026-12-09-cakupan-admin-ubah-kursus-terbit]])
 - Jam mengajar trainer untuk kelas berlaku selamanya ([[2026-11-25-kelas-berlaku-selamanya]])
 - Aturan mutasi pegawai untuk target kelas (usulan di dokumen 05 bagian 9)
 - Permintaan kelas (`tb_lms_class_request`) dan persetujuan PIC tetap dipakai atau tidak

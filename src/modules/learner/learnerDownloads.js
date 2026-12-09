@@ -6,12 +6,14 @@ import { CERT_STATES, certStateOf } from '@/data/certAnalytics';
 import { formatDate } from '@/data/format';
 import { METHODS } from '@/data/rules';
 import { MONTHS, lhByMonth } from './growth';
+import { CATEGORY_LABEL, courseCategoryOf } from './components/CoursesForYou';
 
 const STATUS = { COMPLETED: 'Selesai', ONGOING: 'Berjalan', PENDING_APPROVAL: 'Menunggu persetujuan', PENDING_TRAVEL: 'Menunggu izin atasan', REJECTED: 'Ditolak', CANCELLED: 'Dibatalkan' };
 const CERT_LABEL = Object.fromEntries(CERT_STATES.map((s) => [s.key, s.label]));
 const date = (v) => (v ? formatDate(v) : '');
 
-export function learnerDatasets({ enrollments = [], wallets, certs = [] }) {
+export function learnerDatasets({ enrollments = [], wallets, certs = [], catalog }) {
+  const categoryOf = courseCategoryOf(catalog);
   const year = dayjs().year();
   const hours = lhByMonth(enrollments, certs, year).map((s, i) => ({ label: `${MONTHS[i]} ${year}`, hours: Math.round((s / 3600) * 10) / 10 }));
   const tx = (wallets?.transactions || []).filter((t) => t.wallet === 'personal');
@@ -23,6 +25,7 @@ export function learnerDatasets({ enrollments = [], wallets, certs = [] }) {
       columns: [
         col('Kursus', (e) => e.course?.title),
         col('Kelas', (e) => e.cls?.name),
+        col('Kategori', (e) => CATEGORY_LABEL[categoryOf(e.courseId)]),
         col('Rumpun', (e) => e.course?.category),
         col('Metode', (e) => METHODS[e.cls?.method]?.label),
         col('Mulai kelas', (e) => date(e.cls?.startDate)),

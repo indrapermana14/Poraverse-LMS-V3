@@ -50,6 +50,17 @@ export function CourseClassTable({ course, classes = course.classes, onEval, onT
           <tr key={k.id}>
             <td>
               <Text weight={600}>{k.name}</Text>
+              {/* Freeze dari Admin Corpu (catatan user 2026-12-09): Vendor perlu tahu kelasnya ditutup sementara. */}
+              {k.frozen && (
+                <Badge mt={4} size="xs" color="yellow" variant="light" sx={{ textTransform: 'none' }} title={k.stateReason || undefined}>
+                  Freeze: ditutup sementara
+                </Badge>
+              )}
+              {k.frozen && k.stateReason && (
+                <Text size="xs" color="dimmed">
+                  Alasan: {k.stateReason}
+                </Text>
+              )}
               {onEval && isEval3Class(k) && (
                 <Button size="xs" compact variant="light" mt={4} onClick={() => onEval(k)}>
                   Hasil Evaluasi Level 3
@@ -189,6 +200,16 @@ export default function VendorCourses() {
                     <Text weight={700} size="lg">
                       {c.title}
                     </Text>
+                    {c.frozen && (
+                      <Box mt={4}>
+                        <Badge color="yellow" variant="light" sx={{ textTransform: 'none' }}>
+                          Freeze: ditutup sementara oleh Admin Corpu
+                        </Badge>
+                        <Text size="xs" color="dimmed" mt={2}>
+                          Tidak tampil di katalog dan tidak bisa didaftari; peserta terdaftar tetap belajar. Kelas baru belum bisa diajukan.{c.stateReason ? ` Alasan: ${c.stateReason}` : ''}
+                        </Text>
+                      </Box>
+                    )}
                     <Group spacing={10} mt={4}>
                       <Text size="sm" color="dimmed">
                         {c.level || 'Semua tingkat'} · {c.enrolledCount.toLocaleString('id-ID')} peserta
@@ -233,7 +254,8 @@ export default function VendorCourses() {
                         size="xs"
                         leftIcon={<IconSquarePlus size={14} />}
                         loading={create.isLoading && create.variables?.courseId === c.id}
-                        disabled={!canStartNew}
+                        disabled={!canStartNew || !!c.frozen}
+                        title={c.frozen ? 'Kursus sedang Freeze. Kelas baru bisa diajukan setelah Admin Corpu mengaktifkannya kembali.' : undefined}
                         onClick={() =>
                           create.mutate(
                             { type: 'CLASS', courseId: c.id },

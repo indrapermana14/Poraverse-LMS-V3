@@ -100,6 +100,10 @@ export default function ClassEditor({
   showErrors,
   canRemove = true,
   lockBatch = false,
+  // Kelas terbit yang sedang Freeze. 'method' = sudah punya peserta: metode pembayaran
+  // terkunci. 'paid' = kelas sudah selesai dan pembayaran wallet sudah dipotong: jadwal,
+  // metode, wallet pembayar, dan Harga Vendor terkunci (saldo tidak dikembalikan).
+  lockPayment = false,
   vendorId = null,
   organizerType = null,
   showDetail = true,
@@ -127,6 +131,8 @@ export default function ClassEditor({
   const setInput = (field) => (e) => patch({ [field]: e.currentTarget.value });
   // Kelas penugasan = Corporate Wallet: hanya peserta wajib, harga dikunci.
   const cw = value.paymentMethod === 'CW';
+  // Kelas selesai yang sudah dibayar: jadwal, wallet pembayar, dan Harga Vendor tidak bisa disentuh.
+  const paidLock = lockPayment === 'paid' ? { sx: { pointerEvents: 'none', opacity: 0.6 }, attrs: { inert: '', 'aria-disabled': true } } : { sx: {}, attrs: {} };
   const needsLocation = value.method === 'olv' || value.method === 'off';
   const wantsCompletion = value.certificates?.includes('completion');
   const levelLocksTests = evalLocksTests(value.evaluationLevel);
@@ -285,37 +291,44 @@ export default function ClassEditor({
               sx={{ maxWidth: 360 }}
             />
           )}
-          <SimpleGrid cols={4} spacing="md" breakpoints={[{ maxWidth: 'md', cols: 2 }, { maxWidth: 'xs', cols: 1 }]}>
-            <DatePicker id="field-startDate" label="Tanggal mulai kelas" withAsterisk placeholder="Pilih tanggal" locale="id" inputFormat="D MMMM YYYY" minDate={today()} value={toDate(value.startDate)} onChange={(d) => patch({ startDate: toDateString(d) })} error={err('startDate')} withinPortal zIndex={400} />
-            <TextInput id="field-startTime" type="time" label="Waktu mulai" withAsterisk value={value.startTime || ''} onChange={setInput('startTime')} error={err('startTime')} />
-            <DatePicker
-              id="field-endDate"
-              label={
-                <>
-                  Tanggal selesai kelas
-                  <Hint>Tanggal administrasi dan BAST dihitung dari tanggal selesai kelas.</Hint>
-                </>
-              }
-              withAsterisk={!value.noEndDate}
-              placeholder={value.noEndDate ? 'Berlaku selamanya' : value.startDate ? 'Pilih tanggal' : 'Isi tanggal mulai dulu'}
-              locale="id"
-              inputFormat="D MMMM YYYY"
-              disabled={!value.startDate || value.noEndDate}
-              minDate={toDate(value.startDate) || undefined}
-              value={toDate(value.endDate)}
-              onChange={(d) => patch({ endDate: toDateString(d) })}
-              error={err('endDate')}
-              withinPortal
-              zIndex={400}
+          <Stack spacing="md" sx={paidLock.sx} {...paidLock.attrs}>
+            <SimpleGrid cols={4} spacing="md" breakpoints={[{ maxWidth: 'md', cols: 2 }, { maxWidth: 'xs', cols: 1 }]}>
+              <DatePicker id="field-startDate" label="Tanggal mulai kelas" withAsterisk placeholder="Pilih tanggal" locale="id" inputFormat="D MMMM YYYY" minDate={today()} value={toDate(value.startDate)} onChange={(d) => patch({ startDate: toDateString(d) })} error={err('startDate')} withinPortal zIndex={400} />
+              <TextInput id="field-startTime" type="time" label="Waktu mulai" withAsterisk value={value.startTime || ''} onChange={setInput('startTime')} error={err('startTime')} />
+              <DatePicker
+                id="field-endDate"
+                label={
+                  <>
+                    Tanggal selesai kelas
+                    <Hint>Tanggal administrasi dan BAST dihitung dari tanggal selesai kelas.</Hint>
+                  </>
+                }
+                withAsterisk={!value.noEndDate}
+                placeholder={value.noEndDate ? 'Berlaku selamanya' : value.startDate ? 'Pilih tanggal' : 'Isi tanggal mulai dulu'}
+                locale="id"
+                inputFormat="D MMMM YYYY"
+                disabled={!value.startDate || value.noEndDate}
+                minDate={toDate(value.startDate) || undefined}
+                value={toDate(value.endDate)}
+                onChange={(d) => patch({ endDate: toDateString(d) })}
+                error={err('endDate')}
+                withinPortal
+                zIndex={400}
+              />
+              <TextInput id="field-endTime" type="time" label="Waktu selesai" withAsterisk={!value.noEndDate} disabled={!!value.noEndDate} value={value.endTime || ''} onChange={setInput('endTime')} error={err('endTime')} />
+            </SimpleGrid>
+            <Checkbox
+              label="Berlaku selamanya (tanpa tanggal selesai)"
+              description="Peserta bisa belajar kapan saja sejak tanggal mulai. Kelas ini tidak bisa memakai BAST."
+              checked={!!value.noEndDate}
+              onChange={(e) => patch({ noEndDate: e.currentTarget.checked })}
             />
-            <TextInput id="field-endTime" type="time" label="Waktu selesai" withAsterisk={!value.noEndDate} disabled={!!value.noEndDate} value={value.endTime || ''} onChange={setInput('endTime')} error={err('endTime')} />
-          </SimpleGrid>
-          <Checkbox
-            label="Berlaku selamanya (tanpa tanggal selesai)"
-            description="Peserta bisa belajar kapan saja sejak tanggal mulai. Kelas ini tidak bisa memakai BAST."
-            checked={!!value.noEndDate}
-            onChange={(e) => patch({ noEndDate: e.currentTarget.checked })}
-          />
+          </Stack>
+          {lockPayment === 'paid' && (
+            <Text size="xs" color="dimmed">
+              Jadwal terkunci: kelas sudah selesai dan pembayarannya sudah dipotong dari wallet.
+            </Text>
+          )}
         </Stack>
 
         {/* ---- Peserta, akses, pembayaran ---- */}
@@ -406,14 +419,15 @@ export default function ClassEditor({
             data={Object.entries(PAYMENT_METHODS).map(([v, p]) => ({ value: v, label: p.label }))}
             value={value.paymentMethod || null}
             onChange={(v) => patch(paymentPatch(value, v))}
-            description={value.paymentMethod ? PAYMENT_METHODS[value.paymentMethod].hint : 'Corporate Wallet wajib mengisi Target Wajib Kelas; Individual dan Group Wallet boleh tanpa target.'}
+            disabled={!!lockPayment}
+            description={lockPayment === 'paid' ? 'Terkunci: kelas sudah selesai dan pembayarannya sudah dipotong dari wallet.' : lockPayment ? 'Terkunci: kelas ini sudah punya peserta.' : value.paymentMethod ? PAYMENT_METHODS[value.paymentMethod].hint : 'Corporate Wallet wajib mengisi Target Wajib Kelas; Individual dan Group Wallet boleh tanpa target.'}
             error={err('paymentMethod')}
             sx={{ maxWidth: 420 }}
             withinPortal
             zIndex={400}
           />
           {['CW', 'GW'].includes(value.paymentMethod) && (
-            <Box sx={{ maxWidth: 420 }}>
+            <Box sx={{ maxWidth: 420, ...paidLock.sx }} {...paidLock.attrs}>
               <WalletPicker cls={value} onChange={(p) => patch(p)} error={err('walletId')} payerEntityId={request && scope.kind === 'admin' ? scope.entityId : value.payerEntityId || null} lockPayer={!request && !!value.payerEntityId} />
             </Box>
           )}
@@ -425,7 +439,9 @@ export default function ClassEditor({
         <SectionLabel mt="xl" id="sec-harga">Harga</SectionLabel>
         <SimpleGrid cols={3} spacing="md" breakpoints={[{ maxWidth: 'lg', cols: 1 }]}>
           <SubconPriceField cls={value} onChange={(p) => patch(p)} disabled={cw} error={err('priceSubcon')} />
-          <VendorPriceField cls={value} enabled={vendorPriceEditable(value)} onChange={(p) => patch(p)} />
+          <Box sx={paidLock.sx} {...paidLock.attrs}>
+            <VendorPriceField cls={value} enabled={vendorPriceEditable(value)} onChange={(p) => patch(p)} />
+          </Box>
           <NumberInput
             id="field-price"
             label="Harga katalog"

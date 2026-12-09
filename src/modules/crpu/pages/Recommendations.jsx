@@ -17,6 +17,7 @@ const STATUS = {
   SCHEDULED: { label: 'Terjadwal', color: 'blue' },
   ENDED: { label: 'Berakhir', color: 'gray' },
   UNAVAILABLE: { label: 'Kursus diarsipkan', color: 'red' },
+  FROZEN: { label: 'Kursus di-freeze', color: 'yellow' },
 };
 const GROUPS = [...new Set(CURATION_LISTS.map((l) => l.group))];
 const iso = (d) => (d ? dayjs(d).format('YYYY-MM-DD') : null);
