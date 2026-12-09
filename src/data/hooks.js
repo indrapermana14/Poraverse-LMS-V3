@@ -76,11 +76,11 @@ export const useTeamMembers = () => {
     k('teamMembers', user?.id),
     async () => {
       const list = await api.getTeamMembers({ userId: user?.id });
-      // LH dan sertifikat memakai perhitungan yang sama dengan Pengembangan Saya.
+      // LH, sertifikat, dan kategori kursus memakai perhitungan yang sama dengan Pengembangan Saya.
       return Promise.all(
         list.map(async (m) => {
-          const [ach, certs] = await Promise.all([api.getAchievements(m.id), api.getMyCertificates({ userId: m.id })]);
-          return { ...m, lhSeconds: ach.totalSeconds, certificates: certs.filter((c) => !c.verification || c.verification === 'VERIFIED').length };
+          const [ach, certs, categories] = await Promise.all([api.getAchievements(m.id), api.getMyCertificates({ userId: m.id }), api.getCourseCategories({ userId: m.id, courseIds: m.courses.map((c) => c.courseId) })]);
+          return { ...m, courses: m.courses.map((c) => ({ ...c, category: categories[c.courseId] || 'general' })), lhSeconds: ach.totalSeconds, certificates: certs.filter((c) => !c.verification || c.verification === 'VERIFIED').length };
         }),
       );
     },
@@ -318,13 +318,21 @@ export const useAdminCourses = () => {
   const scope = useScope();
   return useQuery(k('adminCourses', scope.role), () => api.getAdminCourses({ scope }));
 };
-export const useAdminCourse = (id) => useQuery(k('adminCourse', id), () => api.getAdminCourse(id), { enabled: !!id });
-export const useUpdateCourse = () => useUserMutation(api.updateCourse, { success: 'Perubahan kursus disimpan' });
-export const useUpdateClass = () => useUserMutation(api.updateClass, { success: 'Perubahan kelas disimpan' });
+// Cakupan entitas ikut dikirim: Admin Corpu Entitas hanya kursus entitasnya dan turunannya.
+export const useAdminCourse = (id) => {
+  const scope = useScope();
+  return useQuery(k('adminCourse', id, scope.role), () => api.getAdminCourse(id, scope), { enabled: !!id });
+};
+export const useUpdateCourse = () => useScoped(api.updateCourse, { success: 'Perubahan kursus disimpan' });
+export const useUpdateClass = () => useScoped(api.updateClass, { success: 'Perubahan kelas disimpan' });
 export const useSetArchived = () =>
-  useUserMutation(api.setArchived, {
+  useScoped(api.setArchived, {
     success: (_, v) =>
       `${v.kind === 'course' ? 'Kursus' : 'Kelas'} ${v.archived ? 'diarsipkan dan tidak tampil di katalog' : 'dipulihkan ke katalog'}`,
+  });
+export const useSetFrozen = () =>
+  useScoped(api.setFrozen, {
+    success: (_, v) => `${v.kind === 'course' ? 'Kursus' : 'Kelas'} ${v.frozen ? 'di-freeze: tidak tampil di katalog, datanya bisa diubah' : 'diaktifkan kembali dan tampil di katalog'}`,
   });
 export const usePartners = () => {
   const scope = useScope();

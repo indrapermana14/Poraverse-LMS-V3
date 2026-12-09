@@ -3,7 +3,7 @@ import { ActionIcon, Badge, Box, Button, Group, Menu, Table, Text } from '@manti
 import { IconAlertTriangle, IconChevronRight, IconDots, IconEye } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import { STATUS, SUBMISSION_TYPES, submissionExit } from '@/data/rules';
-import { formatDateTime } from '@/data/format';
+import { formatDate, formatDateTime } from '@/data/format';
 import ExitModal, { EXIT } from './SubmissionExit';
 import { EmptyState, StatusBadge, Surface } from './ui';
 
@@ -41,7 +41,7 @@ export default function SubmissionTable({ rows, mode = 'vendor', emptyTitle, emp
           horizontalSpacing={20}
           highlightOnHover
           sx={{
-            minWidth: 900,
+            minWidth: mode === 'crpu' ? 1020 : 900,
             '& thead tr th': {
               background: '#F8FAFC',
               color: '#344054',
@@ -58,6 +58,8 @@ export default function SubmissionTable({ rows, mode = 'vendor', emptyTitle, emp
               <th style={{ width: 150 }}>Tahap</th>
               <th style={{ width: 130 }}>Menunggu</th>
               <th>Langkah berikutnya</th>
+              {/* Catatan user 2026-12-09: Admin Corpu melihat tanggal pengajuan dikirim; filter periode Antrean Review memakainya. */}
+              {mode === 'crpu' && <th style={{ width: 130 }}>Dikirim</th>}
               <th style={{ width: 160 }}>Diperbarui</th>
               <th style={{ width: 180 }} />
             </tr>
@@ -119,6 +121,13 @@ export default function SubmissionTable({ rows, mode = 'vendor', emptyTitle, emp
                       )}
                     </Text>
                   </td>
+                  {mode === 'crpu' && (
+                    <td data-submitted>
+                      <Text size="sm" color="dimmed">
+                        {s.submittedAt ? formatDate(s.submittedAt) : '-'}
+                      </Text>
+                    </td>
+                  )}
                   <td>
                     <Text size="sm" color="dimmed">
                       {formatDateTime(s.updatedAt)}

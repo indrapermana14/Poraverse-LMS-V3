@@ -17,7 +17,10 @@ function arcPath(cx, cy, r, r0, a0, a1) {
 // data: [{ label, value, color }]. donut=true memberi lubang dengan angka di tengah.
 // legend="bottom" menaruh legenda di bawah grafik untuk kartu yang sempit.
 // onSelect(d): dipanggil saat satu irisan diklik (mis. membuka daftar rincian).
-export function PieChart({ data, size = 170, donut = false, unit = '', format = (v) => v, centerLabel = 'total', emptyText = 'Belum ada data', legend = 'right', onSelect }) {
+// `selected` (label, atau null) mengubah klik legenda menjadi pilihan lewat onSelect,
+// bukan menyembunyikan irisan; irisan lain diredupkan selama ada yang terpilih.
+export function PieChart({ data, size = 170, donut = false, unit = '', format = (v) => v, centerLabel = 'total', emptyText = 'Belum ada data', legend = 'right', onSelect, selected }) {
+  const picking = selected !== undefined && !!onSelect;
   const [hover, setHover] = useState(null);
   const [hidden, setHidden] = useState([]);
   const shown = data.filter((d) => d.value > 0 && !hidden.includes(d.label));
@@ -60,7 +63,7 @@ export function PieChart({ data, size = 170, donut = false, unit = '', format = 
                   fill={s.color}
                   stroke="#fff"
                   strokeWidth={2}
-                  opacity={hover && !on ? 0.45 : 1}
+                  opacity={(hover && !on) || (picking && selected && selected !== s.label && !on) ? 0.45 : 1}
                   transform={on ? `translate(${Math.cos(mid) * 4} ${Math.sin(mid) * 4})` : undefined}
                   style={{ transition: 'opacity 120ms, transform 120ms', cursor: 'pointer' }}
                   onMouseEnter={() => setHover(s.label)}
@@ -101,14 +104,16 @@ export function PieChart({ data, size = 170, donut = false, unit = '', format = 
           .map((d) => {
             const off = hidden.includes(d.label);
             const seg = arcs.find((s) => s.label === d.label);
+            const pickedOn = picking && selected === d.label;
             return (
               <UnstyledButton
                 key={d.label}
-                onClick={() => setHidden(off ? hidden.filter((x) => x !== d.label) : shown.length > 1 ? [...hidden, d.label] : hidden)}
+                aria-pressed={picking ? pickedOn : undefined}
+                onClick={() => (picking ? onSelect(seg || d) : setHidden(off ? hidden.filter((x) => x !== d.label) : shown.length > 1 ? [...hidden, d.label] : hidden))}
                 onMouseEnter={() => !off && setHover(d.label)}
                 onMouseLeave={() => setHover(null)}
-                title={off ? 'Klik untuk menampilkan' : 'Klik untuk menyembunyikan'}
-                sx={{ borderRadius: 6, padding: '2px 6px', background: hover === d.label ? '#F2F4F7' : 'transparent', opacity: off ? 0.45 : 1 }}
+                title={picking ? (pickedOn ? 'Klik untuk melepas pilihan' : 'Klik untuk memilih') : off ? 'Klik untuk menampilkan' : 'Klik untuk menyembunyikan'}
+                sx={{ borderRadius: 6, padding: '2px 6px', background: pickedOn ? '#E7F1FA' : hover === d.label ? '#F2F4F7' : 'transparent', boxShadow: pickedOn ? `inset 0 0 0 1px ${d.color}` : 'none', opacity: off || (picking && selected && !pickedOn) ? 0.45 : 1 }}
               >
                 <Group spacing={8} noWrap position="apart">
                   <Group spacing={8} noWrap sx={{ minWidth: 0 }}>
@@ -214,11 +219,14 @@ export function LineChart({ labels, series, height = 200, format = (v) => v, hig
             );
           })}
         </svg>
-        {/* Area hover per titik. */}
-        <Box sx={{ position: 'absolute', top: 0, bottom: 0, left: `${((left + inset - step / 2) / W) * 100}%`, right: `${((8 + inset - step / 2) / W) * 100}%`, display: 'flex' }}>
-          {labels.map((l, i) => (
-            <Box key={l + i} sx={{ flex: 1, cursor: onPoint ? 'pointer' : 'default' }} onMouseEnter={() => setHover(i)} onClick={onPoint ? () => onPoint(i) : undefined} />
-          ))}
+        {/* Area hover per titik. Dengan sedikit titik, area ini lebih lebar dari grafik (tepinya negatif),
+            jadi dipotong di batas grafik supaya halaman tidak bisa digeser mendatar. */}
+        <Box sx={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, overflow: 'hidden' }}>
+          <Box sx={{ position: 'absolute', top: 0, bottom: 0, left: `${((left + inset - step / 2) / W) * 100}%`, right: `${((8 + inset - step / 2) / W) * 100}%`, display: 'flex' }}>
+            {labels.map((l, i) => (
+              <Box key={l + i} sx={{ flex: 1, cursor: onPoint ? 'pointer' : 'default' }} onMouseEnter={() => setHover(i)} onClick={onPoint ? () => onPoint(i) : undefined} />
+            ))}
+          </Box>
         </Box>
         {hover != null && hover <= last && (
           <Box

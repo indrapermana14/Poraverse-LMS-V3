@@ -3,6 +3,11 @@
 // durasi, id) dan berkasnya disimpan di sini. Hanya tersedia di browser yang
 // sama tempat video diunggah (batasan prototype tanpa server).
 
+// Batas video materi chapter (catatan user 2026-12-09): berkas asli sampai 2 GB,
+// dikompres di browser. Hasil diusahakan di bawah 100 MB dan paling besar 200 MB
+// selama gambar masih tajam; video yang lebih panjang boleh lebih besar.
+export const LESSON_VIDEO_LIMITS = { sourceBytes: 2 * 1024 ** 3, aimBytes: 100 * 1024 ** 2, capBytes: 200 * 1024 ** 2 };
+
 const DB_NAME = 'lms-proto-media';
 const STORE = 'videos';
 

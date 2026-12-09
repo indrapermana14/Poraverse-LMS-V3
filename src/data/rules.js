@@ -883,3 +883,14 @@ export function fillVariables(text = '', data = {}) {
 
 // Trainer kelas (bisa lebih dari satu). Data lama memakai trainerId.
 export const classTrainerIds = (k) => (Array.isArray(k?.trainerIds) ? k.trainerIds : k?.trainerId ? [k.trainerId] : []);
+
+// Status kursus/kelas terbit (catatan user 2026-12-09).
+// Freeze = ditutup sementara: hilang dari katalog dan tidak bisa didaftari, peserta
+// terdaftar tetap belajar, dan data kelasnya boleh diubah. Arsip = ditutup tetap.
+export const offCatalog = (x) => !!(x?.archived || x?.frozen);
+export const publishState = (x) => (x?.archived ? 'ARCHIVED' : x?.frozen ? 'FROZEN' : 'ACTIVE');
+export const PUBLISH_STATE = {
+  ACTIVE: { label: 'Terbit', color: 'teal', hint: 'Tampil di katalog dan bisa didaftari' },
+  FROZEN: { label: 'Freeze', color: 'yellow', hint: 'Ditutup sementara; tidak tampil di katalog' },
+  ARCHIVED: { label: 'Diarsipkan', color: 'gray', hint: 'Tidak tampil di katalog dan tidak bisa didaftari' },
+};

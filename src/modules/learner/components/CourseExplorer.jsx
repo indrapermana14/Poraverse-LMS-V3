@@ -2,9 +2,8 @@ import { useMemo, useState } from 'react';
 import { Box, Button, Group, Select, SimpleGrid, Text, TextInput } from '@mantine/core';
 import { IconSearch } from '@tabler/icons-react';
 import { CATEGORIES } from '@/data/seed';
-import { METHODS } from '@/data/rules';
 import { EmptyState } from '@/components/ui';
-import { ALL_FUNCTIONS, ORGANIZERS, functionsOf } from '@/data/orgData';
+import { ALL_FUNCTIONS, functionsOf } from '@/data/orgData';
 import { CourseCard, courseFacts } from './LearnerUI';
 import { courseFunctions, courseRumpun } from '@/data/orgData';
 
@@ -24,14 +23,13 @@ const PAGE = 8;
 // bukan deretan pilihan mendatar. Nilai awal bisa datang dari tautan beranda.
 // Catatan user 2026-11-19: penggolongan memakai rumpun jabatan, fungsi
 // jabatan, dan organisasi penyelenggara seperti data Portaverse.
-export default function CourseExplorer({ courses = [], pageSize = PAGE, initialCategory = null, initialSort = 'newest', initialCert = null, initialQuery = '', initialPrice = 'all' }) {
+// Catatan user 2026-12-09: filter organisasi, metode, dan sertifikat dikeluarkan; tersisa
+// rumpun, fungsi, harga, dan urutan (satu baris di layar lebar). Penyelenggara tetap bisa dicari.
+export default function CourseExplorer({ courses = [], pageSize = PAGE, initialCategory = null, initialSort = 'newest', initialQuery = '', initialPrice = 'all' }) {
   const [q, setQ] = useState(initialQuery);
   const [cat, setCat] = useState(initialCategory);
   const [fn, setFn] = useState(null);
-  const [org, setOrg] = useState(null);
-  const [method, setMethod] = useState(null);
   const [price, setPrice] = useState(PRICES[initialPrice] ? initialPrice : 'all');
-  const [cert, setCert] = useState(initialCert);
   const [sort, setSort] = useState(initialSort);
   const [shown, setShown] = useState(pageSize);
 
@@ -43,9 +41,6 @@ export default function CourseExplorer({ courses = [], pageSize = PAGE, initialC
       if (term && !hay.includes(term)) return false;
       if (cat && !courseRumpun(c).includes(cat)) return false;
       if (fn && !courseFunctions(c).includes(fn)) return false;
-      if (org && c.organizer !== org) return false;
-      if (method && !f.methods.includes(method)) return false;
-      if (cert && !f.certs.includes(cert)) return false;
       if (price === 'free' && f.minPrice > 0) return false;
       if (price === 'paid' && f.minPrice === 0) return false;
       return true;
@@ -59,15 +54,12 @@ export default function CourseExplorer({ courses = [], pageSize = PAGE, initialC
       expensive: (a, b) => price0(b) - price0(a),
     };
     return [...list].sort(sorters[sort]);
-  }, [courses, q, cat, fn, org, method, cert, price, sort]);
+  }, [courses, q, cat, fn, price, sort]);
 
-  const activeCount = (cat ? 1 : 0) + (fn ? 1 : 0) + (org ? 1 : 0) + (method ? 1 : 0) + (cert ? 1 : 0) + (price !== 'all' ? 1 : 0);
+  const activeCount = (cat ? 1 : 0) + (fn ? 1 : 0) + (price !== 'all' ? 1 : 0);
   const reset = () => {
     setCat(null);
     setFn(null);
-    setOrg(null);
-    setMethod(null);
-    setCert(null);
     setPrice('all');
   };
 
@@ -82,7 +74,7 @@ export default function CourseExplorer({ courses = [], pageSize = PAGE, initialC
           setShown(pageSize);
         }}
       />
-      <SimpleGrid cols={4} spacing="sm" mt="sm" breakpoints={[{ maxWidth: 'md', cols: 3 }, { maxWidth: 'xs', cols: 2 }]}>
+      <SimpleGrid cols={4} spacing="sm" mt="sm" breakpoints={[{ maxWidth: 'md', cols: 2 }]}>
         <Select
           placeholder="Semua rumpun jabatan"
           aria-label="Rumpun jabatan"
@@ -97,10 +89,7 @@ export default function CourseExplorer({ courses = [], pageSize = PAGE, initialC
           withinPortal
         />
         <Select placeholder="Semua fungsi jabatan" aria-label="Fungsi jabatan" data={cat ? functionsOf(cat) : ALL_FUNCTIONS} value={fn} onChange={setFn} clearable searchable withinPortal />
-        <Select placeholder="Semua organisasi" aria-label="Organisasi penyelenggara" data={ORGANIZERS} value={org} onChange={setOrg} clearable searchable withinPortal />
-        <Select placeholder="Semua metode" aria-label="Metode belajar" data={Object.entries(METHODS).map(([value, m]) => ({ value, label: m.label }))} value={method} onChange={setMethod} clearable withinPortal />
         <Select aria-label="Harga" data={Object.entries(PRICES).map(([value, label]) => ({ value, label }))} value={price} onChange={setPrice} withinPortal />
-        <Select placeholder="Semua sertifikat" aria-label="Sertifikat" data={[{ value: 'attendance', label: 'Sertifikat Kehadiran' }, { value: 'completion', label: 'Sertifikat Kelulusan' }]} value={cert} onChange={setCert} clearable withinPortal />
         <Select data={SORTS} value={sort} onChange={setSort} aria-label="Urutkan" withinPortal />
       </SimpleGrid>
 

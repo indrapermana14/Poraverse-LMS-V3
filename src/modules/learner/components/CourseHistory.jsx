@@ -39,7 +39,7 @@ export function certState(c) {
 const startOf = (r) => r.cls?.startDate || r.startDate || null;
 const endOf = (r) => (r.cls ? (r.cls.noEndDate ? null : r.cls.endDate) : r.startDate || null);
 
-function actionOf(r) {
+export function actionOf(r) {
   if (r.external) return { label: 'Lihat sertifikat', cert: r.certs[0]?.id };
   if (r.status === 'COMPLETED') return { label: 'Lihat hasil', to: `/belajar/kelas/${r.enrollmentId}` };
   if (r.status === 'INVITED') return { label: 'Lihat kursus', to: `/belajar/kursus/${r.course.id}` };

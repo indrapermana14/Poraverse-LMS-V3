@@ -2,8 +2,8 @@
 // analitik pengembangan diri. Catatan user 2026-11-19: hanya data yang ada di
 // Portaverse. Jalur karier, level keahlian, dan kursus per KPI belum punya
 // sumber data, jadi ditampilkan sebagai catatan, bukan perkiraan.
-import { ActionIcon, Badge, Box, Button, Container, Divider, Group, Paper, RingProgress, SegmentedControl, SimpleGrid, Stack, Table, Text, ThemeIcon, Tooltip, UnstyledButton } from '@mantine/core';
-import { IconAlertCircle, IconArrowRight, IconBriefcase, IconCertificate, IconCheck, IconChevronLeft, IconChevronRight, IconCirclePlus, IconClock, IconCloudUpload, IconPrinter, IconWallet } from '@tabler/icons-react';
+import { ActionIcon, Badge, Box, Button, Container, Divider, Group, Menu, Paper, RingProgress, SegmentedControl, SimpleGrid, Stack, Table, Text, ThemeIcon, Tooltip, UnstyledButton } from '@mantine/core';
+import { IconAlertCircle, IconArrowRight, IconBriefcase, IconCertificate, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconCirclePlus, IconClock, IconCloudUpload, IconPrinter, IconWallet } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import dayjs from 'dayjs';
@@ -36,6 +36,8 @@ const TABS = [
   { value: 'mandatori', label: 'Mandatori' },
   { value: 'fundamental', label: 'Fundamental' },
   { value: 'rekomendasi', label: 'Rekomendasi' },
+  // Catatan user 2026-12-09: kursus di luar tiga kategori di atas.
+  { value: 'general', label: 'General' },
   // Catatan user 2026-12-08: Jabatan dan Kompetensi diganti tiga kategori kursus di atas.
   { value: 'karier', label: 'Jabatan', hidden: true },
   { value: 'kompetensi', label: 'Kompetensi', hidden: true },
@@ -214,7 +216,7 @@ function Summary({ ach, enrollments, allEnrollments, profile, certs, catalog, wa
       </Paper>
       </SimpleGrid>
 
-      <DashboardInsights enrollments={enrollments} courses={courses || []} assignments={catalog?.assignment || []} certs={certs} />
+      <DashboardInsights enrollments={enrollments} courses={courses || []} assignments={catalog?.assignment || []} certs={certs} catalog={catalog} />
 
       <DashboardCharts wallets={wallets} enrollments={enrollments} />
 
@@ -717,14 +719,32 @@ function CertificateHistory({ enrollments, courses, assignments, certs }) {
         certMatch={stat === 'ALL' ? null : active.match}
         subtitle={`Semua kursus dan pelatihan Anda beserta sertifikatnya${stat === 'ALL' ? '' : ` · hanya yang punya sertifikat ${active.label.toLowerCase()}`}. Klik sertifikat untuk melihatnya.`}
         actions={
-          <>
-            <Button size="xs" variant="default" leftIcon={<IconCloudUpload size={14} />} onClick={() => setUploadOpen(true)}>
-              Unggah sertifikat keahlian
-            </Button>
-            <Button size="xs" leftIcon={<IconCirclePlus size={14} />} onClick={() => setAddOpen(true)}>
-              Tambah pelatihan luar LMS
-            </Button>
-          </>
+          // Dua tombol digabung menjadi satu menu (catatan user 2026-12-09).
+          <Menu position="bottom-start" withinPortal width={320}>
+            <Menu.Target>
+              <Button size="xs" leftIcon={<IconCirclePlus size={14} />} rightIcon={<IconChevronDown size={14} />}>
+                Tambah sertifikat
+              </Button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item icon={<IconCirclePlus size={18} />} onClick={() => setAddOpen(true)}>
+                <Text size="sm" weight={600}>
+                  Tambah pelatihan luar LMS
+                </Text>
+                <Text size="xs" color="dimmed">
+                  Pelatihan di luar Portaverse beserta sertifikatnya
+                </Text>
+              </Menu.Item>
+              <Menu.Item icon={<IconCloudUpload size={18} />} onClick={() => setUploadOpen(true)}>
+                <Text size="sm" weight={600}>
+                  Unggah sertifikat keahlian
+                </Text>
+                <Text size="xs" color="dimmed">
+                  Sertifikat BNSP/LSP dari kelas Portaverse yang Anda ikuti
+                </Text>
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
         }
       />
       <AddExternalModal opened={addOpen} onClose={() => setAddOpen(false)} userId={user?.id} />
@@ -761,7 +781,7 @@ export default function MyGrowth() {
           <Text weight={700} sx={{ fontSize: 28 }}>
             Pengembangan saya
           </Text>
-          <Text color="dimmed">Hasil belajar, kursus mandatori, fundamental, rekomendasi, dan sertifikat Anda di satu tempat.</Text>
+          <Text color="dimmed">Hasil belajar, kursus mandatori, fundamental, rekomendasi, general, dan sertifikat Anda di satu tempat.</Text>
         </Box>
         <Badge size="lg" radius="sm" variant="light" leftSection={<IconBriefcase size={14} />} sx={{ textTransform: 'none' }}>
           {profile.position.title} · rumpun {profile.position.rumpun}
@@ -772,14 +792,14 @@ export default function MyGrowth() {
         <Box sx={{ minWidth: 0, maxWidth: '100%' }}>
           <SegmentTabs value={tab} onChange={(v) => setParams(v === 'dashboard' ? {} : { tab: v })} items={TABS} />
         </Box>
-        {tab === 'dashboard' && <DataDownload title="Pengembangan saya" datasets={learnerDatasets({ enrollments: enr.data || [], wallets: wallets.data, certs: certs.data || [] })} />}
+        {tab === 'dashboard' && <DataDownload title="Pengembangan saya" datasets={learnerDatasets({ enrollments: enr.data || [], wallets: wallets.data, certs: certs.data || [], catalog: catalog.data })} />}
       </Box>
 
       {tab === 'dashboard' && <Summary ach={ach.data} enrollments={enrollments} allEnrollments={enr.data} profile={profile} certs={certs.data || []} catalog={catalog.data} wallets={wallets.data} courses={courses.data} />}
       {tab === 'dashboard' && <MyEval3Card />}
       {tab === 'karier' && <Career profile={profile} courses={courses.data} taken={taken} />}
       {tab === 'kompetensi' && <Competencies profile={profile} enrollments={enrollments} />}
-      {['mandatori', 'fundamental', 'rekomendasi'].includes(tab) && <CoursesForYou key={tab} group={tab} catalog={catalog.data} enrollments={enrollments} courses={courses.data || []} ownRumpun={profile.position.rumpun} />}
+      {['mandatori', 'fundamental', 'rekomendasi', 'general'].includes(tab) && <CoursesForYou key={tab} group={tab} catalog={catalog.data} enrollments={enrollments} courses={courses.data || []} ownRumpun={profile.position.rumpun} />}
       {tab === 'kpi' && <Kpi profile={profile} />}
       {tab === 'sertifikat' && <CertificateHistory enrollments={enrollments} courses={courses.data || []} assignments={catalog.data?.assignment || []} certs={certs.data || []} />}
       {tab === 'cv' && <Cv profile={profile} enrollments={enrollments} certs={certs.data || []} />}

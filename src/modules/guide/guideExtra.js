@@ -161,6 +161,7 @@ export const EXTRA = {
     forms: [{ title: 'Konfirmasi pembayaran', shot: { path: '/belajar/kursus/c31', setup: "d.wallets['u-peserta'].personal.balance = 5000000", prep: ['Daftar dan bayar'] }, fields: [['Dibayar dari, saldo, harga, sisa saldo', 'A', 'Periksa sebelum membayar.', 'Hanya kursus Individual Wallet berbayar. Saldo dipotong setelah klik Ya, bayar.', '']] }],
     checks: [{ title: 'Validasi saat mendaftar', rows: [
       ['Kelas', 'Kelas atau kursus diarsipkan', 'Kelas ini sudah tidak dibuka.'],
+      ['Kelas', 'Kelas atau kursus sedang Freeze', 'Pendaftaran kelas ini sedang ditutup sementara.'],
       ['Peserta', 'Sudah terdaftar', 'Anda sudah terdaftar di kelas ini.'],
       ['Kursi', 'Kuota penuh', 'Kuota kelas sudah penuh.'],
       ['Kelas penugasan', 'Anda bukan peserta wajib', 'Kelas ini khusus peserta penugasan (Target Wajib Kelas), jadi tidak bisa dibeli atau diikuti pegawai lain.'],
@@ -174,7 +175,7 @@ export const EXTRA = {
     checks: [{ title: 'Validasi top up', rows: [['Jumlah', 'Kosong atau 0', 'Isi jumlah top up.']] }],
   },
   'p-sertifikat': {
-    shotForms: { path: '/belajar/perkembangan?tab=sertifikat', prep: ['Tambah sertifikat luar LMS'] },
+    shotForms: { path: '/belajar/perkembangan?tab=sertifikat', prep: ['Tambah sertifikat', 'Tambah pelatihan luar LMS'] },
     checks: [{ title: 'Validasi sertifikat luar LMS', rows: [
       ['Nama pelatihan', 'Kosong', 'Isi nama pelatihan atau sertifikasi'], ['Lembaga penerbit', 'Kosong', 'Isi lembaga penerbit'], ['Tanggal terbit', 'Kosong', 'Isi tanggal terbit'],
       ['Berlaku hingga', 'Sebelum tanggal terbit', 'Tidak boleh sebelum tanggal terbit'], ['Learning Hour', 'Kosong, kurang dari 1, atau lebih dari 30.000 menit', 'Isi 1 sampai 30.000 menit'], ['Berkas', 'Belum diunggah', 'Unggah berkas sertifikat'],
@@ -193,8 +194,8 @@ export const EXTRA = {
     forms: [{ title: 'Form: Batalkan atau tolak permintaan', shot: { path: '/vendor/pengajuan/PGJ-2026-0038', prep: ['Batalkan pengajuan'] }, ...REASON('Dibaca Admin Corpu. Hapus draft dan Tarik kembali tidak meminta alasan.') }],
     checks: [{ title: 'Validasi pengajuan', rows: [['Alasan', 'Kurang dari 10 huruf', 'Tombol tidak bisa diklik'], ['Ubah isian', 'Sedang direview', 'Pengajuan ini sedang direview dan tidak bisa diubah.'], ['Tarik kembali', 'Admin sudah memutuskan', 'Tahap pengajuan ini sudah berubah. Muat ulang halaman.'], ['Hapus draft', 'Bukan draft', 'Hanya draft yang bisa dihapus.'], ['Kirim', 'Ada isian kosong', 'Masih ada … isian wajib yang belum lengkap.']] }],
   },
-  'v-materi': { ...materialParts, checks: [{ title: 'Validasi materi', rows: [...MATERIAL_ROWS, ['Konfirmasi', 'Masih ada bagian belum lengkap', 'Masih ada … isian materi yang belum lengkap.'], ['Konfirmasi', 'Belum dikirim Subcon atau sudah siap', 'Materi ini tidak sedang menunggu konfirmasi.'], ['Ubah materi', 'Materi sudah siap', 'Materi kelas ini sedang tidak bisa diubah.'], ['Video', 'Lebih dari 500 MB', 'Ukuran video maksimal 500 MB.']] }] },
-  's-materi': { ...materialParts, checks: [{ title: 'Validasi materi', rows: [...MATERIAL_ROWS, ['Kirim ke Vendor', 'Masih ada bagian belum lengkap', 'Masih ada … isian materi yang belum lengkap.'], ['Ubah materi', 'Sudah dikirim', 'Materi kelas ini sedang tidak bisa diubah.'], ['Video', 'Lebih dari 500 MB', 'Ukuran video maksimal 500 MB.']] }] },
+  'v-materi': { ...materialParts, checks: [{ title: 'Validasi materi', rows: [...MATERIAL_ROWS, ['Konfirmasi', 'Masih ada bagian belum lengkap', 'Masih ada … isian materi yang belum lengkap.'], ['Konfirmasi', 'Belum dikirim Subcon atau sudah siap', 'Materi ini tidak sedang menunggu konfirmasi.'], ['Ubah materi', 'Materi sudah siap', 'Materi kelas ini sedang tidak bisa diubah.'], ['Video', 'Berkas asli lebih dari 2 GB', 'Ukuran video … Berkas asli maksimal 2 GB.']] }] },
+  's-materi': { ...materialParts, checks: [{ title: 'Validasi materi', rows: [...MATERIAL_ROWS, ['Kirim ke Vendor', 'Masih ada bagian belum lengkap', 'Masih ada … isian materi yang belum lengkap.'], ['Ubah materi', 'Sudah dikirim', 'Materi kelas ini sedang tidak bisa diubah.'], ['Video', 'Berkas asli lebih dari 2 GB', 'Ukuran video … Berkas asli maksimal 2 GB.']] }] },
   'v-mitra': { forms: [subconForm('/vendor/subcon'), ...trainerForms('/vendor/trainer', 't4')], checks: [{ title: 'Validasi Subcon', rows: [['Nama', 'Kosong', 'Nama wajib diisi.'], ['Email', 'Formatnya salah', 'Pesan format email di bawah isian'], ['Tambah', 'Status Vendor bukan Aktif', 'Tombol Tambah Subcon tidak bisa diklik']] }, TRAINER_CHECKS] },
   's-trainer': { forms: trainerForms('/subcon/trainer', 't4'), checks: [TRAINER_CHECKS] },
   'v-laporan': { forms: reportForms('/vendor/laporan'), checks: [{ title: 'Validasi unduhan', rows: [['Unduh', 'Tidak ada data', 'Tombol Unduh tidak bisa diklik'], ['Unduh baris terpilih', 'Tidak ada baris dicentang', 'Pilihannya tidak bisa diklik']] }] },

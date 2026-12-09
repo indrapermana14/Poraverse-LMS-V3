@@ -521,18 +521,19 @@ function CompletionView({ enr, cls, onRetake }) {
         </SimpleGrid>
       </Surface>
 
-      <SimpleGrid cols={certs.length > 1 ? 2 : 1} spacing="md">
+      {/* Di samping daftar langkah, dua kartu berdampingan terlalu sempit untuk sertifikat. */}
+      <SimpleGrid cols={certs.length > 1 ? 2 : 1} spacing="md" breakpoints={[{ maxWidth: 1100, cols: 1 }]}>
         {certs.map((c) => (
           <Surface key={c.type}>
             {c.earned ? (
               <>
-                <EarnedCertificate enrollmentId={enr.id} type={c.type} width={300} />
+                <EarnedCertificate enrollmentId={enr.id} type={c.type} width={360} />
                 <Button fullWidth variant="light" mt="md" onClick={() => setPreview(`lms-${enr.id}-${c.type}`)}>
                   Lihat sertifikat
                 </Button>
               </>
             ) : (
-              <Stack spacing="sm" align="center" py="lg" sx={{ textAlign: 'center' }}>
+              <Stack spacing="sm" align="center" justify="center" py="lg" sx={{ textAlign: 'center', height: '100%' }}>
                 <ThemeIcon size={48} radius="xl" color="gray" variant="light">
                   <IconLock size={24} />
                 </ThemeIcon>

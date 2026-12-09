@@ -83,7 +83,8 @@ export default function LearnerHome() {
   // Baris personal.
   const pos = profile.position;
   // MOM rapat 2026-12-01: kursus Wajib dan Fundamental pindah ke Pengembangan
-  // Saya; beranda cukup kartu pengingat. Baris rekomendasi = rumpun sama, fungsi beda.
+  // Saya; beranda cukup kartu pengingat. Catatan user 2026-12-09: baris "Rekomendasi untuk
+  // Anda" juga dikeluarkan dari beranda karena sudah ada di Pengembangan Saya (tab Rekomendasi).
   const wajibOpen = openCount(forYouRows(catalog.data, 'mandatori', enr.data));
   const fundamentalOpen = openCount(forYouRows(catalog.data, 'fundamental', enr.data));
   // Kartu "Kursus ditugaskan" (catatan user 2026-12-08, menggantikan Jabatan Anda):
@@ -91,7 +92,6 @@ export default function LearnerHome() {
   const assignedRows = (catalog.data.assignment || []).map((r) => ({ ...r, done: enrStatus[r.course.id] === 'COMPLETED' }));
   const assignedOpen = assignedRows.filter((r) => !r.done);
   const nextDue = assignedOpen.map((r) => r.due).filter(Boolean).sort()[0];
-  const recommended = (catalog.data.recommended || []).filter((r) => !taken.has(r.course.id)).slice(0, 8);
   const interestRows = profile.interests.slice(0, 3).map((topic) => ({
     topic,
     items: coursesFor(topic, all, taken).map((c) => ({ course: c, note: `Rumpun ${topic} · tingkat ${c.level || '-'}` })),
@@ -209,10 +209,12 @@ export default function LearnerHome() {
           <RowHeader
             title="Analitik Anda"
             subtitle="Kursus yang diambil, pemakaian saldo wallet, dan sertifikat yang akan kadaluarsa"
-            right={<DataDownload title="Analitik saya" datasets={learnerDatasets({ enrollments: enr.data, wallets: wallets.data, certs: certs.data || [] })} />}
+            right={<DataDownload title="Analitik saya" datasets={learnerDatasets({ enrollments: enr.data, wallets: wallets.data, certs: certs.data || [], catalog: catalog.data })} />}
           />
           <HomeAnalytics enrollments={enr.data} wallets={wallets.data} certs={certs.data || []} />
         </Box>
+        {/* Catatan user 2026-12-09: baris "Belajar singkat" diganti video singkat; posisinya tepat di bawah Analitik Anda. */}
+        <ShortVideoRow />
         {current.length > 0 && (
           <Box>
             <RowHeader title="Lanjutkan belajar" subtitle="Kursus yang sedang Anda ikuti" to="/belajar/jelajah?saya=1" />
@@ -223,7 +225,6 @@ export default function LearnerHome() {
             </Scroller>
           </Box>
         )}
-        <CourseRow title="Rekomendasi untuk Anda" subtitle={`Sesuai aspirasi karier Anda, lalu kursus rumpun ${pos.rumpun} dengan fungsi selain ${pos.fungsi}`} to="/belajar/jelajah?pilihan=recommended" items={withStatus(recommended)} />
         {interestRows.map((r) => (
           <CourseRow key={r.topic} title={`Karena Anda tertarik pada ${r.topic}`} subtitle="Rumpun jabatan yang Anda pilih sebagai minat" to={`/belajar/jelajah?kategori=${encodeURIComponent(r.topic)}`} items={r.items} />
         ))}
@@ -235,8 +236,6 @@ export default function LearnerHome() {
             {rumpunCards}
           </SimpleGrid>
         </Box>
-        {/* Catatan user 2026-12-09: baris "Belajar singkat" diganti video singkat. */}
-        <ShortVideoRow />
         <CourseRow title="Baru di Portaverse" subtitle="Kursus yang baru diterbitkan" to="/belajar/jelajah?urut=newest" items={withStatus((catalog.data.newest || []).slice(0, 8))} />
         <CourseRow title="Populer di Pelindo Group" subtitle="Paling banyak diikuti pekerja lain" to="/belajar/jelajah?urut=popular" items={withStatus(popular)} />
       </Stack>

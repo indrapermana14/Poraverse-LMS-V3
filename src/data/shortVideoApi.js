@@ -56,7 +56,7 @@ function enrich(db, v) {
     courseTitle: course?.title || null,
     className: cls?.name || null,
     // Kursus yang diarsipkan tetap disebut di video, tetapi tidak ditautkan.
-    courseOpen: !!course && course.status === 'PUBLISHED' && !course.archived,
+    courseOpen: !!course && course.status === 'PUBLISHED' && !course.archived && !course.frozen,
     ownerName: entityName(v.ownerEntityId),
     audienceText: audienceText(v),
   };

@@ -115,7 +115,7 @@ function EnrollPanel({ course, cls, existing }) {
   const full = classFull(cls);
   // Penjualan dibuka sejak terbit sampai tanggal tutup; kurang peserta → batal otomatis.
   const sale = salesState(cls);
-  const closed = course.archived || cls.archived || sale !== 'OPEN';
+  const closed = course.archived || cls.archived || course.frozen || cls.frozen || sale !== 'OPEN';
   const enrolledCount = Number(cls.seatsTaken) || 0;
   const companyPaid = ['CW', 'GW'].includes(cls.paymentMethod);
   const paid = cls.price > 0 && !companyPaid;

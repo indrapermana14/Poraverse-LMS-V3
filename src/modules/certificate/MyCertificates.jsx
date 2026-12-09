@@ -35,8 +35,15 @@ export function StatCard({ s, value, active, onClick }) {
       onClick={onClick}
       aria-pressed={active}
       sx={{
-        display: 'block',
+        // Tombol menaruh isinya di tengah; disusun kolom supaya label di atas
+        // dan angka di bawah sejajar antar kartu walau label jadi dua baris.
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        gap: 8,
         width: '100%',
+        height: '100%',
+        textAlign: 'left',
         borderRadius: 16,
         padding: 16,
         background: `linear-gradient(135deg, ${s.from} 0%, ${s.to} 100%)`,
@@ -46,22 +53,22 @@ export function StatCard({ s, value, active, onClick }) {
         '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 6px 16px rgba(16, 24, 40, 0.10)' },
       }}
     >
-      <Group position="apart" noWrap align="flex-start">
-        <Box>
-          <Text size="sm" weight={600} sx={{ color: s.ink }}>
-            {s.label}
-          </Text>
-          <Text weight={800} sx={{ fontSize: 30, lineHeight: 1.2, color: '#101828' }}>
-            {value}
-          </Text>
-        </Box>
-        <ThemeIcon size={40} radius="xl" sx={{ background: s.ink }}>
+      <Group position="apart" noWrap align="flex-start" spacing="xs">
+        <Text size="sm" weight={600} sx={{ color: s.ink, lineHeight: 1.35 }}>
+          {s.label}
+        </Text>
+        <ThemeIcon size={40} radius="xl" sx={{ background: s.ink, flexShrink: 0 }}>
           <Icon size={22} />
         </ThemeIcon>
       </Group>
-      <Text size="xs" mt={6} sx={{ color: s.ink }}>
-        {active ? 'Sedang ditampilkan' : 'Klik untuk melihat'}
-      </Text>
+      <Box>
+        <Text weight={800} sx={{ fontSize: 30, lineHeight: 1.2, color: '#101828' }}>
+          {value}
+        </Text>
+        <Text size="xs" mt={2} sx={{ color: s.ink }}>
+          {active ? 'Sedang ditampilkan' : 'Klik untuk melihat'}
+        </Text>
+      </Box>
     </UnstyledButton>
   );
 }

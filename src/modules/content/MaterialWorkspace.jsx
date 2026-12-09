@@ -5,6 +5,7 @@ import { uid } from '@/data/db';
 import RevisionNotes from '@/components/RevisionNotes';
 import { Surface } from '@/components/ui';
 import { ChapterForm, Outline, TestForm, newChapter } from './ContentEditor';
+import { VideoJobsContext, useLessonVideoJobs, withVideo } from './VideoUpload';
 
 const reidTest = (t) => (t ? { ...JSON.parse(JSON.stringify(t)), questions: (t.questions || []).map((q) => ({ ...q, id: uid('q') })) } : t);
 
@@ -29,6 +30,10 @@ export default function MaterialWorkspace({
   }, [content, selected]);
 
   const setChapters = (chapters) => onChange({ ...content, chapters });
+  // Kompres video dipegang di sini supaya tetap berjalan saat pindah chapter.
+  const videoJobs = useLessonVideoJobs({
+    onDone: (id, video) => setChapters(content.chapters.map((c) => (c.id === id ? withVideo(c, video) : c))),
+  });
   const addChapter = () => {
     const c = newChapter();
     setChapters([...content.chapters, c]);
@@ -43,11 +48,13 @@ export default function MaterialWorkspace({
   const remove = (id) => {
     const idx = content.chapters.findIndex((c) => c.id === id);
     const next = content.chapters.filter((c) => c.id !== id);
+    videoJobs.cancel(id);
     setChapters(next);
     setSelected(next[Math.max(0, idx - 1)]?.id || (content.preTest ? 'pre' : 'post'));
     setModalRemove(null);
   };
   const copyFrom = (src) => {
+    videoJobs.cancelAll(); // chapter lama diganti semuanya
     onChange({
       chapters: src.content.chapters.map((c) => ({ ...JSON.parse(JSON.stringify(c)), id: uid('ch') })),
       preTest: content.preTest ? reidTest(src.content.preTest) || content.preTest : null,
@@ -80,6 +87,7 @@ export default function MaterialWorkspace({
           canEdit={canEdit}
           showErrors={showErrors}
           noteKeys={noteKeys}
+          videoJobs={videoJobs.jobs}
         />
         {canEdit && copySources.length > 0 && (
           <Menu position="bottom-start" width={260} shadow="md">
@@ -121,15 +129,17 @@ export default function MaterialWorkspace({
           />
         )}
         {chapterIndex >= 0 && (
-          <ChapterForm
-            key={selected}
-            chapter={content.chapters[chapterIndex]}
-            index={chapterIndex}
-            onChange={(c) => setChapters(content.chapters.map((x, j) => (j === chapterIndex ? c : x)))}
-            onRemove={() => (modalRemove === selected ? remove(selected) : setModalRemove(selected))}
-            showErrors={showErrors}
-            notesSlot={slot(selected)}
-          />
+          <VideoJobsContext.Provider value={videoJobs}>
+            <ChapterForm
+              key={selected}
+              chapter={content.chapters[chapterIndex]}
+              index={chapterIndex}
+              onChange={(c) => setChapters(content.chapters.map((x, j) => (j === chapterIndex ? c : x)))}
+              onRemove={() => (modalRemove === selected ? remove(selected) : setModalRemove(selected))}
+              showErrors={showErrors}
+              notesSlot={slot(selected)}
+            />
+          </VideoJobsContext.Provider>
         )}
         {modalRemove && modalRemove === selected && (
           <Text size="xs" color="red" mt={6}>

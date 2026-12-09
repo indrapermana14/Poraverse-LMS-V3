@@ -56,7 +56,7 @@ import { formatDate, formatDateTime, formatMinutes } from '@/data/format';
 import { PageLoader, SectionLabel, Surface } from '@/components/ui';
 import QuestionsEditor from './QuestionsEditor';
 import TrainerPicker from '@/modules/trainer/components/TrainerPicker';
-import VideoUpload from './VideoUpload';
+import VideoUpload, { VideoJobsContext, useLessonVideoJobs, withVideo } from './VideoUpload';
 
 export function newChapter() {
   return { id: uid('ch'), title: '', type: 'video', minutes: '', url: '', summary: '', points: [] };
@@ -136,16 +136,10 @@ export function ChapterForm({ chapter, index, onChange, onRemove, showErrors, se
 
         {chapter.type === 'video' && (
           <VideoUpload
+            jobKey={chapter.id}
             video={chapter.video || null}
             error={has(type.fieldLabel) ? 'Unggah video materi' : null}
-            onChange={(video) =>
-              onChange({
-                ...chapter,
-                video,
-                // Learning Hours terisi dari durasi video bila belum diisi.
-                minutes: !chapter.minutes && video?.duration ? Math.max(1, Math.ceil(video.duration / 60)) : chapter.minutes,
-              })
-            }
+            onChange={(video) => onChange(withVideo(chapter, video))}
           />
         )}
         {chapter.type === 'link' && (
@@ -274,7 +268,8 @@ export function TestForm({ kind, test, cls, onChange, showErrors, serverItem, no
   );
 }
 
-export function Outline({ draft, selected, onSelect, onAdd, onReorder, canEdit, showErrors, noteKeys = [] }) {
+// videoJobs: proses video per id chapter (lihat useLessonVideoJobs); barisnya diberi penanda.
+export function Outline({ draft, selected, onSelect, onAdd, onReorder, canEdit, showErrors, noteKeys = [], videoJobs = {} }) {
   const sections = contentSections(draft);
   const byKey = Object.fromEntries(sections.map((s) => [s.key, s]));
   const [dragIndex, setDragIndex] = useState(null);
@@ -315,7 +310,14 @@ export function Outline({ draft, selected, onSelect, onAdd, onReorder, canEdit, 
           </Text>
         ) : null}
         {noteKeys.includes(k) && <Badge size="xs" color="orange" variant="filled">Catatan</Badge>}
-        {ok ? (
+        {videoJobs[k] ? (
+          <Group spacing={4} noWrap title="Video sedang diproses">
+            <Loader size={12} />
+            <Text size="xs" color="pelindo" weight={600}>
+              {videoJobs[k].phase === 'compress' ? `${videoJobs[k].pct}%` : videoJobs[k].phase === 'upload' ? 'Unggah' : 'Periksa'}
+            </Text>
+          </Group>
+        ) : ok ? (
           <IconCheck size={16} color="#12B886" />
         ) : (
           <IconAlertTriangle size={16} color={showErrors ? '#D92D20' : '#F79009'} />
@@ -426,13 +428,26 @@ export default function ContentEditor({ role }) {
   const [draft, setDraft] = useState(null);
   const [selected, setSelected] = useState(null);
   const [showErrors, setShowErrors] = useState(false);
-  const [modal, setModal] = useState(null); // 'send' | 'confirm' | {copyFrom} | {removeId}
+  const [modal, setModal] = useState(null); // 'send' | 'confirm' | 'leave' | {copyFrom} | {removeId}
   const [saveState, setSaveState] = useState('saved');
   const [savedAt, setSavedAt] = useState(null);
   const loadedFor = useRef(null);
   const lastSaved = useRef(null);
   const [debounced] = useDebouncedValue(draft, 700);
   const canEdit = canEditContent(cls, role);
+  const chapterName = (id) => {
+    const i = (draft?.chapters || []).findIndex((c) => c.id === id);
+    return i < 0 ? 'Chapter' : `Chapter ${i + 1}${draft.chapters[i].title ? ` (${draft.chapters[i].title})` : ''}`;
+  };
+  // Kompres video dipegang di sini supaya tetap berjalan saat pindah chapter.
+  const videoJobs = useLessonVideoJobs({
+    onDone: (id, video) => {
+      setDraft((d) => ({ ...d, chapters: d.chapters.map((c) => (c.id === id ? withVideo(c, video) : c)) }));
+      if (selected !== id) showNotification({ color: 'teal', title: 'Video selesai diunggah', message: `${chapterName(id)} sudah berisi video.` });
+    },
+    onFail: (id, message) => selected !== id && showNotification({ color: 'red', title: `Video ${chapterName(id)} gagal diproses`, message, autoClose: false }),
+  });
+  const videoBusy = Object.keys(videoJobs.jobs).length > 0;
   const backTo = role === 'subcon' ? '/subcon' : role === 'admin' ? '/crpu/tugas' : '/vendor/tugas';
 
   useEffect(() => {
@@ -494,6 +509,7 @@ export default function ContentEditor({ role }) {
   const removeChapter = (id) => {
     const idx = draft.chapters.findIndex((c) => c.id === id);
     const next = draft.chapters.filter((c) => c.id !== id);
+    videoJobs.cancel(id);
     setChapters(next);
     setSelected(next[Math.max(0, idx - 1)]?.id || (draft.preTest ? 'pre' : draft.postTest ? 'post' : null));
     setModal(null);
@@ -526,6 +542,7 @@ export default function ContentEditor({ role }) {
 
   const applyCopy = async (from) => {
     const copy = await getContentCopy(from.id);
+    videoJobs.cancelAll(); // chapter lama diganti semuanya
     setDraft((d) => ({
       ...d,
       chapters: copy.chapters,
@@ -541,7 +558,7 @@ export default function ContentEditor({ role }) {
 
   return (
     <>
-      <Button variant="subtle" leftIcon={<IconArrowLeft size={16} />} px={0} mb="sm" onClick={() => navigate(backTo)}>
+      <Button variant="subtle" leftIcon={<IconArrowLeft size={16} />} px={0} mb="sm" onClick={() => (videoBusy ? setModal('leave') : navigate(backTo))}>
         {role === 'subcon' ? 'Tugas Saya' : 'Tugas Saya'}
       </Button>
 
@@ -644,6 +661,7 @@ export default function ContentEditor({ role }) {
               onReorder={reorder}
               canEdit={canEdit}
               showErrors={showErrors}
+              videoJobs={videoJobs.jobs}
             />
             <Surface p="md">
               <SectionLabel>Riwayat</SectionLabel>
@@ -683,15 +701,17 @@ export default function ContentEditor({ role }) {
             />
           )}
           {chapterIndex >= 0 && (
-            <ChapterForm
-              key={selected}
-              chapter={draft.chapters[chapterIndex]}
-              index={chapterIndex}
-              onChange={(c) => setChapters(draft.chapters.map((x, j) => (j === chapterIndex ? c : x)))}
-              onRemove={() => setModal({ removeId: selected })}
-              showErrors={showErrors}
-              serverItem={serverById[selected]}
-            />
+            <VideoJobsContext.Provider value={videoJobs}>
+              <ChapterForm
+                key={selected}
+                chapter={draft.chapters[chapterIndex]}
+                index={chapterIndex}
+                onChange={(c) => setChapters(draft.chapters.map((x, j) => (j === chapterIndex ? c : x)))}
+                onRemove={() => setModal({ removeId: selected })}
+                showErrors={showErrors}
+                serverItem={serverById[selected]}
+              />
+            </VideoJobsContext.Provider>
           )}
           {!draft.chapters.length && !['pre', 'post'].includes(selected) && (
             <Surface>
@@ -713,6 +733,16 @@ export default function ContentEditor({ role }) {
           )}
         </Box>
       </Box>
+
+      <Modal opened={modal === 'leave'} onClose={() => setModal(null)} centered title={<Text weight={700}>Video masih diproses</Text>}>
+        <Text size="sm">Kalau Anda keluar dari halaman ini, video yang sedang dikompres dibatalkan dan harus diunggah ulang. Isian lain sudah tersimpan.</Text>
+        <Group position="right" mt="lg">
+          <Button variant="default" onClick={() => navigate(backTo)}>
+            Keluar dan batalkan
+          </Button>
+          <Button onClick={() => setModal(null)}>Tetap di sini</Button>
+        </Group>
+      </Modal>
 
       <Modal opened={modal === 'send'} onClose={() => setModal(null)} centered title={<Text weight={700}>Kirim materi ke Vendor?</Text>}>
         <Text size="sm">

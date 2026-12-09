@@ -30,7 +30,7 @@ const PESERTA = [
     shots: [
       { title: 'Langkah 1: Cari kursus', path: '/belajar/jelajah', marks: [
         ['Tampilkan', 'Semua atau milik saya', 'Pilih semua kursus atau hanya kursus yang sedang Anda ikuti.'],
-        ['Semua rumpun jabatan', 'Saring kursus', 'Saring menurut rumpun jabatan, fungsi, organisasi, atau metode.'],
+        ['Semua rumpun jabatan', 'Saring kursus', 'Saring menurut rumpun jabatan, fungsi jabatan, atau harga.'],
         ['Menampilkan', 'Daftar kursus', 'Klik salah satu kartu kursus untuk membuka rinciannya.'],
       ] },
       { title: 'Langkah 2: Baca rincian dan daftar', path: '/belajar/kursus/c78', marks: [
@@ -65,9 +65,9 @@ const PESERTA = [
       { title: 'Langkah 1: Buka Sertifikat', path: '/belajar/perkembangan?tab=sertifikat', marks: [
         ['Sertifikat', 'Tab Sertifikat', 'Ada di menu Pengembangan Saya.'],
         ['Segera kadaluarsa', 'Kartu status', 'Klik kartu untuk menampilkan sertifikat sesuai statusnya.'],
-        ['Tambah sertifikat luar LMS', 'Tambah sertifikat', 'Klik untuk menambah sertifikat dari lembaga lain.'],
+        ['Tambah sertifikat', 'Tambah sertifikat', 'Klik, lalu pilih Tambah pelatihan luar LMS untuk sertifikat dari lembaga lain, atau Unggah sertifikat keahlian.'],
       ] },
-      { title: 'Langkah 2: Isi formulir', path: '/belajar/perkembangan?tab=sertifikat', prep: ['Tambah sertifikat luar LMS'], marks: [
+      { title: 'Langkah 2: Isi formulir', path: '/belajar/perkembangan?tab=sertifikat', prep: ['Tambah sertifikat', 'Tambah pelatihan luar LMS'], marks: [
         ['Nama pelatihan', 'Nama pelatihan', 'Tulis sesuai sertifikat.'],
         ['Tanggal terbit', 'Tanggal terbit', 'LH dihitung di bulan dan tahun tanggal ini.'],
         ['Jumlah Learning Hour', 'Jumlah LH (menit)', 'Isi lama pelatihan dalam menit. Contoh 2 jam = 120.'],
@@ -271,7 +271,14 @@ const ADMIN = [
     intro: 'Semua pengajuan kursus dan kelas dari Vendor masuk ke Antrean Review.',
     flow: [['Vendor', 'Kirim pengajuan'], ['Admin', 'Baca dan beri catatan'], ['Admin', 'Setujui, minta revisi, atau tolak'], ['Sistem', 'Vendor diberi tahu']],
     shots: [
-      { title: 'Langkah 1: Pilih pengajuan', path: '/crpu/review', marks: [['Menunggu review', 'Tab tahap', 'Pengajuan yang menunggu Anda.'], ['Cari kursus, nomor', 'Cari', 'Cari nama, nomor, atau Vendor.'], ['Review', 'Review', 'Buka pengajuan.']] },
+      { title: 'Langkah 1: Pilih pengajuan', path: '/crpu/review', marks: [
+        ['Menunggu review', 'Tab tahap', 'Pengajuan yang menunggu Anda. Angka di tab tidak ikut tersaring.'],
+        ['Cari kursus, nomor', 'Cari', 'Cari nama, nomor, atau Vendor.'],
+        ['Semua pengajuan', 'Jenis pengajuan', 'Tampilkan hanya Kursus baru atau Kelas baru.'],
+        ['Semua tanggal dikirim', 'Periode', 'Saring menurut tanggal pengajuan dikirim.'],
+        ['Dikirim', 'Kolom Dikirim', 'Tanggal Vendor mengirim pengajuan. Berganti bila dikirim ulang setelah revisi.'],
+        ['Review', 'Review', 'Buka pengajuan.'],
+      ] },
       { title: 'Langkah 2: Periksa dan putuskan', path: '/crpu/review/PGJ-2026-0041', marks: [
         ['Setujui dan terbitkan', 'Setujui', 'Kursus langsung tampil ke peserta.'],
         ['Minta revisi', 'Minta revisi', 'Catatan Anda dikirim ke Vendor.'],
@@ -279,6 +286,12 @@ const ADMIN = [
       ] },
       { title: 'Bila perlu revisi: tulis catatan', path: '/crpu/review/PGJ-2026-0041', scroll: 'Beri catatan', marks: [['Beri catatan', 'Beri catatan', 'Tulis yang perlu diperbaiki di bagian ini, lalu klik Minta revisi.']] },
     ],
+    table: ['Antrean Review atau Tugas Saya?', [
+      ['Antrean Review', 'Semua pengajuan kursus dan kelas yang butuh keputusan Anda, termasuk riwayat yang sudah terbit, ditolak, atau dibatalkan.'],
+      ['Tugas Saya', 'Permintaan kursus yang Anda kirim ke Vendor dan materi kelas yang mendekati jadwal.'],
+      ['Muncul di keduanya', 'Pengajuan dari permintaan Anda yang menunggu review, bertanda Permintaan Admin. Keputusannya diambil di layar review yang sama.'],
+    ]],
+    tips: ['Tombol Hapus filter muncul begitu ada pencarian atau filter yang terpasang.', 'Filter tetap terpasang saat Anda pindah tab.'],
   },
   {
     id: 'a-buat', title: 'Membuat kursus sendiri (Corpu)', path: '/crpu/buat',
@@ -316,6 +329,10 @@ const ADMIN = [
       ['Minta ke Vendor lain', 'Ditolak Vendor', 'Kirim permintaan ke Vendor lain.'],
       ['Buka materi', 'Materi', 'Materi belum siap padahal kelas segera mulai.'],
     ] }],
+    tips: [
+      'Pengajuan yang dimulai Vendor sendiri tidak muncul di sini. Periksa di Antrean Review.',
+      'Pengajuan dari permintaan Anda tampil di sini dan di Antrean Review. Keputusannya diambil di layar review yang sama.',
+    ],
   },
   {
     id: 'a-kelas', title: 'Menambah kelas di kursus terbit', path: '/crpu/kursus',
@@ -328,17 +345,30 @@ const ADMIN = [
   },
   {
     id: 'a-kursus', title: 'Mengelola kursus dan kelas', path: '/crpu/kursus',
-    intro: 'Daftar semua kursus terbit lengkap dengan status, periode, jam belajar, dan siapa yang membuatnya.',
-    flow: [['Admin', 'Pilih kursus'], ['Admin', 'Lihat kelas dan peserta'], ['Admin', 'Tambah kelas atau arsipkan']],
+    intro: 'Ringkasan dan daftar semua kursus terbit lengkap dengan status, periode, jam belajar, dan siapa yang membuatnya. Dari sini kursus atau kelas bisa di-freeze (ditutup sementara) atau diarsipkan.',
+    flow: [['Admin', 'Lihat ringkasan'], ['Admin', 'Pilih kursus'], ['Admin', 'Lihat kelas dan peserta'], ['Admin', 'Tambah kelas, Freeze, atau Arsipkan']],
     shots: [
-      { title: 'Semua Kursus', path: '/crpu/kursus', marks: [['Terbit', 'Status', 'Kursus terbit atau diarsipkan.'], ['Level evaluasi', 'Level evaluasi', 'Tampilkan kursus yang punya kelas dengan level itu.'], ['Cari kursus atau penyelenggara', 'Cari', 'Cari kursus atau penyelenggara.'], ['Status kursus', 'Tabel', 'Geser ke samping untuk kolom lain. Klik baris untuk membuka.']] },
+      { title: 'Ringkasan Semua Kursus', path: '/crpu/kursus', marks: [['Total kursus', 'Ringkasan', 'Jumlah kursus, kelas, peserta, dan materi yang belum siap. Klik kartu Terbit, Freeze, atau Diarsipkan untuk menyaring tabel.'], ['Sembunyikan grafik', 'Grafik', 'Sebaran kursus per status, rumpun jabatan, dan penyelenggara. Bisa disembunyikan.']] },
+      { title: 'Daftar kursus', path: '/crpu/kursus', prep: ['Sembunyikan grafik'], scroll: 'Cari kursus atau penyelenggara', marks: [['Terbit', 'Status', 'Kursus Terbit, Freeze, atau Diarsipkan.'], ['Level evaluasi', 'Level evaluasi', 'Tampilkan kursus yang punya kelas dengan level itu.'], ['Cari kursus atau penyelenggara', 'Cari', 'Cari kursus atau penyelenggara.'], ['Status kursus', 'Tabel', 'Geser ke samping untuk kolom lain. Klik baris untuk membuka.'], ['Aksi status Komunikasi Radio', 'Aksi', 'Titik tiga di tiap baris: Freeze, Arsipkan, Aktifkan kembali, atau Pulihkan.']] },
       { title: 'Detail kursus', path: '/crpu/kursus/c88', marks: [
         ['Ubah info', 'Ubah info', 'Mengubah data kursus (bukan kelas).'],
         ['Tambah kelas', 'Tambah kelas', 'Kelas baru di kursus ini.'],
-        ['Arsipkan', 'Arsipkan', 'Menyembunyikan dari peserta, bisa dipulihkan.'],
+        ['Freeze', 'Freeze', 'Menutup sementara dari katalog dan pendaftaran.'],
+        ['Arsipkan', 'Arsipkan', 'Menutup tetap: hilang dari katalog dan tidak bisa didaftari.'],
         ['Detail', 'Detail kelas', 'Melihat data kelas, gambar, dan peserta wajib.'],
       ] },
     ],
+    table: ['Freeze atau Arsipkan?', [
+      ['Freeze', 'Ditutup sementara. Hilang dari katalog dan tidak bisa didaftari; peserta terdaftar tetap belajar. Data kelas tetap bisa diubah.'],
+      ['Mengubah kelas terbit', 'Klik Ubah di tab Kelas, tanpa perlu Freeze. Data kelas, jadwal, peserta target, trainer, harga, dan pembayaran bisa diubah; perubahan langsung berlaku. Bila jadwal atau lokasi berubah, peserta terdaftar mendapat notifikasi. Kelas yang diarsipkan harus dipulihkan dulu.'],
+      ['Harga dan pembayaran', 'Harga katalog selalu bisa diubah; harga baru hanya berlaku untuk pendaftar berikutnya. Mengubah wallet pembayar atau Harga Vendor membatalkan permintaan pembayaran lama dan mengirim yang baru ke approver. Bila pembayarannya sudah disetujui, saldo yang sudah dipotong dikembalikan dulu ke wallet lama. Metode pembayaran terkunci bila kelas sudah punya peserta.'],
+      ['Kelas yang sudah selesai', 'Bila kelas sudah melewati tanggal selesai dan pembayarannya sudah dipotong dari wallet, saldo tidak dikembalikan. Jadwal (tanggal dan waktu), metode pembayaran, wallet pembayar, dan Harga Vendor terkunci; data lain tetap bisa diubah.'],
+      ['Arsipkan', 'Ditutup tetap. Hilang dari katalog dan tidak bisa didaftari; peserta terdaftar tetap bisa menyelesaikan kelasnya. Data kelas tidak bisa diubah.'],
+      ['Kursus atau kelas', 'Freeze dan Arsipkan di kursus berlaku untuk semua kelasnya. Di tab Kelas, aksinya hanya untuk kelas itu.'],
+      ['Kelas baru saat Freeze', 'Tidak ada kelas baru di kursus yang sedang Freeze. Tombol Tambah kelas nonaktif, Vendor dan Subcon tidak bisa mengajukan kelas, draft yang sudah ada belum bisa dikirim atau diterbitkan, dan pengajuan kelas yang menunggu review belum bisa disetujui (revisi dan tolak tetap bisa). Aktifkan kembali kursusnya dulu.'],
+      ['Alasan', 'Wajib diisi (minimal 10 huruf). Dikirim ke Vendor penyelenggara dan tercatat di tab Riwayat.'],
+    ]],
+    tips: ['Perlu mengubah jadwal, trainer, atau harga kelas yang sudah terbit? Klik Ubah di tab Kelas. Pakai Freeze bila kelas perlu ditutup dulu dari pendaftaran selama diubah.', 'Angka ringkasan dan grafik mengikuti filter entitas.'],
   },
   {
     id: 'a-setuju', title: 'Persetujuan', path: '/crpu/persetujuan',

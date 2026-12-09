@@ -11,11 +11,13 @@ project: rebuild-lms-v2
 
 - **Sedang dikerjakan:** catatan user setelah demo, 4 fase ([[2026-11-18-catatan-user-dan-fase-1]]). Fase 1–4 selesai (Fase 4: [[2026-11-19-fase-4-master-vendor-dan-subcon]]).
 - **Langkah berikutnya:**
+  - Kompres video materi ([[2026-12-09-kompres-video-materi]]), termasuk proses yang tetap berjalan saat pindah chapter, perbaikan layout sertifikat peserta, tab General, pemisahan sudah/belum diambil di tab kategori, dan grafik pai Kursus per kategori (dengan modal daftar kursus) di Pengembangan Saya dan Dashboard Tim Saya selesai sebagai 1.24.0, **belum di-commit dan belum dirilis**. Masih perlu diuji dengan video 2–5 jam sungguhan.
   - Video singkat + kompres di browser ([[2026-12-09-video-singkat]], [[2026-12-09-kompres-video-singkat]]) dirilis sebagai 1.23.0. Masih perlu diuji di Safari/iOS dan dengan rekaman HP asli (HDR).
   - Manajemen Kompetensi selesai ([[2026-12-09-manajemen-kompetensi]], versi 1.22.0, sudah di `main` lewat PR #23). Tunggu masukan user; tanyakan perlu unggah Excel dan syarat kompetensi per jabatan atau tidak.
   - Analitik, grafik beragam, dan unduh data selesai ([[2026-12-08-analitik-grafik-dan-unduh-data]]); sudah di `main` lewat PR #20. Tunggu masukan user; tanyakan apakah garis akumulasi wallet memang boleh turun saat ada pengembalian dana.
   - Beranda Portaverse (`/`) selesai ([[2026-12-07-beranda-portaverse]]). Tunggu masukan user atas tampilannya.
   - Tampilan versi 1.20.0 sudah dibangun (`public/1.20.0/`, dari commit `dc7e378`). Tampilan 1.21.0 (`29f8478`) dan 1.22.0 (`a7c96ff`) sudah dibangun ke `public/`. Tampilan 1.23.0 dibangun saat versi berikutnya dirilis.
+  - Dashboard Semua Kursus dan status Freeze selesai ([[2026-12-09-freeze-dan-dashboard-semua-kursus]]), belum di-commit. Arsip tetap bisa dipulihkan (dikonfirmasi user). Harga dan pembayaran boleh diubah saat Freeze (dikonfirmasi user). Pembayaran wallet yang sudah disetujui juga boleh diubah (dikonfirmasi user; saldo dikembalikan dulu). Metode pembayaran terkunci bila kelas sudah punya peserta (dikonfirmasi user). Vendor tidak boleh mengajukan kelas baru di kursus Freeze (dikonfirmasi user). Pengembalian saldo wallet otomatis tanpa approver (dikonfirmasi user). Admin Corpu juga tidak boleh menambah kelas di kursus Freeze (dikonfirmasi user). Pengajuan kelas yang menunggu review ditahan selama kursusnya Freeze (dikonfirmasi user). Pengembalian saldo selalu penuh, bukan selisih (dikonfirmasi user). Semua tafsiran utama sudah dikonfirmasi; sisanya tercatat di catatan keputusan.
   - Tunggu catatan user berikutnya; semua 19 catatan demo sudah dibangun.
   - Dokumen teknis perlu ditambah kolom Master Vendor (tipe, masa berlaku, status, riwayat).
   - Dokumentasi teknis draft pertama selesai di `docs/teknis/` ([[README]]); menunggu keputusan tech lead di dokumen 05 bagian 10.
@@ -25,7 +27,7 @@ project: rebuild-lms-v2
 - **Prototype tayang:** https://poraverse-lms-v3.vercel.app (deploy otomatis dari `main`).
 - **Figma:** file "Portaverse LMS – Redesign UI": fondasi, 11 komponen, layar 01–06. Ikon SVG ada di `design/icons/`. Layar 07–10 tertunda karena batas Figma MCP Starter.
 - **Versi prototype:** lihat `CHANGELOG.md` / menu Riwayat Versi ([[2026-11-30-versioning]]).
-- **Terakhir diperbarui:** 2026-12-09 (Manajemen Kompetensi, versi 1.22.0)
+- **Terakhir diperbarui:** 2026-12-09 (dashboard Semua Kursus dan Freeze, versi 1.24.0)
 
 ## Log
 
@@ -49,6 +51,272 @@ project: rebuild-lms-v2
 - hal yang perlu ditanyakan ke tim/klien
 
 -->
+
+### 2026-12-09 — Dashboard Semua Kursus dan status Freeze untuk kursus/kelas
+
+**Tujuan:** user meminta dashboard di menu Semua Kursus dan aksi untuk freeze/non-aktifkan kursus atau kelas.
+
+**Dikerjakan:**
+- Data dan aturan (`src/data/rules.js`, `src/data/api.js`, `src/data/hooks.js`)
+  - `offCatalog`, `publishState`, `PUBLISH_STATE` (Terbit, Freeze, Diarsipkan).
+  - `setFrozen({ kind, id, frozen, reason })` + `useSetFrozen`; `setArchived` kini menerima alasan dan melepas Freeze.
+  - `updateClass` boleh saat kelas/kursus Freeze, hanya `FROZEN_EDIT_FIELDS` (termasuk harga dan pembayaran sejak konfirmasi user; `WALLET_HOLD_FIELDS` memicu batal + tahan ulang saldo wallet, diperiksa sebelum data diubah); perbandingan perubahan dinormalkan supaya riwayat tidak mencatat isian yang tidak diubah.
+  - Katalog dan pendaftaran tertutup saat Freeze: `learnerCourse`, `getCourses({ learner })`, beranda peserta, `enroll` ("Pendaftaran kelas ini sedang ditutup sementara."). Kelas Freeze tetap terlihat oleh peserta yang terdaftar.
+  - `getAdminCourses` mengembalikan `state` dan `frozenClassCount`.
+  - Ikut menutup: `curationApi.js` (status `FROZEN`, label di `Recommendations.jsx`), `salesClose.js` (batal otomatis dijeda), `shortVideoApi.js`, `learner/pages/CourseDetail.jsx`.
+- Layar Admin Corpu
+  - `src/components/PublishState.jsx` (baru): `StateMenu` (titik tiga) dan `StateDialog` (penjelasan + alasan wajib).
+  - `src/modules/crpu/pages/CourseDashboard.jsx` (baru): 7 kartu ringkasan (Terbit/Freeze/Diarsipkan menyaring tabel) dan 3 grafik yang bisa disembunyikan (per status, rumpun jabatan, penyelenggara); mengikuti filter entitas.
+  - `AdminCourses.jsx`: tab status Terbit/Freeze/Diarsipkan, titik tiga per baris di kolom yang menempel, alasan di kolom Status.
+  - `AdminCourseDetail.jsx`: tombol Freeze/Aktifkan kembali/Arsipkan/Pulihkan, peringatan saat Freeze/arsip, titik tiga per kelas, tombol Ubah + `ClassDrawer` saat Freeze.
+  - `CourseFacts.jsx`: `PublishStatus` mengenal Freeze.
+- Vendor: `vendor/components/ClassEditor.jsx` (`lockPayment`), `vendor/pages/VendorCourses.jsx` (badge Freeze + alasan di kursus dan kelas).
+- Panduan: `guideContent.js` (`a-kursus`: 3 gambar, tabel "Freeze atau Arsipkan?", tips), `guideForms.js`, `guideExtra.js`, `faqContent.js` (2 pertanyaan baru), `tour/tours.js`; gambar `public/panduan/a-kursus-*.jpg` dibuat ulang (tambah `a-kursus-3.jpg`).
+
+**Keputusan:**
+- Freeze + Arsipkan, peserta terdaftar tetap belajar, dashboard di atas tabel (jawaban user). Rincian dan tafsiran di [[2026-12-09-freeze-dan-dashboard-semua-kursus]]; mengubah [[2026-11-25-kelas-terbit-terkunci]] (kelas terbit boleh diubah saat Freeze).
+
+**Diperiksa (Chrome, data contoh):**
+- Admin Corpu Pusat: dashboard 1440 dan 375 px tanpa gulir samping; Freeze kursus dari tabel (alasan kosong ditolak), Freeze dari detail, Freeze satu kelas, Ubah kelas saat Freeze (nama tersimpan, pembayaran tidak berubah), Aktifkan kembali, Arsipkan saat Freeze, Pulihkan; tombol Ubah hilang setelah aktif lagi.
+- Peserta: kursus Freeze hilang dari Jelajah (9 → 7), kelas Freeze hilang dari halaman kursus, kursus tetap ada di Kursus saya dan ruang belajarnya terbuka.
+- Vendor: badge Freeze dan alasan tampil di Kursus Saya; notifikasi ke Vendor dan peserta ONGOING terkirim.
+
+**Belum selesai / catatan untuk sesi berikutnya:**
+- Belum dicek: Admin Corpu Entitas dan Superadmin, tab Fundamental/Atur Rekomendasi dengan kursus Freeze, video singkat yang menaut ke kursus Freeze, batal otomatis penjualan saat Freeze, ubah jadwal/trainer/target lewat laci (baru nama kelas yang diuji), peserta yang belum terdaftar membuka tautan langsung kursus Freeze.
+- Dikonfirmasi user: arsip tetap bisa dipulihkan (tombol Pulihkan dipertahankan).
+- Dikonfirmasi user: harga dan pembayaran boleh diubah saat Freeze. Diuji: ubah harga katalog lewat laci (tersimpan, riwayat hanya mencatat "harga"); lewat `updateClass`: ganti ke Group Wallet + Harga Vendor (permintaan PENDING dibuat), ubah Harga Vendor (lama CANCELLED, baru PENDING), saldo kurang/wallet salah jenis/CW tanpa target ditolak tanpa mengubah data, pembayaran PAID menolak ubah Harga Vendor tetapi harga katalog tetap bisa, kelas berpeserta menolak ganti metode, kelas tidak Freeze ditolak. Kunci laci saat PAID terlihat; kunci laci "sudah punya peserta" belum dilihat di layar.
+- Dikonfirmasi user: pembayaran wallet yang sudah disetujui boleh diubah. `refundClassWallet` (`src/data/opsApi.js`) mengembalikan seluruh Harga Vendor ke wallet lama sebagai transaksi `REFUND`, lalu `chargeClassWallet` mengajukan yang baru; kunci `'paid'` di `ClassEditor` dihapus (tersisa kunci metode bila sudah ada peserta). Diuji lewat `updateClass` + `decideWalletPayment`: 5 jt disetujui → ubah ke 6 jt (saldo kembali 5 jt, PENDING 6 jt) → disetujui → pindah ke wallet bersaldo kurang ditolak tanpa perubahan → kembali ke Individual Wallet (6 jt kembali, saldo akhir sama dengan awal); riwayat kursus mencatat jumlah yang dikembalikan; keterangan di laci tampil.
+- Belum dicek: tampilan transaksi Pengembalian di Manajemen Wallet dan Analitik wallet; pengembalian lintas tahun anggaran.
+- Dikonfirmasi user: metode pembayaran tetap terkunci bila kelas sudah punya peserta (tidak ada perubahan kode).
+- Dikonfirmasi user: Vendor tidak boleh mengajukan kelas baru di kursus Freeze. `createSubmission` (diperiksa sebelum nomor pengajuan dipakai) dan `submitSubmission` menolak; usulan kelas Subcon untuk kursus Freeze ikut ditolak (`subconApi.js`); tombol "Ajukan kelas baru" di `VendorCourses.jsx` nonaktif dengan keterangan. Diuji: Vendor buat/kirim ditolak dengan pesan Freeze, draft tetap DRAFT, kursus terbit lain tetap bisa, Admin tetap bisa; tombol nonaktif terlihat di Kursus Saya. Belum dicek: pesan gagal kirim di layar ubah pengajuan, alur usulan Subcon, Vendor menerima usulan Subcon untuk kursus Freeze.
+- Dikonfirmasi user: pengembalian saldo wallet cukup otomatis, tanpa approver (tidak ada perubahan kode).
+- Dikonfirmasi user: Admin Corpu tidak boleh menambah kelas di kursus Freeze. `createSubmission` menolak semua pelaku (pesan berbeda untuk Vendor dan Admin), `publishDirect` menolak draft kelas Admin, `reviewDecision` menolak aksi terbit untuk pengajuan kelas (revisi/tolak tetap bisa), tombol "Tambah kelas" di `AdminCourseDetail.jsx` nonaktif. Diuji lewat fungsi: keempat penolakan, kursus baru tetap bisa, tambah kelas bisa lagi setelah diaktifkan, nomor pengajuan tidak terlompat; di layar: tombol nonaktif dan peringatan Freeze. Belum dicek: pesan gagal di layar review dan di layar buat kelas Admin.
+- Dikonfirmasi user: pengajuan kelas yang menunggu review tetap ditahan selama kursusnya Freeze (tidak ada perubahan kode).
+- Dikonfirmasi user: pengembalian saldo wallet tetap penuh, bukan selisih (tidak ada perubahan kode).
+- Catatan user: kelas/kursus Freeze yang sudah selesai tidak mengembalikan saldo wallet. Dibangun sebagai kunci: kelas lewat tanggal selesai dengan pembayaran `PAID` menolak perubahan metode, wallet pembayar, dan Harga Vendor (`updateClass` di `api.js`; `lockPayment="paid"` di `ClassEditor.jsx`; teks di `ClassDrawer`). Diuji: kelas belum selesai tetap dikembalikan penuh (saldo wl2 kembali ke awal); kelas selesai menolak ubah harga, pindah wallet, ganti metode, dan geser tanggal + harga sekaligus, saldo dan pembayaran tidak berubah; ubah kuota tetap bisa; di layar isian terkunci dengan keterangan. Belum dicek: kelas Corporate Wallet, kursus yang di-freeze seluruhnya (bukan per kelas), Admin Corpu Entitas. Tafsiran: dikunci (bukan diubah tanpa pengembalian).
+- Dikonfirmasi user: tanggal kelas selesai yang sudah dibayar ikut dikunci. `PAID_DONE_LOCK` (tanggal mulai/selesai, waktu, berlaku selamanya) di `updateClass`; blok jadwal di `ClassEditor.jsx` terkunci dengan keterangan. Diuji: kelas belum selesai tetap bisa geser tanggal; kelas selesai + dibayar menolak ubah tanggal mulai, tanggal selesai, dan berlaku selamanya; kuota dan nama tetap bisa; kelas selesai tanpa pembayaran wallet tetap bisa geser tanggal; di layar blok jadwal terkunci.
+- Catatan user: Admin Pusat mengubah semua kursus/kelas terbit (termasuk buatan Vendor), Admin Entitas hanya entitasnya dan turunannya. Daftar sudah disaring; yang ditambah: `assertCourseScope` di `getAdminCourse`, `updateCourse`, `updateClass`, `setFrozen`, `setArchived` (`api.js`), hook mengirim `scope` (`hooks.js`), pesan "Kursus tidak bisa dibuka" di `AdminCourseDetail.jsx`. Diuji: Entitas (e1) ditolak membuka/mengubah/freeze/arsip kursus e0 dan datanya tidak berubah; bisa untuk kursus e1 buatan Vendor dan kursus anak e11; Pusat bisa semua; Vendor ditolak; di layar Entitas: pesan untuk c6, tombol lengkap untuk c55 (e11), daftar 10 kursus. Belum dicek: Superadmin di layar, tab Materi dan Tambah kelas dengan cakupan. Lihat [[2026-12-09-cakupan-admin-ubah-kursus-terbit]].
+- Dikonfirmasi user: kelas terbit diubah tanpa Freeze. `updateClass` hanya menolak yang diarsipkan; tombol Ubah tampil untuk semua kelas tidak diarsipkan; Vendor diberi notifikasi "Kelas diubah Admin"; peserta target baru langsung didaftarkan bila kelas sedang tampil. Diuji: Pusat ubah kelas terbit buatan Vendor (tetap tampil di katalog, log dan notifikasi tercatat), Entitas ubah kelas entitasnya dan ditolak untuk entitas lain, kelas berpeserta menolak ganti metode tetapi harga katalog bisa, GW + setujui + ubah harga mengembalikan saldo; di layar: tombol Ubah pada kelas terbit, simpan kuota berhasil. Belum dicek: kelas diarsipkan ditolak (tidak ada di data contoh), pendaftaran otomatis peserta target, Superadmin.
+- Dikonfirmasi user: peserta terdaftar diberi tahu saat jadwal atau lokasi kelas diubah (`SCHEDULE_FIELDS`, `PLACE_FIELDS` di `updateClass`). Diuji: ubah kuota tidak mengirim; ubah tanggal, lokasi, dan keduanya mengirim ke 3 peserta aktif (dari 4 pendaftaran) dengan isi jadwal/tempat baru; tampil di lonceng notifikasi peserta. Belum dicek: tautan notifikasi untuk pendaftaran yang menunggu persetujuan.
+- Data uji tertinggal di localStorage sesi ini: riwayat dan notifikasi Freeze/arsip di c19, c78, c88 (status sudah dikembalikan ke Terbit).
+
+### 2026-12-09 — Panduan: beda Antrean Review dan Tugas Saya, gambar disesuaikan
+
+**Tujuan:** user menanyakan beda kedua menu dan apakah sudah ada di Panduan; belum ada, lalu disetujui untuk ditambahkan.
+
+**Dikerjakan:**
+- `src/modules/guide/guideContent.js`
+  - `a-review`: tabel "Antrean Review atau Tugas Saya?" (Antrean Review, Tugas Saya, Muncul di keduanya), tanda baru di gambar langkah 1 (Semua pengajuan, Semua tanggal dikirim, kolom Dikirim), dua tips filter.
+  - `a-tugas`: dua tips yang merujuk ke Antrean Review.
+  - `p-daftar`: keterangan saringan tidak lagi menyebut organisasi dan metode.
+  - `p-sertifikat`: tanda dan `prep` memakai tombol "Tambah sertifikat" → "Tambah pelatihan luar LMS". Tanda lama ("Tambah sertifikat luar LMS") sudah tidak cocok dengan tombol sejak sebelum hari ini.
+- `src/modules/guide/faqContent.js`: dua pertanyaan baru Admin Corpu ("Apa bedanya Antrean Review dengan Tugas Saya?", "Bagaimana menyaring Antrean Review?"); jawaban "menambah sertifikat dari luar LMS" disesuaikan.
+- `guideExtra.js` (`prep` form sertifikat) dan `guideForms.js` (judul isian).
+- Gambar dibuat ulang dengan `BASE=http://localhost:5176 node scripts/panduan-gambar.mjs <id>` untuk `a-review`, `p-daftar`, `p-sertifikat`, dan `p-beranda` (berkas di `public/panduan/`). Semua tanda ditemukan.
+
+**Sudah dicek** (Chrome): Panduan Admin Corpu topik `a-review` menampilkan tabel, tanda, tips, dan gambar baru; `a-tugas` menampilkan tips; Tanya Jawab menemukan kedua pertanyaan baru; Panduan peserta `p-daftar` memakai teks baru.
+
+**Belum dikerjakan:** gambar Panduan topik lain tidak dibuat ulang; hanya empat topik di atas yang layarnya berubah hari ini.
+
+### 2026-12-09 — Filter jenis pengajuan dan periode di Antrean Review
+
+**Tujuan:** catatan user: tambah filter pengajuan (Kursus baru, Kelas baru) dan periode di Antrean Review.
+
+**Dikerjakan:** `src/modules/crpu/pages/ReviewQueue.jsx`:
+- `Select` "Semua pengajuan" (pilihan dari `SUBMISSION_TYPES`: Kursus baru, Kelas baru).
+- `PeriodPicker` "Semua periode", menyaring tanggal **Diperbarui** (`updatedAt`). Alasan: itu tanggal yang tampil di tabel, jadi hasilnya bisa dicocokkan langsung. Tanggal dikirim (`submittedAt`) tidak dipakai; belum ditanyakan ke user.
+- Tombol "Hapus filter", baris "Menampilkan N dari M pengajuan di tab ini", dan keadaan kosong khusus saat filter tidak menemukan apa pun.
+- Angka di tab tetap jumlah seluruh pengajuan per status (tidak ikut filter), sama seperti perilaku pencarian sebelumnya. Filter tetap terpasang saat pindah tab.
+
+**Sudah dicek** (Admin Corpu Pusat, Chrome, 1440 px): Kelas baru → 1 dari 3; periode 10/11/2026 saja + Kelas baru → 0 dengan pesan "Tidak ada pengajuan yang cocok"; periode itu tanpa jenis → 1 (Pengelolaan Limbah B3, 10 Nov); Hapus filter → 3. 375 px tanpa geser mendatar.
+
+**Belum dicek:** filter di tab selain Menunggu review; Admin Corpu Entitas dan Superadmin.
+
+**Diubah di hari yang sama (keputusan user: "Tanggal dikirim"):** periode sekarang menyaring `submittedAt`, bukan `updatedAt`. Placeholder menjadi "Semua tanggal dikirim". Supaya bisa dicocokkan, `src/components/SubmissionTable.jsx` (mode `crpu`: Antrean Review dan Beranda Admin Corpu) menampilkan "Dikirim {tanggal}" di bawah tanggal Diperbarui. `submittedAt` ditimpa saat Vendor mengirim ulang setelah revisi, jadi artinya tanggal kirim terakhir. Dicek di tab Di Vendor (revisi): PGJ-2026-0038 diperbarui 9 Nov, dikirim 3 Nov → periode 3 Nov menampilkannya, 4–30 Nov tidak.
+
+**Kolom Dikirim (catatan user berikutnya: "tambahkan kolom tanggal pengajuan/kirim"):** baris kecil "Dikirim …" diganti kolom **Dikirim** (tanggal saja) di sebelah kiri Diperbarui, hanya untuk mode `crpu` di `SubmissionTable.jsx`; lebar minimum tabel mode itu 1020 px. Tabel Vendor tidak berubah (ada draft yang belum dikirim). Dicek: Antrean Review 1440 px tanpa geser mendatar, tab revisi menampilkan dikirim 3 Nov / diperbarui 9 Nov, tabel Vendor tetap 5 kolom. Belum dicek: tabel mode `crpu` di `CrpuHome.jsx` (tidak tampil di `/crpu` saat diuji), layar sempit.
+
+### 2026-12-09 — Baris Video singkat pindah ke bawah Analitik Anda
+
+**Tujuan:** catatan user: baris Video singkat di Beranda peserta dipindah ke bawah Analitik Anda.
+
+**Dikerjakan:** `src/modules/learner/pages/LearnerHome.jsx`: `<ShortVideoRow />` dipindah dari bawah "Jelajah per rumpun jabatan" ke tepat setelah "Analitik Anda". Urutan Beranda sekarang: Analitik Anda → Video singkat → Lanjutkan belajar → baris minat / "Karena Anda menyelesaikan …" → Jelajah per rumpun jabatan → Baru di Portaverse → Populer di Pelindo Group.
+
+**Sudah dicek** (peserta, Chrome): urutan sesuai, 6 kartu video tampil, tidak ada geser mendatar.
+
+### 2026-12-09 — Filter organisasi, metode, dan sertifikat dikeluarkan dari Jelajah kursus
+
+**Tujuan:** catatan user: filter metode, organisasi, dan sertifikat di Jelajah kursus dikeluarkan.
+
+**Dikerjakan:**
+- `src/modules/learner/components/CourseExplorer.jsx`: tiga `Select` beserta state, aturan saring, dan hitungan "Hapus filter"-nya dihapus. Tersisa rumpun jabatan, fungsi jabatan, harga, dan urutan: satu baris di layar lebar, 2 kolom di bawah `md`.
+- `src/modules/learner/pages/Explore.jsx`: `initialCert` (dari `?sertifikat=`) tidak lagi dikirim; tidak ada tautan di aplikasi yang memakainya.
+
+**Tidak diubah:** kotak pencarian tetap mencocokkan penyelenggara, Vendor, dan Subcon; dropdown "Tampilkan" (Semua kursus / Kursus saya). Kartu kursus tetap menampilkan metode dan jumlah sertifikat.
+
+**Sudah dicek** (peserta, Chrome): 1440 px empat filter sebaris; rumpun Kepatuhan → 3 dari 9 kursus, "Hapus filter" mengembalikan 9; tautan lama `?sertifikat=completion&harga=free` tetap terbuka (harga Gratis terpakai, sertifikat diabaikan); 375 px dua kolom tanpa geser mendatar.
+
+### 2026-12-09 — Baris "Rekomendasi untuk Anda" dikeluarkan dari Beranda peserta
+
+**Tujuan:** catatan user: daftar kategori di Beranda dikeluarkan karena sudah ada di menu Pengembangan Saya.
+
+**Dikerjakan:**
+- `src/modules/learner/pages/LearnerHome.jsx`: baris `CourseRow` "Rekomendasi untuk Anda" dihapus. Itu satu-satunya daftar kategori yang tersisa di Beranda; Mandatori dan Fundamental sudah pindah sejak MOM 2026-12-01 (tinggal kartu pengingat).
+- Teks tur (`src/modules/tour/tours.js`) tidak lagi menyebut baris rekomendasi.
+
+**Tidak diubah:** kartu pengingat kursus mandatori/fundamental, kartu "Kursus ditugaskan", baris minat ("Karena Anda tertarik pada …"), "Karena Anda menyelesaikan …", "Baru di Portaverse", "Populer di Pelindo Group". Alasan: bukan daftar kategori dan tidak ada di Pengembangan Saya. Halaman Jelajah dengan `?pilihan=recommended` juga tetap ada.
+
+**Sudah dicek** (peserta, Chrome): Beranda tanpa baris Rekomendasi; baris lain tetap tampil; tidak ada galat di konsol.
+
+### 2026-12-09 — Tombol sertifikat di Riwayat kursus digabung menjadi satu menu
+
+**Tujuan:** catatan user: dua tombol "Unggah sertifikat keahlian" dan "Tambah pelatihan luar LMS" digabung menjadi dropdown menu.
+
+**Dikerjakan:**
+- `CertificateHistory` di `src/modules/learner/pages/MyGrowth.jsx`: satu tombol "Tambah sertifikat" (Mantine `Menu`) dengan dua pilihan, masing-masing diberi keterangan singkat. Nama pilihan sama dengan nama tombol lama supaya tetap dikenali; modalnya tidak berubah (`AddExternalModal`, `UploadCertificateModal`).
+- Teks tur (`src/modules/tour/tours.js`) menyebut tombol Tambah sertifikat.
+
+**Sudah dicek** (Chrome, 875 px dan 375 px): menu terbuka dan muat di layar, tiap pilihan membuka modalnya ("Tambah sertifikat" dan "Unggah sertifikat keahlian"), dua tombol lama sudah tidak ada.
+
+**Belum dicek:** mengisi dan mengirim kedua form (tidak diubah).
+
+### 2026-12-09 — Grafik pai kursus per kategori di Dashboard Tim Saya
+
+**Tujuan:** catatan user: grafik "Kursus per kategori" dan modal daftarnya juga ada di Dashboard Tim Saya (atasan).
+
+**Dikerjakan:**
+- `categoryRule(db, userId)` di `src/data/api.js`: satu aturan kategori per pekerja (Mandatori, Fundamental, Rekomendasi, General). Dipakai `getHomeCatalog` untuk `pastCategory` dan `getCourseCategories({ userId, courseIds })` yang baru.
+- `getTeamMembers` (`src/data/travelApi.js`) menyertakan `courseId`; `useTeamMembers` (`src/data/hooks.js`) menambah `category` ke tiap kursus bawahan.
+- `TeamCategoryPie` dan `TeamCategoryModal` di `src/modules/eval3/TeamDashboard.jsx`, di baris yang sama dengan "Kursus per bawahan" dan "Kursus wajib tim" (baris itu kini 4 kolom; 2 kolom di bawah 1200 px, 1 kolom di bawah 992 px). Modal dikelompokkan per bawahan: kursus, kelas, tanggal, progres, status. Tanpa tombol buka kelas, karena atasan tidak masuk ke ruang belajar bawahan.
+- `CATEGORY_COLOR` dipindah ke `CoursesForYou.jsx` supaya warna di Pengembangan Saya dan Tim Saya sama. Unduhan "Kursus bawahan" mendapat kolom Kategori.
+
+**Keputusan:**
+- Kategori dihitung dari sudut tiap bawahan (jabatan, penugasan, aspirasinya), bukan dari sudut atasan. Alasan: angka seorang bawahan di Tim Saya harus sama dengan angka di Pengembangan Saya miliknya.
+- Satu kursus dihitung sekali per orang; kursus yang sama diambil dua bawahan dihitung dua. Alasan: yang dihitung keikutsertaan tiap orang.
+- Status di modal memakai label Dashboard Tim (`COURSE_STATUS`), bukan label Riwayat kursus. Akibatnya kelas yang sudah lewat tetapi belum selesai tertulis "Sedang berjalan" di sini dan "Terlewat" di sisi peserta; ini perilaku Dashboard Tim yang sudah ada.
+
+**Sudah dicek** (atasan, Chrome, 1440 px dan 375 px):
+- 3 bawahan, 18 kursus: Mandatori 12, Fundamental 1, Rekomendasi 1, General 4. Bawahan yang sama dengan peserta contoh: Mandatori 6 dan General 4, sama dengan grafik di Pengembangan Saya.
+- Modal Mandatori: 12 kursus · 16 kelas · 3 orang; modal General: 4 kursus · 1 orang. Memilih satu bawahan: grafik dan modal hanya berisi orang itu (4 kursus · 5 kelas).
+- Tidak ada geser mendatar di modal dan kartu pada 375 px.
+
+**Belum dicek / ditemukan:**
+- Isi berkas unduhan (kolom Kategori).
+- Di 1440 px halaman Tim Saya bisa digeser mendatar ±57 px. Sumbernya lapisan penunjuk di grafik "Tren Evaluasi Level 3" (`Eval3Trend`/`LineChart`), bukan grafik baru; belum diperbaiki karena `src/components/charts.jsx` sedang diubah sesi lain.
+- **Diperbaiki di hari yang sama (diminta user):** area hover `LineChart` (`src/components/charts.jsx`) dibungkus lapisan `overflow: hidden` selebar grafik. Penyebab: dengan sedikit titik dan `inset` (3 tahap, `inset` 60) tepi kiri/kanan area hover bernilai negatif sehingga keluar dari kartu. Dicek: `/tim` tanpa geser mendatar di 1440 px dan 375 px, keterangan hover tetap muncul di ketiga titik; grafik 12 titik di Pengembangan Saya tetap menampilkan keterangan di titik pertama dan terakhir. Belum dicek: grafik garis lain (Analitik sertifikat, Analitik wallet, Dashboard LMS, Dampak Evaluasi Level 3); komponennya sama.
+
+### 2026-12-09 — Sudah/belum diambil di tab kategori dan modal daftar kursus di grafik pai
+
+**Tujuan:** catatan user: (1) daftar di tab kategori berisi kursus yang sudah dan belum diambil, harus dibedakan; (2) grafik "Kursus per kategori" berisi kursus yang diambil peserta, dan klik kategori membuka modal daftar kursus/kelas yang diikuti.
+
+**Dikerjakan:**
+- `src/modules/learner/components/CoursesForYou.jsx`: baris mendapat `taken` (peserta punya pendaftaran yang tidak ditolak/dibatalkan). Daftar dibagi dua bagian (`PARTS`): "Belum Anda ambil" lalu "Sudah Anda ambil", masing-masing dengan jumlah. Filter baru "Keikutsertaan" (Semua / Sudah diambil / Belum diambil). Ringkasan: "N kursus · X sudah Anda ambil · Y belum diambil". Label status "Belum mulai" menjadi "Belum diambil".
+- `src/modules/learner/components/DashboardInsights.jsx`: `CategoryCoursesModal` (satu kartu per kursus, satu baris per kelas yang diikuti: nama kelas, status, metode, tanggal, tombol). `CategoryPie` memakai mode pilih `PieChart` (`selected` + `onSelect`), jadi klik irisan atau legenda membuka modal. Ini menggantikan klik yang berpindah ke tab (entri sebelumnya); tautan "Lihat semua kursus …" di modal tetap membuka tabnya.
+- Status dan tombol di modal sama dengan Riwayat kursus: `courseHistory`/`TIMELINE` (`src/modules/learner/growth.js`) dan `actionOf` (diekspor dari `CourseHistory.jsx`).
+
+**Keputusan:**
+- "Sudah diambil" = ada pendaftaran, termasuk menunggu persetujuan, berjalan, selesai, dan terlewat. Alasan: sama dengan dasar hitungan grafik pai, supaya angka di tab dan grafik tidak bertentangan.
+- Bagian "Belum Anda ambil" di atas. Alasan: itu yang butuh tindakan peserta.
+- Undangan Target Wajib Kelas yang belum menjadi pendaftaran tidak masuk modal (belum diikuti).
+
+**Sudah dicek** (peserta, Chrome, 1440 px dan 375 px):
+- Mandatori 7 kursus: 2 belum diambil, 5 sudah. Fundamental 3 sudah. Rekomendasi 2 belum, 1 sudah. General 1 sudah. Filter Keikutsertaan "Belum diambil" menyisakan 2 kartu dan jumlah di filter Status ikut berubah.
+- Modal Mandatori: 6 kursus · 8 kelas (Kepemimpinan Lini Pertama 3 kelas). Modal General: 4 kursus · 4 kelas. Jumlah kursus sama dengan angka di pai.
+- "Lihat hasil" di modal membuka `/belajar/kelas/:id` dan menutup modal; "Tutup" menutup; klik legenda juga membuka modal. Tidak ada geser mendatar di 375 px.
+
+**Belum dicek:**
+- Tombol "Lihat kursus" untuk kursus yang sudah diarsipkan dengan pendaftaran belum selesai (data contoh tidak punya kasus ini).
+- Tangkapan layar modal di 375 px gagal diambil; hanya ukurannya yang diperiksa (lebar 343 px, tanpa geser mendatar).
+
+### 2026-12-09 — Grafik pai kursus per kategori (Dashboard Pengembangan Saya)
+
+**Tujuan:** catatan user: grafik pai jumlah kursus yang pernah diambil peserta menurut Mandatori, Fundamental, Rekomendasi, dan General.
+
+**Dikerjakan:**
+- `CategoryPie` di `src/modules/learner/components/DashboardInsights.jsx`, kartu pertama di baris grafik kedua (baris itu kini 4 kolom; 2 kolom di bawah 1200 px, 1 kolom di bawah 992 px). Klik irisan membuka tab kategorinya.
+- `courseCategoryOf(catalog)` dan `CATEGORY_LABEL` di `src/modules/learner/components/CoursesForYou.jsx`: kategori satu kursus.
+- `getHomeCatalog` (`src/data/api.js`) menambah `pastCategory`: kategori kursus yang pernah diambil tetapi sudah tidak tayang (diarsipkan), dihitung dengan aturan yang sama.
+- Unduhan "Kursus saya" (`src/modules/learner/learnerDownloads.js`) mendapat kolom Kategori; `catalog` diteruskan dari `MyGrowth.jsx` dan `LearnerHome.jsx`.
+
+**Keputusan:**
+- Satu kursus dihitung sekali walau diikuti di beberapa kelas, dan pendaftaran ditolak/dibatalkan tidak dihitung. Alasan: yang diminta jumlah kursus, bukan jumlah pendaftaran.
+- Kursus yang masuk lebih dari satu kategori dihitung di kategori pertama menurut urutan Mandatori, Fundamental, Rekomendasi (disetujui user 2026-12-09). Alasan: pai butuh kategori yang tidak tumpang tindih; di tab, kursus yang sama tetap muncul di semua kategorinya.
+- Kursus arsip ikut dikategorikan. Alasan: tanpa itu 5 dari 12 kursus peserta contoh jatuh ke General hanya karena kursusnya sudah tidak tayang. Untuk kursus arsip, Fundamental dan PICA dibaca dari daftar kurasi tanpa melihat masa berlakunya.
+- Sertifikat dari luar LMS tidak dihitung (bukan kursus LMS dan tidak punya kategori).
+
+**Sudah dicek** (peserta, Chrome, 875, 1100, dan 1440 px):
+- 12 kursus: Mandatori 6, Fundamental 1, Rekomendasi 1, General 4; jumlahnya sama dengan kursus unik di pendaftaran peserta.
+- Klik irisan General membuka `?tab=general`. Tidak ada geser mendatar di ketiga lebar.
+
+**Belum dicek:**
+- Isi berkas unduhan (kolom Kategori); hanya dialog unduh yang dibuka.
+- Peserta tanpa kursus (teks "Belum ada data" bawaan `PieChart`).
+
+### 2026-12-09 — Tab General di Pengembangan Saya
+
+**Tujuan:** catatan user: tambah tab General di sebelah Rekomendasi untuk kursus yang tidak masuk Mandatori, Fundamental, atau Rekomendasi.
+
+**Dikerjakan:**
+- `CATEGORY.general` dan cabang `general` di `forYouRows` (`src/modules/learner/components/CoursesForYou.jsx`): isinya kursus terbit (`useLearnerCourses`, punya kelas) yang id-nya tidak ada di daftar `assignment`, `mandatory`, `pica`, `fundamental`, `recommended` milik peserta. Tidak ada data baru; General adalah sisa dari tiga kategori lain.
+- Tab `general` di `TABS` (`src/modules/learner/pages/MyGrowth.jsx`), urutan: Dashboard, Mandatori, Fundamental, Rekomendasi, General, Sertifikat.
+- Filter Status seperti tab lain; filter Rumpun muncul bila kursus General berasal dari lebih dari satu rumpun.
+- Teks kepala halaman dan tur (`src/modules/tour/tours.js`) menyebut General. Masuk changelog 1.24.0.
+
+**Keputusan:**
+- General dihitung dari sisa, bukan daftar kurasi baru. Alasan: permintaan user adalah "kursus yang tidak masuk ke 3 kategori", dan Admin tidak perlu mengatur apa pun.
+- Filter rumpun di tab Rekomendasi tetap menampilkan "kursus terbit lain di rumpun itu"; kursus itu juga muncul di General. Dibiarkan, karena filter itu untuk menjelajah rumpun lain.
+
+**Sudah dicek** (peserta, Chrome, 375 px dan desktop):
+- 9 kursus terbit: Mandatori 7, Fundamental 3, Rekomendasi 3, General 1 (Analisis Data untuk Pengambilan Keputusan). Tidak ada kursus General yang juga muncul di tiga tab lain, dan tidak ada kursus terbit yang hilang dari keempat tab.
+- Tab bisa digeser di layar 375 px; `?tab=general` membuka tab langsung.
+
+**Belum dicek:**
+- Filter Rumpun di General: data contoh hanya punya satu kursus General, jadi filternya tidak muncul.
+- Keadaan kosong (semua kursus sudah masuk tiga kategori lain).
+
+### 2026-12-09 — Kompres video materi dan perbaikan layout sertifikat peserta
+
+**Tujuan:** unggah video materi chapter memakai proses kompres yang sama dengan video singkat (asli maks. 2 GB, hasil maks. 200 MB, lebih baik < 100 MB); merapikan dua layar sertifikat peserta.
+
+**Dikerjakan:**
+- Modul kompres dipindah ke `src/components/compressVideo.js` dengan dua profil (`PROFILES.short`, `PROFILES.lesson`); batas video materi di `LESSON_VIDEO_LIMITS` (`src/data/videoStore.js`).
+- Alur dan tampilan proses dijadikan milik bersama di `src/components/VideoCompress.jsx` (`useVideoCompress`, `CompressStatus`, `videoFileLine`, `videoMeta`); dipakai `ClipUpload` (`src/modules/shortvideo/ShortVideoForm.jsx`) dan `VideoUpload` (`src/modules/content/VideoUpload.jsx`).
+- Hasil kompres video materi ditulis ke OPFS (`StreamTarget`, `fastStart: 'reserve'`) supaya hasil besar tidak ditampung di memori; berkas sementara dihapus setelah selesai atau batal.
+- Kompres tetap berjalan saat pindah chapter: proses dipegang editor materi lewat `useVideoJobs` (per id chapter), `useLessonVideoJobs` dan `VideoJobsContext` (`src/modules/content/VideoUpload.jsx`), dipasang di `ContentEditor.jsx` dan `MaterialWorkspace.jsx`; `Outline` menampilkan persen per chapter; tombol kembali meminta konfirmasi bila masih ada proses.
+- Teks panduan dan tanya jawab yang menyebut "maksimal 500 MB" diperbarui (`src/modules/guide/faqContent.js`, `guideForms.js`, `guideExtra.js`).
+- Layout: pratinjau sertifikat di Kelas selesai mengikuti lebar kartu (`EarnedCertificate` di `src/modules/certificate/CertDialogs.jsx`, `CompletionView` di `src/modules/learner/pages/Classroom.jsx`); kartu ringkasan sertifikat rata (`StatCard` di `src/modules/certificate/MyCertificates.jsx`).
+- Self-check `snapshotOf` di `src/data/snapshots.js` disesuaikan setelah tampilan 1.21.0 dan 1.22.0 dibangun.
+
+**Keputusan:**
+- Resolusi dan durasi video materi tidak diubah; batas 200 MB boleh dilewati untuk video panjang karena ada kelas 2–5 jam dan user tidak mau gambar pecah. Lihat [[2026-12-09-kompres-video-materi]].
+
+**Sudah dicek (Chrome, video sintetis, MacBook):**
+
+| Berkas | Hasil | Waktu |
+|---|---|---|
+| 1080p, 1 menit, 134 MB | 58 MB, 1080p dan 30 fps tetap, bisa diputar dan digeser | ±8 dtk |
+| 1080p, 12 menit, 270 MB | 117 MB (1,2 Mbps), durasi tetap 12:00 | ±94 dtk |
+| 720p, 40 menit, 468 MB | 247 MB (0,7 Mbps), durasi tetap 40:00, ditulis lewat OPFS | ±160 dtk |
+| 720p, 10 menit, 63 MB (sudah hemat) | dikirim tanpa kompres | <1 dtk |
+| 2,1 GB | ditolak: berkas asli maksimal 2 GB | – |
+| PDF | ditolak: format harus MP4, WEBM, atau MOV | – |
+
+- Lewat editor chapter Admin Corpu (`/crpu/tugas/materi/k79`): unggah, Learning Hours terisi dari durasi, nama chapter yang diubah saat kompres tidak tertimpa, video tetap ada setelah halaman dimuat ulang.
+- Batal saat "Ganti video": video lama tetap, berkas sementara terhapus.
+- Video singkat setelah refaktor (diuji ulang setelah proses dijadikan per chapter): 1080×1920 30–40 dtk, 67 MB → 29 MB dan 90 MB → 39 MB; Batal bekerja.
+- Pindah chapter saat kompres (editor materi Admin Corpu dan langkah Materi di "Buat kursus"): proses lanjut, persen tampil di daftar chapter, video terpasang dan Learning Hours terisi saat selesai, isian chapter lain yang diubah selama menunggu tidak tertimpa, pemberitahuan muncul.
+- Dua chapter diproses sekaligus; menghapus chapter yang sedang diproses membatalkan prosesnya dan menghapus berkas sementara; tombol kembali menampilkan konfirmasi.
+- Layout sertifikat di lebar 375, 878, 1120, 1280, 1440 px, termasuk kelas dengan satu sertifikat terkunci.
+
+**Belum dicek:**
+- Video sungguhan 2–5 jam dan berkas mendekati 2 GB (uji terpanjang 40 menit).
+- Rekaman kamera atau slide asli: lantai bitrate (1080p 1,2 Mbps, 720p 0,7 Mbps) ditetapkan dari perkiraan, belum dinilai dengan mata pada materi nyata.
+- Safari/iOS, Firefox, dan laptop tanpa encoder hardware.
+- Editor materi sebagai Vendor dan Subcon (komponennya sama dengan Admin).
+- Keluar lewat menu samping atau pindah langkah pengajuan saat kompres berjalan membatalkan proses tanpa konfirmasi (batasan yang diketahui).
+
+**Langkah berikutnya:**
+- Tunggu keputusan user untuk rilis 1.24.0; bangun tampilan versi 1.23.0 (`npm run snapshots`) saat rilis.
 
 ### 2026-12-09 — Kompres video singkat di browser
 

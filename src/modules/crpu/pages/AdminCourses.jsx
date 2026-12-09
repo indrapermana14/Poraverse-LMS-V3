@@ -8,6 +8,9 @@ import { formatDate, formatDateTime } from '@/data/format';
 import { CoverArt, EmptyState, PageHeader, PageLoader, Surface } from '@/components/ui';
 import { PublishStatus, hoursText, outcomeText, periodText } from '@/components/CourseFacts';
 import EntityFilter, { matchesEntity } from '@/components/EntityFilter';
+import { StateDialog, StateMenu } from '@/components/PublishState';
+import { PUBLISH_STATE } from '@/data/rules';
+import CourseDashboard from './CourseDashboard';
 
 const Long = ({ children }) => (
   <Text size="sm" lineClamp={2} title={children || undefined} sx={{ width: 240, maxWidth: '100%' }}>
@@ -51,12 +54,15 @@ export default function AdminCourses() {
   const navigate = useNavigate();
   const { data, isLoading } = useAdminCourses();
   const [entity, setEntity] = useState('all');
-  const [status, setStatus] = useState('aktif');
+  // Catatan user 2026-12-09: status Terbit, Freeze, Diarsipkan; dashboard di atas tabel.
+  const [status, setStatus] = useState('ACTIVE');
   const [level, setLevel] = useState(null);
   const [q, setQ] = useState('');
+  const [action, setAction] = useState(null); // {kind, id, name, action}
   if (isLoading) return <PageLoader />;
 
-  const inView = data.filter((c) => matchesEntity(entity, c.entityId) && (status === 'aktif' ? !c.archived : c.archived));
+  const inEntity = data.filter((c) => matchesEntity(entity, c.entityId));
+  const inView = inEntity.filter((c) => c.state === status);
   // Satu kursus bisa punya kelas dengan level berbeda: cocok bila salah satunya sesuai.
   const rows = inView
     .filter((c) => !level || c.evalLevels[levelKey(level)])
@@ -75,13 +81,13 @@ export default function AdminCourses() {
       />
       <Group mb="md" spacing="sm">
         <EntityFilter value={entity} onChange={setEntity} />
+      </Group>
+      <CourseDashboard courses={inEntity} status={status} onStatus={setStatus} />
+      <Group mb="md" spacing="sm">
         <SegmentedControl
           value={status}
           onChange={setStatus}
-          data={[
-            { value: 'aktif', label: `Terbit (${data.filter((c) => !c.archived && matchesEntity(entity, c.entityId)).length})` },
-            { value: 'arsip', label: `Diarsipkan (${data.filter((c) => c.archived && matchesEntity(entity, c.entityId)).length})` },
-          ]}
+          data={Object.keys(PUBLISH_STATE).map((key) => ({ value: key, label: `${PUBLISH_STATE[key].label} (${inEntity.filter((c) => c.state === key).length})` }))}
         />
         <Select
           aria-label="Level evaluasi"
@@ -103,7 +109,7 @@ export default function AdminCourses() {
       </Group>
       <Surface p={0} sx={{ overflow: 'hidden' }}>
         {rows.length === 0 ? (
-          <EmptyState title="Tidak ada kursus" body="Ubah filter entitas, status, atau level evaluasi." />
+          <EmptyState title={`Tidak ada kursus ${PUBLISH_STATE[status].label.toLowerCase()}`} body="Ubah filter entitas, status, atau level evaluasi." />
         ) : (
           <Box sx={{ overflowX: 'auto' }}>
             <Table
@@ -151,19 +157,26 @@ export default function AdminCourses() {
                         <Box sx={{ width: 64, flexShrink: 0 }}>
                           <CoverArt cover={c.cover} height={40} radius={8} />
                         </Box>
-                        <Box>
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
                           <Text size="sm" weight={600} lineClamp={1}>
                             {c.title}
                           </Text>
-                          <Text size="xs" color="dimmed">
+                          <Text size="xs" color="dimmed" lineClamp={1}>
                             {c.category}
-                            {c.archived ? ' · diarsipkan' : ''}
+                            {c.archived ? ' · diarsipkan' : c.frozen ? ' · freeze' : c.frozenClassCount ? ` · ${c.frozenClassCount} kelas freeze` : ''}
                           </Text>
                         </Box>
+                        {/* Di kolom yang menempel supaya aksi selalu terlihat saat tabel digulir. */}
+                        <StateMenu state={c.state} label={`Aksi status ${c.title}`} onPick={(key) => setAction({ kind: 'course', id: c.id, name: c.title, action: key })} />
                       </Group>
                     </td>
                     <td>
-                      <PublishStatus archived={c.archived} facts={c.facts} />
+                      <PublishStatus archived={c.archived} frozen={c.frozen} facts={c.facts} />
+                      {c.state !== 'ACTIVE' && c.stateReason && (
+                        <Text size="xs" color="dimmed" lineClamp={2} title={c.stateReason} sx={{ maxWidth: 200 }}>
+                          Alasan: {c.stateReason}
+                        </Text>
+                      )}
                     </td>
                     <td>
                       <EvalLevels levels={c.evalLevels} />
@@ -220,6 +233,7 @@ export default function AdminCourses() {
           </Box>
         )}
       </Surface>
+      <StateDialog target={action} onClose={() => setAction(null)} />
     </>
   );
 }

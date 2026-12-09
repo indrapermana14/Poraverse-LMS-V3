@@ -3,14 +3,15 @@
 // sama dengan tab Evaluasi Level 3 dan tab Bawahan.
 import { useState } from 'react';
 import dayjs from 'dayjs';
-import { Badge, Box, Button, Group, Paper, Select, SimpleGrid, Stack, Text, Tooltip } from '@mantine/core';
-import { IconAlertCircle, IconAlertTriangle, IconChartLine, IconCircleCheck, IconClipboardCheck, IconClock, IconUsers } from '@tabler/icons-react';
+import { Badge, Box, Button, Group, Modal, Paper, ScrollArea, Select, SimpleGrid, Stack, Text, Tooltip } from '@mantine/core';
+import { IconAlertCircle, IconAlertTriangle, IconChartLine, IconCircleCheck, IconClipboardCheck, IconClock, IconUsers, IconX } from '@tabler/icons-react';
 import { LineChart, PieChart } from '@/components/charts';
 import { EmptyState, PageLoader, StatCard } from '@/components/ui';
 import { EVAL3_STATUS } from '@/data/eval3Data';
-import { formatDate, formatLH } from '@/data/format';
+import { formatDate, formatDateRange, formatLH } from '@/data/format';
 import { useTeamEval3, useTeamMembers } from '@/data/hooks';
 import { Columns, Legend } from '@/modules/learner/components/HomeAnalytics';
+import { CATEGORY_COLOR, CATEGORY_LABEL } from '@/modules/learner/components/CoursesForYou';
 import DataDownload, { col } from '@/components/DataDownload';
 import { MONTHS } from '@/modules/learner/growth';
 
@@ -50,6 +51,7 @@ const teamDatasets = (team, rows) => [
       col('Nama', 'name'),
       col('NIPP', 'nipp'),
       col('Kursus', 'title'),
+      col('Kategori', (c) => CATEGORY_LABEL[c.category]),
       col('Kelas', 'className'),
       col('Mulai', (c) => day(c.startDate)),
       col('Selesai', (c) => (c.noEndDate ? 'Tanpa batas waktu' : day(c.endDate))),
@@ -94,6 +96,35 @@ const Empty = ({ children }) => (
   </Text>
 );
 
+// Tahap yang menunggu kelas selesai dihitung sekali per kelas, sama seperti di daftar.
+const statusRows = (rows) => rows.filter((r) => r.status !== 'WAITING' || r.stage === 1);
+const EVAL_ORDER = ['OPEN', 'LATE', 'UPCOMING', 'DONE', 'WAITING'];
+const courseList = (list) => [...new Set(list.map((r) => r.courseTitle))].join(', ');
+
+// Baris Perlu perhatian untuk satu status penilaian (dipilih dari grafik Status penilaian).
+function statusItems(team, rows, status) {
+  const tag = EVAL3_STATUS[status];
+  const list = statusRows(rows).filter((r) => r.status === status);
+  return team.flatMap((m) => {
+    const mine = list.filter((r) => r.userId === m.id);
+    if (!mine.length) return [];
+    const n = mine.length;
+    const name = m.person.name;
+    const base = { key: `${status}-${m.id}`, tag: tag.label, color: tag.color, action: 'Lihat', tab: 'evaluasi' };
+    if (status === 'LATE') return [{ ...base, title: `${n} penilaian untuk ${name} sudah terlambat`, sub: 'Evaluasi Level 3 tetap bisa diisi walau sudah lewat 30 hari', action: 'Nilai' }];
+    if (status === 'OPEN') return [{ ...base, title: `${n} penilaian untuk ${name} sudah dibuka`, sub: 'Isi Evaluasi Level 3 sebelum ditandai terlambat', action: 'Nilai' }];
+    if (status === 'UPCOMING') {
+      const first = mine.map((r) => r.openAt).sort()[0];
+      return [{ ...base, title: `${n} penilaian untuk ${name} akan dibuka`, sub: `Paling awal dibuka ${formatDate(first)} · ${courseList(mine)}` }];
+    }
+    if (status === 'DONE') {
+      const score = avg(mine.filter((r) => r.score != null).map((r) => r.score));
+      return [{ ...base, title: `${n} penilaian untuk ${name} sudah Anda kirim`, sub: `${score != null ? `Nilai rata-rata ${score} · ` : ''}${courseList(mine)}` }];
+    }
+    return [{ ...base, title: `${name} belum menyelesaikan ${n} kelas dengan Evaluasi Level 3`, sub: `Penilaian dibuka setelah kelas selesai · ${courseList(mine)}`, tab: 'bawahan' }];
+  });
+}
+
 // Hal yang perlu ditindaklanjuti atasan: penilaian yang menunggu dan kursus yang tertinggal.
 function attentionItems(team, rows) {
   const today = dayjs().startOf('day');
@@ -114,12 +145,14 @@ function attentionItems(team, rows) {
   return out;
 }
 
-function Attention({ team, rows, onTab }) {
-  const [all, setAll] = useState(false);
-  const items = attentionItems(team, rows);
-  const shown = all ? items : items.slice(0, 4);
+// Daftar setinggi lima baris; sisanya digulir di dalam kartu supaya kartu ini dan
+// kartu Status penilaian di sebelahnya tidak ikut memanjang saat datanya banyak.
+const LIMIT = 5;
+const ROW_H = 61.3;
+function Attention({ team, rows, onTab, status, onClear }) {
+  const items = status ? statusItems(team, rows, status) : attentionItems(team, rows);
   return (
-    <Paper p="lg" sx={card}>
+    <Paper p="lg" sx={wide}>
       <Group spacing={8} mb="sm">
         <IconAlertCircle size={18} color="#D9480F" />
         <Text weight={700}>Perlu perhatian</Text>
@@ -128,34 +161,54 @@ function Attention({ team, rows, onTab }) {
             {items.length}
           </Badge>
         )}
+        {status && (
+          <Badge
+            color={EVAL3_STATUS[status].color}
+            variant="outline"
+            sx={{ textTransform: 'none', marginLeft: 'auto' }}
+            rightSection={
+              <Box component="button" type="button" aria-label="Hapus saringan status" onClick={onClear} sx={{ all: 'unset', cursor: 'pointer', display: 'flex' }}>
+                <IconX size={12} />
+              </Box>
+            }
+          >
+            Status: {EVAL3_STATUS[status].label}
+          </Badge>
+        )}
       </Group>
-      {!items.length && <Text size="sm" color="dimmed">Tidak ada penilaian yang menunggu atau kursus bawahan yang tertinggal.</Text>}
-      <Stack spacing={0}>
-        {shown.map((it) => (
-          <Group key={it.key} position="apart" noWrap py={10} sx={{ borderTop: '1px solid #F2F4F7' }}>
-            <Box sx={{ minWidth: 0 }}>
-              <Group spacing={8} noWrap>
-                <Badge size="xs" color={it.color} variant="light" sx={{ textTransform: 'none', flexShrink: 0 }}>
-                  {it.tag}
-                </Badge>
-                <Text size="sm" weight={600} lineClamp={1}>
-                  {it.title}
+      {!items.length && (
+        <Text size="sm" color="dimmed">
+          {status ? `Tidak ada penilaian berstatus ${EVAL3_STATUS[status].label.toLowerCase()}.` : 'Tidak ada penilaian yang menunggu atau kursus bawahan yang tertinggal.'}
+        </Text>
+      )}
+      <ScrollArea.Autosize maxHeight={Math.ceil(LIMIT * ROW_H)} offsetScrollbars type="auto">
+        <Stack spacing={0}>
+          {items.map((it) => (
+            <Group key={it.key} position="apart" noWrap py={10} sx={{ borderTop: '1px solid #F2F4F7' }}>
+              <Box sx={{ minWidth: 0 }}>
+                <Group spacing={8} noWrap>
+                  <Badge size="xs" color={it.color} variant="light" sx={{ textTransform: 'none', flexShrink: 0 }}>
+                    {it.tag}
+                  </Badge>
+                  <Text size="sm" weight={600} lineClamp={1}>
+                    {it.title}
+                  </Text>
+                </Group>
+                <Text size="xs" color="dimmed" lineClamp={1}>
+                  {it.sub}
                 </Text>
-              </Group>
-              <Text size="xs" color="dimmed" lineClamp={1}>
-                {it.sub}
-              </Text>
-            </Box>
-            <Button size="xs" variant="light" onClick={() => onTab(it.tab)} sx={{ flexShrink: 0 }}>
-              {it.action}
-            </Button>
-          </Group>
-        ))}
-      </Stack>
-      {items.length > 4 && (
-        <Button variant="subtle" size="xs" mt={6} onClick={() => setAll(!all)} sx={{ alignSelf: 'flex-start' }}>
-          {all ? 'Tampilkan lebih sedikit' : `Lihat ${items.length - 4} lainnya`}
-        </Button>
+              </Box>
+              <Button size="xs" variant="light" onClick={() => onTab(it.tab)} sx={{ flexShrink: 0 }}>
+                {it.action}
+              </Button>
+            </Group>
+          ))}
+        </Stack>
+      </ScrollArea.Autosize>
+      {items.length > LIMIT && (
+        <Text size="xs" color="dimmed" mt={8} sx={{ borderTop: '1px solid #F2F4F7', paddingTop: 8 }}>
+          Gulir untuk melihat {items.length - LIMIT} lainnya
+        </Text>
       )}
     </Paper>
   );
@@ -198,15 +251,24 @@ function Eval3Trend({ team, rows, color }) {
   );
 }
 
-function Eval3Status({ rows }) {
-  // Tahap yang menunggu kelas selesai dihitung sekali per kelas, sama seperti di daftar.
-  const list = rows.filter((r) => r.status !== 'WAITING' || r.stage === 1);
-  const data = ['OPEN', 'LATE', 'UPCOMING', 'DONE', 'WAITING'].map((k) => ({ label: EVAL3_STATUS[k].label, color: HEX[EVAL3_STATUS[k].color], value: list.filter((r) => r.status === k).length }));
+// Klik irisan atau legenda untuk menyaring Perlu perhatian; klik lagi untuk melepas.
+function Eval3Status({ rows, status, onStatus }) {
+  const list = statusRows(rows);
+  const data = EVAL_ORDER.map((k) => ({ key: k, label: EVAL3_STATUS[k].label, color: HEX[EVAL3_STATUS[k].color], value: list.filter((r) => r.status === k).length }));
   return (
     <Paper p="lg" sx={card}>
-      <Head title="Status penilaian" hint="Semua tahap Evaluasi Level 3 bawahan Anda" />
+      <Head title="Status penilaian" hint="Klik status untuk menyaring daftar Perlu perhatian" />
       <Box sx={{ margin: 'auto 0' }}>
-        <PieChart donut data={data} unit="penilaian" centerLabel="" legend="bottom" emptyText="Belum ada bawahan di kelas dengan Evaluasi Level 3" />
+        <PieChart
+          donut
+          data={data}
+          unit="penilaian"
+          centerLabel=""
+          legend="bottom"
+          emptyText="Belum ada bawahan di kelas dengan Evaluasi Level 3"
+          selected={status ? EVAL3_STATUS[status].label : null}
+          onSelect={(d) => onStatus(d.key === status ? null : d.key)}
+        />
       </Box>
     </Paper>
   );
@@ -254,6 +316,84 @@ function AssignedDonut({ team }) {
       <Box sx={{ margin: 'auto 0' }}>
         <PieChart donut data={GROUPS.map((g) => ({ label: g.label, color: g.color, value: n[g.key] }))} unit="kursus" centerLabel="wajib" legend="bottom" emptyText="Belum ada kursus wajib untuk bawahan Anda" />
       </Box>
+    </Paper>
+  );
+}
+
+// Kursus yang pernah diambil bawahan menurut kategori (catatan user 2026-12-09), sama dengan
+// grafik di Pengembangan Saya: satu kursus dihitung sekali per orang walau diikuti di beberapa
+// kelas. Klik kategori membuka daftar kursus dan kelas yang diikuti tiap bawahan.
+const uniqueCourses = (m) => [...new Map(m.courses.map((c) => [c.courseId, c])).values()];
+
+function TeamCategoryModal({ group, team, onClose }) {
+  const label = CATEGORY_LABEL[group] || '';
+  const people = team.map((m) => ({ m, list: m.courses.filter((c) => c.category === group).sort((a, b) => a.title.localeCompare(b.title) || (a.startDate || '').localeCompare(b.startDate || '')) })).filter((p) => p.list.length);
+  const courseCount = people.reduce((s, p) => s + new Set(p.list.map((c) => c.courseId)).size, 0);
+  const classCount = people.reduce((s, p) => s + p.list.length, 0);
+  return (
+    <Modal opened={!!group} onClose={onClose} size="lg" centered radius="md" title={<Text weight={700}>Kursus {label} yang diikuti bawahan</Text>}>
+      <Text size="sm" color="dimmed" mb="md">
+        {courseCount} kursus · {classCount} kelas · {people.length} orang. Termasuk yang sedang berjalan, menunggu persetujuan, dan sudah selesai.
+      </Text>
+      <Stack spacing="sm">
+        {people.map(({ m, list }) => (
+          <Box key={m.id} data-member={m.id} sx={{ border: '1px solid #E4E8EE', borderRadius: 12, padding: '12px 14px' }}>
+            <Group position="apart" noWrap spacing="sm" mb={4}>
+              <Box sx={{ minWidth: 0 }}>
+                <Text weight={700} lineClamp={1}>
+                  {m.person.name}
+                </Text>
+                <Text size="xs" color="dimmed">
+                  NIPP {m.person.nipp}
+                </Text>
+              </Box>
+              <Text size="xs" color="dimmed" sx={{ flexShrink: 0 }}>
+                {new Set(list.map((c) => c.courseId)).size} kursus
+              </Text>
+            </Group>
+            <Stack spacing={8}>
+              {list.map((c) => {
+                const g = GROUPS.find((x) => x.match(c.status));
+                return (
+                  <Group key={c.id} position="apart" spacing="sm" noWrap align="flex-start" sx={{ borderTop: '1px solid #F1F3F5', paddingTop: 8, '@media (max-width: 576px)': { flexWrap: 'wrap' } }}>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Text size="sm" weight={600}>
+                        {c.title}
+                      </Text>
+                      <Text size="xs" color="dimmed">
+                        {[c.className, c.startDate ? formatDateRange(c.startDate, c.noEndDate ? null : c.endDate) : null, c.status === 'ONGOING' ? `progres ${c.progress}%` : null].filter(Boolean).join(' · ')}
+                      </Text>
+                    </Box>
+                    <Badge size="sm" color={g?.key === 'done' ? 'teal' : g?.key === 'pending' ? 'yellow' : 'blue'} variant="light" sx={{ textTransform: 'none', flexShrink: 0 }}>
+                      {COURSE_STATUS[c.status] || c.status}
+                    </Badge>
+                  </Group>
+                );
+              })}
+            </Stack>
+          </Box>
+        ))}
+      </Stack>
+      <Group position="right" mt="md">
+        <Button variant="default" onClick={onClose}>
+          Tutup
+        </Button>
+      </Group>
+    </Modal>
+  );
+}
+
+function TeamCategoryPie({ team }) {
+  const [open, setOpen] = useState(null);
+  const taken = team.flatMap(uniqueCourses);
+  const data = Object.keys(CATEGORY_LABEL).map((key) => ({ key, label: CATEGORY_LABEL[key], color: CATEGORY_COLOR[key], value: taken.filter((c) => c.category === key).length }));
+  return (
+    <Paper p="lg" sx={card}>
+      <Head title="Kursus per kategori" hint={taken.length ? `${taken.length} kursus yang pernah diambil ${team.length > 1 ? `${team.length} bawahan` : team[0].person.name} · klik kategori untuk melihat daftarnya` : 'Kursus yang pernah diambil bawahan menurut kategorinya'} />
+      <Box sx={{ margin: 'auto 0' }}>
+        <PieChart data={data} unit="kursus" legend="bottom" emptyText="Bawahan Anda belum mengambil kursus" selected={open ? CATEGORY_LABEL[open] : null} onSelect={(d) => setOpen(d.key)} />
+      </Box>
+      <TeamCategoryModal group={open} team={team} onClose={() => setOpen(null)} />
     </Paper>
   );
 }
@@ -308,6 +448,7 @@ export default function TeamDashboard({ onTab }) {
   const members = useTeamMembers();
   const evals = useTeamEval3();
   const [who, setWho] = useState(null);
+  const [status, setStatus] = useState(null);
   if (members.isLoading || evals.isLoading) return <PageLoader />;
   const all = members.data || [];
   if (!all.length) return <EmptyState icon={<IconUsers size={26} />} title="Belum ada bawahan" body="Data bawahan diatur di TMS." />;
@@ -351,13 +492,14 @@ export default function TeamDashboard({ onTab }) {
           onClick={() => onTab('evaluasi')}
         />
       </SimpleGrid>
-      <Attention team={team} rows={rows} onTab={onTab} />
       <SimpleGrid cols={3} spacing="lg" breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
-        <Eval3Trend team={team} rows={rows} color={color} />
-        <Eval3Status rows={rows} />
+        <Attention key={status || 'all'} team={team} rows={rows} onTab={onTab} status={status} onClear={() => setStatus(null)} />
+        <Eval3Status rows={rows} status={status} onStatus={setStatus} />
       </SimpleGrid>
-      <SimpleGrid cols={3} spacing="lg" breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
+      <Eval3Trend team={team} rows={rows} color={color} />
+      <SimpleGrid cols={4} spacing="lg" breakpoints={[{ maxWidth: 'lg', cols: 2 }, { maxWidth: 'md', cols: 1 }]}>
         <CoursesByMember team={team} />
+        <TeamCategoryPie team={team} />
         <AssignedDonut team={team} />
       </SimpleGrid>
       <SimpleGrid cols={2} spacing="lg" breakpoints={[{ maxWidth: 'md', cols: 1 }]}>

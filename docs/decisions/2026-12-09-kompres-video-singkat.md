@@ -8,6 +8,11 @@ status: diterima
 
 Menggantikan batas unggah di [[2026-12-09-video-singkat]] (90 detik, 50 MB berkas asli).
 
+> Pembaruan 2026-12-09: modul kompres dipindah ke `src/components/compressVideo.js`
+> dan dipakai juga untuk video materi; lihat [[2026-12-09-kompres-video-materi]].
+> Koreksi: suara selama ini selalu di-encode ulang ke AAC 128 kbps, bukan
+> disalin. Sejak pembaruan ini suara AAC sampai 160 kbps benar-benar disalin.
+
 ## Konteks
 
 User meminta video dikompres di FE sebelum diunggah, dengan syarat: resolusi
