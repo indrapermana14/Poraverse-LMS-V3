@@ -2,10 +2,9 @@
 // Coursera/Udemy. Baris personal (lanjutkan, pengingat wajib, rekomendasi rumpun,
 // minat, lanjutan) di atas, baris umum di bawah. Baris kosong disembunyikan.
 // Tanpa banner promo dan leaderboard.
-import { useState } from 'react';
 import { Badge, Box, Button, Container, Group, Paper, SimpleGrid, Stack, Text, ThemeIcon, UnstyledButton } from '@mantine/core';
 import dayjs from 'dayjs';
-import { IconChevronRight, IconChevronUp, IconClipboardList, IconClock, IconListCheck, IconPencil } from '@tabler/icons-react';
+import { IconChevronRight, IconClipboardList, IconClock, IconListCheck, IconPencil } from '@tabler/icons-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CATEGORIES } from '@/data/seed';
 import { learner } from '@/data/learner';
@@ -53,7 +52,6 @@ function StatCard({ icon: Icon, label, value, children, onClick }) {
 export default function LearnerHome() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const [allRumpun, setAllRumpun] = useState(false);
   const user = learner();
   const courses = useLearnerCourses();
   const enr = useMyEnrollments();
@@ -231,22 +229,11 @@ export default function LearnerHome() {
         ))}
         {lastDone && <CourseRow title={`Karena Anda menyelesaikan ${lastDone.course.title}`} subtitle="Kursus lanjutan dan yang berkaitan" to={`/belajar/jelajah?kategori=${encodeURIComponent(lastDone.course.category)}`} items={afterDone} />}
         <Box>
-          <RowHeader
-            title="Jelajah per rumpun jabatan"
-            subtitle="Pilih rumpun untuk melihat semua kursusnya"
-            right={
-              <Button variant="subtle" size="sm" px={6} rightIcon={allRumpun ? <IconChevronUp size={16} /> : <IconChevronRight size={16} />} onClick={() => setAllRumpun((x) => !x)}>
-                {allRumpun ? 'Ringkas' : 'Lihat semua'}
-              </Button>
-            }
-          />
-          {allRumpun ? (
-            <SimpleGrid cols={4} spacing="md" breakpoints={[{ maxWidth: 'lg', cols: 3 }, { maxWidth: 'sm', cols: 2 }, { maxWidth: 420, cols: 1 }]}>
-              {rumpunCards}
-            </SimpleGrid>
-          ) : (
-            <Scroller>{rumpunCards}</Scroller>
-          )}
+          {/* Catatan user 2026-12-09: semua rumpun tampil sekaligus, tanpa geser dan tanpa "Lihat semua". */}
+          <RowHeader title="Jelajah per rumpun jabatan" subtitle="Pilih rumpun untuk melihat semua kursusnya" />
+          <SimpleGrid cols={4} spacing="md" breakpoints={[{ maxWidth: 'lg', cols: 3 }, { maxWidth: 'sm', cols: 2 }]}>
+            {rumpunCards}
+          </SimpleGrid>
         </Box>
         <CourseRow title="Belajar singkat" subtitle="Bisa diselesaikan dalam 2 jam atau kurang" to="/belajar/jelajah?urut=popular" items={withStatus(short)} />
         <CourseRow title="Baru di Portaverse" subtitle="Kursus yang baru diterbitkan" to="/belajar/jelajah?urut=newest" items={withStatus((catalog.data.newest || []).slice(0, 8))} />

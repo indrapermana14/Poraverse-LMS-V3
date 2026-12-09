@@ -33,6 +33,7 @@ import ReviewPage from '@/modules/crpu/pages/ReviewPage';
 import AdminCourses from '@/modules/crpu/pages/AdminCourses';
 import AdminCourseDetail from '@/modules/crpu/pages/AdminCourseDetail';
 import Recommendations from '@/modules/crpu/pages/Recommendations';
+import CompetencyPage from '@/modules/competency/CompetencyPage';
 import AdminNewCourse from '@/modules/crpu/pages/AdminNewCourse';
 import Partners from '@/modules/partners/Partners';
 import Approvals from '@/modules/crpu/pages/Approvals';
@@ -257,6 +258,7 @@ export default function App() {
           <Route path="review/:id" element={<ReviewPage />} />
           <Route path="kursus" element={<AdminCourses />} />
           <Route path="rekomendasi" element={<Recommendations />} />
+          <Route path="kompetensi" element={<CompetencyPage />} />
           <Route path="kursus/:id" element={<AdminCourseDetail />} />
           <Route path="buat" element={<AdminNewCourse />} />
           <Route path="buat/:id" element={<SubmissionEditor />} />

@@ -525,6 +525,7 @@ export default function SubmissionEditor() {
                 canRemove={false}
                 vendorId={classVendorId}
                 organizerType={draft.meta.organizerType}
+                courseFunctions={sub.baseCourse?.jobFunctions ?? [sub.baseCourse?.jobFunction].filter(Boolean)}
               />
               <ClassMaterial
                 cls={draft.classes[0]}
@@ -605,6 +606,7 @@ export default function SubmissionEditor() {
             notes={sub.notes}
             vendorId={classVendorId}
             organizerType={draft.meta.organizerType}
+            courseFunctions={draft.course?.jobFunctions ?? [draft.course?.jobFunction].filter(Boolean)}
           />
         </>
       )}

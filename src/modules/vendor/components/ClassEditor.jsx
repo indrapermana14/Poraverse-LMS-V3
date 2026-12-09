@@ -39,7 +39,6 @@ import {
 import {
   CLASS_CATEGORIES,
   CLASS_TYPES,
-  COMPETENCY_OPTIONS,
   DIFFICULTIES,
   EVAL_LEVELS,
   EVAL_PERIODS,
@@ -60,6 +59,8 @@ import TrainerPicker from '@/modules/trainer/components/TrainerPicker';
 import RevisionNotes from '@/components/RevisionNotes';
 import { SectionLabel, Surface } from '@/components/ui';
 import VendorPriceField from './VendorPriceField';
+import CompetencyField from './CompetencyField';
+import { rumpunOfFunction } from '@/data/orgData';
 import { ClassImages, ContactPersonField, SubconPriceField, SubconSelect, SupportDocuments, TargetField, WalletPicker, formatRupiah } from './ClassAttributeInputs';
 
 const COPY_SKIP = ['key', 'name', 'batch'];
@@ -104,6 +105,7 @@ export default function ClassEditor({
   showDetail = true,
   requireDetail = true,
   request = false, // permintaan Admin ke Vendor: bagian Vendor disembunyikan
+  courseFunctions = [], // fungsi jabatan kursus, untuk menyaring saran kompetensi
 }) {
   const scope = useScope();
   const change = (next) => onChange(applyClassRules(next));
@@ -545,11 +547,24 @@ export default function ClassEditor({
         <Text size="xs" color="dimmed" mb="sm">
           Kelas mengikuti rumpun dan fungsi jabatan kursusnya. Isi di sini hanya bila kelas ini juga untuk jabatan lain.
         </Text>
-        <SimpleGrid cols={3} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
-          <MultiSelect label="Kompetensi" placeholder="Pilih kompetensi" data={COMPETENCY_OPTIONS} value={value.competencies || []} onChange={(v) => patch({ competencies: v })} searchable withinPortal zIndex={400} />
+        <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
           <MultiSelect label="Rumpun jabatan tambahan" placeholder="Pilih rumpun jabatan" data={JOB_FAMILIES} value={value.jobFamilies || []} onChange={(v) => patch({ jobFamilies: v })} searchable withinPortal zIndex={400} />
           <MultiSelect label="Fungsi jabatan tambahan" placeholder="Pilih fungsi jabatan" data={JOB_FUNCTIONS} value={value.jobFunctions || []} onChange={(v) => patch({ jobFunctions: v })} searchable withinPortal zIndex={400} />
         </SimpleGrid>
+        <Box mt="md">
+          <CompetencyField
+            value={value.competencies || []}
+            classFunctions={[...new Set([...courseFunctions, ...(value.jobFunctions || [])])]}
+            onChange={(v) => patch({ competencies: v })}
+            onAddFunctions={(fns) => {
+              const added = fns.filter((f) => !courseFunctions.includes(f));
+              patch({
+                jobFunctions: [...new Set([...(value.jobFunctions || []), ...added])],
+                jobFamilies: [...new Set([...(value.jobFamilies || []), ...added.map(rumpunOfFunction).filter(Boolean)])],
+              });
+            }}
+          />
+        </Box>
 
         {/* ---- Administrasi ---- */}
         <SectionLabel mt="xl" id="sec-administrasi">Administrasi</SectionLabel>

@@ -2,6 +2,7 @@
 // dicentang, paginasi, dan unduh Excel/CSV untuk baris terpilih atau semua
 // hasil filter.
 import { useEffect, useMemo, useState } from 'react';
+import dayjs from 'dayjs';
 import { Box, Button, Checkbox, Group, Menu, Pagination, ScrollArea, Stack, Table, Text } from '@mantine/core';
 import { IconColumns, IconDownload } from '@tabler/icons-react';
 import { exportTable } from '@/data/exportTable';
@@ -31,7 +32,8 @@ export default function ReportTable({ title, columns, rows }) {
   const value = (c, r) => (c.value ? c.value(r) : r[c.key]);
   const download = (format, onlyPicked) =>
     exportTable({
-      title: `${title} ${new Date().toISOString().slice(0, 10)}`,
+      // Tanggal lokal (WIB), bukan UTC.
+      title: `${title} ${dayjs().format('YYYY-MM-DD')}`,
       // Kolom aksi (tombol) tidak ikut diunduh.
       columns: visible.filter((c) => !c.noExport).map((c) => ({ key: c.key, label: c.label, value: (r) => value(c, r) })),
       rows: onlyPicked ? rows.filter((r) => picked.includes(r.id)) : rows,

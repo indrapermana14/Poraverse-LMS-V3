@@ -161,6 +161,19 @@ export const useCurationPreview = (target, enabled) => {
   return useQuery(k('curationPreview', scope.role, JSON.stringify(target)), () => api.previewCuration({ scope, ...target }), { enabled, keepPreviousData: true });
 };
 export const useHomeCatalog = () => useQuery(k('homeCatalog'), () => api.getHomeCatalog());
+// ---------- Manajemen Kompetensi ----------
+export const useCompetencyAdmin = () => {
+  const scope = useScope();
+  return useQuery(k('competencyAdmin', scope.role), () => api.getCompetencyAdmin({ scope }));
+};
+export const useCompetencyOptions = () => useQuery(k('competencyOptions'), () => api.getCompetencyOptions());
+const useAsScope = (fn, opts) => {
+  const scope = useScope();
+  return useApiMutation((v) => fn({ scope, ...v }), opts);
+};
+export const useSaveCompetency = () => useAsScope(api.saveCompetency, { success: (_, v) => (v.item.id ? 'Kompetensi disimpan' : 'Kompetensi ditambahkan') });
+export const useArchiveCompetency = () => useAsScope(api.setCompetencyArchived, { success: (_, v) => (v.archived ? 'Kompetensi diarsipkan' : 'Kompetensi dipulihkan') });
+export const useSetFunctionCompetencies = () => useAsScope(api.setFunctionCompetencies, { success: (n) => (n ? 'Pemetaan fungsi jabatan disimpan' : 'Tidak ada perubahan') });
 // Dashboard LMS: filter ikut kunci query supaya hasil per kombinasi filter tersimpan.
 export const useDashboard = (filters) => {
   const scope = useScope();

@@ -63,6 +63,8 @@ export const FEATURES = [
   { key: 'course.submission', group: 'Pembuatan konten', label: 'Pengajuan kursus dan kelas', def: { view: ['vendor'], create: ['vendor'], edit: ['vendor'] } },
   { key: 'course.review', group: 'Pembuatan konten', label: 'Antrean review pengajuan', def: { view: ADM, approve: ADM } },
   { key: 'course.manage', group: 'Pembuatan konten', label: 'Kursus dan kelas', def: { view: [...ADM, 'vendor'], create: ADM, edit: ADM } },
+  // Manajemen Kompetensi (catatan user 2026-12-09): Corpu Entitas hanya melihat.
+  { key: 'competency', group: 'Pembuatan konten', label: 'Kompetensi dan pemetaan fungsi jabatan', def: { view: ['superadmin', ...ADM], create: ['superadmin', 'crpu'], edit: ['superadmin', 'crpu'], export: ['superadmin', ...ADM] } },
   { key: 'content.material', group: 'Pembuatan konten', label: 'Materi kelas (chapter dan tes)', def: { view: [...ADM, 'vendor', 'subcon'], create: ['vendor', 'subcon'], edit: [...ADM, 'vendor', 'subcon'], approve: ['vendor'] } },
   { key: 'course.request', group: 'Pembuatan konten', label: 'Permintaan kursus ke Vendor', def: { view: [...ADM, 'vendor'], approve: [...ADM, 'vendor'] } },
   { key: 'partner.vendor', group: 'Mitra dan pengajar', label: 'Vendor', def: { view: ['superadmin', ...ADM], create: ['superadmin', ...ADM], edit: ['superadmin', ...ADM] } },
@@ -184,6 +186,15 @@ function ensureAccess() {
         const acts = defaultAccess(m.type)[f];
         if (acts && !m.access[f]) m.access[f] = acts;
       }));
+    });
+  // Master Role yang dibuat sebelum Manajemen Kompetensi mendapat izin bawaannya sekali.
+  if (db.masterRoles && !db.sampleFlags?.competencyPerms)
+    mutate((d) => {
+      d.sampleFlags = { ...(d.sampleFlags || {}), competencyPerms: true };
+      d.masterRoles.forEach((m) => {
+        const acts = defaultAccess(m.type).competency;
+        if (acts && !m.access.competency) m.access.competency = acts;
+      });
     });
   // Data lama belum punya contoh atasan.
   const supervisor = db.users?.[0]?.roleIds && !db.users.some((u) => u.id === 'u-atasan');

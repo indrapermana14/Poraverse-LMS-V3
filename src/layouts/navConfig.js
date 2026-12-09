@@ -21,6 +21,7 @@ import {
   IconShieldLock,
   IconRefresh,
   IconTrendingUp,
+  IconTargetArrow,
 } from '@tabler/icons-react';
 
 // Menu sidebar per peran. Item dengan `children` menjadi grup yang bisa dibuka.
@@ -154,6 +155,13 @@ export const ADMIN_NAV = {
         { label: 'Buat Kursus', to: '/crpu/buat' },
         { label: 'Atur Rekomendasi', to: '/crpu/rekomendasi' },
       ],
+    },
+    {
+      label: 'Kompetensi',
+      description: 'Kamus kompetensi dan fungsi jabatan',
+      icon: IconTargetArrow,
+      to: '/crpu/kompetensi',
+      perm: 'competency',
     },
     {
       label: 'Mitra',

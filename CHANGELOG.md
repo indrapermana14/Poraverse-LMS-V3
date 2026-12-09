@@ -3,6 +3,28 @@
 Dibuat otomatis dari `src/data/changelog.js` (`npm run changelog`); jangan diubah manual.
 Nomor versi: MINOR naik untuk fitur atau perubahan alur, PATCH naik untuk perbaikan kecil.
 
+## 1.22.0 — 9 Desember 2026
+
+**Manajemen Kompetensi dengan pemetaan ke fungsi jabatan**
+
+### Baru
+
+- Menu Kompetensi untuk Admin Corpu dan Superadmin: daftar kompetensi beserta kode, klasifikasi (Inti, Kepemimpinan, Teknis Generik, Teknis Spesifik), kelompok, definisi, indikator per level, dan jumlah kelas yang memakainya. Bisa dicari, disaring per klasifikasi, kelompok, rumpun, atau status, dan diunduh.
+- Setiap kompetensi dipetakan ke satu atau lebih fungsi jabatan; rumpun jabatan terisi otomatis dari fungsinya. Kompetensi Inti dan Kepemimpinan bisa ditandai "Berlaku untuk semua fungsi jabatan". Kompetensi yang belum punya fungsi ditandai "Belum dipetakan".
+- Tab Pemetaan Fungsi Jabatan: pilih fungsi jabatan per rumpun, lalu tambah atau lepas beberapa kompetensi sekaligus.
+- Tambah dan ubah kompetensi dalam satu panel, termasuk membuat kelompok baru langsung dari isian kelompok. Kompetensi yang tidak dipakai lagi diarsipkan, bukan dihapus. Ganti nama kompetensi ikut memperbarui kelas yang memakainya.
+
+### Perubahan
+
+- Admin Corpu Entitas bisa melihat dan mengunduh daftar kompetensi, tetapi perubahan diatur Admin Corpu Pusat.
+- Isian Kompetensi di form kelas kini mendahulukan kompetensi yang sesuai fungsi jabatan kursus dan kelas, lalu kompetensi umum. Bila memilih kompetensi untuk fungsi lain, ada tombol untuk menambahkan fungsi dan rumpunnya ke kelas.
+- Bagian "Jelajah per rumpun jabatan" di Beranda peserta kini menampilkan semua rumpun sekaligus dalam kisi, tanpa perlu digeser dan tanpa tombol "Lihat semua".
+
+### Perbaikan
+
+- Tanggal di nama file unduhan (Unduh data di dashboard dan analitik, serta Laporan) kini mengikuti tanggal setempat. Sebelumnya file yang diunduh antara pukul 00.00 dan 07.00 WIB tertulis tanggal kemarin.
+- Status sertifikat (Kadaluarsa, Segera kadaluarsa) dan pengecekan tanggal mulai kelas kini memakai tanggal setempat. Sebelumnya antara pukul 00.00 dan 07.00 WIB sertifikat yang habis kemarin belum terbaca kadaluarsa, dan tanggal mulai kemarin masih diterima.
+
 ## 1.21.0 — 8 Desember 2026
 
 **Analitik dengan grafik beragam dan unduh data di setiap dashboard**

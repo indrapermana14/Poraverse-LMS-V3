@@ -136,7 +136,7 @@ function SectionNav({ missing, sections }) {
   );
 }
 
-export default function BatchStep({ classes, onChange, selected, onSelect, showErrors, notes, vendorId, organizerType, request = false }) {
+export default function BatchStep({ classes, onChange, selected, onSelect, showErrors, notes, vendorId, organizerType, request = false, courseFunctions = [] }) {
   const idx = Math.min(selected, Math.max(classes.length - 1, 0));
   const cls = classes[idx];
   const set = (list, nextSelected) => {
@@ -204,6 +204,7 @@ export default function BatchStep({ classes, onChange, selected, onSelect, showE
             vendorId={vendorId}
             organizerType={organizerType}
             request={request}
+            courseFunctions={courseFunctions}
           />
           <Box sx={{ '@media (max-width: 992px)': { display: 'none' } }}>
             <SectionNav missing={missingOf(cls)} sections={request ? REQUEST_SECTIONS : SECTIONS} />
