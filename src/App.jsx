@@ -56,6 +56,10 @@ import CourseDetail from '@/modules/learner/pages/CourseDetail';
 import Classroom from '@/modules/learner/pages/Classroom';
 import SubconTasks from '@/modules/subcon/pages/SubconTasks';
 import SubconPortfolio from '@/modules/subcon/pages/SubconPortfolio';
+import SubconDashboard from '@/modules/subcon/pages/SubconDashboard';
+import LearningCalendarPage from '@/modules/calendar/LearningCalendarPage';
+import GradingPage from '@/modules/grading/GradingPage';
+import PartnerProfilePage from '@/modules/partnerProfile/PartnerProfilePage';
 import SubconRequestForm from '@/modules/subcon/pages/SubconRequestForm';
 import ContentEditor from '@/modules/content/ContentEditor';
 import TaskCenter from '@/modules/tasks/TaskCenter';
@@ -194,6 +198,8 @@ export default function App() {
           <Route path="pengajuan/:id/ubah" element={<SubmissionEditor />} />
           <Route path="kursus" element={<VendorCourses />} />
           <Route path="video-singkat" element={<ShortVideoManagePage />} />
+          <Route path="kalender" element={<LearningCalendarPage />} />
+          <Route path="penilaian" element={<GradingPage />} />
           <Route path="ajukan/kursus" element={<NewCourseStart />} />
           {/* Digabung ke Kursus Saya; alamat lama tetap bisa dibuka. */}
           <Route path="ajukan/kelas" element={<Navigate to="/vendor/kursus" replace />} />
@@ -211,6 +217,8 @@ export default function App() {
           <Route path="trainer/:id/kelas/:classId" element={<TrainerClassPage />} />
           <Route path="trainer/:id/kelas/:classId/chapter/:no" element={<TrainerChapterPage />} />
           <Route path="subcon" element={<Partners kind="subcon" mode="vendor" />} />
+          <Route path="subcon/:id" element={<PartnerProfilePage kind="subcon" />} />
+          <Route path="profil" element={<PartnerProfilePage kind="vendor" />} />
           <Route path="sertifikat" element={<CertificatesPage />} />
           <Route path="analytics" element={<Navigate to="/vendor" replace />} />
           <Route path="permintaan" element={<Navigate to="/vendor/tugas?jenis=permintaan" replace />} />
@@ -228,6 +236,8 @@ export default function App() {
           }
         >
           <Route index element={<SubconTasks />} />
+          <Route path="dashboard" element={<SubconDashboard />} />
+          <Route path="profil" element={<PartnerProfilePage kind="subcon" />} />
           <Route path="portofolio" element={<SubconPortfolio />} />
           <Route path="portofolio/pengajuan/:id" element={<SubconRequestForm />} />
           <Route path="tiket" element={<SubmitTicketPage />} />
@@ -263,6 +273,8 @@ export default function App() {
           <Route path="rekomendasi" element={<Recommendations />} />
           <Route path="kompetensi" element={<CompetencyPage />} />
           <Route path="video-singkat" element={<ShortVideoManagePage />} />
+          <Route path="kalender" element={<LearningCalendarPage />} />
+          <Route path="penilaian" element={<GradingPage />} />
           <Route path="kursus/:id" element={<AdminCourseDetail />} />
           <Route path="buat" element={<AdminNewCourse />} />
           <Route path="buat/:id" element={<SubmissionEditor />} />
@@ -273,6 +285,8 @@ export default function App() {
           <Route path="materi/:classId" element={<LegacyMaterialRedirect base="/crpu" />} />
           <Route path="vendor" element={<Partners kind="vendor" />} />
           <Route path="subcon" element={<Partners kind="subcon" />} />
+          <Route path="vendor/:id" element={<PartnerProfilePage kind="vendor" />} />
+          <Route path="subcon/:id" element={<PartnerProfilePage kind="subcon" />} />
           <Route path="persetujuan" element={<Approvals />} />
           <Route path="permintaan" element={<Navigate to="/crpu/tugas?jenis=permintaan" replace />} />
           <Route path="usulan" element={<Navigate to="/crpu/tugas?jenis=permintaan" replace />} />

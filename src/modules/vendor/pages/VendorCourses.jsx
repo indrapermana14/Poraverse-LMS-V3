@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, Box, Button, Drawer, Group, Select, Stack, Table, Text, TextInput } from '@mantine/core';
+import { Badge, Box, Button, Drawer, Group, SegmentedControl, Select, Stack, Table, Text, TextInput } from '@mantine/core';
 import dayjs from 'dayjs';
 import { IconExternalLink, IconSearch, IconSquarePlus, IconStarFilled } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
@@ -10,6 +10,8 @@ import { isOffline } from '@/data/travelData';
 import ClassTravel from '@/modules/travel/ClassTravel';
 import { isEval3Class } from '@/data/eval3Data';
 import Eval3Results from '@/modules/eval3/Eval3Results';
+import ParticipantManager from '@/modules/classops/ParticipantManager';
+import AttendancePanel, { confirmLeaveAttendance } from '@/modules/classops/AttendancePanel';
 import { CONTENT_STATUS, METHODS, seatsText } from '@/data/rules';
 import { formatDateRange, formatMinutes, rupiah } from '@/data/format';
 import { CoverArt, EmptyState, PageHeader, PageLoader, Surface } from '@/components/ui';
@@ -28,7 +30,8 @@ export function classPhase(k, today = dayjs().format('YYYY-MM-DD')) {
   return 'RUNNING';
 }
 
-export function CourseClassTable({ course, classes = course.classes, onEval, onTravel }) {
+// `onPeople`, `onEval`, `onTravel` opsional: tanpa itu tombolnya tidak tampil (dipakai juga di Semua Kursus Corpu).
+export function CourseClassTable({ course, classes = course.classes, onEval, onTravel, onPeople }) {
   return (
     // Digulir ke samping di layar sempit, bukan membuat halaman melebar.
     <Box sx={{ overflowX: 'auto' }}>
@@ -60,6 +63,11 @@ export function CourseClassTable({ course, classes = course.classes, onEval, onT
                 <Text size="xs" color="dimmed">
                   Alasan: {k.stateReason}
                 </Text>
+              )}
+              {onPeople && (
+                <Button size="xs" compact variant="light" mt={4} onClick={() => onPeople(k)}>
+                  Peserta dan absensi
+                </Button>
               )}
               {onEval && isEval3Class(k) && (
                 <Button size="xs" compact variant="light" mt={4} onClick={() => onEval(k)}>
@@ -124,8 +132,17 @@ export default function VendorCourses() {
   const canStartNew = useCanStartNew();
   const [evalClass, setEvalClass] = useState(null);
   const [tripClass, setTripClass] = useState(null);
+  const [peopleClass, setPeopleClass] = useState(null);
+  const [peopleView, setPeopleView] = useState('daftar'); // 'daftar' | 'absensi'
+  const [attDirty, setAttDirty] = useState(false); // absensi belum disimpan
   const [q, setQ] = useState('');
   const [status, setStatus] = useState(null);
+  const openPeople = (k) => {
+    setPeopleView('daftar');
+    setPeopleClass(k);
+  };
+  // Absensi yang belum disimpan ditanyakan dulu sebelum panel ditutup.
+  const closePeople = () => confirmLeaveAttendance(attDirty) && setPeopleClass(null);
   if (isLoading || subs.isLoading) return <PageLoader />;
   const mine = data.filter((c) => c.vendorId === USERS.vendor.vendorId);
   // Satu pengajuan kelas berjalan per kursus: tombol menjadi Buka.
@@ -270,7 +287,7 @@ export default function VendorCourses() {
                 </Group>
                 <Box mt="md">
                   {classes.length > 0 ? (
-                    <CourseClassTable course={c} classes={classes} onEval={setEvalClass} onTravel={setTripClass} />
+                    <CourseClassTable course={c} classes={classes} onEval={setEvalClass} onTravel={setTripClass} onPeople={openPeople} />
                   ) : (
                     <Text size="sm" color="dimmed">
                       {c.classes.length ? 'Tidak ada kelas yang cocok dengan saringan.' : 'Belum ada kelas.'}
@@ -292,6 +309,22 @@ export default function VendorCourses() {
       </Drawer>
       <Drawer opened={!!tripClass} onClose={() => setTripClass(null)} position="right" size="min(1040px, 100vw)" padding="lg" title={<Text weight={700}>Perjalanan dinas · {tripClass?.name}</Text>} styles={{ drawer: { overflowY: 'auto' } }}>
         {tripClass && <ClassTravel classId={tripClass.id} />}
+      </Drawer>
+      <Drawer opened={!!peopleClass} onClose={closePeople} position="right" size="min(1100px, 100vw)" padding="lg" title={<Text weight={700}>Peserta dan absensi · {peopleClass?.name}</Text>} styles={{ drawer: { overflowY: 'auto' } }}>
+        {peopleClass && (
+          <>
+            <SegmentedControl
+              mb="md"
+              value={peopleView}
+              onChange={(v) => confirmLeaveAttendance(attDirty) && setPeopleView(v)}
+              data={[
+                { value: 'daftar', label: 'Daftar peserta' },
+                { value: 'absensi', label: 'Absensi' },
+              ]}
+            />
+            {peopleView === 'absensi' ? <AttendancePanel classId={peopleClass.id} onDirtyChange={setAttDirty} /> : <ParticipantManager classId={peopleClass.id} />}
+          </>
+        )}
       </Drawer>
     </>
   );

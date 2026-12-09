@@ -43,6 +43,9 @@ import { useCourse, useEnroll, useMyEnrollments, useRequestTopup, useWallets } f
 import { CERT_TYPES, ENROLLMENT_STATUS, METHODS, classFull, classTotalMinutes, salesState } from '@/data/rules';
 import { formatDate, formatDateRange, formatMinutes, rupiah, rupiahPlain } from '@/data/format';
 import ClassBanner from '../components/ClassBanner';
+import CourseReviews from '../components/CourseReviews';
+import ForumPanel from '@/modules/forum/ForumPanel';
+import { useCourseReviewSummary } from '@/data/reviewHooks';
 import { RichTextView } from '@/components/RichText';
 import { richLines } from '@/data/richText';
 import { PageLoader, SectionLabel, Surface } from '@/components/ui';
@@ -440,6 +443,8 @@ export default function CourseDetail() {
   const { id } = useParams();
   const { data: course, isLoading } = useCourse(id);
   const enr = useMyEnrollments();
+  // Angka di kepala halaman diambil dari daftar ulasan supaya keduanya selalu sama.
+  const reviews = useCourseReviewSummary(id);
   const [selectedId, setSelectedId] = useState(null);
 
   // Catatan user: kursus bisa punya banyak batch. Urutkan per tanggal; batch
@@ -462,6 +467,7 @@ export default function CourseDetail() {
   const cls = course.classes.find((k) => k.id === selectedId) || course.classes[0];
   const existing = enr.data.find((e) => e.classId === cls?.id);
   const outline = richLines(course.outline);
+  const rating = reviews.data ? { value: reviews.data.average, count: reviews.data.count } : { value: course.rating, count: course.ratingCount };
 
   return (
     <Container size={1440}>
@@ -470,14 +476,16 @@ export default function CourseDetail() {
           <Box>
             <ClassBanner key={cls?.id} course={course} cls={cls} />
             <Group spacing="lg" mt="lg">
-              {course.ratingCount > 0 && (
-                <Group spacing={4}>
-                  <IconStarFilled size={16} color="#F79009" />
-                  <Text weight={700}>{course.rating}</Text>
-                  <Text size="sm" color="dimmed">
-                    ({course.ratingCount} ulasan)
-                  </Text>
-                </Group>
+              {rating.count > 0 && (
+                <UnstyledButton aria-label={`Nilai ${rating.value} dari 5, ${rating.count} ulasan. Lihat ulasan peserta`} onClick={() => document.getElementById('ulasan')?.scrollIntoView({ behavior: 'smooth' })} sx={{ '&:hover .jumlah-ulasan': { textDecoration: 'underline' } }}>
+                  <Group spacing={4}>
+                    <IconStarFilled size={16} color="#F79009" />
+                    <Text weight={700}>{rating.value}</Text>
+                    <Text size="sm" color="dimmed" className="jumlah-ulasan">
+                      ({rating.count.toLocaleString('id-ID')} ulasan)
+                    </Text>
+                  </Group>
+                </UnstyledButton>
               )}
               <Group spacing={6}>
                 <IconUsers size={16} color="#667085" />
@@ -612,6 +620,10 @@ export default function CourseDetail() {
 
             </Box>
           )}
+
+          {/* Catatan user 2026-12-09: daftar ulasan dan forum kursus. */}
+          <CourseReviews key={course.id} courseId={course.id} />
+          <ForumPanel level="course" courseId={course.id} />
         </Stack>
 
         <Box sx={{ position: 'sticky', top: 92, '@media (max-width: 900px)': { position: 'static', order: -1 } }}>

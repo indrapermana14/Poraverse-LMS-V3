@@ -27,6 +27,8 @@ import {
   IconCircleCheck,
   IconCloudCheck,
   IconCopy,
+  IconFileExport,
+  IconFileImport,
   IconGripVertical,
   IconInfoCircle,
   IconListNumbers,
@@ -55,6 +57,9 @@ import {
 import { formatDate, formatDateTime, formatMinutes } from '@/data/format';
 import { PageLoader, SectionLabel, Surface } from '@/components/ui';
 import QuestionsEditor from './QuestionsEditor';
+import ImportDialog from './ImportDialog';
+import CopyToClassDialog from './CopyToClassDialog';
+import { cloneChapter } from './contentImport';
 import TrainerPicker from '@/modules/trainer/components/TrainerPicker';
 import VideoUpload, { VideoJobsContext, useLessonVideoJobs, withVideo } from './VideoUpload';
 
@@ -80,7 +85,9 @@ export function VendorEditNote({ item }) {
   );
 }
 
-export function ChapterForm({ chapter, index, onChange, onRemove, showErrors, serverItem, notesSlot }) {
+// onDuplicate: salinan tepat di bawah chapter ini. onCopyTo: salin ke kelas lain
+// (hanya di editor materi kelas terbit; di dalam pengajuan tidak ada).
+export function ChapterForm({ chapter, index, onChange, onRemove, onDuplicate, onCopyTo, showErrors, serverItem, notesSlot }) {
   const missing = showErrors ? missingChapter(chapter) : [];
   const has = (label) => missing.includes(label);
   const type = CHAPTER_TYPES[chapter.type];
@@ -97,9 +104,21 @@ export function ChapterForm({ chapter, index, onChange, onRemove, showErrors, se
             {chapter.title || 'Chapter tanpa nama'}
           </Text>
         </Box>
-        <Button variant="subtle" color="red" size="xs" leftIcon={<IconTrash size={14} />} onClick={onRemove}>
-          Hapus chapter
-        </Button>
+        <Group spacing={4}>
+          {onDuplicate && (
+            <Button variant="subtle" size="xs" leftIcon={<IconCopy size={14} />} onClick={onDuplicate}>
+              Duplikat
+            </Button>
+          )}
+          {onCopyTo && (
+            <Button variant="subtle" size="xs" leftIcon={<IconFileExport size={14} />} onClick={onCopyTo}>
+              Salin ke kelas lain
+            </Button>
+          )}
+          <Button variant="subtle" color="red" size="xs" leftIcon={<IconTrash size={14} />} onClick={onRemove}>
+            Hapus chapter
+          </Button>
+        </Group>
       </Group>
       <Stack spacing="md">
         <Box>
@@ -223,17 +242,26 @@ export function ChapterForm({ chapter, index, onChange, onRemove, showErrors, se
   );
 }
 
-export function TestForm({ kind, test, cls, onChange, showErrors, serverItem, notesSlot }) {
+export function TestForm({ kind, test, cls, onChange, onCopyTo, showErrors, serverItem, notesSlot }) {
   const missing = showErrors ? missingTest(test) : [];
   const isPost = kind === 'post';
   return (
     <Surface>
       {notesSlot}
       <VendorEditNote item={serverItem} />
-      <SectionLabel>{isPost ? 'Post-test' : 'Pre-test'}</SectionLabel>
-      <Text weight={700} size="lg" mt={-4} mb="md">
-        {isPost ? 'Post-test' : 'Pre-test'}
-      </Text>
+      <Group position="apart" mb="md" align="flex-start">
+        <Box>
+          <SectionLabel>{isPost ? 'Post-test' : 'Pre-test'}</SectionLabel>
+          <Text weight={700} size="lg" mt={-4}>
+            {isPost ? 'Post-test' : 'Pre-test'}
+          </Text>
+        </Box>
+        {onCopyTo && (
+          <Button variant="subtle" size="xs" leftIcon={<IconFileExport size={14} />} onClick={onCopyTo}>
+            Salin ke kelas lain
+          </Button>
+        )}
+      </Group>
       <Group align="flex-start" spacing="lg" mb="lg">
         <NumberInput
           label="Durasi (menit)"
@@ -269,7 +297,7 @@ export function TestForm({ kind, test, cls, onChange, showErrors, serverItem, no
 }
 
 // videoJobs: proses video per id chapter (lihat useLessonVideoJobs); barisnya diberi penanda.
-export function Outline({ draft, selected, onSelect, onAdd, onReorder, canEdit, showErrors, noteKeys = [], videoJobs = {} }) {
+export function Outline({ draft, selected, onSelect, onAdd, onImport, onReorder, canEdit, showErrors, noteKeys = [], videoJobs = {} }) {
   const sections = contentSections(draft);
   const byKey = Object.fromEntries(sections.map((s) => [s.key, s]));
   const [dragIndex, setDragIndex] = useState(null);
@@ -342,9 +370,16 @@ export function Outline({ draft, selected, onSelect, onAdd, onReorder, canEdit, 
           />
         ))}
         {canEdit && (
-          <Button variant="default" size="xs" leftIcon={<IconPlus size={14} />} onClick={onAdd} my={6}>
-            Tambah chapter
-          </Button>
+          <Stack spacing={6} my={6}>
+            <Button variant="default" size="xs" leftIcon={<IconPlus size={14} />} onClick={onAdd}>
+              Tambah chapter
+            </Button>
+            {onImport && (
+              <Button variant="subtle" size="xs" leftIcon={<IconFileImport size={14} />} onClick={onImport}>
+                Impor chapter dari berkas
+              </Button>
+            )}
+          </Stack>
         )}
         {draft.postTest && <Row k="post" label="Post-test" icon={<IconListNumbers size={16} color="#667085" />} />}
       </Stack>
@@ -428,7 +463,7 @@ export default function ContentEditor({ role }) {
   const [draft, setDraft] = useState(null);
   const [selected, setSelected] = useState(null);
   const [showErrors, setShowErrors] = useState(false);
-  const [modal, setModal] = useState(null); // 'send' | 'confirm' | 'leave' | {copyFrom} | {removeId}
+  const [modal, setModal] = useState(null); // 'send' | 'confirm' | 'leave' | 'import' | {copyFrom} | {removeId} | {copyTo}
   const [saveState, setSaveState] = useState('saved');
   const [savedAt, setSavedAt] = useState(null);
   const loadedFor = useRef(null);
@@ -506,6 +541,25 @@ export default function ContentEditor({ role }) {
     next.splice(to, 0, moved);
     setChapters(next);
   };
+  const duplicateChapter = (id) => {
+    const idx = draft.chapters.findIndex((c) => c.id === id);
+    if (idx < 0) return;
+    const copy = cloneChapter(draft.chapters[idx]);
+    setChapters([...draft.chapters.slice(0, idx + 1), copy, ...draft.chapters.slice(idx + 1)]);
+    setSelected(copy.id);
+    showNotification({ color: 'teal', message: `Chapter diduplikat tepat di bawahnya${videoJobs.jobs[id] ? '. Video yang masih diproses tidak ikut tersalin' : ''}.` });
+  };
+  const importChapters = ({ values, replace }) => {
+    if (replace) videoJobs.cancelAll(); // chapter lama diganti semuanya
+    setChapters(replace ? values : [...draft.chapters, ...values]);
+    if (values[0]) setSelected(values[0].id);
+  };
+  // Isi yang disalin ke kelas lain diambil dari draft saat dialog dibuka.
+  const copyItem = !modal?.copyTo
+    ? null
+    : modal.copyTo === 'pre' || modal.copyTo === 'post'
+      ? { kind: modal.copyTo, test: modal.copyTo === 'pre' ? draft.preTest : draft.postTest }
+      : { kind: 'chapter', chapter: draft.chapters.find((c) => c.id === modal.copyTo) };
   const removeChapter = (id) => {
     const idx = draft.chapters.findIndex((c) => c.id === id);
     const next = draft.chapters.filter((c) => c.id !== id);
@@ -658,6 +712,7 @@ export default function ContentEditor({ role }) {
               selected={selected}
               onSelect={setSelected}
               onAdd={addChapter}
+              onImport={() => setModal('import')}
               onReorder={reorder}
               canEdit={canEdit}
               showErrors={showErrors}
@@ -686,6 +741,7 @@ export default function ContentEditor({ role }) {
               test={draft.preTest}
               cls={cls}
               onChange={(preTest) => setDraft((d) => ({ ...d, preTest }))}
+              onCopyTo={canEdit ? () => setModal({ copyTo: 'pre' }) : undefined}
               showErrors={showErrors}
               serverItem={cls.preTest}
             />
@@ -696,6 +752,7 @@ export default function ContentEditor({ role }) {
               test={draft.postTest}
               cls={cls}
               onChange={(postTest) => setDraft((d) => ({ ...d, postTest }))}
+              onCopyTo={canEdit ? () => setModal({ copyTo: 'post' }) : undefined}
               showErrors={showErrors}
               serverItem={cls.postTest}
             />
@@ -708,6 +765,8 @@ export default function ContentEditor({ role }) {
                 index={chapterIndex}
                 onChange={(c) => setChapters(draft.chapters.map((x, j) => (j === chapterIndex ? c : x)))}
                 onRemove={() => setModal({ removeId: selected })}
+                onDuplicate={canEdit ? () => duplicateChapter(selected) : undefined}
+                onCopyTo={canEdit ? () => setModal({ copyTo: selected }) : undefined}
                 showErrors={showErrors}
                 serverItem={serverById[selected]}
               />
@@ -724,15 +783,30 @@ export default function ContentEditor({ role }) {
                   Tambahkan chapter pertama{cls.siblings.length ? ', atau salin materi dari kelas lain di kursus ini' : ''}.
                 </Text>
                 {canEdit && (
-                  <Button leftIcon={<IconPlus size={16} />} onClick={addChapter}>
-                    Tambah chapter
-                  </Button>
+                  <Group spacing="sm">
+                    <Button leftIcon={<IconPlus size={16} />} onClick={addChapter}>
+                      Tambah chapter
+                    </Button>
+                    <Button variant="default" leftIcon={<IconFileImport size={16} />} onClick={() => setModal('import')}>
+                      Impor dari berkas
+                    </Button>
+                  </Group>
                 )}
               </Stack>
             </Surface>
           )}
         </Box>
       </Box>
+
+      <ImportDialog opened={modal === 'import'} onClose={() => setModal(null)} kind="chapter" existingCount={draft.chapters.length} onApply={importChapters} />
+      <CopyToClassDialog
+        opened={!!copyItem && (copyItem.kind !== 'chapter' || !!copyItem.chapter)}
+        onClose={() => setModal(null)}
+        classId={classId}
+        role={role}
+        item={copyItem && (copyItem.kind !== 'chapter' || copyItem.chapter) ? copyItem : null}
+        videoBusy={copyItem?.kind === 'chapter' && !!videoJobs.jobs[modal?.copyTo]}
+      />
 
       <Modal opened={modal === 'leave'} onClose={() => setModal(null)} centered title={<Text weight={700}>Video masih diproses</Text>}>
         <Text size="sm">Kalau Anda keluar dari halaman ini, video yang sedang dikompres dibatalkan dan harus diunggah ulang. Isian lain sudah tersimpan.</Text>

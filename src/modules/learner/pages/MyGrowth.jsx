@@ -17,7 +17,7 @@ import { EmptyState, PageLoader, SegmentTabs } from '@/components/ui';
 import MyEval3Card from '@/modules/eval3/MyEval3Card';
 import { STATS as CERT_STATS, StatCard as CertStatCard } from '@/modules/certificate/MyCertificates';
 import { UploadCertificateModal } from '@/modules/certificate/CertUpload';
-import { AddExternalModal } from '@/modules/certificate/CertDialogs';
+import { AddExternalModal, CertDetailModal } from '@/modules/certificate/CertDialogs';
 import PendingSource from '../components/PendingSource';
 import WalletPanel from '../components/WalletPanel';
 import CoursesForYou from '../components/CoursesForYou';
@@ -696,9 +696,17 @@ function Cv({ profile, enrollments, certs }) {
 
 // Tab Sertifikat (catatan user 2026-12-08): daftar kartu sertifikat diganti riwayat
 // kursus semua tahun. Sertifikat tampil di baris kursusnya; pelatihan luar LMS
-// (Tambah sertifikat) dan SAP menjadi baris sendiri. Kartu ringkasan menyaring baris.
+// (Klaim Learning Hour) dan SAP menjadi baris sendiri. Kartu ringkasan menyaring baris.
 function CertificateHistory({ enrollments, courses, assignments, certs }) {
   const user = useCurrentUser();
+  // Notifikasi klaim Learning Hour dan sertifikat membuka detailnya lewat ?sertifikat=.
+  const [params, setParams] = useSearchParams();
+  const fromNotif = params.get('sertifikat');
+  const closeNotif = () => {
+    const next = new URLSearchParams(params);
+    next.delete('sertifikat');
+    setParams(next, { replace: true });
+  };
   const [stat, setStat] = useState('ALL');
   const [addOpen, setAddOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -729,10 +737,10 @@ function CertificateHistory({ enrollments, courses, assignments, certs }) {
             <Menu.Dropdown>
               <Menu.Item icon={<IconCirclePlus size={18} />} onClick={() => setAddOpen(true)}>
                 <Text size="sm" weight={600}>
-                  Tambah pelatihan luar LMS
+                  Klaim Learning Hour
                 </Text>
                 <Text size="xs" color="dimmed">
-                  Pelatihan di luar Portaverse beserta sertifikatnya
+                  Kursus atau pelatihan di luar Portaverse beserta sertifikatnya
                 </Text>
               </Menu.Item>
               <Menu.Item icon={<IconCloudUpload size={18} />} onClick={() => setUploadOpen(true)}>
@@ -749,6 +757,7 @@ function CertificateHistory({ enrollments, courses, assignments, certs }) {
       />
       <AddExternalModal opened={addOpen} onClose={() => setAddOpen(false)} userId={user?.id} />
       <UploadCertificateModal opened={uploadOpen} onClose={() => setUploadOpen(false)} selfOnly />
+      <CertDetailModal id={certs.some((c) => c.id === fromNotif) ? fromNotif : null} onClose={closeNotif} />
     </Stack>
   );
 }

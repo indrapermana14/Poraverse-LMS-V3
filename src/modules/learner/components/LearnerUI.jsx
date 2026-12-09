@@ -16,9 +16,10 @@ import {
 import { IconCertificate, IconClock, IconStarFilled } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
-import { CERT_TYPES, METHODS, buildSteps, classTotalMinutes, enrollmentProgress, testQuestion } from '@/data/rules';
+import { CERT_TYPES, METHODS, buildSteps, classTotalMinutes, enrollmentProgress, isManualQuestion, testQuestion } from '@/data/rules';
 import { eval3Answered, isRequired, maxPoints, selectRange } from '@/data/eval3Data';
 import { formatDate, formatMinutes, rupiah } from '@/data/format';
+import { ANSWER_FILE_ACCEPT, ANSWER_FILE_MAX } from '@/data/gradingData';
 import { CoverArt } from '@/components/ui';
 
 export function courseFacts(course) {
@@ -227,9 +228,12 @@ export function CertificateArt({ type, number, name, courseTitle, className, iss
   );
 }
 
-// Lembar soal sederhana: pilihan ganda, semua soal wajib dijawab.
+// Lembar soal: pilihan ganda, pilihan lebih dari satu, essay, dan unggah file.
+// `onSubmit(answers, files)`: `files` memuat berkas yang dipilih per id soal unggah
+// (jawabannya sendiri berisi nama berkas).
 export function TestRunner({ test, onSubmit, loading, submitLabel = 'Kirim jawaban' }) {
   const [answers, setAnswers] = useState({});
+  const [files, setFiles] = useState({});
   const [error, setError] = useState('');
   const qs = test.questions.map(testQuestion);
   const has = (q) => answers[q.id] !== undefined;
@@ -254,7 +258,7 @@ export function TestRunner({ test, onSubmit, loading, submitLabel = 'Kirim jawab
       return;
     }
     setError('');
-    onSubmit(answers);
+    onSubmit(answers, files);
   };
 
   return (
@@ -332,24 +336,29 @@ export function TestRunner({ test, onSubmit, loading, submitLabel = 'Kirim jawab
                 <input
                   type="file"
                   hidden
-                  accept=".pdf,.jpg,.jpeg,.png"
+                  accept={ANSWER_FILE_ACCEPT}
                   onChange={(e) => {
                     const f = e.currentTarget.files?.[0];
-                    if (f) {
-                      setAnswers((a) => ({ ...a, [q.id]: f.name }));
-                      setError('');
+                    e.currentTarget.value = '';
+                    if (!f) return;
+                    if (f.size > ANSWER_FILE_MAX) {
+                      setError(`Berkas "${f.name}" terlalu besar. Maksimal 10 MB.`);
+                      return;
                     }
+                    setAnswers((a) => ({ ...a, [q.id]: f.name }));
+                    setFiles((x) => ({ ...x, [q.id]: f }));
+                    setError('');
                   }}
                 />
               </Button>
               <Text size="sm" color="dimmed">
-                {answers[q.id] || 'PDF, JPG, atau PNG'}
+                {answers[q.id] || 'PDF, JPG, atau PNG, maksimal 10 MB'}
               </Text>
             </Group>
           )}
-          {(q.type === 'essay' || q.type === 'upload') && maxPoints(q) === 0 && (
+          {(q.type === 'essay' || q.type === 'upload') && (
             <Text size="xs" color="dimmed" mt={6}>
-              Tidak dinilai otomatis; dihitung sudah dikerjakan.
+              {isManualQuestion(q) ? `Dinilai oleh penyelenggara kelas setelah jawaban dikirim (maksimal ${maxPoints(q)} poin).` : 'Tidak berpoin; cukup dikerjakan.'}
             </Text>
           )}
         </Paper>

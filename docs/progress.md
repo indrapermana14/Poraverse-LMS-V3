@@ -11,6 +11,7 @@ project: rebuild-lms-v2
 
 - **Sedang dikerjakan:** catatan user setelah demo, 4 fase ([[2026-11-18-catatan-user-dan-fase-1]]). Fase 1–4 selesai (Fase 4: [[2026-11-19-fase-4-master-vendor-dan-subcon]]).
 - **Langkah berikutnya:**
+  - 14 fitur dari selisih v2 (forum, penilaian essay, absensi, kelola peserta, impor CSV, salin ke kelas, kalender, pengingat, ulasan, profil mitra, dashboard Subcon, klaim LH, kartu Group Wallet) selesai sebagai 1.25.0 ([[2026-12-09-fitur-lanjutan-dari-selisih-v2]]), **belum di-commit**. Tafsiran wallet saat kelola peserta dan definisi pemasukan Subcon menunggu konfirmasi (wallet: BPO).
   - Kompres video materi ([[2026-12-09-kompres-video-materi]]), termasuk proses yang tetap berjalan saat pindah chapter, perbaikan layout sertifikat peserta, tab General, pemisahan sudah/belum diambil di tab kategori, dan grafik pai Kursus per kategori (dengan modal daftar kursus) di Pengembangan Saya dan Dashboard Tim Saya selesai sebagai 1.24.0, **belum di-commit dan belum dirilis**. Masih perlu diuji dengan video 2–5 jam sungguhan.
   - Video singkat + kompres di browser ([[2026-12-09-video-singkat]], [[2026-12-09-kompres-video-singkat]]) dirilis sebagai 1.23.0. Masih perlu diuji di Safari/iOS dan dengan rekaman HP asli (HDR).
   - Manajemen Kompetensi selesai ([[2026-12-09-manajemen-kompetensi]], versi 1.22.0, sudah di `main` lewat PR #23). Tunggu masukan user; tanyakan perlu unggah Excel dan syarat kompetensi per jabatan atau tidak.
@@ -27,7 +28,7 @@ project: rebuild-lms-v2
 - **Prototype tayang:** https://poraverse-lms-v3.vercel.app (deploy otomatis dari `main`).
 - **Figma:** file "Portaverse LMS – Redesign UI": fondasi, 11 komponen, layar 01–06. Ikon SVG ada di `design/icons/`. Layar 07–10 tertunda karena batas Figma MCP Starter.
 - **Versi prototype:** lihat `CHANGELOG.md` / menu Riwayat Versi ([[2026-11-30-versioning]]).
-- **Terakhir diperbarui:** 2026-12-09 (dashboard Semua Kursus dan Freeze, versi 1.24.0)
+- **Terakhir diperbarui:** 2026-12-09 (14 fitur dari selisih v2, versi 1.25.0)
 
 ## Log
 
@@ -51,6 +52,39 @@ project: rebuild-lms-v2
 - hal yang perlu ditanyakan ke tim/klien
 
 -->
+
+### 2026-12-09 — 14 fitur dari selisih v2 (versi 1.25.0)
+
+**Tujuan:** user meminta 14 fitur dari [[2026-12-09-selisih-fitur-v1-v2-v3]].
+
+**Dikerjakan:**
+- Forum kursus/kelas/chapter: `src/data/forumApi.js`, `forumHooks.js`, `src/modules/forum/`; dipasang di `CourseDetail.jsx`, `Classroom.jsx` (`ClassroomForum`), `AdminCourseDetail.jsx`, `TrainerClassPage.jsx`, `TrainerChapterPage.jsx`.
+- Penilaian essay/unggah: `gradingData.js`, `gradingApi.js`, `gradingHooks.js`, `src/modules/grading/GradingPage.jsx`; menu Penilaian Tes (`/crpu/penilaian`, `/vendor/penilaian`); status "Menunggu penilaian" di `Classroom.jsx`; `opsApi.js` tidak menghitung jawaban yang belum dinilai sebagai belum lulus; teks `QuestionsEditor.jsx`.
+- Absensi dan kelola peserta (Tambah, Keluarkan, Pindahkan): `classOpsApi.js`, `classOpsHooks.js`, `src/modules/classops/` (`AttendancePanel` dan daftar peserta); di tab Peserta `AdminCourseDetail.jsx`, `VendorCourses.jsx`, dan `TrainerClassPage.jsx`.
+- Impor CSV + duplikat + salin ke kelas lain: `src/modules/content/{csv.js,contentImport.js,ImportDialog.jsx,CopyToClassDialog.jsx}`, `contentCopyApi.js`, `contentCopyHooks.js`; `ContentEditor.jsx`, `MaterialWorkspace.jsx`, `QuestionsEditor.jsx`.
+- Kalender Pembelajaran + Atur pengingat: `calendarApi.js`, `calendarHooks.js`, `src/modules/calendar/`, `reminderSettings.js`, `reminders.js`.
+- Ulasan di halaman kursus: `reviewApi.js`, `reviewHooks.js`, `learner/components/CourseReviews.jsx`.
+- Profil Vendor/Subcon + evaluasi: `partnerProfileApi.js`, `partnerProfileHooks.js`, `src/modules/partnerProfile/`; tombol "Lihat profil" di `Partners.jsx`.
+- Dashboard Subcon: `subconDashApi.js`, `subconDashHooks.js`, `subcon/pages/SubconDashboard.jsx`, `subconDashBits.jsx`.
+- Klaim LH + isian keputusan: `certApi.js`, `claimHooks.js`, `certificate/ClaimLH.jsx`, `CertDialogs.jsx`, `CertRecordsTab.jsx`, `MyCertificates.jsx`, `growth.js`, `MyGrowth.jsx`, `Approvals.jsx`.
+- Kartu Group Wallet di Dashboard Tim Saya: `teamWalletApi.js`, `teamWalletHooks.js`, `eval3/GroupWalletCard.jsx`, `TeamDashboard.jsx`.
+- Wiring: `App.jsx`, `accessApi.js` (izin `grading`, `calendar`, `partner.profile`, `partner.dashboard`), `navConfig.js`, `hooks.js` (`useApiMutation` diekspor), `api.js`, `rules.js`.
+- Changelog 1.25.0 (`src/data/changelog.js`, `npm run changelog`).
+
+**Keputusan:**
+- Penilai essay = Vendor dan Admin Corpu; klaim LH satu alur dengan Tambah sertifikat; impor = CSV diisi di Excel; profil mitra termasuk evaluasi (jawaban user). Rincian dan tafsiran di [[2026-12-09-fitur-lanjutan-dari-selisih-v2]]; membatalkan butir 7 [[2026-11-19-struktur-tabel-v3]].
+- Tidak ada aturan wallet baru; bagian kelola peserta yang menyentuh saldo ditandai TAFSIRAN dan menunggu BPO.
+
+**Diperiksa (browser pane, server uji port 5176, data contoh terpisah):**
+- Putaran 1: semua 14 fitur dibuka dan dicoba per peran.
+- Putaran 2: pindah 2 peserta sekaligus (kursi, status, notifikasi), tujuan tidak sah ditolak; tambah peserta ke kelas Group Wallet → menunggu dua persetujuan; tolak klaim (alasan min. 10 huruf) lalu kirim ulang; ubah profil, logo, galeri, dokumen, kontak Vendor; Atur pengingat (120 hari ditolak, H-5/H-1 dan mematikan tersimpan); Salin ke kelas lain; impor soal CSV (4 masuk, 2 ditolak, baris contoh dilewati); forum hanya-baca saat kelas selesai dan saat Freeze; Superadmin (Kalender, Penilaian, profil Subcon, tab Peserta); ponsel 375 px (tab Peserta, Kalender, Penilaian, Profil Vendor, Dashboard Subcon, kartu Group Wallet) tanpa gulir samping.
+- Diperbaiki saat uji: form galeri/kontak profil membuat halaman gagal tampil (`partnerProfile/Sections.jsx`, nilai event dibaca sebelum `setState`); kotak konfirmasi keputusan klaim digulir ke layar (`ClaimLH.jsx`); "Kelas Kelas tatap muka" di kartu Group Wallet; laporan tidak menghitung jawaban belum dinilai sebagai belum lulus.
+
+**Belum selesai / catatan untuk sesi berikutnya:**
+- Belum diuji: pindah peserta kelas Individual Wallet (pengembalian + potongan; tidak ada data contoh), edit Profil Subcon sendiri (komponen sama dengan Vendor), pesan untuk berkas dokumen bertipe salah dan email kontak tidak sah di layar, laci penilaian dan dialog form di lebar ponsel.
+- Celah: Review Materi Vendor dan Tugas Saya Subcon belum punya jalan masuk ke daftar peserta; lencana Riwayat Kursus dan teks panduan belum disesuaikan dengan alur klaim; baris video di impor hanya kerangka; belum ada "Salin ke kelas lain" di dalam pengajuan materi; audit wallet menamai pengembalian "Pengembalian, kelas batal".
+- Tanyakan: definisi pemasukan Subcon (tafsiran Harga Subcon × peserta, perkiraan 70%); aturan wallet saat tambah/keluarkan/pindah peserta (BPO); penetapan atasan sebagai approver Group Wallet.
+- Belum di-commit.
 
 ### 2026-12-09 — Dashboard Semua Kursus dan status Freeze untuk kursus/kelas
 

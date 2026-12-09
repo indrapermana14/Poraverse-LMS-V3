@@ -231,12 +231,14 @@ export function withCertificates(rows, certs = []) {
 
 function certRow(c) {
   const sourceKey = c.source === 'SAP' ? 'SAP' : c.source === 'EKSTERNAL' ? 'EXTERNAL' : 'SELF';
-  const detail = c.source === 'SAP' ? 'Dicatat di riwayat kepegawaian' : c.source === 'EKSTERNAL' ? 'Ditambahkan sendiri, disetujui Admin Corpu' : 'Kelas LMS Portaverse';
+  // Pelatihan luar LMS masuk lewat Klaim Learning Hour (catatan user 2026-12-09).
+  const claim = c.source === 'EKSTERNAL';
+  const detail = c.source === 'SAP' ? 'Dicatat di riwayat kepegawaian' : claim ? (c.verification === 'REJECTED' ? 'Klaim Learning Hour, ditolak' : 'Klaim Learning Hour, diterima Admin Corpu') : 'Kelas LMS Portaverse';
   const timeline =
     c.verification === 'PENDING'
-      ? { key: 'PENDING', note: 'Sertifikat menunggu persetujuan Admin Corpu' }
+      ? { key: 'PENDING', note: claim ? 'Klaim Learning Hour menunggu peninjauan Admin Corpu' : 'Sertifikat menunggu persetujuan Admin Corpu' }
       : c.verification === 'REJECTED'
-        ? { key: 'REJECTED', note: c.verificationNote || 'Sertifikat ditolak Admin Corpu' }
+        ? { key: 'REJECTED', note: claim ? `Klaim ditolak: ${c.verificationNote || 'tanpa alasan'}. Buka sertifikatnya untuk memperbaiki dan mengirim ulang.` : c.verificationNote || 'Sertifikat ditolak Admin Corpu' }
         : { key: 'DONE', note: c.source === 'SAP' ? 'Tercatat dari SAP' : 'Selesai' };
   return {
     id: `cert-${c.id}`,
@@ -246,7 +248,7 @@ function certRow(c) {
     subtitle: [c.kind, c.className, c.issuer].filter(Boolean).join(' · '),
     startDate: c.issuedAt,
     status: 'CERT',
-    source: { key: sourceKey, detail: c.source === 'EKSTERNAL' && c.verification === 'PENDING' ? 'Ditambahkan sendiri, menunggu persetujuan' : detail },
+    source: { key: sourceKey, detail: claim && c.verification === 'PENDING' ? 'Klaim Learning Hour, menunggu peninjauan' : detail },
     timeline,
     done: 0,
     total: 0,

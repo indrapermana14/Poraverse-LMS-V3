@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import useHashScroll from '@/components/useHashScroll';
-import { Box, Button, Group, Modal, Stack, Table, Text, Textarea } from '@mantine/core';
+import { Badge, Box, Button, Group, Modal, Stack, Table, Text, Textarea } from '@mantine/core';
 import { useApprovals, useDecideEnrollment, useDecideTopup } from '@/data/hooks';
 import { formatDate, formatDetik, formatDateRange, formatDateTime, rupiah, rupiahPlain } from '@/data/format';
 import { PAYMENT_METHODS } from '@/data/classOptions';
@@ -65,27 +65,27 @@ export default function Approvals() {
     <>
       <PageHeader
         title="Persetujuan Peserta"
-        subtitle="Pembayaran kelas dari wallet, sertifikat luar LMS, pengajuan lama peserta di luar wajib kelas, dan top up wallet"
+        subtitle="Pembayaran kelas dari wallet, klaim Learning Hour, pengajuan lama peserta di luar wajib kelas, dan top up wallet"
       />
       <RejectModal enr={rejecting} onClose={() => setRejecting(null)} />
       <CertDetailModal id={certId} onClose={() => setCertId(null)} canVerify />
       <Stack spacing={32}>
         <Box>
           <Text id="sertifikat" weight={700} size="lg" mb={2}>
-            Sertifikat luar LMS
+            Klaim Learning Hour dan sertifikat keahlian
           </Text>
           <Text size="sm" color="dimmed" mb="sm">
-            Diajukan pegawai dari Sertifikat Saya: pelatihan mandiri (LH bertambah setelah disetujui) dan sertifikat keahlian hasil kelas Portaverse (tanpa tambahan LH).
+            Diajukan pegawai dari Pengembangan Saya: klaim Learning Hour kursus di luar Portaverse (LH bertambah setelah diterima) dan sertifikat keahlian hasil kelas Portaverse (tanpa tambahan LH).
           </Text>
           <Surface p={0} sx={{ overflowX: 'auto' }}>
             {data.certificates.length === 0 ? (
-              <EmptyState title="Tidak ada sertifikat yang menunggu" />
+              <EmptyState title="Tidak ada klaim atau sertifikat yang menunggu" />
             ) : (
               <Table verticalSpacing={14} horizontalSpacing={20} sx={tableSx}>
                 <thead>
                   <tr>
                     <th>Pegawai</th>
-                    <th>Sertifikat</th>
+                    <th>Pelatihan</th>
                     <th>LH diajukan</th>
                     <th>Diajukan</th>
                     <th style={{ width: 120 }} />
@@ -103,9 +103,16 @@ export default function Approvals() {
                         </Text>
                       </td>
                       <td>
-                        <Text size="sm">{r.title}</Text>
+                        <Group spacing={6}>
+                          <Text size="sm">{r.title}</Text>
+                          {r.resubmitted > 0 && (
+                            <Badge size="sm" color="orange" variant="light" sx={{ textTransform: 'none' }}>
+                              Kiriman ulang
+                            </Badge>
+                          )}
+                        </Group>
                         <Text size="xs" color="dimmed">
-                          {r.kind} · {r.issuer} · terbit {formatDate(r.issuedAt)}
+                          {r.source === 'KEAHLIAN' ? 'Sertifikat keahlian' : 'Klaim Learning Hour'} · {r.issuer} · {r.startDate ? formatDateRange(r.startDate, r.endDate || r.startDate, false) : `terbit ${formatDate(r.issuedAt)}`}
                         </Text>
                       </td>
                       <td>{r.source === 'KEAHLIAN' ? 'Keahlian, tanpa LH' : claimedMinutes(r) ? formatDetik(claimedMinutes(r) * 60) : '-'}</td>

@@ -185,7 +185,8 @@ lihat [[2026-11-12-flow-dan-layout-putaran-1]] dan
 | Manajemen Wallet (wallet pembayar kelas), Learning Analytics, Download Management, Manajemen Tanda Tangan (PIN, dipakai di template) | Selesai (2026-11-17) |
 | Editor template sertifikat berbasis komponen seperti prototype acuan (data dinamis dari database) | Selesai (2026-11-16) |
 | Atribut kelas lengkap LMS lama + validasi/kondisi, Target Wajib Kelas dan wallet di sisi peserta | Selesai (2026-11-16) |
-| Penilaian essay/unggah oleh trainer, profil Subcon, struktur entitas dan akun admin (Superadmin) | Belum |
+| Penilaian essay/unggah oleh trainer, profil Subcon, struktur entitas dan akun admin (Superadmin) | Penilaian essay/unggah dan profil Subcon selesai 2026-12-09 (baris di bawah); struktur entitas dan akun admin belum |
+| Dari selisih v2: forum kursus/kelas/chapter, Penilaian Tes essay/unggah (Vendor + Admin Corpu), absensi, kelola peserta (tambah/keluarkan/pindah), impor CSV + duplikat + salin ke kelas, Kalender Pembelajaran + Atur pengingat, ulasan kursus, Profil Vendor/Subcon + evaluasi, Dashboard Subcon, klaim LH kursus eksternal, kartu Group Wallet di Tim Saya | Selesai (2026-12-09, [[2026-12-09-fitur-lanjutan-dari-selisih-v2]]) |
 | Evaluasi Level 3: form atasan, hasil per kelas, dashboard Admin/Vendor | Selesai (2026-11-25, [[2026-11-25-evaluasi-level-3]]) |
 | SPPD: izin atasan, surat perjalanan dinas, tab SPPD dan Bawahan di Tim Saya | Selesai (2026-11-25, [[2026-11-25-sppd-dan-tim-saya]]) |
 | Tiket bantuan, Dashboard Tiket, Kelola Tutorial, Kelola Tanya Jawab | Selesai (2026-11-26, [[2026-11-26-tiket-tutorial-tanya-jawab]]) |
@@ -236,7 +237,9 @@ Tanyakan dulu sebelum mengasumsikan salah satu dari ini:
 - Apakah pre-test ikut menentukan Sertifikat Kelulusan (prototype: hanya bila
   diberi batas nilai)
 - Apakah materi terkunci untuk Subcon setelah dikirim ke Vendor (prototype: ya)
-- ~~Siapa menilai soal essay dan unggah file~~ → belum ada; penilaian manual di luar sistem, sistem hanya mengecek terisi ([[2026-11-19-struktur-tabel-v3]])
+- ~~Siapa menilai soal essay dan unggah file~~ → Vendor penyelenggara dan Admin Corpu menilai di sistem, nama trainer dipilih penilai (2026-12-09, [[2026-12-09-fitur-lanjutan-dari-selisih-v2]]; menggantikan "penilaian manual di luar sistem" di [[2026-11-19-struktur-tabel-v3]])
+- Aturan wallet saat Admin/Vendor menambah, mengeluarkan, atau memindahkan peserta (prototype: pengembalian penuh kecuali kelas selesai; pindah = kembalikan harga lama, potong harga tujuan; metode pembayaran harus sama) — menunggu BPO ([[2026-12-09-fitur-lanjutan-dari-selisih-v2]])
+- Definisi pemasukan Subcon (prototype: Harga Subcon × peserta kelas berjalan/selesai, lumpsum sekali per kelas, Corporate Wallet Rp 0) dan siapa atasan yang menjadi approver Group Wallet (prototype: data contoh)
 - ~~Siapa mengelola data penandatangan sertifikat~~ → Admin Corpu lewat Manajemen Tanda Tangan, pemilik mengisi sendiri lewat undangan + PIN ([[2026-11-17-wallet-analytics-unduhan-tanda-tangan]])
 - ~~Persetujuan approver GH/DH atas pemotongan saldo wallet~~ → saldo ditahan saat kelas terbit; Corporate Wallet disetujui Admin Corpu Pusat; Group Wallet cukup satu approver (GH atau DH); pendaftaran peserta kelas Group Wallet: dua tahap GH/DH lalu Admin Corpu ([[2026-12-03-aturan-pembayaran-fundamental-rekomendasi]])
 - Isi pilihan "Modul" di assessment (prototype: LMS, KMS, TMS, Performance, EM) dan

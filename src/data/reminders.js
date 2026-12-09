@@ -1,5 +1,7 @@
 // Pengingat otomatis. Dihitung dari data saat lonceng dibuka; id tetap per tahap
 // (mis. H-7, H-1) supaya tiap pengingat hanya muncul sekali.
+// Hari pengingat diatur Admin Corpu Pusat di Kalender Pembelajaran → Atur pengingat
+// (reminderSettings.js); nilai bawaannya sama dengan angka yang dulu tertanam di sini.
 import dayjs from 'dayjs';
 import { CURATION_LISTS, curatedFor } from './curationApi';
 import { eval3Rows, supervisorOf } from './eval3Data';
@@ -11,11 +13,7 @@ import { RESPONDENT_DIRECTORY } from './seedExtra';
 import { vendorDaysLeft } from './vendorMaster';
 import { paymentNotice } from './opsApi';
 import { superadminIds } from './accessApi';
-
-const WAIT_DAYS = 3; // menunggu keputusan sekian hari → diingatkan
-const MATERIAL_DAYS = 14; // sama dengan batas "mendekati jadwal" di Tugas Saya
-const CONTRACT_STAGES = [30, 7];
-const CLASS_STAGES = [7, 1];
+import { reminderConfig } from './reminderSettings';
 
 export function ensureReminders(db) {
   const today = dayjs().startOf('day');
@@ -32,6 +30,22 @@ export function ensureReminders(db) {
     have.add(key);
     out.push({ id: key, at: dayjs().format('YYYY-MM-DDTHH:mm:ss'), state: {}, reminder: true, ...n });
   };
+  // Pengaturan: tiap pengingat punya `on` dan `days` (urut dari yang terjauh).
+  const cfg = reminderConfig(db);
+  const days = (key) => (cfg[key].on ? cfg[key].days : []);
+  const waited = (n) => cfg.waiting.on && n >= cfg.waiting.days[0]; // menunggu keputusan sekian hari → diingatkan
+  // Pengingat bertahap. Tahap dari pengaturan lama yang sudah terkirim tetap dihitung:
+  // setelah hari pengingat diubah, tahap baru hanya dikirim bila lebih dekat ke tanggalnya
+  // daripada yang sudah diterima, jadi mengubah pengaturan tidak mengirim ulang kabar yang sama.
+  const sent = new Map();
+  have.forEach((id) => {
+    const m = /^rm-(.+)-(\d+)$/.exec(id);
+    if (m) sent.set(m[1], [...(sent.get(m[1]) || []), Number(m[2])]);
+  });
+  const addStage = (prefix, s, list, n) => {
+    if ((sent.get(prefix) || []).some((x) => x <= s && !list.includes(x))) return;
+    add(`${prefix}-${s}`, n);
+  };
   const course = (id) => db.courses.find((c) => c.id === id);
   const label = (k) => `${course(k.courseId)?.title || ''} · ${k.name}`;
 
@@ -40,10 +54,10 @@ export function ensureReminders(db) {
     const k = db.classes.find((x) => x.id === e.classId);
     if (!k || k.archived) return;
     const base = { category: 'KURSUS', to: e.userId, subject: label(k), link: `/belajar/kelas/${e.id}` };
-    const s = stage(left(k.startDate), CLASS_STAGES);
-    if (s) add(`start-${e.id}-${s}`, { ...base, title: `Kelas dimulai ${inDays(left(k.startDate))}` });
-    const x = stage(left(k.endDate), CLASS_STAGES);
-    if (x && left(k.startDate) < 0) add(`end-${e.id}-${x}`, { ...base, title: `Kelas berakhir ${inDays(left(k.endDate))}, selesaikan materi Anda` });
+    const s = stage(left(k.startDate), days('classStart'));
+    if (s) addStage(`start-${e.id}`, s, days('classStart'), { ...base, title: `Kelas dimulai ${inDays(left(k.startDate))}` });
+    const x = stage(left(k.endDate), days('classEnd'));
+    if (x && left(k.startDate) < 0) addStage(`end-${e.id}`, x, days('classEnd'), { ...base, title: `Kelas berakhir ${inDays(left(k.endDate))}, selesaikan materi Anda` });
     const p = e.progress || {};
     const studied = k.chapters?.length && k.chapters.every((c) => p.chapters?.[c.id]) && (!k.postTest || p.postTest);
     if (studied && !p.evaluation) add(`eval-${e.id}`, { ...base, title: 'Isi penilaian kelas untuk mendapat sertifikat' });
@@ -60,9 +74,9 @@ export function ensureReminders(db) {
   if (me) {
     const person = { ...me, rumpun: POSITION.rumpun, fungsi: POSITION.fungsi };
     CURATION_LISTS.filter((l) => l.due).flatMap((l) => curatedFor(db, l.key, person)).forEach((r) => {
-      const s = stage(left(r.due), [30, 7, 1]);
+      const s = stage(left(r.due), days('mandatoryDue'));
       const done = db.enrollments.some((e) => e.userId === me.id && e.courseId === r.courseId && e.status === 'COMPLETED');
-      if (s && !done) add(`due-${me.id}-${r.courseId}-${s}`, { category: 'KURSUS', to: me.id, title: `Batas kursus wajib ${inDays(left(r.due))}`, subject: course(r.courseId)?.title, link: `/belajar/kursus/${r.courseId}` });
+      if (s && !done) addStage(`due-${me.id}-${r.courseId}`, s, days('mandatoryDue'), { category: 'KURSUS', to: me.id, title: `Batas kursus wajib ${inDays(left(r.due))}`, subject: course(r.courseId)?.title, link: `/belajar/kursus/${r.courseId}` });
     });
   }
 
@@ -72,8 +86,10 @@ export function ensureReminders(db) {
     const base = { category: 'EVALUASI', subject: `${r.person.name} · ${r.courseTitle}`, to: r.supervisor.id, link: `/tim/nilai/${r.id}` };
     // Cukup pengingat tahap terbaru, supaya lonceng tidak terisi tiga kabar yang sama.
     const key = `ev3-${r.id}-${r.supervisor.id}`;
-    if (r.status === 'OPEN' && n < 14) add(`${key}-open`, { ...base, title: `Nilai hasil pelatihan bawahan, tahap ${r.stage}` });
-    if (r.status === 'OPEN' && n >= 14) add(`${key}-14`, { ...base, title: `Penilaian tahap ${r.stage} belum diisi ${n} hari` });
+    // Akhiran "-14" adalah nama pengingat ulang (bukan jumlah hari), jadi tetap sekali per tahap walau harinya diubah.
+    const again = cfg.eval3.on && n >= cfg.eval3.days[0];
+    if (r.status === 'OPEN' && !again) add(`${key}-open`, { ...base, title: `Nilai hasil pelatihan bawahan, tahap ${r.stage}` });
+    if (r.status === 'OPEN' && again) add(`${key}-14`, { ...base, title: `Penilaian tahap ${r.stage} belum diisi ${n} hari` });
     if (r.status === 'LATE') {
       add(`${key}-late`, { ...base, title: `Penilaian tahap ${r.stage} terlambat` });
       add(`ev3a-${r.id}-late`, { ...base, to: `admin:${r.courseEntityId}`, title: `Atasan belum mengisi Evaluasi Level 3 tahap ${r.stage}`, from: r.supervisor.name, link: `/crpu/kursus/${r.courseId}?tab=evaluasi&kelas=${r.classId}` });
@@ -83,12 +99,12 @@ export function ensureReminders(db) {
   // ---- Perjalanan dinas ----
   travelRows(db).forEach((r) => {
     const subject = `${r.person.name} · ${r.courseTitle}`;
-    if (r.status === 'WAITING' && r.supervisor && since(r.requestedAt) >= WAIT_DAYS)
+    if (r.status === 'WAITING' && r.supervisor && waited(since(r.requestedAt)))
       add(`trv-${r.id}-${r.requestedAt}`, { category: 'PERJALANAN', to: r.supervisor.id, title: `Izin perjalanan dinas menunggu ${since(r.requestedAt)} hari`, subject, link: '/tim?tab=sppd' });
     const n = left(r.startDate);
-    if (r.status === 'SUBMITTED' && since(r.proposal.at) >= WAIT_DAYS)
+    if (r.status === 'SUBMITTED' && waited(since(r.proposal.at)))
       add(`trs-${r.id}-${r.proposal.at}`, { category: 'PERJALANAN', to: `admin:${r.courseEntityId}`, title: `Surat perjalanan dinas menunggu diterbitkan ${since(r.proposal.at)} hari`, subject, link: `/crpu/kursus/${r.courseId}?tab=perjalanan&kelas=${r.classId}` });
-    if (['APPROVED', 'SUBMITTED'].includes(r.status) && n !== null && n >= 0 && n <= 7) {
+    if (cfg.travelLetter.on && ['APPROVED', 'SUBMITTED'].includes(r.status) && n !== null && n >= 0 && n <= cfg.travelLetter.days[0]) {
       const base = { category: 'PERJALANAN', title: `Surat perjalanan dinas belum terbit, kelas mulai ${inDays(n)}`, subject };
       add(`trl-${r.id}-a`, { ...base, to: `admin:${r.courseEntityId}`, link: `/crpu/kursus/${r.courseId}?tab=perjalanan&kelas=${r.classId}` });
       if (r.vendorId) add(`trl-${r.id}-v`, { ...base, to: `vendor:${r.vendorId}`, link: '/vendor/kursus' });
@@ -96,16 +112,18 @@ export function ensureReminders(db) {
   });
 
   // ---- Materi: Vendor, Subcon, Admin ----
-  db.classes.filter((k) => !k.archived && k.contentStatus !== 'READY' && left(k.startDate) !== null && left(k.startDate) >= 0 && left(k.startDate) <= MATERIAL_DAYS).forEach((k) => {
+  // Bawaan H-14 sama dengan batas "mendekati jadwal" di Tugas Saya.
+  const matDays = days('material');
+  db.classes.filter((k) => !k.archived && k.contentStatus !== 'READY' && stage(left(k.startDate), matDays)).forEach((k) => {
     const c = course(k.courseId);
     if (!c || c.archived) return;
-    const s = stage(left(k.startDate), [MATERIAL_DAYS, 7, 1]);
+    const s = stage(left(k.startDate), matDays);
     const base = { category: 'MATERI', title: `Materi belum siap, kelas mulai ${inDays(left(k.startDate))}`, subject: label(k) };
-    if (k.subconId && k.contentStatus !== 'WAITING_VENDOR') add(`mat-sub-${k.id}-${s}`, { ...base, to: `subcon:${k.subconId}`, link: `/subcon/materi/${k.id}` });
-    if (c.organizerType !== 'corpu' && c.vendorId) add(`mat-ven-${k.id}-${s}`, { ...base, to: `vendor:${c.vendorId}`, link: `/vendor/tugas/materi/${k.id}` });
-    add(`mat-adm-${k.id}-${s}`, { ...base, to: `admin:${c.entityId}`, link: `/crpu/tugas/materi/${k.id}` });
+    if (k.subconId && k.contentStatus !== 'WAITING_VENDOR') addStage(`mat-sub-${k.id}`, s, matDays, { ...base, to: `subcon:${k.subconId}`, link: `/subcon/materi/${k.id}` });
+    if (c.organizerType !== 'corpu' && c.vendorId) addStage(`mat-ven-${k.id}`, s, matDays, { ...base, to: `vendor:${c.vendorId}`, link: `/vendor/tugas/materi/${k.id}` });
+    addStage(`mat-adm-${k.id}`, s, matDays, { ...base, to: `admin:${c.entityId}`, link: `/crpu/tugas/materi/${k.id}` });
   });
-  db.classes.filter((k) => !k.archived && k.contentStatus === 'WAITING_VENDOR' && since(k.contentSubmittedAt) >= WAIT_DAYS).forEach((k) => {
+  db.classes.filter((k) => !k.archived && k.contentStatus === 'WAITING_VENDOR' && waited(since(k.contentSubmittedAt))).forEach((k) => {
     const c = course(k.courseId);
     if (c?.vendorId && c.organizerType !== 'corpu') add(`conf-${k.id}-${k.contentSubmittedAt}`, { category: 'MATERI', to: `vendor:${c.vendorId}`, title: `Materi menunggu konfirmasi ${since(k.contentSubmittedAt)} hari`, subject: label(k), link: `/vendor/tugas/materi/${k.id}` });
   });
@@ -113,32 +131,32 @@ export function ensureReminders(db) {
   // ---- Menunggu keputusan ----
   (db.submissions || []).forEach((s) => {
     const n = since(s.status === 'IN_REVIEW' ? s.submittedAt : s.updatedAt);
-    if (n < WAIT_DAYS) return;
+    if (!waited(n)) return;
     if (s.status === 'IN_REVIEW') add(`rev-${s.id}-${s.submittedAt}`, { category: 'PENGAJUAN', to: `admin:${s.targetEntityId}`, title: `Pengajuan menunggu review ${n} hari`, subject: submissionTitle(s, db.courses), from: s.vendorName, link: `/crpu/review/${s.id}` });
     if (s.status === 'REVISION' && s.createdBy === 'vendor') add(`fix-${s.id}-${s.updatedAt}`, { category: 'PENGAJUAN', to: `vendor:${s.vendorId}`, title: `Revisi belum dikirim ${n} hari`, subject: submissionTitle(s, db.courses), link: `/vendor/pengajuan/${s.id}/ubah` });
   });
-  (db.courseRequests || []).filter((r) => r.status === 'SENT' && since(r.createdAt) >= WAIT_DAYS).forEach((r) =>
+  (db.courseRequests || []).filter((r) => r.status === 'SENT' && waited(since(r.createdAt))).forEach((r) =>
     add(`req-${r.id}`, { category: 'PENGAJUAN', to: `vendor:${r.vendorId}`, title: `Permintaan kursus belum dijawab ${since(r.createdAt)} hari`, subject: r.title, from: r.requesterName, link: `/vendor/tugas?permintaan=${r.id}` }),
   );
-  (db.enrollments || []).filter((e) => e.status === 'PENDING_APPROVAL' && since(e.enrolledAt) >= WAIT_DAYS).forEach((e) =>
+  (db.enrollments || []).filter((e) => e.status === 'PENDING_APPROVAL' && waited(since(e.enrolledAt))).forEach((e) =>
     add(`enr-${e.id}`, { category: 'KURSUS', to: `admin:${course(e.courseId)?.entityId}`, title: `Pendaftaran menunggu persetujuan ${since(e.enrolledAt)} hari`, subject: course(e.courseId)?.title, link: '/crpu/persetujuan#pendaftaran' }),
   );
-  (db.topups || []).filter((t) => t.status === 'PENDING' && since(t.at) >= WAIT_DAYS).forEach((t) =>
+  (db.topups || []).filter((t) => t.status === 'PENDING' && waited(since(t.at))).forEach((t) =>
     add(`top-${t.id}`, { category: 'WALLET', to: `admin:${t.entityId || 'e0'}`, title: `Top up menunggu keputusan ${since(t.at)} hari`, subject: `${t.userName} · Rp ${Number(t.amount).toLocaleString('id-ID')}`, link: '/crpu/persetujuan#topup' }),
   );
-  (db.certRecords || []).filter((r) => r.verification === 'PENDING' && r.submittedAt && since(r.submittedAt) >= WAIT_DAYS).forEach((r) =>
+  (db.certRecords || []).filter((r) => r.verification === 'PENDING' && r.submittedAt && waited(since(r.submittedAt))).forEach((r) =>
     add(`cv-${r.id}`, { category: 'SERTIFIKAT', to: `admin:${r.entityId}`, title: `Sertifikat menunggu persetujuan ${since(r.submittedAt)} hari`, subject: `${r.name} · ${r.title}`, link: `/crpu/persetujuan?sertifikat=${r.id}` }),
   );
-  (db.trainers || []).filter((t) => t.status === 'PENDING' && since(t.addedAt) >= WAIT_DAYS).forEach((t) =>
+  (db.trainers || []).filter((t) => t.status === 'PENDING' && waited(since(t.addedAt))).forEach((t) =>
     add(`tr-${t.id}`, { category: 'TRAINER', to: `admin:${t.entityId || 'e0'}`, title: `Trainer menunggu verifikasi ${since(t.addedAt)} hari`, subject: t.name, link: '/crpu/persetujuan#trainer' }),
   );
   (db.lmsWallets || []).forEach((w) =>
-    w.transactions.filter((t) => t.type === 'DEBIT' && t.status === 'PENDING' && since(t.at) >= WAIT_DAYS).forEach((t) =>
+    w.transactions.filter((t) => t.type === 'DEBIT' && t.status === 'PENDING' && waited(since(t.at))).forEach((t) =>
       add(`wp-${t.id}`, { category: 'WALLET', to: paymentNotice(w, (t.steps || [])[(t.approvals || []).length]).to, title: `Pembayaran kelas menunggu keputusan ${since(t.at)} hari`, subject: `${t.courseTitle} · ${t.className} · ${paymentNotice(w, (t.steps || [])[(t.approvals || []).length]).approvers}`, link: '/crpu/persetujuan#pembayaran' }),
     ),
   );
   // Diingatkan ke pemegang langkah yang sedang menunggu: Atasan, lalu semua Superadmin.
-  (db.roleRequests || []).filter((r) => r.status === 'WAITING' && since(r.at) >= WAIT_DAYS).forEach((r) => {
+  (db.roleRequests || []).filter((r) => r.status === 'WAITING' && waited(since(r.at))).forEach((r) => {
     const step = r.steps.find((s) => s.status === 'WAITING')?.step;
     const boss = step === 'ATASAN' ? supervisorOf(r.userId) : null;
     const base = { category: 'AKSES', title: `Permintaan role menunggu ${since(r.at)} hari`, subject: db.users?.find((u) => u.id === r.userId)?.name || '' };
@@ -149,11 +167,11 @@ export function ensureReminders(db) {
   // ---- Masa berlaku Vendor ----
   (db.vendors || []).filter((v) => v.status === 'ACTIVE').forEach((v) => {
     const n = vendorDaysLeft(v);
-    const s = stage(n, CONTRACT_STAGES);
+    const s = stage(n, days('contract'));
     if (!s) return;
     const base = { category: 'MITRA', title: `Masa berlaku Vendor berakhir ${inDays(n)}`, subject: `${v.name} · ${entityName(v.entityId)}` };
-    add(`ven-${v.id}-${v.validUntil}-${s}`, { ...base, to: `vendor:${v.id}`, link: '/vendor' });
-    add(`vena-${v.id}-${v.validUntil}-${s}`, { ...base, to: `admin:${v.entityId}`, link: '/crpu/vendor' });
+    addStage(`ven-${v.id}-${v.validUntil}`, s, days('contract'), { ...base, to: `vendor:${v.id}`, link: '/vendor' });
+    addStage(`vena-${v.id}-${v.validUntil}`, s, days('contract'), { ...base, to: `admin:${v.entityId}`, link: '/crpu/vendor' });
   });
 
   if (!out.length) return false;

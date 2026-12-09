@@ -23,6 +23,10 @@ import {
   IconTrendingUp,
   IconVideo,
   IconTargetArrow,
+  IconCalendarEvent,
+  IconClipboardCheck,
+  IconId,
+  IconLayoutDashboard,
 } from '@tabler/icons-react';
 
 // Menu sidebar per peran. Item dengan `children` menjadi grup yang bisa dibuka.
@@ -57,6 +61,20 @@ export const ADMIN_NAV = {
       perm: 'course.manage',
     },
     {
+      label: 'Penilaian Tes',
+      description: 'Jawaban essay dan unggah file',
+      icon: IconClipboardCheck,
+      to: '/vendor/penilaian',
+      perm: 'grading',
+    },
+    {
+      label: 'Kalender',
+      description: 'Jadwal kelas dan tenggat',
+      icon: IconCalendarEvent,
+      to: '/vendor/kalender',
+      perm: 'calendar',
+    },
+    {
       label: 'Ajukan Kursus Baru',
       perm: 'course.submission',
       description: 'Kelas baru diajukan dari Kursus Saya',
@@ -69,6 +87,13 @@ export const ADMIN_NAV = {
       icon: IconVideo,
       to: '/vendor/video-singkat',
       perm: 'shortvideo',
+    },
+    {
+      label: 'Profil Vendor',
+      description: 'Profil, galeri, dan hasil evaluasi',
+      icon: IconId,
+      to: '/vendor/profil',
+      perm: 'partner.profile',
     },
     {
       label: 'Subcon Saya',
@@ -109,6 +134,13 @@ export const ADMIN_NAV = {
       perm: 'content.material',
     },
     {
+      label: 'Dashboard',
+      description: 'Pemasukan dan kursus diajukan',
+      icon: IconLayoutDashboard,
+      to: '/subcon/dashboard',
+      perm: 'partner.dashboard',
+    },
+    {
       label: 'Portofolio',
       description: 'Kursus, kelas portofolio, dan usulan',
       icon: IconBriefcase,
@@ -121,6 +153,13 @@ export const ADMIN_NAV = {
       icon: IconUsersGroup,
       to: '/subcon/trainer',
       perm: 'trainer',
+    },
+    {
+      label: 'Profil Subcon',
+      description: 'Profil, galeri, dan hasil evaluasi',
+      icon: IconId,
+      to: '/subcon/profil',
+      perm: 'partner.profile',
     },
     {
       label: 'Sertifikat',
@@ -163,6 +202,8 @@ export const ADMIN_NAV = {
         { label: 'Buat Kursus', to: '/crpu/buat' },
         { label: 'Atur Rekomendasi', to: '/crpu/rekomendasi' },
         { label: 'Video Singkat', to: '/crpu/video-singkat', perm: 'shortvideo' },
+        { label: 'Penilaian Tes', to: '/crpu/penilaian', perm: 'grading' },
+        { label: 'Kalender Pembelajaran', to: '/crpu/kalender', perm: 'calendar' },
       ],
     },
     {

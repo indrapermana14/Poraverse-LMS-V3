@@ -418,48 +418,104 @@ export async function issueCertificates({ templateId, title, className, issuedAt
   });
 }
 
-// Sertifikat luar LMS yang diunggah pegawai. LH-nya baru ditambahkan ke pegawai
-// setelah Admin Corpu menyetujui; Admin boleh mengoreksi jumlahnya.
+// Klaim Learning Hour kursus eksternal (catatan user 2026-12-09): satu alur dengan
+// "Tambah sertifikat luar". Pegawai mengisi data kursus, sertifikat, dan flyer;
+// LH baru ditambahkan setelah Admin Corpu menerima, dan Admin boleh mengoreksi
+// jumlahnya. Klaim yang ditolak bisa diperbaiki dan dikirim ulang (rekaman yang
+// sama, riwayat penolakan tetap tersimpan).
+export const TRAINING_TYPES = ['Pelatihan', 'Seminar', 'Workshop', 'Sertifikasi', 'Penjenjangan'];
+export const TRAINING_SOURCES = [
+  { value: 'pelindo', label: 'Pelindo' },
+  { value: 'non-pelindo', label: 'Non-Pelindo' },
+];
+// Aturan LMS lama: Workshop selalu dari luar Pelindo.
+export const sourceAllowed = (type, source) => !(type === 'Workshop' && source === 'pelindo');
+export const trainingSourceLabel = (v) => TRAINING_SOURCES.find((x) => x.value === v)?.label || '-';
+export const CLAIM_STATUS = {
+  PENDING: { label: 'Menunggu peninjauan', color: 'yellow' },
+  VERIFIED: { label: 'Diterima', color: 'teal' },
+  REJECTED: { label: 'Ditolak', color: 'red' },
+};
+
 const validMinutes = (m) => Number.isInteger(Number(m)) && Number(m) >= 1 && Number(m) <= 30000;
-export async function addExternalCertificate({ userId, title, issuer, kind, issuedAt, expiresAt, number, fileName, learningMinutes }) {
+const sameText = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
+// Data lama belum punya tanggal kursus: tanggal terbit dipakai sebagai gantinya.
+const claimStart = (r) => r.startDate || r.issuedAt || '';
+const claimEnd = (r) => r.endDate || r.startDate || r.issuedAt || '';
+
+// Satu pelatihan tidak boleh menambah LH dua kali: nama sama dengan tanggal yang
+// bertumpuk, atau nomor sertifikat yang sama. Klaim yang ditolak tidak dihitung.
+function duplicateClaim(db, { userId, id, title, startDate, endDate, number }) {
+  const no = (number || '').trim();
+  return (db.certRecords || []).find((x) => {
+    if (x.ownerId !== userId || x.id === id || x.verification === 'REJECTED') return false;
+    if (no && no !== '-' && sameText(x.number, no)) return true;
+    return x.source === 'EKSTERNAL' && sameText(x.title, title) && claimStart(x) <= endDate && claimEnd(x) >= startDate;
+  });
+}
+
+export async function addExternalCertificate({ userId, id = null, title, issuer, kind, startDate, endDate, trainer, description, issuedAt, expiresAt, number, fileName, filePreview, flyerName, flyerPreview, learningMinutes }) {
   await wait();
   return mutate((db) => {
-    if (!(title || '').trim()) fail('Isi nama pelatihan atau sertifikasi.');
-    if (!(issuer || '').trim()) fail('Isi lembaga penerbit.');
-    if (!issuedAt) fail('Isi tanggal terbit.');
+    if (!(title || '').trim()) fail('Isi nama kursus atau pelatihan.');
+    if (!(issuer || '').trim()) fail('Isi penyelenggara.');
+    if (!startDate || !endDate) fail('Isi tanggal mulai dan tanggal selesai kursus.');
+    if (endDate < startDate) fail('Tanggal selesai tidak boleh sebelum tanggal mulai.');
+    if (endDate > dayjs().format('YYYY-MM-DD')) fail('Klaim hanya untuk kursus yang sudah selesai.');
+    if (!(description || '').trim()) fail('Ceritakan singkat apa yang dipelajari di kursus ini.');
+    if (!issuedAt) fail('Isi tanggal terbit sertifikat.');
+    if (issuedAt < startDate) fail('Tanggal terbit sertifikat tidak boleh sebelum kursus dimulai.');
     if (expiresAt && expiresAt < issuedAt) fail('Tanggal berakhir tidak boleh sebelum tanggal terbit.');
     if (!validMinutes(learningMinutes)) fail('Isi jumlah Learning Hour, 1 sampai 30.000 menit.');
     if (!fileName) fail('Unggah berkas sertifikat (PDF atau gambar).');
-    const p = person(userId);
-    const r = {
-      id: uid('cr'),
-      ownerId: userId,
-      name: p.name,
-      nipp: p.nipp,
-      entityId: p.entityId,
+    const dup = duplicateClaim(db, { userId, id, title, startDate, endDate, number });
+    if (dup)
+      fail(
+        sameText(dup.number, number) && (number || '').trim() && (number || '').trim() !== '-'
+          ? `Nomor sertifikat ini sudah tercatat atas nama Anda ("${dup.title}"). Satu pelatihan hanya bisa menambah Learning Hour satu kali.`
+          : `Pelatihan "${dup.title}" pada tanggal yang sama sudah pernah Anda klaim. Satu pelatihan hanya bisa menambah Learning Hour satu kali.`,
+      );
+    const fields = {
       title: title.trim(),
-      className: '',
       kind: kind || 'Pelatihan',
-      source: 'EKSTERNAL',
       issuer: issuer.trim(),
+      startDate,
+      endDate,
+      trainer: (trainer || '').trim(),
+      description: description.trim(),
       issuedAt,
       expiresAt: expiresAt || null,
-      templateId: null,
       number: (number || '').trim() || '-',
-      verification: 'PENDING',
       fileName,
+      filePreview: filePreview || null,
+      flyerName: flyerName || '',
+      flyerPreview: flyerName ? flyerPreview || null : null,
       claimedMinutes: Number(learningMinutes),
-      learningMinutes: null,
-      learningHours: null,
-      submittedAt: now(),
     };
-    db.certRecords.unshift(r);
-    notify(db, { category: 'SERTIFIKAT', to: `admin:${r.entityId}`, title: 'Sertifikat menunggu persetujuan', subject: `${r.name} · ${r.title}`, link: `/crpu/persetujuan?sertifikat=${r.id}` });
+    let r;
+    if (id) {
+      r = db.certRecords.find((x) => x.id === id && x.ownerId === userId && x.source === 'EKSTERNAL');
+      if (!r) fail('Klaim tidak ditemukan.');
+      if (r.verification !== 'REJECTED') fail('Hanya klaim yang ditolak yang bisa diperbaiki.');
+      Object.assign(r, fields, { verification: 'PENDING', learningMinutes: null, learningHours: null, verificationNote: '', verifiedAt: null, verifiedBy: null, firstSubmittedAt: r.firstSubmittedAt || r.submittedAt || null, submittedAt: now(), resubmitted: (r.resubmitted || 0) + 1 });
+    } else {
+      const p = person(userId);
+      r = { id: uid('cr'), ownerId: userId, name: p.name, nipp: p.nipp, entityId: p.entityId, className: '', source: 'EKSTERNAL', templateId: null, ...fields, verification: 'PENDING', learningMinutes: null, learningHours: null, rejections: [], submittedAt: now() };
+      db.certRecords.unshift(r);
+    }
+    notify(db, {
+      category: 'SERTIFIKAT',
+      to: `admin:${r.entityId}`,
+      title: id ? 'Klaim Learning Hour diperbaiki, menunggu peninjauan' : 'Klaim Learning Hour menunggu peninjauan',
+      subject: `${r.name} · ${r.title}`,
+      from: r.name,
+      link: `/crpu/persetujuan?sertifikat=${r.id}`,
+    });
     return r.id;
   });
 }
 
-export async function verifyExternalCertificate({ scope, id, approve, note = '', minutes, by = null }) {
+export async function verifyExternalCertificate({ scope, id, approve, note = '', minutes, by = null, competencies = [], trainingType = null, trainingSource = null }) {
   await wait();
   return mutate((db) => {
     const r = db.certRecords.find((x) => x.id === id);
@@ -468,17 +524,32 @@ export async function verifyExternalCertificate({ scope, id, approve, note = '',
     if (!approve && note.trim().length < MIN_REASON) fail('Tuliskan alasan penolakan, minimal 10 huruf.');
     // Sertifikat keahlian dari kelas Portaverse tidak menambah LH (LH sudah dari kelasnya).
     const keahlian = r.source === 'KEAHLIAN';
-    if (approve && !keahlian && !validMinutes(minutes)) fail('Isi Learning Hour yang disetujui, 1 sampai 30.000 menit.');
+    const names = [...new Set((competencies || []).map((c) => (c || '').trim()).filter(Boolean))];
+    if (approve && !keahlian) {
+      if (!validMinutes(minutes)) fail('Isi Learning Hour yang disetujui, 1 sampai 30.000 menit.');
+      if (!names.length) fail('Pilih minimal satu kompetensi terkait.');
+      if (!TRAINING_TYPES.includes(trainingType)) fail('Pilih tipe pelatihan.');
+      if (!TRAINING_SOURCES.some((x) => x.value === trainingSource)) fail('Pilih sumber pelatihan.');
+      if (!sourceAllowed(trainingType, trainingSource)) fail('Workshop hanya bisa bersumber dari Non-Pelindo.');
+    }
     r.verification = approve ? 'VERIFIED' : 'REJECTED';
     r.learningMinutes = approve && !keahlian ? Number(minutes) : null;
     r.learningHours = approve && !keahlian ? Number(minutes) / 60 : null;
     r.verificationNote = note.trim();
     r.verifiedAt = now();
     r.verifiedBy = by;
+    if (approve && !keahlian) {
+      r.competencies = names;
+      r.trainingType = trainingType;
+      r.trainingSource = trainingSource;
+    }
+    // Riwayat penolakan disimpan supaya tetap terlihat setelah klaim dikirim ulang.
+    if (!approve) r.rejections = [...(r.rejections || []), { at: r.verifiedAt, by: by || 'Admin Corpu', note: r.verificationNote, minutes: r.claimedMinutes ?? null }];
+    const subject = keahlian ? 'Sertifikat keahlian' : 'Klaim Learning Hour';
     notify(db, {
       category: 'SERTIFIKAT',
       to: r.ownerId,
-      title: approve ? (keahlian ? 'Sertifikat keahlian disetujui' : `Sertifikat disetujui, LH ${formatDetik(r.learningMinutes * 60)} ditambahkan`) : 'Sertifikat ditolak',
+      title: approve ? (keahlian ? 'Sertifikat keahlian disetujui' : `Klaim Learning Hour diterima, LH ${formatDetik(r.learningMinutes * 60)} ditambahkan`) : `${subject} ditolak${keahlian ? '' : ', bisa diperbaiki dan dikirim ulang'}`,
       subject: r.title,
       reason: r.verificationNote,
       approved: approve,
