@@ -6,6 +6,16 @@
 // Tampilan versi lama: src/data/snapshots.js (npm run snapshots).
 export const CHANGELOG = [
   {
+    version: '1.29.2',
+    date: '2026-12-10',
+    title: 'Tombol Simpan draft dan label Kerjakan sendiri',
+    changes: [
+      { type: 'ubah', text: 'Di form kursus, kelas, dan kursus Qubisa, keterangan Tersimpan otomatis dan tombol Simpan dan keluar diganti satu tombol Simpan draft di sebelah Lanjut. Anda tetap di halaman yang sama setelah menyimpan.' },
+      { type: 'ubah', text: 'Baris Baru di Portaverse di Beranda peserta kini bernama Baru di Portaverse Learning.' },
+      { type: 'perbaikan', text: 'Pilihan Kerjakan sendiri di langkah Materi dan di isian Nama Subcon kini menyebut pembuat kursusnya: Admin Corpu, Superadmin, atau Vendor. Sebelumnya selalu tertulis Vendor.' },
+    ],
+  },
+  {
     version: '1.29.1',
     date: '2026-12-10',
     title: 'Daftar kelas di Semua Kursus tertutup',

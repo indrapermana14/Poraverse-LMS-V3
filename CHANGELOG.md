@@ -3,6 +3,19 @@
 Dibuat otomatis dari `src/data/changelog.js` (`npm run changelog`); jangan diubah manual.
 Nomor versi: MINOR naik untuk fitur atau perubahan alur, PATCH naik untuk perbaikan kecil.
 
+## 1.29.2 — 10 Desember 2026
+
+**Tombol Simpan draft dan label Kerjakan sendiri**
+
+### Perubahan
+
+- Di form kursus, kelas, dan kursus Qubisa, keterangan Tersimpan otomatis dan tombol Simpan dan keluar diganti satu tombol Simpan draft di sebelah Lanjut. Anda tetap di halaman yang sama setelah menyimpan.
+- Baris Baru di Portaverse di Beranda peserta kini bernama Baru di Portaverse Learning.
+
+### Perbaikan
+
+- Pilihan Kerjakan sendiri di langkah Materi dan di isian Nama Subcon kini menyebut pembuat kursusnya: Admin Corpu, Superadmin, atau Vendor. Sebelumnya selalu tertulis Vendor.
+
 ## 1.29.1 — 10 Desember 2026
 
 **Daftar kelas di Semua Kursus tertutup**

@@ -236,7 +236,7 @@ export default function LearnerHome() {
             {rumpunCards}
           </SimpleGrid>
         </Box>
-        <CourseRow title="Baru di Portaverse" subtitle="Kursus yang baru diterbitkan" to="/belajar/jelajah?urut=newest" items={withStatus((catalog.data.newest || []).slice(0, 8))} />
+        <CourseRow title="Baru di Portaverse Learning" subtitle="Kursus yang baru diterbitkan" to="/belajar/jelajah?urut=newest" items={withStatus((catalog.data.newest || []).slice(0, 8))} />
         <CourseRow title="Populer di Pelindo Group" subtitle="Paling banyak diikuti pekerja lain" to="/belajar/jelajah?urut=popular" items={withStatus(popular)} />
       </Stack>
     </Container>

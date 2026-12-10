@@ -32,7 +32,7 @@ project: rebuild-lms-v2
 - **Prototype tayang:** https://poraverse-lms-v3.vercel.app (deploy otomatis dari `main`).
 - **Figma:** file "Portaverse LMS – Redesign UI": fondasi, 11 komponen, layar 01–06. Ikon SVG ada di `design/icons/`. Layar 07–10 tertunda karena batas Figma MCP Starter.
 - **Versi prototype:** lihat `CHANGELOG.md` / menu Riwayat Versi ([[2026-11-30-versioning]]).
-- **Terakhir diperbarui:** 2026-12-10 (daftar kelas di Semua Kursus tertutup, versi 1.29.1)
+- **Terakhir diperbarui:** 2026-12-10 (tombol Simpan draft dan label Kerjakan sendiri, versi 1.29.2)
 
 ## Log
 
@@ -56,6 +56,13 @@ project: rebuild-lms-v2
 - hal yang perlu ditanyakan ke tim/klien
 
 -->
+
+### 2026-12-10 — Simpan draft dan label Kerjakan sendiri (versi 1.29.2)
+
+**Dikerjakan:**
+- Judul baris beranda peserta "Baru di Portaverse" → "Baru di Portaverse Learning" (`LearnerHome.jsx`; permintaan user).
+- "Tersimpan otomatis" + "Simpan dan keluar" di kepala form → satu tombol "Simpan draft" di bilah bawah sebelah Lanjut/Kirim/Terbitkan (`SaveDraftButton` di `SubmissionEditor.jsx`, dipakai juga `QubisaDraftPage.jsx`; permintaan user). Tombol menyimpan tanpa pindah halaman; simpan otomatis tetap berjalan di belakang layar supaya isian tidak hilang (tafsiran). Form Subcon dan penyusun materi belum diubah.
+- Label "Kerjakan sendiri (…)" dan "Dikerjakan … · n chapter" mengikuti akun pembuat lewat `makerName` (`src/data/rules.js`, `MaterialStep.jsx`, `ClassAttributeInputs.jsx`). Admin yang mengubah kelas terbit milik Vendor tetap melihat "Vendor" (`AdminCourseDetail.jsx`).
 
 ### 2026-12-10 — Daftar kelas di Semua Kursus tertutup (versi 1.29.1)
 

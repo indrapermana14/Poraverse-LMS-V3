@@ -5,7 +5,6 @@ import {
   Box,
   Button,
   Group,
-  Loader,
   Modal,
   SegmentedControl,
   Select,
@@ -22,7 +21,7 @@ import {
   IconArrowRight,
   IconCheck,
   IconCircleCheck,
-  IconCloudCheck,
+  IconDeviceFloppy,
   IconPlus,
   IconSend,
   IconWorldUpload,
@@ -41,7 +40,7 @@ import {
   missingCourseFields,
   missingForSubmission,
 } from '@/data/rules';
-import { formatDateRange, formatDateTime } from '@/data/format';
+import { formatDateRange } from '@/data/format';
 import SubmissionSummary, { CourseSummary } from '@/components/SubmissionSummary';
 import { PageHeader, PageLoader, SectionLabel, Surface } from '@/components/ui';
 import StepBar from '@/components/StepBar';
@@ -51,24 +50,16 @@ import CourseForm from '../components/CourseForm';
 import MaterialStep, { ClassMaterial } from '../components/MaterialStep';
 import { FREEZE_HINT, useCanStartNew } from '@/components/VendorAccess';
 
-export function SaveIndicator({ state, savedAt }) {
-  if (state === 'saving') {
-    return (
-      <Group spacing={6}>
-        <Loader size={14} />
-        <Text size="sm" color="dimmed">
-          Menyimpan…
-        </Text>
-      </Group>
-    );
-  }
+// Bilah tombol bawah. Di ponsel: Kembali dan Simpan draft sebaris, tombol utama selebar layar.
+export const BAR_SX = { '@media (max-width: 600px)': { flexWrap: 'wrap', '& > button': { flex: '1 1 40%' } } };
+export const BAR_ACTIONS_SX = { flexShrink: 0, '@media (max-width: 600px)': { display: 'contents', '& > button': { flex: '1 1 40%' }, '& > button:last-of-type': { flex: '1 1 100%' } } };
+
+// Simpan sekarang tanpa pindah halaman; isian tetap disimpan otomatis di belakang layar.
+export function SaveDraftButton(props) {
   return (
-    <Group spacing={6}>
-      <IconCloudCheck size={18} color="#12B886" />
-      <Text size="sm" color="dimmed">
-        Tersimpan otomatis{savedAt ? ` · ${formatDateTime(savedAt).split(', ')[1]}` : ''}
-      </Text>
-    </Group>
+    <Button variant="default" leftIcon={<IconDeviceFloppy size={16} />} {...props}>
+      Simpan draft
+    </Button>
   );
 }
 
@@ -213,8 +204,7 @@ export default function SubmissionEditor() {
   const [selected, setSelected] = useState(0);
   const [showErrors, setShowErrors] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [saveState, setSaveState] = useState('saved');
-  const [savedAt, setSavedAt] = useState(null);
+  const [savingDraft, setSavingDraft] = useState(false);
   const loadedFor = useRef(null);
   const lastSaved = useRef(null);
   const [debounced] = useDebouncedValue(draft, 700);
@@ -240,7 +230,6 @@ export default function SubmissionEditor() {
         notes: sub.notes,
         meta: { targetEntityId: sub.targetEntityId, organizerType: sub.organizerType, vendorId: sub.vendorId },
       });
-      setSavedAt(sub.updatedAt);
     }
   }, [sub]);
 
@@ -254,17 +243,7 @@ export default function SubmissionEditor() {
     }
     if (snapshot === lastSaved.current) return;
     lastSaved.current = snapshot;
-    setSaveState('saving');
-    saveDraft.mutate(
-      { id, course: debounced.course, classes: debounced.classes, meta: debounced.meta },
-      {
-        onSuccess: (at) => {
-          setSaveState('saved');
-          setSavedAt(at);
-        },
-        onError: () => setSaveState('saved'),
-      },
-    );
+    saveDraft.mutate({ id, course: debounced.course, classes: debounced.classes, meta: debounced.meta });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debounced]);
 
@@ -291,7 +270,6 @@ export default function SubmissionEditor() {
   const isClass = sub.type === 'CLASS';
   const missing = missingForSubmission(check);
   const openNotes = (sub.notes || []).filter((n) => !n.resolved);
-  const exitTo = isAdmin ? (isClass ? `/crpu/kursus/${sub.courseId}` : '/crpu/buat') : '/vendor/pengajuan';
   const steps = [
     { n: 1, label: 'Tentang kursus' },
     { n: 2, label: 'Kelas dan jadwal' },
@@ -342,6 +320,19 @@ export default function SubmissionEditor() {
           el.focus?.();
         }
       }, 450);
+    }
+  };
+
+  const saveNow = async () => {
+    setSavingDraft(true);
+    try {
+      await saveDraft.mutateAsync({ id, course: draft.course, classes: draft.classes, meta: draft.meta });
+      lastSaved.current = JSON.stringify([draft.course, draft.classes, draft.meta]);
+      showNotification({ color: 'teal', title: 'Draft disimpan', message: 'Anda bisa melanjutkan kapan saja.' });
+    } catch {
+      showNotification({ color: 'red', title: 'Draft belum tersimpan', message: 'Coba klik Simpan draft lagi.' });
+    } finally {
+      setSavingDraft(false);
     }
   };
 
@@ -416,16 +407,8 @@ export default function SubmissionEditor() {
             ? 'Permintaan kursus ke Vendor, cukup dua langkah'
             : isAdmin
               ? 'Langsung terbit tanpa review karena dibuat Admin Corpu'
-            : 'Draft tersimpan otomatis, Anda bisa melanjutkan kapan saja'
+            : 'Simpan draft bila belum selesai, lalu lanjutkan kapan saja'
       }`}
-      actions={
-        <>
-          <SaveIndicator state={saveState} savedAt={savedAt} />
-          <Button variant="default" onClick={() => navigate(exitTo)}>
-            Simpan dan keluar
-          </Button>
-        </>
-      }
     />
   );
 
@@ -556,9 +539,12 @@ export default function SubmissionEditor() {
                   <Text size="sm">Semua isian wajib lengkap.</Text>
                 </Group>
               )}
-              <Button leftIcon={<PrimaryIcon size={16} />} onClick={tryOpenConfirm} disabled={blocked} title={blocked ? FREEZE_HINT : undefined}>
-                {primaryLabel}
-              </Button>
+              <Group spacing="sm">
+                <SaveDraftButton loading={savingDraft} onClick={saveNow} />
+                <Button leftIcon={<PrimaryIcon size={16} />} onClick={tryOpenConfirm} disabled={blocked} title={blocked ? FREEZE_HINT : undefined}>
+                  {primaryLabel}
+                </Button>
+              </Group>
             </Group>,
           )}
         </Stack>
@@ -658,7 +644,7 @@ export default function SubmissionEditor() {
       )}
 
       {bottomBar(
-        <Group position="apart" noWrap spacing="sm" sx={{ '@media (max-width: 600px)': { flexWrap: 'wrap' } }}>
+        <Group position="apart" noWrap spacing="sm" sx={BAR_SX}>
           <Button variant="default" leftIcon={<IconArrowLeft size={16} />} onClick={goBack} disabled={step === 1}>
             Kembali
           </Button>
@@ -672,15 +658,18 @@ export default function SubmissionEditor() {
                 ? ` · ${stepMissing} isian wajib lagi di langkah ini`
                 : ' · langkah ini sudah lengkap'}
           </Text>
-          {step < lastStep ? (
-            <Button rightIcon={<IconArrowRight size={16} />} onClick={goNext}>
-              Lanjut
-            </Button>
-          ) : (
-            <Button leftIcon={<PrimaryIcon size={16} />} onClick={tryOpenConfirm} disabled={blocked} title={blocked ? FREEZE_HINT : undefined}>
-              {primaryLabel}
-            </Button>
-          )}
+          <Group spacing="sm" noWrap sx={BAR_ACTIONS_SX}>
+            <SaveDraftButton loading={savingDraft} onClick={saveNow} />
+            {step < lastStep ? (
+              <Button rightIcon={<IconArrowRight size={16} />} onClick={goNext}>
+                Lanjut
+              </Button>
+            ) : (
+              <Button leftIcon={<PrimaryIcon size={16} />} onClick={tryOpenConfirm} disabled={blocked} title={blocked ? FREEZE_HINT : undefined}>
+                {primaryLabel}
+              </Button>
+            )}
+          </Group>
         </Group>,
       )}
       {confirmModal}
