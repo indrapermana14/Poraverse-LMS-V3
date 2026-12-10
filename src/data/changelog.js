@@ -6,6 +6,14 @@
 // Tampilan versi lama: src/data/snapshots.js (npm run snapshots).
 export const CHANGELOG = [
   {
+    version: '1.29.1',
+    date: '2026-12-10',
+    title: 'Daftar kelas di Semua Kursus tertutup',
+    changes: [
+      { type: 'ubah', text: 'Kelas di Semua Kursus kini tertutup saat halaman dibuka. Klik panah di samping kursus untuk melihat kelasnya, atau nyalakan Tampilkan kelas untuk membuka semuanya.' },
+    ],
+  },
+  {
     version: '1.29.0',
     date: '2026-12-10',
     title: 'Tambah sertifikat dan Sinkronisasi SAP untuk Admin Corpu',

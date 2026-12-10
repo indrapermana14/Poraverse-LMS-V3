@@ -163,7 +163,7 @@ export default function AdminCourses() {
   const [classFilter, setClassFilter] = useState(null);
   const [level, setLevel] = useState(null);
   const [q, setQ] = useState('');
-  const [showClasses, setShowClasses] = useState(true);
+  const [showClasses, setShowClasses] = useState(false); // kelas tertutup sampai dibuka (permintaan user 2026-12-10)
   const [flipped, setFlipped] = useState([]); // kursus yang dibuka/ditutup sendiri
   const [action, setAction] = useState(null); // {kind, id, name, action}
   if (isLoading) return <PageLoader />;

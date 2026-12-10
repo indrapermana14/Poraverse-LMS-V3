@@ -20,7 +20,8 @@ kelas (pengajuan kelas baru dan materi).
 - Baris kursus: kursus disetujui + pengajuan kursus (Draft, Menunggu review,
   Perlu revisi, Ditolak, Dibatalkan), termasuk Qubisa. Urut dari yang terbaru.
 - Baris kelas di bawah kursusnya (kelas terbit, diarsipkan, dan pengajuan kelas
-  baru). Bawaan tampil; bisa disembunyikan lewat "Tampilkan kelas" atau panah.
+  baru). Bawaan tertutup (permintaan user 2026-12-10); dibuka lewat panah atau
+  "Tampilkan kelas".
 - Tab status diganti filter **Status kursus**; bawaan semua status. Filter
   **Kelas**: pengajuan kelas baru per status, atau status materi. Kelas yang
   diarsipkan tidak ikut filter materi. Bila filter Kelas dipakai, hanya kelas
