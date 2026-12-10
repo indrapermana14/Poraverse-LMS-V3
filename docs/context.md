@@ -195,6 +195,7 @@ lihat [[2026-11-12-flow-dan-layout-putaran-1]] dan
 | Manajemen Trainer seperti acuan: trainer milik Subcon, akses per role, tanpa verifikasi, detail kelas/peserta/chapter dari riwayat mengajar | Selesai (2026-11-26, [[2026-11-26-manajemen-trainer-acuan]]) |
 | BAST, pengadaan | Belum |
 | Kursus Qubisa: Katalog Qubisa, Terbitkan satu layar (Vendor direview Corpu), belajar di situs Qubisa, sertifikat + LH dari Qubisa, unggah manual, perubahan ditandai, Integrasi Qubisa (Superadmin), label "Dibuat oleh Qubisa" | Selesai (2026-12-10, [[2026-12-10-integrasi-qubisa]]) |
+| Analitik Katalog Qubisa: kursus dipakai, penagihan, pendapatan, pertumbuhan peserta, keterisian kelas, hasil belajar, sebaran, kondisi katalog; Unduh data | Selesai (2026-12-10, [[2026-12-10-analitik-katalog-qubisa]]) |
 | Catatan user Fase 1: Superadmin, User & Role Management (Master Role, request role, undangan, signup, arsip), sinkronisasi hanya SAP, Assessment dan leaderboard dihapus, wallet pakai entitas | Selesai (2026-11-18, [[2026-11-18-catatan-user-dan-fase-1]]) |
 | Catatan user Fase 2: beranda peserta baru (Kursus Pilihan, baris kursus, lanjutan), Jelajah dengan dropdown + Kursus saya, pilihan batch, kepemilikan otomatis peserta target, versi mobile peserta | Selesai (2026-11-18) |
 | Beranda personal (minat, jabatan, jabatan berikutnya), Perkembangan Saya (LH, karier, keahlian, KPI, sertifikat, CV) | Selesai (2026-11-18, [[2026-11-18-beranda-personal-dan-perkembangan-saya]]) |

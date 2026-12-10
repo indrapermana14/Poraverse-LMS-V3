@@ -11,6 +11,7 @@ project: rebuild-lms-v2
 
 - **Sedang dikerjakan:** catatan user setelah demo, 4 fase ([[2026-11-18-catatan-user-dan-fase-1]]). Fase 1–4 selesai (Fase 4: [[2026-11-19-fase-4-master-vendor-dan-subcon]]).
 - **Langkah berikutnya:**
+  - Analitik Katalog Qubisa selesai sebagai 1.28.0 ([[2026-12-10-analitik-katalog-qubisa]]). Cara hitung penagihan dan pendapatan sudah dikonfirmasi user.
   - Integrasi Qubisa selesai sebagai 1.27.0 ([[2026-12-10-integrasi-qubisa]]). Konfirmasi tafsiran: biaya wallet = harga Qubisa × kuota, cara masuk peserta ke Qubisa, unduh berkas sertifikat.
   - Halaman masuk, aktivasi akun, dan registrasi undangan baru selesai sebagai 1.26.0 ([[2026-12-10-masuk-aktivasi-undangan]]). Tunggu masukan user atas tampilan peta; minta rumusan strategi resmi Pelindo untuk panel kanan.
   - 14 fitur dari selisih v2 (forum, penilaian essay, absensi, kelola peserta, impor CSV, salin ke kelas, kalender, pengingat, ulasan, profil mitra, dashboard Subcon, klaim LH, kartu Group Wallet) selesai sebagai 1.25.0 ([[2026-12-09-fitur-lanjutan-dari-selisih-v2]]), **belum di-commit**. Tafsiran wallet saat kelola peserta dan definisi pemasukan Subcon menunggu konfirmasi (wallet: BPO).
@@ -30,7 +31,7 @@ project: rebuild-lms-v2
 - **Prototype tayang:** https://poraverse-lms-v3.vercel.app (deploy otomatis dari `main`).
 - **Figma:** file "Portaverse LMS – Redesign UI": fondasi, 11 komponen, layar 01–06. Ikon SVG ada di `design/icons/`. Layar 07–10 tertunda karena batas Figma MCP Starter.
 - **Versi prototype:** lihat `CHANGELOG.md` / menu Riwayat Versi ([[2026-11-30-versioning]]).
-- **Terakhir diperbarui:** 2026-12-10 (integrasi Qubisa, versi 1.27.0)
+- **Terakhir diperbarui:** 2026-12-10 (analitik Katalog Qubisa, versi 1.28.0)
 
 ## Log
 
@@ -54,6 +55,16 @@ project: rebuild-lms-v2
 - hal yang perlu ditanyakan ke tim/klien
 
 -->
+
+### 2026-12-10 — Penandatangan template sertifikat Versi 1 (versi 1.28.0)
+
+- **Diubah:** Input Manual dan data penandatangan sama-sama menampilkan Nama, NIPP, Jabatan, Instansi; tanda tangan selalu QR Code, unggah gambar dihapus (`src/modules/certificate/TemplateFormV1.jsx`, `src/data/certDesign.js`). Dikerjakan di sesi lain.
+
+### 2026-12-10 — Analitik Katalog Qubisa (versi 1.28.0)
+
+- **Ditambah:** analitik di atas daftar kursus Katalog Qubisa: lima angka utama dengan pertumbuhan, empat kelompok grafik yang bisa disembunyikan, daftar peserta saat grafik diklik, dan Unduh data (`src/modules/qubisa/QubisaAnalytics.jsx`, `src/data/qubisaAnalytics.js`, `src/data/qubisaSample.js`). Keputusan dan cara hitung: [[2026-12-10-analitik-katalog-qubisa]].
+- **Panduan:** artikel Qubisa Admin dan Vendor ditambah gambar Analitik dan arti penagihan, pendapatan, selisih.
+- **Dicek:** Admin Corpu Pusat, Admin Corpu Entitas, Vendor, dan lebar ponsel.
 
 ### 2026-12-10 — Panduan: peran sesuai tautan dan artikel Qubisa (versi 1.27.0)
 
