@@ -10,7 +10,7 @@ import { MIN_REASON, getNotifications as readNotifications, notify } from './not
 import { ensureReminders } from './reminders';
 import { autoEnrollTargets } from './targets';
 import { formatDateRange } from './format';
-import { METHODS, approvalEditable, offCatalog, publishState } from './rules';
+import { METHODS, SUBMISSION_STATES, approvalEditable, classContentReady, classDisplayName, courseContentReady, displayState, offCatalog } from './rules';
 import { courseFunctions, courseRumpun } from './orgData';
 import { addIwExtra, budgetYear } from './walletBudget';
 import { ADMIN_TITLE, CORPORATE_ENTITY_ID, PUSAT_STEPS, approvalSteps, cancelClassWalletRequest, chargeClassWallet, refundClassWallet, paymentNotice, txStatus, walletAvailable } from './opsApi';
@@ -47,7 +47,7 @@ import { aspirationOf, positionOf } from './growthApi';
 import { notifyTravelRequest, requestTravel } from './travelApi';
 import { learner } from './learner';
 import { applyTestProgress, ensureGrading, recordSubmission } from './gradingData';
-import { ensureQubisa, qubisaOnCancel, qubisaOnEnroll } from './qubisaApi';
+import { ensureQubisa, qubisaOpenDrafts, qubisaOnCancel, qubisaOnEnroll } from './qubisaApi';
 
 const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms));
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -1980,19 +1980,118 @@ function classFacts(db, course, k) {
   return recordFacts([k], sub, (course.changeLog || []).filter((h) => h.classId === k.id || (!h.classId && h.action === `Kelas ${k.name} diubah`)));
 }
 
+// Baris kelas di tabel Semua Kursus. `pending` = pengajuan kelas baru di kursus yang sudah terbit.
+function liveClassRow(db, course, k) {
+  const contentReady = classContentReady(k);
+  const at = { archived: !!(k.archived || course.archived), frozen: !!(k.frozen || course.frozen), contentReady };
+  return {
+    id: k.id,
+    kind: 'class',
+    name: k.name,
+    batch: k.batch,
+    method: k.method,
+    ...at,
+    state: displayState(at),
+    ownArchived: !!k.archived,
+    ownFrozen: !!k.frozen,
+    courseOff: offCatalog(course),
+    stateReason: k.stateReason || '',
+    contentStatus: k.contentStatus,
+    cancelled: k.salesResult?.result === 'CANCELLED' ? k.salesResult.reason : '',
+    walletStatus: k.walletPayment?.status || null,
+    evaluationLevel: k.evaluationLevel || '',
+    trainers: db.trainers.filter((t) => classTrainerIds(k).includes(t.id)).map((t) => t.name),
+    seatsTaken: k.seatsTaken,
+    quota: k.quota,
+    unlimitedQuota: k.unlimitedQuota,
+    facts: classFacts(db, course, k),
+    link: `/crpu/kursus/${course.id}?tab=kelas`,
+  };
+}
+// Draft Vendor yang belum dikirim tidak terlihat Admin Corpu (dikonfirmasi user 2026-12-10).
+const unsentByVendor = (s) => s.createdBy === 'vendor' && s.status === 'DRAFT';
+const submissionLink = (s) => (s.createdBy !== 'vendor' && ['DRAFT', 'REVISION'].includes(s.status) ? `/crpu/buat/${s.id}` : `/crpu/review/${s.id}`);
+const qubisaLink = (d) => `/crpu/qubisa/draft/${d.id}`;
+function pendingClassRows(s, link, pending) {
+  return (s.classes || []).map((k, i) => ({
+    id: `${s.id}:${i}`,
+    kind: 'submission',
+    pending,
+    name: classDisplayName(s.classes, i),
+    batch: k.batch,
+    method: k.method,
+    state: s.status,
+    byVendor: s.createdBy === 'vendor',
+    evaluationLevel: k.evaluationLevel || '',
+    trainers: [],
+    seatsTaken: 0,
+    quota: k.quota || '-',
+    unlimitedQuota: k.unlimitedQuota,
+    facts: recordFacts([k], s, []),
+    link,
+  }));
+}
+function submissionCourseRow(s, link, extra) {
+  const course = s.course || {};
+  return {
+    ...course,
+    id: s.id,
+    kind: 'submission',
+    title: course.title || 'Kursus tanpa nama',
+    state: s.status,
+    byVendor: s.createdBy === 'vendor',
+    entityId: s.targetEntityId,
+    entityName: entityName(s.targetEntityId),
+    vendorName: s.vendorName,
+    organizerType: s.organizerType,
+    sortAt: s.updatedAt,
+    facts: { ...recordFacts(s.classes || [], s, []), updatedBy: null, updatedAt: s.updatedAt },
+    classCount: (s.classes || []).length,
+    participants: 0,
+    contentPending: 0,
+    evalLevels: (s.classes || []).reduce((m, k) => ({ ...m, [k.evaluationLevel || '']: (m[k.evaluationLevel || ''] || 0) + 1 }), {}),
+    classes: pendingClassRows(s, link, false),
+    link,
+    ...extra,
+  };
+}
+
+// Semua Kursus: kursus disetujui beserta kelasnya, ditambah pengajuan kursus dan kelas
+// yang belum terbit (permintaan user 2026-12-10).
 export async function getAdminCourses({ scope } = {}) {
   await wait();
   const db = ensureQubisa();
-  return clone(
-    db.courses
-      .filter((c) => c.status === 'PUBLISHED' && (!scope?.kind || inScope(scope, c.entityId)))
+  const mine = (entityId) => !scope?.kind || inScope(scope, entityId);
+  const open = db.submissions.filter((s) => SUBMISSION_STATES.includes(s.status) && !unsentByVendor(s));
+  const qubisa = qubisaOpenDrafts(db).filter((d) => !unsentByVendor(d)).map((d) => ({
+    ...d,
+    targetEntityId: d.entityId,
+    vendorName: d.vendorName || `Corpu ${entityName(d.entityId)}`,
+    organizerType: d.createdBy === 'vendor' ? 'vendor' : 'corpu',
+    course: { title: d.cat.title, cover: d.cat.cover || 0, objective: d.cat.objective, source: 'QUBISA', ...d.course },
+  }));
+  const submissions = [
+    ...open.filter((s) => s.type === 'COURSE' && mine(s.targetEntityId)).map((s) => submissionCourseRow(s, submissionLink(s))),
+    ...qubisa.filter((d) => d.type === 'COURSE' && mine(d.entityId)).map((d) => submissionCourseRow(d, qubisaLink(d), { createdAt: d.history?.[0]?.at })),
+  ];
+  const published = db.courses
+      .filter((c) => c.status === 'PUBLISHED' && mine(c.entityId))
       .map((c) => {
         const classes = db.classes.filter((k) => k.courseId === c.id);
         return {
           ...c,
+          kind: 'course',
+          sortAt: c.publishedAt || '',
+          link: `/crpu/kursus/${c.id}`,
+          classes: [
+            ...open.filter((x) => x.type === 'CLASS' && x.courseId === c.id).flatMap((x) => pendingClassRows(x, submissionLink(x), true)),
+            ...qubisa.filter((x) => x.type === 'CLASS' && x.courseId === c.id).flatMap((x) => pendingClassRows(x, qubisaLink(x), true)),
+            ...[...classes].sort((x, y) => Number(!!x.archived) - Number(!!y.archived)).map((k) => liveClassRow(db, c, k)),
+          ],
           entityName: entityName(c.entityId),
           facts: courseFacts(db, c),
-          state: publishState(c),
+          contentReady: courseContentReady(classes),
+          state: displayState({ ...c, contentReady: courseContentReady(classes) }),
           classCount: classes.filter((k) => !k.archived).length,
           archivedClassCount: classes.filter((k) => k.archived).length,
           frozenClassCount: classes.filter((k) => !k.archived && k.frozen).length,
@@ -2001,9 +2100,8 @@ export async function getAdminCourses({ scope } = {}) {
           // Level evaluasi diatur per kelas; '' = tanpa evaluasi. Kursus arsip: semua kelasnya, termasuk yang diarsipkan.
           evalLevels: classes.filter((k) => c.archived || !k.archived).reduce((m, k) => ({ ...m, [k.evaluationLevel || '']: (m[k.evaluationLevel || ''] || 0) + 1 }), {}),
         };
-      })
-      .sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || '')),
-  );
+      });
+  return clone([...submissions, ...published].sort((a, b) => (b.sortAt || '').localeCompare(a.sortAt || '')));
 }
 
 // Peserta Target Wajib Kelas: nama dari direktori pegawai, jumlah dari target.

@@ -106,7 +106,7 @@ export default function SapSyncPage() {
         </Surface>
       </SimpleGrid>
       <Text size="xs" color="dimmed" mt="md">
-        Hanya Superadmin yang bisa menjalankan sinkronisasi. Integrasi hanya ke SAP.
+        Admin Corpu Pusat dan Entitas juga bisa menjalankan sinkronisasi dari Semua sertifikat. Admin Entitas hanya menarik data entitasnya. Integrasi hanya ke SAP.
       </Text>
       <SyncModal opened={open} onClose={() => setOpen(false)} />
     </>

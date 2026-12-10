@@ -115,7 +115,7 @@ const ADMIN_CREATE = {
     { path: '/crpu/buat', target: { text: 'Tentang kursus' }, title: 'Empat tahap', body: '**Tentang kursus**, **Kelas dan jadwal**, **Materi**, lalu **Periksa dan terbitkan**. Draft tersimpan otomatis.' },
     { path: '/crpu/buat', target: { text: 'Perlu diketahui' }, title: 'Perlu diketahui', body: 'Bila penyelenggaranya Vendor, kursus dikirim sebagai permintaan ke Vendor dan Vendor boleh melengkapinya.' },
     { path: '/crpu/buat', target: { text: 'Mulai mengisi', sel: 'button' }, title: 'Mulai mengisi', body: 'Klik untuk mulai. Anda bisa berhenti kapan saja dan melanjutkan dari draft.' },
-    { path: '/crpu/kursus', target: { prefix: 'Terbit (' }, title: 'Semua Kursus', body: 'Kursus yang sudah terbit dikelola di **Semua Kursus**: lihat ringkasannya, tambah kelas, lihat peserta, freeze sementara, atau arsipkan.' },
+    { path: '/crpu/kursus', target: { sel: 'input[aria-label="Status kursus"]' }, title: 'Semua Kursus', body: 'Semua kursus dan kelas, termasuk yang masih pengajuan, ada di **Semua Kursus**: lihat ringkasannya, tambah kelas, lihat peserta, freeze sementara, atau arsipkan.' },
   ],
 };
 
@@ -128,7 +128,7 @@ const ADMIN_APPROVAL = {
     { path: '/crpu/review', target: { prefix: 'Menunggu review', sel: '[role=tab]' }, title: 'Antrean Review', body: 'Pengajuan kursus dan kelas dari Vendor yang menunggu review Anda.' },
     { path: '/crpu/review', target: { text: 'Review', sel: 'button, a' }, title: 'Review pengajuan', body: 'Buka pengajuan, beri catatan per bagian, lalu **Setujui dan terbitkan** atau minta revisi ke Vendor.' },
     { path: '/crpu/persetujuan', target: { text: 'Pendaftaran menunggu persetujuan' }, title: 'Pendaftaran peserta', body: 'Pegawai di luar target kelas yang ingin ikut. Kelas Corporate Wallet diputuskan Admin Corpu Pusat.' },
-    { path: '/crpu/persetujuan', target: { text: 'Klaim Learning Hour dan sertifikat keahlian' }, title: 'Klaim Learning Hour', body: 'Kursus di luar Portaverse dan sertifikat keahlian dari pegawai. Klik **Periksa**, tentukan Learning Hour, kompetensi, tipe, dan sumber pelatihan, lalu **Setujui dan tambahkan LH** atau tolak dengan catatan.' },
+    { path: '/crpu/persetujuan', target: { text: 'Klaim Learning Hour dan sertifikat' }, title: 'Klaim Learning Hour', body: 'Kursus di luar Portaverse dan sertifikat dari pegawai. Klik **Periksa**, tentukan Learning Hour, kompetensi, tipe, dan sumber pelatihan, lalu **Setujui dan tambahkan LH** atau tolak dengan catatan.' },
     { path: '/crpu/persetujuan', target: { text: 'Permintaan top up wallet' }, title: 'Top up wallet', body: 'Permintaan tambah saldo Individual Wallet dari peserta.' },
   ],
 };

@@ -2,7 +2,7 @@
 // Data dari course.facts / cls.facts (recordFacts di api.js); tanpa sumber = "-".
 import { Badge, Box, Group, SimpleGrid, Text } from '@mantine/core';
 import { formatDate, formatDateRange, formatDateTime, formatMinutes } from '@/data/format';
-import { PUBLISH_STATE, publishState } from '@/data/rules';
+import { PUBLISH_STATE, displayState } from '@/data/rules';
 
 const OUTCOMES = { knowledge: 'Pengetahuan', skill: 'Keterampilan', behaviour: 'Perilaku' };
 export const outcomeText = (o) =>
@@ -12,11 +12,11 @@ export const outcomeText = (o) =>
     .join(', ') || '-';
 
 const PHASE = { SOON: 'Akan dimulai', RUNNING: 'Sedang berjalan', DONE: 'Sudah selesai' };
-export function PublishStatus({ archived, frozen, facts }) {
-  const st = PUBLISH_STATE[publishState({ archived, frozen })];
+export function PublishStatus({ archived, frozen, contentReady, facts }) {
+  const st = PUBLISH_STATE[displayState({ archived, frozen, contentReady })];
   return (
     <Box>
-      <Badge color={st.color} variant="light" sx={{ textTransform: 'none' }}>
+      <Badge color={st.color} variant="light" sx={{ textTransform: 'none' }} title={st.hint}>
         {st.label}
       </Badge>
       {PHASE[facts.phase] && (
@@ -31,7 +31,7 @@ export function PublishStatus({ archived, frozen, facts }) {
 export const periodText = (f) => (f.startDate ? formatDateRange(f.startDate, f.endDate, !!f.noEndDate) : '-');
 export const hoursText = (f) => (f.minutes ? formatMinutes(f.minutes) : '-');
 
-export default function CourseFacts({ archived, frozen, facts: f }) {
+export default function CourseFacts({ archived, frozen, contentReady, facts: f }) {
   const items = [
     ['Periode pelaksanaan', periodText(f)],
     ['Total Learning Hour', hoursText(f)],
@@ -48,7 +48,7 @@ export default function CourseFacts({ archived, frozen, facts: f }) {
           Status
         </Text>
         <Group spacing={6}>
-          <PublishStatus archived={archived} frozen={frozen} facts={f} />
+          <PublishStatus archived={archived} frozen={frozen} contentReady={contentReady} facts={f} />
         </Group>
       </Box>
       {items.map(([label, value, sub]) => (

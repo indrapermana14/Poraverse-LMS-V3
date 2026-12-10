@@ -3,6 +3,30 @@
 Dibuat otomatis dari `src/data/changelog.js` (`npm run changelog`); jangan diubah manual.
 Nomor versi: MINOR naik untuk fitur atau perubahan alur, PATCH naik untuk perbaikan kecil.
 
+## 1.29.0 — 10 Desember 2026
+
+**Tambah sertifikat dan Sinkronisasi SAP untuk Admin Corpu**
+
+### Baru
+
+- Tombol Sinkronisasi di Semua sertifikat untuk Admin Corpu Pusat dan Entitas, menarik sertifikat dari SAP. Admin Entitas hanya menarik data entitasnya dan turunannya.
+- Semua Kursus kini memuat semua kursus beserta kelasnya, termasuk yang masih pengajuan: Draft, Menunggu review, Perlu revisi, Ditolak, dan Dibatalkan. Draft Vendor yang belum dikirim tidak ikut tampil. Kelas tampil di bawah kursusnya dengan status dan materinya masing-masing.
+- Filter Status kursus dan filter Kelas di Semua Kursus. Filter Kelas mencari pengajuan kelas baru atau kelas menurut status materinya.
+
+### Perubahan
+
+- Tambah sertifikat kembali tersedia sebagai satu tombol dengan tiga pilihan: Unggah sertifikat (data dibaca dari berkas), Isi manual, dan Klaim Learning Hour.
+- Sertifikat tidak lagi harus terkait kelas di Portaverse. Pegawai langsung mengunggah berkasnya, dan kelas Portaverse hanya isian opsional. Admin Corpu juga bisa mengunggah sertifikat untuk pegawai tanpa memilih kelas. Learning Hour tidak bertambah; untuk itu pakai Klaim Learning Hour.
+- Tab Sertifikat saya milik Admin Corpu kini sama dengan tab Sertifikat di Pengembangan Saya: kartu ringkasan dan tabel Riwayat kursus.
+- Semua sertifikat punya satu baris berisi pencarian, Status, Kanal, Perusahaan, Periode, Sinkronisasi, dan Tambah sertifikat (berisi Buat sertifikat dan Unggah sertifikat). Nama karyawan dan nama kursus kini dicari dari satu kolom.
+- Filter Periode di Sertifikat dan Semua sertifikat kini memakai pemilih periode yang sama dengan halaman lain: dua kalender dan pilihan cepat seperti Bulan ini atau Tahun ini. Sertifikat disaring menurut tanggal terbit, kapan pun masa berlakunya berakhir.
+- Kategori template sertifikat kini hanya tiga: Kehadiran, Kelulusan, dan Sertifikasi. Template Pelatihan dipecah menjadi Kehadiran dan Kelulusan, Webinar menjadi Kehadiran, dan Kompetensi menjadi Sertifikasi.
+- Semua Kursus punya status baru Materi belum siap. Kursus yang sudah disetujui tetapi belum punya kelas bermateri siap tidak lagi berstatus Terbit; statusnya menjadi Terbit setelah materi minimal satu kelas siap. Label yang sama tampil di detail kursus dan Kursus Saya milik Vendor.
+
+### Perbaikan
+
+- Sertifikat yang ditolak bisa diunggah ulang dengan nomor yang sama.
+
 ## 1.28.0 — 10 Desember 2026
 
 **Analitik Katalog Qubisa dan penandatangan template sertifikat**

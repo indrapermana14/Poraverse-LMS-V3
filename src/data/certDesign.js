@@ -390,10 +390,8 @@ export function signerFromDesign(design, signer) {
 
 const TITLES = {
   kehadiran: ['CERTIFICATE', 'OF ATTENDANCE'],
-  pelatihan: ['CERTIFICATE', 'OF TRAINING'],
-  webinar: ['CERTIFICATE', 'OF PARTICIPATION'],
   kelulusan: ['CERTIFICATE', 'OF COMPLETION'],
-  kompetensi: ['CERTIFICATE', 'OF COMPETENCY'],
+  sertifikasi: ['CERTIFICATE', 'OF COMPETENCY'],
 };
 
 // Koordinat ditulis untuk A4 landscape (1123×794) lalu diskalakan ke halaman aktif.
@@ -416,7 +414,7 @@ export function createDefaultDesign({ orientation = 'LANDSCAPE', size = 'A4', ca
     txt('Nama Peserta', '{{nama_peserta}}', mid(640), 248, 640, 44, { fontSize: 32, bold: true, color: '#1e3a8a' }),
     txt('NIPP Peserta', '{{nipp}}', mid(300), 290, 300, 26, { fontSize: 18, bold: true, color: '#111827' }),
     newEl({ type: 'line', name: 'Garis Pemisah', x: mid(256), y: 319, w: 256, h: 1.5, fill: '#1f2937' }),
-    txt('Keterangan', category === 'kelulusan' || category === 'kompetensi' ? 'Telah dinyatakan lulus dengan nilai {{nilai}} sebagai peserta' : 'Atas partisipasinya sebagai peserta', mid(500), 326, 500, 22),
+    txt('Keterangan', category === 'kelulusan' || category === 'sertifikasi' ? 'Telah dinyatakan lulus dengan nilai {{nilai}} sebagai peserta' : 'Atas partisipasinya sebagai peserta', mid(500), 326, 500, 22),
     txt('Label Pelatihan', 'Dalam pelatihan', mid(500), 362, 500, 20),
     txt('Judul Pelatihan', '{{judul_pelatihan}}', mid(640), 381, 640, 26, { fontSize: 16, bold: true }),
     txt('Label Penyelenggara', 'Diselenggarakan oleh :', mid(500), 418, 500, 20),

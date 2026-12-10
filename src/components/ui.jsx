@@ -199,6 +199,7 @@ const STAT_COLORS = {
   blue: { border: '#B9D3EE', text: '#0B5FA5' },
   teal: { border: '#B5E3D3', text: '#0E7C66' },
   yellow: { border: '#F3D9A4', text: '#B26A00' },
+  orange: { border: '#F6C8A4', text: '#C2410C' },
   red: { border: '#F2C0C0', text: '#B42318' },
   gray: { border: '#E4E8EE', text: '#475467' },
 };

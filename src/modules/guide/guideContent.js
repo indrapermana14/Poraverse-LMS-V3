@@ -100,7 +100,7 @@ const PESERTA = [
       { title: 'Langkah 1: Buka Sertifikat', path: '/belajar/perkembangan?tab=sertifikat', marks: [
         ['Sertifikat', 'Tab Sertifikat', 'Ada di menu Pengembangan Saya.'],
         ['Segera kadaluarsa', 'Kartu status', 'Klik kartu untuk menampilkan sertifikat sesuai statusnya.'],
-        ['Tambah sertifikat', 'Tambah sertifikat', 'Klik, lalu pilih Klaim Learning Hour untuk kursus di luar Portaverse, atau Unggah sertifikat keahlian.'],
+        ['Tambah sertifikat', 'Tambah sertifikat', 'Klik, lalu pilih Klaim Learning Hour untuk kursus di luar Portaverse, atau Unggah sertifikat dan Isi manual untuk sertifikat yang hanya dicatat.'],
       ] },
       { title: 'Langkah 2: Isi data kursus', path: '/belajar/perkembangan?tab=sertifikat', prep: ['Tambah sertifikat', 'Klaim Learning Hour'], marks: [
         ['Nama kursus atau pelatihan', 'Nama kursus', 'Tulis sesuai sertifikat.'],
@@ -115,7 +115,7 @@ const PESERTA = [
       ] },
     ],
     table: ['Arti status klaim', [['Menunggu peninjauan Admin Corpu', 'Sedang diperiksa. LH belum bertambah.'], ['Disetujui / Aktif', 'LH sudah bertambah sebesar menit yang disetujui Admin (bisa berbeda dari yang Anda ajukan).'], ['Ditolak', 'Tampil "Klaim ini ditolak" beserta catatan Admin. Klik Perbaiki dan kirim ulang.'], ['Segera kadaluarsa', 'Masa berlaku sertifikat hampir habis.']]],
-    tips: ['Satu kursus hanya bisa diklaim sekali. Klaim dengan nama sama di tanggal yang bertumpuk, atau nomor sertifikat yang sama, ditolak sistem.', 'Riwayat penolakan tetap tersimpan saat Anda mengirim ulang, jadi Admin bisa melihat perbaikannya.', 'Sertifikat keahlian (tanpa kursus) diunggah lewat Unggah sertifikat keahlian.'],
+    tips: ['Satu kursus hanya bisa diklaim sekali. Klaim dengan nama sama di tanggal yang bertumpuk, atau nomor sertifikat yang sama, ditolak sistem.', 'Riwayat penolakan tetap tersimpan saat Anda mengirim ulang, jadi Admin bisa melihat perbaikannya.', 'Sertifikat yang tidak diklaim ditambahkan lewat Unggah sertifikat atau Isi manual. Tidak harus dari kursus Portaverse, dan Learning Hour tidak bertambah.'],
   },
   {
     id: 'p-wallet', title: 'Individual Wallet dan top up', path: '/belajar/perkembangan#individual-wallet', match: '/belajar/perkembangan',
@@ -515,11 +515,11 @@ const ADMIN = [
   },
   {
     id: 'a-kursus', title: 'Mengelola kursus dan kelas', path: '/crpu/kursus',
-    intro: 'Ringkasan dan daftar semua kursus terbit lengkap dengan status, periode, jam belajar, dan siapa yang membuatnya. Dari sini kursus atau kelas bisa di-freeze (ditutup sementara) atau diarsipkan.',
+    intro: 'Ringkasan dan daftar semua kursus beserta kelasnya, dari yang masih pengajuan sampai yang terbit atau diarsipkan, lengkap dengan status, periode, jam belajar, dan siapa yang membuatnya. Dari sini kursus atau kelas bisa di-freeze (ditutup sementara) atau diarsipkan.',
     flow: [['Admin', 'Lihat ringkasan'], ['Admin', 'Pilih kursus'], ['Admin', 'Lihat kelas dan peserta'], ['Admin', 'Tambah kelas, Freeze, atau Arsipkan']],
     shots: [
-      { title: 'Ringkasan Semua Kursus', path: '/crpu/kursus', marks: [['Total kursus', 'Ringkasan', 'Jumlah kursus, kelas, peserta, dan materi yang belum siap. Klik kartu Terbit, Freeze, atau Diarsipkan untuk menyaring tabel.'], ['Sembunyikan grafik', 'Grafik', 'Sebaran kursus per status, rumpun jabatan, dan penyelenggara. Bisa disembunyikan.']] },
-      { title: 'Daftar kursus', path: '/crpu/kursus', prep: ['Sembunyikan grafik'], scroll: 'Cari kursus atau penyelenggara', marks: [['Terbit', 'Status', 'Kursus Terbit, Freeze, atau Diarsipkan.'], ['Level evaluasi', 'Level evaluasi', 'Tampilkan kursus yang punya kelas dengan level itu.'], ['Cari kursus atau penyelenggara', 'Cari', 'Cari kursus atau penyelenggara.'], ['Status kursus', 'Tabel', 'Geser ke samping untuk kolom lain. Klik baris untuk membuka.'], ['Aksi status Komunikasi Radio', 'Aksi', 'Titik tiga di tiap baris: Freeze, Arsipkan, Aktifkan kembali, atau Pulihkan.']] },
+      { title: 'Ringkasan Semua Kursus', path: '/crpu/kursus', marks: [['Total kursus', 'Ringkasan', 'Jumlah kursus, kelas, dan peserta. Klik kartu Pengajuan, Terbit, Materi belum siap, Freeze, atau Diarsipkan untuk menyaring tabel; klik lagi untuk melepasnya.'], ['Sembunyikan grafik', 'Grafik', 'Sebaran kursus per status, rumpun jabatan, dan penyelenggara. Bisa disembunyikan.']] },
+      { title: 'Daftar kursus', path: '/crpu/kursus', prep: ['Sembunyikan grafik'], scroll: 'Cari kursus atau penyelenggara', marks: [['Status kursus', 'Status kursus', 'Pengajuan kursus (Draft sampai Dibatalkan) atau kursus disetujui (Terbit, Materi belum siap, Freeze, Diarsipkan).'], ['Kelas', 'Kelas', 'Pengajuan kelas baru menurut statusnya, atau kelas menurut status materinya.'], ['Level evaluasi', 'Level evaluasi', 'Tampilkan kursus yang punya kelas dengan level itu.'], ['Cari kursus atau penyelenggara', 'Cari', 'Cari kursus atau penyelenggara.'], ['Tampilkan kelas', 'Tampilkan kelas', 'Kelas tampil di bawah kursusnya. Klik baris kursus atau kelas untuk membukanya; geser tabel ke samping untuk kolom lain.'], ['Aksi status Komunikasi Radio', 'Aksi', 'Titik tiga di tiap baris: Freeze, Arsipkan, Aktifkan kembali, atau Pulihkan.']] },
       { title: 'Detail kursus', path: '/crpu/kursus/c88', marks: [
         ['Ubah info', 'Ubah info', 'Mengubah data kursus (bukan kelas).'],
         ['Tambah kelas', 'Tambah kelas', 'Kelas baru di kursus ini.'],
@@ -607,10 +607,10 @@ const ADMIN = [
   },
   {
     id: 'a-setuju', title: 'Persetujuan', path: '/crpu/persetujuan',
-    intro: 'Satu halaman untuk semua hal yang perlu Anda setujui: Klaim Learning Hour dan sertifikat keahlian pegawai, pembayaran kelas dari wallet, pendaftaran, dan top up.',
+    intro: 'Satu halaman untuk semua hal yang perlu Anda setujui: Klaim Learning Hour dan sertifikat pegawai, pembayaran kelas dari wallet, pendaftaran, dan top up.',
     flow: [['Peserta / Vendor', 'Mengajukan'], ['Admin', 'Periksa'], ['Admin', 'Setujui atau Tolak'], ['Sistem', 'Pengaju diberi tahu']],
     shots: [
-      { title: 'Halaman Persetujuan', path: '/crpu/persetujuan', marks: [['Klaim Learning Hour dan sertifikat keahlian', 'Klaim Learning Hour', 'Kursus di luar Portaverse dan sertifikat keahlian unggahan pegawai. Klik Periksa untuk meninjau.'], ['Periksa', 'Periksa', 'Membuka rincian klaim, berkas, dan isian keputusan.'], ['Pembayaran kelas dari wallet', 'Pembayaran kelas', 'Harga kelas CW/GW.']] },
+      { title: 'Halaman Persetujuan', path: '/crpu/persetujuan', marks: [['Klaim Learning Hour dan sertifikat', 'Klaim Learning Hour', 'Kursus di luar Portaverse dan sertifikat unggahan pegawai. Klik Periksa untuk meninjau.'], ['Periksa', 'Periksa', 'Membuka rincian klaim, berkas, dan isian keputusan.'], ['Pembayaran kelas dari wallet', 'Pembayaran kelas', 'Harga kelas CW/GW.']] },
       { title: 'Meninjau Klaim Learning Hour', path: '/crpu/persetujuan', prep: ['Periksa'], scroll: 'Setujui dan tambahkan LH', marks: [['Learning Hour disetujui', 'LH disetujui', 'Terisi dari klaim pegawai; boleh dikoreksi.'], ['Kompetensi terkait', 'Kompetensi terkait', 'Pilih minimal satu.'], ['Tipe pelatihan', 'Tipe pelatihan', 'Pelatihan, Seminar, Workshop, Sertifikasi, atau Penjenjangan.'], ['Sumber pelatihan', 'Sumber pelatihan', 'Pelindo atau Non-Pelindo. Workshop selalu Non-Pelindo.'], ['Setujui dan tambahkan LH', 'Setujui', 'LH pegawai langsung bertambah. Tolak mewajibkan catatan.']] },
       { title: 'Pendaftaran dan top up', path: '/crpu/persetujuan', scroll: 'Pendaftaran menunggu', marks: [['Pendaftaran menunggu', 'Pendaftaran', 'Pengajuan lama peserta di luar wajib kelas (CW/GW). Pengajuan baru tidak ada lagi.'], ['Setujui', 'Setujui', 'Peserta langsung bisa belajar.']] },
     ],
@@ -649,7 +649,7 @@ const ADMIN = [
     intro: 'Terbitkan sertifikat, atur template, dan kelola penandatangan.',
     flow: [['Admin', 'Daftarkan penandatangan'], ['Admin', 'Buat template dan pilih penandatangan'], ['Sistem', 'Terbit otomatis dengan tanda tangan QR Code'], ['Siapa pun', 'Pindai QR untuk mengecek keaslian']],
     shots: [
-      { title: 'Semua sertifikat', path: '/crpu/sertifikat', marks: [['Template', 'Template', 'Desain sertifikat.'], ['Menunggu persetujuan', 'Menunggu persetujuan', 'Unggahan pegawai.'], ['Buat sertifikat', 'Buat sertifikat', 'Terbitkan di luar kelas.'], ['Lihat rekap', 'Rekap', 'Sertifikat yang akan kadaluarsa.']] },
+      { title: 'Semua sertifikat', path: '/crpu/sertifikat', marks: [['Template', 'Template', 'Desain sertifikat.'], ['Menunggu persetujuan', 'Menunggu persetujuan', 'Unggahan pegawai.'], ['Buat sertifikat', 'Buat sertifikat', 'Di Semua sertifikat, klik Tambah sertifikat lalu Buat sertifikat.'], ['Lihat rekap', 'Rekap', 'Sertifikat yang akan kadaluarsa.']] },
       { title: 'Penandatangan', path: '/crpu/tanda-tangan', marks: [['Tambah penandatangan', 'Tambah', 'Pegawai terdaftar atau pejabat eksternal.'], ['Ubah', 'Ubah', 'Nama, NIPP, jabatan, dan instansi.'], ['Nonaktifkan', 'Nonaktifkan', 'Tidak bisa dipilih di template baru.']] },
     ],
   },
@@ -673,7 +673,7 @@ const SUPER = [
     intro: 'Menarik sertifikat dari SAP ke Portaverse.',
     flow: [['Superadmin', 'Jalankan sinkronisasi'], ['Sistem', 'Sertifikat masuk'], ['Pegawai', 'Diberi tahu']],
     shots: [{ title: 'Sinkronisasi SAP', path: '/admin/sinkronisasi', marks: [['Jalankan sinkronisasi', 'Jalankan', 'Data yang sudah ada tidak digandakan.']] }],
-    tips: ['Pengiriman sertifikat ke SAP masih menunggu integrasi.'],
+    tips: ['Pengiriman sertifikat ke SAP masih menunggu integrasi.', 'Admin Corpu Pusat dan Entitas juga bisa menjalankannya dari Sertifikat, Semua sertifikat, tombol Sinkronisasi. Admin Entitas hanya menarik data entitasnya.'],
   },
   X_QUBISA,
 ];

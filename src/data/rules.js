@@ -925,8 +925,30 @@ export const classTrainerIds = (k) => (Array.isArray(k?.trainerIds) ? k.trainerI
 // terdaftar tetap belajar, dan data kelasnya boleh diubah. Arsip = ditutup tetap.
 export const offCatalog = (x) => !!(x?.archived || x?.frozen);
 export const publishState = (x) => (x?.archived ? 'ARCHIVED' : x?.frozen ? 'FROZEN' : 'ACTIVE');
+// Status yang ditampilkan (catatan user 2026-12-10): kursus atau kelas terbit yang
+// materinya belum siap bukan "Terbit". Aksi Freeze/Arsipkan tetap memakai publishState.
+export const displayState = (x) => (publishState(x) === 'ACTIVE' && x?.contentReady === false ? 'NOT_READY' : publishState(x));
+const classOver = (k, today) => !!k.endDate && !k.noEndDate && k.endDate < today;
+// Kelas yang sudah lewat tidak perlu materi lagi.
+export const classContentReady = (k, today = new Date().toLocaleDateString('sv')) => k.contentStatus === 'READY' || classOver(k, today);
+// Kursus siap bila minimal satu kelas yang berjalan atau akan datang materinya siap. Semua
+// kelasnya sudah lewat: cukup satu yang pernah siap. Tanpa kelas: tidak dinilai.
+export function courseContentReady(classes = [], today = new Date().toLocaleDateString('sv')) {
+  const open = classes.filter((k) => !offCatalog(k) && k.salesResult?.result !== 'CANCELLED');
+  const next = open.filter((k) => !classOver(k, today));
+  const list = next.length ? next : open;
+  return !list.length || list.some((k) => k.contentStatus === 'READY');
+}
 export const PUBLISH_STATE = {
   ACTIVE: { label: 'Terbit', color: 'teal', hint: 'Tampil di katalog dan bisa didaftari' },
+  NOT_READY: { label: 'Materi belum siap', color: 'orange', hint: 'Sudah disetujui, tetapi belum ada kelas yang materinya siap' },
   FROZEN: { label: 'Freeze', color: 'yellow', hint: 'Ditutup sementara; tidak tampil di katalog' },
   ARCHIVED: { label: 'Diarsipkan', color: 'gray', hint: 'Tidak tampil di katalog dan tidak bisa didaftari' },
 };
+
+// Semua Kursus memuat pengajuan dan kursus disetujui (permintaan user 2026-12-10).
+export const SUBMISSION_STATES = ['DRAFT', 'IN_REVIEW', 'REVISION', 'REJECTED', 'CANCELLED'];
+export const COURSE_STATE = { ...Object.fromEntries(SUBMISSION_STATES.map((key) => [key, STATUS[key]])), ...PUBLISH_STATE };
+// Nilai filter status yang mencakup semua pengajuan sekaligus.
+export const ALL_SUBMISSIONS = 'SUBMISSION';
+export const matchesCourseState = (c, status) => !status || (status === ALL_SUBMISSIONS ? c.kind === 'submission' : c.state === status);

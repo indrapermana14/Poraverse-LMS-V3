@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CLAIM_STATUS, getCertRecord, trainingSourceLabel, verifyPath } from '@/data/certApi';
+import { CLAIM_STATUS, getCertRecord, isLhClaim, trainingSourceLabel, verifyPath } from '@/data/certApi';
 import {
   Alert,
   Badge,
@@ -28,8 +28,6 @@ import CertificateStage, { certVars, channelTemplate, downloadStage } from './ce
 import { ClaimDecisionFacts, ClaimDocuments, ClaimFormModal, ClaimRejections, ClaimReviewPanel, claimPeriod, claimedMinutes } from './ClaimLH';
 
 export { claimedMinutes };
-// Nama lama form "Tambah sertifikat luar"; sekarang form Klaim Learning Hour.
-export const AddExternalModal = ClaimFormModal;
 
 export const VERIFICATION = {
   PENDING: { label: 'Menunggu persetujuan Admin', color: 'yellow' },
@@ -39,7 +37,7 @@ export const VERIFICATION = {
 
 // Klaim Learning Hour (unggahan pegawai dari luar LMS) memakai istilah klaim;
 // sertifikat keahlian tetap memakai istilah persetujuan.
-export const isClaim = (r) => r?.source === 'EKSTERNAL';
+export const isClaim = isLhClaim;
 export const verificationInfo = (r) => (r?.verification ? (isClaim(r) ? CLAIM_STATUS : VERIFICATION)[r.verification] : null);
 
 export function RecordStatusBadge({ r }) {
@@ -70,6 +68,7 @@ export function ChannelBadge({ source }) {
 
 // LH sertifikat luar LMS: yang diajukan selama menunggu, yang disetujui setelahnya.
 export const hoursLabel = (r) => {
+  if (r.noLearningHour || r.source === 'KEAHLIAN') return 'Tidak ditambahkan';
   const claimed = claimedMinutes(r);
   if (r.verification === 'PENDING') return claimed ? `${formatDetik(claimed * 60)} diajukan, belum ditambahkan` : 'Belum diisi';
   if (r.verification === 'REJECTED') return 'Tidak ditambahkan';
@@ -94,7 +93,6 @@ export function CertDetailModal({ id, onClose, canVerify = false }) {
   const [error, setError] = useState(null);
   const [fixing, setFixing] = useState(false);
   const tpl = r ? r.template || channelTemplate(r) : null;
-  const keahlian = r?.source === 'KEAHLIAN';
   const claim = isClaim(r);
   const pending = r?.verification === 'PENDING';
   const reviewing = canVerify && pending && claim;
@@ -108,7 +106,7 @@ export function CertDetailModal({ id, onClose, canVerify = false }) {
       setError('Tuliskan alasan penolakan, minimal 10 huruf');
       return;
     }
-    verify.mutate({ scope, id: r.id, approve, note, keahlian }, { onSuccess: () => setNote('') });
+    verify.mutate({ scope, id: r.id, approve, note, keahlian: !claim }, { onSuccess: () => setNote('') });
   };
 
   return (
@@ -215,10 +213,10 @@ export function CertDetailModal({ id, onClose, canVerify = false }) {
             {canVerify && pending && !claim && (
               <Paper p="md" sx={{ border: '1px solid #F3D9A4', borderRadius: 12, background: '#FFFBF2' }}>
                 <Text weight={600} size="sm">
-                  Persetujuan sertifikat keahlian
+                  Persetujuan sertifikat
                 </Text>
                 <Text size="xs" color="dimmed" mb="sm">
-                  {`Periksa berkas ${r.fileName}. Setelah disetujui, sertifikat tercatat di portofolio pegawai. Learning Hour tidak bertambah karena sudah dihitung dari kelasnya.`}
+                  {`Periksa berkas ${r.fileName}. Setelah disetujui, sertifikat tercatat di portofolio pegawai. Learning Hour tidak bertambah${r.classId ? ' karena sudah dihitung dari kelasnya' : ' karena pegawai tidak mengajukan klaim Learning Hour'}.`}
                 </Text>
                 <Textarea
                   placeholder="Catatan untuk pegawai (wajib minimal 10 huruf bila ditolak)"

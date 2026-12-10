@@ -11,6 +11,7 @@ project: rebuild-lms-v2
 
 - **Sedang dikerjakan:** catatan user setelah demo, 4 fase ([[2026-11-18-catatan-user-dan-fase-1]]). Fase 1–4 selesai (Fase 4: [[2026-11-19-fase-4-master-vendor-dan-subcon]]).
 - **Langkah berikutnya:**
+  - Tambah sertifikat tanpa kelas, Sinkronisasi untuk Admin Corpu, dan Sertifikat saya seperti Pengembangan Saya selesai sebagai 1.29.0 ([[2026-12-10-sertifikat-tanpa-kelas-dan-sinkronisasi-admin]]), dirilis ke `main` 2026-12-10. Termasuk Semua Kursus yang memuat pengajuan dan kelas ([[2026-12-10-semua-kursus-memuat-pengajuan]]; draft Vendor disembunyikan, dikonfirmasi user) dan status kursus Materi belum siap ([[2026-12-10-status-materi-belum-siap]]; tetap tampil di katalog, dikonfirmasi user); tanyakan apakah absensi tatap muka dicatat per hari.
   - Analitik Katalog Qubisa selesai sebagai 1.28.0 ([[2026-12-10-analitik-katalog-qubisa]]). Cara hitung penagihan dan pendapatan sudah dikonfirmasi user.
   - Integrasi Qubisa selesai sebagai 1.27.0 ([[2026-12-10-integrasi-qubisa]]). Konfirmasi tafsiran: biaya wallet = harga Qubisa × kuota, cara masuk peserta ke Qubisa, unduh berkas sertifikat.
   - Halaman masuk, aktivasi akun, dan registrasi undangan baru selesai sebagai 1.26.0 ([[2026-12-10-masuk-aktivasi-undangan]]). Tunggu masukan user atas tampilan peta; minta rumusan strategi resmi Pelindo untuk panel kanan.
@@ -31,7 +32,7 @@ project: rebuild-lms-v2
 - **Prototype tayang:** https://poraverse-lms-v3.vercel.app (deploy otomatis dari `main`).
 - **Figma:** file "Portaverse LMS – Redesign UI": fondasi, 11 komponen, layar 01–06. Ikon SVG ada di `design/icons/`. Layar 07–10 tertunda karena batas Figma MCP Starter.
 - **Versi prototype:** lihat `CHANGELOG.md` / menu Riwayat Versi ([[2026-11-30-versioning]]).
-- **Terakhir diperbarui:** 2026-12-10 (analitik Katalog Qubisa, versi 1.28.0)
+- **Terakhir diperbarui:** 2026-12-10 (Semua Kursus memuat pengajuan dan kelas, versi 1.29.0)
 
 ## Log
 
@@ -55,6 +56,54 @@ project: rebuild-lms-v2
 - hal yang perlu ditanyakan ke tim/klien
 
 -->
+
+### 2026-12-10 — Semua Kursus memuat pengajuan dan kelas (versi 1.29.0)
+
+**Tujuan:** semua kursus dan kelas, apa pun statusnya, tampil di Semua Kursus dan bisa disaring.
+
+**Dikerjakan:**
+- Baris pengajuan kursus (termasuk Qubisa) dan baris kelas di bawah kursusnya (`src/data/api.js`, `src/data/qubisaApi.js`, `src/modules/crpu/pages/AdminCourses.jsx`).
+- Filter Status kursus (pengganti tab) dan filter Kelas (pengajuan kelas baru, materi); kartu Pengajuan di dashboard (`CourseDashboard.jsx`).
+- Panduan, tanya jawab, dan sasaran tur disesuaikan; warna `orange` ditambahkan di `StatCard` (`src/components/ui.jsx`).
+
+**Keputusan:**
+- [[2026-12-10-semua-kursus-memuat-pengajuan]]. Draft Vendor yang belum dikirim tidak tampil (dikonfirmasi user).
+
+**Belum selesai / catatan untuk sesi berikutnya:**
+- Gambar panduan Semua Kursus belum dibuat ulang (`scripts/panduan-gambar.mjs`).
+
+### 2026-12-10 — Status kursus Materi belum siap (versi 1.29.0)
+
+**Tujuan:** kursus yang materinya belum siap tidak lagi berstatus Terbit.
+
+**Dikerjakan:**
+- Status Materi belum siap: tab, kartu, dan grafik di Semua Kursus, detail kursus/kelas, Kursus Saya Vendor (`src/data/rules.js`, `src/data/api.js`, `src/components/CourseFacts.jsx`, `AdminCourses.jsx`, `CourseDashboard.jsx`, `AdminCourseDetail.jsx`, `VendorCourses.jsx`).
+- Kartu lama "Materi belum siap" (jumlah kelas) diganti kartu status (jumlah kursus); jumlah kelas tetap di kolom Materi.
+
+**Keputusan:**
+- Terbit bila minimal satu kelas berjalan/akan datang materinya siap: [[2026-12-10-status-materi-belum-siap]].
+- Kursus Materi belum siap tetap tampil di katalog dan bisa didaftari (dikonfirmasi user).
+
+**Belum selesai / catatan untuk sesi berikutnya:**
+- Absensi kelas tatap muka per hari atau per chapter belum dijawab.
+
+### 2026-12-10 — Tambah sertifikat, Sinkronisasi Admin, Sertifikat saya (versi 1.29.0)
+
+**Dikerjakan:**
+- `CertUpload.jsx`: `AddCertificateMenu`, modal unggah tanpa wajib kelas, mode isi manual; `certApi.js` (`isLhClaim`, `getCertPeople`, `noLearningHour`); label di `CertDialogs.jsx`, `Approvals.jsx`, `growth.js`.
+- `CertRecordsTab.jsx`: bilah satu baris, tombol Sinkronisasi, menu Tambah sertifikat (`CertificateMenu`: Buat dan Unggah sertifikat); `syncCertificates` terbuka untuk Admin Corpu sesuai cakupan.
+- `MyCertificates.jsx`: memakai `CertificateHistory` (dipindah dari `MyGrowth.jsx`); kartu sertifikat lama dan `LearnerCertificatesPage` (tidak terpakai) dihapus.
+- Filter Periode di Sertifikat dan Semua sertifikat memakai `PeriodPicker` dan menyaring menurut tanggal terbit saja (disetujui user). Diperiksa: Tahun ini 27 dari 51 sertifikat (Pusat), 12 dari 17 (Entitas).
+- Kategori template sertifikat menjadi tiga (`TEMPLATE_CATEGORIES` di `seedExtra.js`); satu kategori per template; data lama dipindah oleh `splitOldTemplates` (template Pelatihan dipecah jadi dua).
+- Panduan, FAQ, dan tur disesuaikan.
+
+**Keputusan:** [[2026-12-10-sertifikat-tanpa-kelas-dan-sinkronisasi-admin]].
+
+**Diperiksa (browser):** Peserta unggah tanpa kelas → Admin Pusat menyetujui; Admin Pusat isi manual dan unggah untuk pegawai tanpa kelas; sinkronisasi Pusat (+5) dan Entitas (+1, hanya entitasnya); Sertifikat saya Pusat dan Entitas; 375 px tanpa gulir samping; `vite build` lolos.
+
+Lewat fungsi data: nomor ganda ditolak, unggah ulang setelah ditolak, klaim LH atas sertifikat yang sudah dicatat tidak menggandakan. Vendor wajib memilih kelas; Vendor dan Subcon tidak punya tombol Sinkronisasi.
+
+**Catatan:** Admin Entitas contoh (Sari) belum punya sertifikat sehingga Sertifikat saya kosong.
 
 ### 2026-12-10 — Penandatangan template sertifikat Versi 1 (versi 1.28.0)
 

@@ -3,7 +3,7 @@
 // lewat kartu "Buka" di bawah analitik.
 import { useMemo, useState } from 'react';
 import { Alert, Anchor, Box, Button, Group, Modal, Paper, Select, SimpleGrid, Stack, Table, Text, ThemeIcon, UnstyledButton } from '@mantine/core';
-import { DateRangePicker } from '@mantine/dates';
+import PeriodPicker from '@/components/PeriodPicker';
 import { IconCalendarDue, IconCertificate, IconChevronRight, IconClockExclamation, IconFileSpreadsheet, IconLayoutGrid, IconListDetails, IconShieldCheck, IconUserCircle, IconX } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { ENTITIES } from '@/data/seed';
@@ -132,8 +132,7 @@ export default function CertOverview({ onOpen }) {
   const { data, isLoading } = useCertRecords();
   const recap = useExpiryRecap();
   const [entity, setEntity] = useState('ALL');
-  // Periode sertifikat: tanggal awal = batas terbit, tanggal akhir = batas berakhir
-  // (sama dengan filter di Semua sertifikat, versi 1.12.1).
+  // Periode menurut tanggal terbit, sama dengan filter di Semua sertifikat.
   const [range, setRange] = useState([null, null]);
   const [breakdown, setBreakdown] = useState(null);
   const [recapOpen, setRecapOpen] = useState(false);
@@ -144,7 +143,7 @@ export default function CertOverview({ onOpen }) {
     return (data?.rows || []).filter((r) => {
       if (entity !== 'ALL' && r.entityId !== entity) return false;
       if (start && (r.issuedAt || '') < start) return false;
-      if (end && (!r.expiresAt || r.expiresAt > end)) return false;
+      if (end && (!r.issuedAt || r.issuedAt > end)) return false;
       return true;
     });
   }, [data, entity, range]);
@@ -154,7 +153,7 @@ export default function CertOverview({ onOpen }) {
   const expiring = rows.filter((r) => r.status === 'EXPIRING');
   const pending = rows.filter((r) => r.verification === 'PENDING').length;
   const filtersOn = entity !== 'ALL' || range[0] || range[1];
-  const periodNote = range[0] || range[1] ? `terbit sejak ${range[0] ? formatDate(toDateString(range[0])) : '-'}, berakhir paling lambat ${range[1] ? formatDate(toDateString(range[1])) : '-'}` : 'semua periode';
+  const periodNote = range[0] || range[1] ? `terbit ${range[0] ? formatDate(toDateString(range[0])) : '-'} sampai ${range[1] ? formatDate(toDateString(range[1])) : '-'}` : 'semua periode';
   const decemberYear = dayjs().year();
   const opens = [
     { tab: 'semua', icon: IconListDetails, title: 'Semua sertifikat', desc: 'Cari per pegawai atau kursus, filter, dan unduh Excel' },
@@ -175,17 +174,12 @@ export default function CertOverview({ onOpen }) {
               sx={{ width: 190, maxWidth: '100%' }}
             />
           )}
-          <DateRangePicker
-            label="Periode sertifikat"
+          <PeriodPicker
+            label="Periode terbit"
             placeholder="Semua periode"
-            description="Tanggal awal = terbit, tanggal akhir = berakhir"
-            locale="id"
-            inputFormat="D MMM YYYY"
-            labelSeparator="–"
             value={range}
             onChange={setRange}
             clearable
-            allowSingleDateInRange
             sx={{ width: 260, maxWidth: '100%' }}
           />
           {filtersOn && (

@@ -9,6 +9,7 @@ import {
   RESPONDENT_DIRECTORY,
   buildCertRecords,
   buildCertTemplates,
+  OLD_TEMPLATE_CATEGORY,
 } from './seedExtra';
 import { backfillNotifications } from './notifBackfill';
 import { alignSampleTargets } from './targets';
@@ -1974,6 +1975,30 @@ function mergeClassCategories(db) {
   return changed;
 }
 
+// Kategori template → Kehadiran, Kelulusan, Sertifikasi (catatan user 2026-12-10), satu
+// kategori per template. Template Pelatihan dipecah: yang lama menjadi Kehadiran, dan
+// salinannya Kelulusan. Dijalankan sekali supaya salinan yang dihapus tidak muncul lagi.
+function splitOldTemplates(db) {
+  if (db.templateCategoriesAt) return false;
+  db.templateCategoriesAt = '2026-12-10';
+  const toOne = (t) => {
+    const cat = t.categories?.[0] || t.category;
+    delete t.categories;
+    t.category = cat === 'pelatihan' ? 'kehadiran' : OLD_TEMPLATE_CATEGORY[cat] || cat || 'kehadiran';
+  };
+  Object.values(db.templateVersions || {}).forEach(toOne);
+  db.certTemplates = (db.certTemplates || []).flatMap((t) => {
+    // tpl5 = template contoh Pelatihan, yang di sebagian browser sudah berkategori baru.
+    const both = t.categories?.length > 1 || t.category === 'pelatihan' || t.id === 'tpl5';
+    const id = `${t.id}-lulus`;
+    toOne(t);
+    if (!both || db.certTemplates.some((x) => x.id === id)) return [t];
+    const { versionId, ...copy } = JSON.parse(JSON.stringify(t));
+    return [t, { ...copy, id, title: `${t.title} (Kelulusan)`, category: 'kelulusan', isDefault: false }];
+  });
+  return true;
+}
+
 export function upgradeDb(db) {
   let changed = false;
   if (!db.certTemplates) {
@@ -1982,6 +2007,8 @@ export function upgradeDb(db) {
     db.certSync = { lastAt: '2026-11-01T07:00:00', pooled: [] };
     changed = true;
   }
+  // Harus sebelum normalizeAll, yang mencocokkan template dengan kelas.
+  if (splitOldTemplates(db)) changed = true;
   if (normalizeAll(db)) changed = true;
   if (mergeClassCategories(db)) changed = true;
   // Desain template format lama → format komponen (versi 2), termasuk salinan

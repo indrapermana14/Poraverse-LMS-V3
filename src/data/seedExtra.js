@@ -16,14 +16,16 @@ export function pageSize(orientation, size) {
   return orientation === 'PORTRAIT' ? { w: p.h, h: p.w } : { w: p.w, h: p.h };
 }
 
-// Jenis template. `certType` = jenis sertifikat kelas yang boleh memakainya.
+// Kategori template (catatan user 2026-12-10: hanya tiga). `certType` = jenis sertifikat
+// kelas yang boleh memakainya; `certName` = jenis yang tercetak di sertifikat.
 export const TEMPLATE_CATEGORIES = {
-  kehadiran: { label: 'Sertifikat Kehadiran', certType: 'attendance' },
-  pelatihan: { label: 'Sertifikat Pelatihan', certType: 'attendance' },
-  webinar: { label: 'Sertifikat Webinar', certType: 'attendance' },
-  kelulusan: { label: 'Sertifikat Kelulusan', certType: 'completion' },
-  kompetensi: { label: 'Sertifikat Kompetensi', certType: 'completion' },
+  kehadiran: { label: 'Kehadiran', certName: 'Sertifikat Kehadiran', certType: 'attendance' },
+  kelulusan: { label: 'Kelulusan', certName: 'Sertifikat Kelulusan', certType: 'completion' },
+  sertifikasi: { label: 'Sertifikasi', certName: 'Sertifikat Kompetensi', certType: 'completion' },
 };
+// Kategori lama → kategori sekarang. Pelatihan tidak ada di sini karena dipecah menjadi
+// template Kehadiran dan Kelulusan (lihat splitOldTemplates di seed.js).
+export const OLD_TEMPLATE_CATEGORY = { webinar: 'kehadiran', kompetensi: 'sertifikasi' };
 
 export const SIGNER_PRESETS = [
   { id: 'sg1', name: 'Ir. Hendra Wijaya, M.T.', title: 'Kepala Pelindo Corporate University', heading: 'PELINDO CORPORATE UNIVERSITY' },
@@ -118,9 +120,10 @@ export function buildCertTemplates() {
   return [
     template('tpl1', { isDefault: true, title: 'Kehadiran Standar Corpu', desc: 'Sertifikat kehadiran untuk semua kelas Corporate University.', category: 'kehadiran', theme: 0, validity: { lifetime: true, value: 0, unit: 'YEAR' } }),
     template('tpl2', { isDefault: true, title: 'Kelulusan Standar Corpu', desc: 'Sertifikat kelulusan kelas dengan post-test.', category: 'kelulusan', theme: 1, designTitle: 'SERTIFIKAT KELULUSAN' }),
-    template('tpl3', { title: 'Kompetensi Operasional', desc: 'Sertifikat uji kompetensi alat dan operasi terminal, berlaku 4 tahun.', category: 'kompetensi', theme: 2, signerPresetId: 'sg2', designTitle: 'SERTIFIKAT KOMPETENSI' }),
-    template('tpl4', { title: 'Webinar Corpu', desc: 'Sertifikat webinar dan sharing session.', category: 'webinar', theme: 3, validity: { lifetime: true, value: 0, unit: 'YEAR' } }),
-    template('tpl5', { title: 'Pelatihan Lama 2024', desc: 'Desain lama, tidak dipakai lagi.', category: 'pelatihan', theme: 0, status: 'INACTIVE', updatedAt: '2024-12-02T10:00:00' }),
+    template('tpl3', { title: 'Kompetensi Operasional', desc: 'Sertifikat uji kompetensi alat dan operasi terminal, berlaku 4 tahun.', category: 'sertifikasi', theme: 2, signerPresetId: 'sg2', designTitle: 'SERTIFIKAT KOMPETENSI' }),
+    template('tpl4', { title: 'Webinar Corpu', desc: 'Sertifikat webinar dan sharing session.', category: 'kehadiran', theme: 3, validity: { lifetime: true, value: 0, unit: 'YEAR' } }),
+    template('tpl5', { title: 'Pelatihan Lama 2024', desc: 'Desain lama, tidak dipakai lagi.', category: 'kehadiran', theme: 0, status: 'INACTIVE', updatedAt: '2024-12-02T10:00:00' }),
+    template('tpl5-lulus', { title: 'Pelatihan Lama 2024 (Kelulusan)', desc: 'Desain lama, tidak dipakai lagi.', category: 'kelulusan', theme: 0, status: 'INACTIVE', updatedAt: '2024-12-02T10:00:00' }),
     template('tpl6', { title: 'Kelulusan PT Mitra Latih Nusantara', desc: 'Template milik Vendor untuk kelas yang diselenggarakan Vendor.', category: 'kelulusan', theme: 2, ownerType: 'vendor', ownerVendorId: 'v1', entityId: 'e1', signerPresetId: 'sg4', updatedBy: 'Vendor', designTitle: 'SERTIFIKAT KELULUSAN' }),
   ];
 }

@@ -24,7 +24,7 @@ export default function StepBar({ steps, step, onStep, done }) {
             })}
           >
             <ThemeIcon radius="xl" size={26} color={isDone ? 'teal' : 'pelindo'} variant={active || isDone ? 'filled' : 'light'}>
-              {isDone ? <IconCheck size={15} /> : <Text size="xs" weight={700}>{s.n}</Text>}
+              {isDone ? <IconCheck size={15} /> : <Text size="xs" weight={700}>{s.text ?? s.n}</Text>}
             </ThemeIcon>
             <Text size="sm" weight={active ? 700 : 500} color={active ? 'pelindo' : undefined}>
               {s.label}
