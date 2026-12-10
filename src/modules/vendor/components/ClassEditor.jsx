@@ -94,6 +94,7 @@ function Hint({ children }) {
 // Form satu kelas berisi seluruh atribut kelas LMS lama. Isian yang saling
 // terkait dikunci otomatis lewat applyClassRules (mis. Target Wajib Kelas).
 export default function ClassEditor({
+  maker = null,
   value,
   index,
   onChange,
@@ -491,7 +492,7 @@ export default function ClassEditor({
         ) : (
           <Stack spacing="md">
             <Box sx={{ maxWidth: 520 }}>
-              <SubconSelect cls={value} onChange={(p) => patch(p)} vendorId={vendorId} organizerType={organizerType} />
+              <SubconSelect cls={value} onChange={(p) => patch(p)} vendorId={vendorId} organizerType={organizerType} maker={maker} />
             </Box>
             <TrainerPicker
               value={classTrainerIds(value)}

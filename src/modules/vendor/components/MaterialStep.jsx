@@ -1,13 +1,13 @@
 import { Alert, Badge, Box, Group, SegmentedControl, Select, Stack, Text, UnstyledButton } from '@mantine/core';
 import { IconInfoCircle } from '@tabler/icons-react';
 import { useAllSubcons, useScope } from '@/data/hooks';
-import { draftContent, inScope, missingClassMaterial, classDisplayName } from '@/data/rules';
+import { draftContent, inScope, makerName, missingClassMaterial, classDisplayName } from '@/data/rules';
 import RevisionNotes from '@/components/RevisionNotes';
 import { SectionLabel, Surface } from '@/components/ui';
 import MaterialWorkspace from '@/modules/content/MaterialWorkspace';
 
-function modeLabel(cls) {
-  if (cls.materialMode === 'self') return `Dikerjakan Vendor · ${(cls.chapters || []).length} chapter`;
+function modeLabel(cls, maker) {
+  if (cls.materialMode === 'self') return `Dikerjakan ${maker} · ${(cls.chapters || []).length} chapter`;
   if (cls.materialMode === 'subcon') return 'Diserahkan ke Subcon';
   return 'Belum dipilih';
 }
@@ -38,7 +38,7 @@ export function ClassMaterial({ cls, index, classes, onChange, sub, notes, showE
           value={cls.materialMode || ''}
           onChange={(v) => onChange({ ...cls, materialMode: v, subconId: v === 'self' ? '' : cls.subconId })}
           data={[
-            { value: 'self', label: 'Kerjakan sendiri (Vendor)' },
+            { value: 'self', label: `Kerjakan sendiri (${makerName(scope)})` },
             { value: 'subcon', label: 'Serahkan ke Subcon' },
           ]}
           disabled={!canEdit}
@@ -89,6 +89,7 @@ export function ClassMaterial({ cls, index, classes, onChange, sub, notes, showE
 // Langkah "Materi" di pengajuan kursus: daftar kelas di kiri, materi kelas terpilih di kanan.
 export default function MaterialStep({ classes, selected, onSelect, onChangeClass, sub, notes, showErrors }) {
   const cls = classes[selected];
+  const maker = makerName(useScope());
   const sources = (i) =>
     classes
       .map((c, j) => ({ key: c.key, name: classDisplayName(classes, j), content: draftContent(c), mode: c.materialMode, j }))
@@ -116,7 +117,7 @@ export default function MaterialStep({ classes, selected, onSelect, onChangeClas
                 {classDisplayName(classes, i)}
               </Text>
               <Text size="xs" color="dimmed">
-                {modeLabel(c)}
+                {modeLabel(c, maker)}
               </Text>
               <Group spacing={6} mt={6}>
                 {miss === 0 ? (

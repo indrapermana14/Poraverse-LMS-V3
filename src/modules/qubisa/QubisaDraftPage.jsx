@@ -3,6 +3,7 @@
 // di kursus terbit: satu layar, seperti Tambah kelas.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Badge, Box, Button, Grid, Group, Modal, SimpleGrid, Stack, Text, TextInput, Textarea } from '@mantine/core';
+import { showNotification } from '@mantine/notifications';
 import { IconAlertCircle, IconAlertTriangle, IconArrowLeft, IconArrowRight, IconCheck, IconCircleCheck, IconSend, IconTrash, IconWorldUpload } from '@tabler/icons-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { formatDateTime } from '@/data/format';
@@ -14,7 +15,7 @@ import SubmissionSummary, { CourseSummary } from '@/components/SubmissionSummary
 import { EmptyState, PageHeader, PageLoader, SectionLabel, Surface } from '@/components/ui';
 import BatchStep from '@/modules/vendor/components/BatchStep';
 import CourseForm from '@/modules/vendor/components/CourseForm';
-import { SaveIndicator } from '@/modules/vendor/pages/SubmissionEditor';
+import { BAR_ACTIONS_SX, BAR_SX, SaveDraftButton } from '@/modules/vendor/pages/SubmissionEditor';
 import { QubisaStatusBadge, basePath } from './QubisaBits';
 
 function ReviewBox({ d }) {
@@ -131,7 +132,7 @@ export default function QubisaDraftPage() {
   const submit = useSubmitQubisaDraft();
   const del = useDeleteQubisaDraft();
   const [form, setForm] = useState(null);
-  const [savedAt, setSavedAt] = useState(null);
+  const [savingDraft, setSavingDraft] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [selected, setSelected] = useState(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -141,7 +142,6 @@ export default function QubisaDraftPage() {
   useEffect(() => {
     if (data && (!form || form.id !== data.id)) {
       setForm({ id: data.id, course: data.course, classes: data.classes });
-      setSavedAt(data.updatedAt);
     }
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -192,13 +192,25 @@ export default function QubisaDraftPage() {
     const next = { ...form, ...patch };
     setForm(next);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => persist(next, { onSuccess: (at) => setSavedAt(at) }), 500);
+    timer.current = setTimeout(() => persist(next), 500);
   };
   // Isian terkunci selalu dikembalikan ke data Qubisa.
   const setClasses = (list) => update({ classes: list.map((x, i) => qubisaClassForm(data.catalog, x, data.batchStart + i + 1)).filter(Boolean) });
   const flushThen = (fn) => {
     clearTimeout(timer.current);
     persist(form, { onSuccess: fn });
+  };
+  const saveNow = async () => {
+    clearTimeout(timer.current);
+    setSavingDraft(true);
+    try {
+      await save.mutateAsync({ id, course: form.course, classes: form.classes });
+      showNotification({ color: 'teal', title: 'Draft disimpan', message: 'Anda bisa melanjutkan kapan saja.' });
+    } catch {
+      showNotification({ color: 'red', title: 'Draft belum tersimpan', message: 'Coba klik Simpan draft lagi.' });
+    } finally {
+      setSavingDraft(false);
+    }
   };
   const jump = ({ step: s, index, field }) => {
     setShowErrors(true);
@@ -240,7 +252,6 @@ export default function QubisaDraftPage() {
         actions={
           editable ? (
             <>
-              <SaveIndicator state={save.isLoading ? 'saving' : 'saved'} savedAt={savedAt} />
               {data.status === 'DRAFT' && (
                 <Button
                   variant="subtle"
@@ -251,9 +262,6 @@ export default function QubisaDraftPage() {
                   Hapus draft
                 </Button>
               )}
-              <Button variant="default" onClick={() => flushThen(() => navigate(`${base}/qubisa`))}>
-                Simpan dan keluar
-              </Button>
             </>
           ) : (
             <QubisaStatusBadge status={data.status} size="lg" />
@@ -327,7 +335,7 @@ export default function QubisaDraftPage() {
   );
   const bottomBar = (
     <Surface mt="lg" sx={{ position: 'sticky', bottom: 16, zIndex: 10, '@media (max-width: 768px)': { padding: 10, bottom: 8 }, '& button': { flexShrink: 0 } }}>
-      <Group position="apart" noWrap spacing="sm" sx={{ '@media (max-width: 600px)': { flexWrap: 'wrap' } }}>
+      <Group position="apart" noWrap spacing="sm" sx={BAR_SX}>
         {!isClass && (
           <Button variant="default" leftIcon={<IconArrowLeft size={16} />} onClick={() => setStep(step - 1)} disabled={step === 1}>
             Kembali
@@ -337,15 +345,18 @@ export default function QubisaDraftPage() {
           {isClass ? '' : `Langkah ${step} dari 3 · `}
           {stepMissing ? `${stepMissing} isian wajib ${isClass || step === 3 ? 'belum lengkap' : 'lagi di langkah ini'}` : isClass || step === 3 ? 'semua isian wajib lengkap' : 'langkah ini sudah lengkap'}
         </Text>
-        {!isClass && step < 3 ? (
-          <Button rightIcon={<IconArrowRight size={16} />} onClick={() => setStep(step + 1)}>
-            Lanjut
-          </Button>
-        ) : (
-          <Button leftIcon={<SendIcon size={16} />} onClick={tryConfirm}>
-            {sendLabel}
-          </Button>
-        )}
+        <Group spacing="sm" noWrap sx={BAR_ACTIONS_SX}>
+          <SaveDraftButton loading={savingDraft} onClick={saveNow} />
+          {!isClass && step < 3 ? (
+            <Button rightIcon={<IconArrowRight size={16} />} onClick={() => setStep(step + 1)}>
+              Lanjut
+            </Button>
+          ) : (
+            <Button leftIcon={<SendIcon size={16} />} onClick={tryConfirm}>
+              {sendLabel}
+            </Button>
+          )}
+        </Group>
       </Group>
     </Surface>
   );

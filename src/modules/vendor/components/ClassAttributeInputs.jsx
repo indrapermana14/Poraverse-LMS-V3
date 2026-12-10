@@ -23,7 +23,7 @@ import {
 import { IconFileText, IconPencil, IconPhotoPlus, IconTargetArrow, IconTrash, IconUpload, IconX } from '@tabler/icons-react';
 import { useAllSubcons, useLmsWallets, useScope, useVendorContacts } from '@/data/hooks';
 import ContactBookModal from './ContactBookModal';
-import { entityName, inScope } from '@/data/rules';
+import { entityName, inScope, makerName } from '@/data/rules';
 import { uid } from '@/data/db';
 import { RESPONDENT_DIRECTORY } from '@/data/seedExtra';
 import { DOC_LIMIT, IMAGE_LIMIT, TARGET_GROUPS, TARGET_POSITIONS, emptyTarget, targetCount } from '@/data/classOptions';
@@ -412,7 +412,8 @@ export function SubconPriceField({ cls, onChange, error, disabled, compact = fal
 }
 
 // ---- Subcon penyusun materi (sinkron dengan langkah Materi) ----
-export function SubconSelect({ cls, onChange, vendorId, organizerType, compact = false, error }) {
+// maker: pembuat kelas bila bukan akun yang sedang membuka (Admin mengubah kelas terbit milik Vendor).
+export function SubconSelect({ cls, onChange, vendorId, organizerType, maker = null, compact = false, error }) {
   const scope = useScope();
   const subcons = useAllSubcons();
   const options = (subcons.data?.subcons || [])
@@ -424,10 +425,10 @@ export function SubconSelect({ cls, onChange, vendorId, organizerType, compact =
     <Select
       id="field-subconId"
       label={compact ? undefined : 'Nama Subcon'}
-      description={compact ? undefined : 'Wajib bila materi diserahkan ke Subcon. Pilih "Tanpa Subcon" bila materi disusun sendiri.'}
+      description={compact ? undefined : 'Wajib bila materi diserahkan ke Subcon. Pilih "Kerjakan sendiri" bila materi disusun sendiri.'}
       placeholder="Pilih Subcon"
       size={compact ? 'xs' : 'sm'}
-      data={[{ value: 'self', label: 'Kerjakan sendiri (Vendor)' }, ...options]}
+      data={[{ value: 'self', label: `Kerjakan sendiri (${maker || makerName(scope)})` }, ...options]}
       value={value}
       onChange={(v) =>
         onChange(v === 'self' ? { materialMode: 'self', subconId: '' } : v ? { materialMode: 'subcon', subconId: v } : { materialMode: '', subconId: '' })

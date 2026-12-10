@@ -816,6 +816,9 @@ export function scopeFor(user) {
   return { role: user.role, kind: 'peserta' };
 }
 
+// Pembuat kursus/kelas menurut akun yang sedang mengisi form; dipakai label "Kerjakan sendiri".
+export const makerName = (scope) => (scope?.role === 'superadmin' ? 'Superadmin' : scope?.kind === 'admin' ? 'Admin Corpu' : 'Vendor');
+
 export const inScope = (scope, entityId) => !!scope?.entityIds?.includes(entityId);
 
 export const PARTNER_STATUS = {

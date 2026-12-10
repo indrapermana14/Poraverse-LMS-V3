@@ -185,6 +185,7 @@ function ClassDrawer({ cls, course, onClose }) {
                 requireDetail={false}
                 vendorId={course.organizerType === 'vendor' ? course.vendorId : null}
                 organizerType={course.organizerType}
+                maker={course.organizerType === 'vendor' ? 'Vendor' : 'Admin Corpu'}
                 courseFunctions={course.jobFunctions ?? [course.jobFunction].filter(Boolean)}
               />
             </Stack>

@@ -151,7 +151,7 @@ const VENDOR = [
   },
   {
     id: 'v-kursus', title: 'Mengajukan kursus baru', path: '/vendor/ajukan/kursus', match: '/vendor/pengajuan/',
-    intro: 'Ada empat langkah. Isian tersimpan otomatis, jadi Anda bisa berhenti dan melanjutkan kapan saja.',
+    intro: 'Ada empat langkah. Belum selesai? Klik Simpan draft di sebelah Lanjut, lalu lanjutkan kapan saja.',
     flow: [['Vendor', '1. Tentang kursus'], ['Vendor', '2. Kelas dan jadwal'], ['Vendor', '3. Materi'], ['Vendor', '4. Periksa dan kirim'], ['Admin Corpu', 'Review'], ['Sistem', 'Terbit']],
     shots: [
       { title: 'Langkah 1: Tentang kursus', path: '/vendor/pengajuan/PGJ-2026-0044/ubah?langkah=1', marks: [
@@ -465,7 +465,7 @@ const ADMIN = [
   },
   {
     id: 'a-buat', title: 'Membuat kursus sendiri (Corpu)', path: '/crpu/buat',
-    intro: 'Kursus yang dibuat Corpu langsung terbit tanpa review. Ada empat langkah dan tersimpan otomatis.',
+    intro: 'Kursus yang dibuat Corpu langsung terbit tanpa review. Ada empat langkah. Klik Simpan draft di sebelah Lanjut bila belum selesai.',
     flow: [['Admin', '1. Tentang kursus'], ['Admin', '2. Kelas dan jadwal'], ['Admin', '3. Materi'], ['Admin', '4. Periksa dan terbitkan'], ['Sistem', 'Tampil ke peserta']],
     shots: [
       { title: 'Langkah 1: Mulai', path: '/crpu/buat', marks: [['Mulai mengisi', 'Mulai mengisi', 'Membuat draft baru.']] },
