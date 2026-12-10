@@ -30,9 +30,11 @@ const OUTCOMES = [
 
 // Langkah 1 "Tentang kursus": gabungan langkah lama Informasi Pengajuan dan
 // Informasi Kursus. Isian opsional dilipat.
-export default function CourseForm({ value, onChange, notes, showErrors, classes = value.classes }) {
+// qubisa: data kursus sudah ada dari Qubisa, jadi hanya rumpun, fungsi, dan catatan
+// pengadaan yang bisa diisi (permintaan user 2026-12-10).
+export default function CourseForm({ value, onChange, notes, showErrors, classes = value.classes, qubisa = false }) {
   const functions = courseFunctions({ ...value, classes: [] });
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(qubisa);
   const missing = showErrors ? missingCourseFields(value) : [];
   const err = (field) => (missing.some((m) => m.field === field) ? 'Wajib diisi' : null);
   const set = (field) => (v) => onChange({ ...value, [field]: v });
@@ -43,10 +45,11 @@ export default function CourseForm({ value, onChange, notes, showErrors, classes
       <RevisionNotes notes={notes} section="course" />
 
       <Surface>
-        <SectionLabel>Wajib diisi</SectionLabel>
+        <SectionLabel>{qubisa ? 'Data dari Qubisa (tidak bisa diubah)' : 'Wajib diisi'}</SectionLabel>
         <Stack spacing="md">
           <TextInput
             id="field-title"
+            disabled={qubisa}
             label="Nama kursus"
             description="Nama yang menggambarkan tema kursus dan kelas-kelas di dalamnya."
             placeholder="Contoh: Pengelolaan Limbah B3 di Area Pelabuhan"
@@ -58,6 +61,7 @@ export default function CourseForm({ value, onChange, notes, showErrors, classes
           <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
             <Textarea
               id="field-fundamental"
+              disabled={qubisa}
               label="Dasar pembuatan kursus"
               description="Kenapa kursus ini dibutuhkan."
               placeholder="Contoh: Hasil audit lingkungan merekomendasikan peningkatan kompetensi petugas…"
@@ -69,6 +73,7 @@ export default function CourseForm({ value, onChange, notes, showErrors, classes
             />
             <Textarea
               id="field-objective"
+              disabled={qubisa}
               label="Tujuan kursus"
               description="Apa yang bisa dilakukan peserta setelah selesai."
               placeholder="Contoh: Peserta mampu mengenali dan menyimpan limbah B3 sesuai prosedur."
@@ -92,12 +97,14 @@ export default function CourseForm({ value, onChange, notes, showErrors, classes
                 return (
                   <UnstyledButton
                     key={o.key}
+                    disabled={qubisa}
                     onClick={() => onChange({ ...value, outcomes: { ...value.outcomes, [o.key]: !checked } })}
                     sx={(t) => ({
                       border: `1px solid ${checked ? t.colors.pelindo[6] : '#D0D5DD'}`,
                       background: checked ? t.colors.pelindo[0] : '#fff',
                       borderRadius: 12,
                       padding: '12px 14px',
+                      '&:disabled': { opacity: 0.6, cursor: 'not-allowed' },
                     })}
                   >
                     <Group noWrap spacing={10} align="flex-start">
@@ -123,6 +130,7 @@ export default function CourseForm({ value, onChange, notes, showErrors, classes
           </Box>
           <RichTextField
             id="field-description"
+            disabled={qubisa}
             label="Deskripsi pembelajaran"
             description="Tampil di halaman kursus untuk peserta."
             placeholder="Ceritakan isi kursus, untuk siapa, dan cara belajarnya."
@@ -132,6 +140,7 @@ export default function CourseForm({ value, onChange, notes, showErrors, classes
           />
           <RichTextField
             id="field-outline"
+            disabled={qubisa}
             label="Outline kursus"
             description="Satu topik per baris atau per poin bullet."
             placeholder="Contoh: Jenis dan ciri limbah B3"
@@ -190,6 +199,7 @@ export default function CourseForm({ value, onChange, notes, showErrors, classes
           <Stack spacing="md" px={24} pb={24}>
             <Select
               label="Tingkat"
+              disabled={qubisa}
               placeholder="Pilih tingkat"
               data={LEVELS}
               value={value.level || null}
@@ -205,6 +215,7 @@ export default function CourseForm({ value, onChange, notes, showErrors, classes
                 {COVERS.map((c, i) => (
                   <UnstyledButton
                     key={c.bg}
+                    disabled={qubisa}
                     onClick={() => onChange({ ...value, cover: i })}
                     aria-label={`Sampul ${i + 1}`}
                     sx={{
@@ -212,6 +223,7 @@ export default function CourseForm({ value, onChange, notes, showErrors, classes
                       borderRadius: 12,
                       outline: value.cover === i ? '3px solid #0B5FA5' : 'none',
                       outlineOffset: 2,
+                      '&:disabled': { opacity: value.cover === i ? 0.8 : 0.35, cursor: 'not-allowed' },
                     }}
                   >
                     <CoverArt cover={i} height={64} title={value.title ? '' : ''} />
@@ -230,6 +242,7 @@ export default function CourseForm({ value, onChange, notes, showErrors, classes
             <Checkbox
               label="Ini kursus eksternal (berada di luar Portaverse, misalnya platform lain)"
               checked={!!value.isExternal}
+              disabled={qubisa}
               onChange={(e) => onChange({ ...value, isExternal: e.currentTarget.checked })}
             />
           </Stack>

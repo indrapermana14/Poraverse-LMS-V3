@@ -15,6 +15,7 @@ import AttendancePanel, { confirmLeaveAttendance } from '@/modules/classops/Atte
 import { CONTENT_STATUS, METHODS, seatsText } from '@/data/rules';
 import { formatDateRange, formatMinutes, rupiah } from '@/data/format';
 import { CoverArt, EmptyState, PageHeader, PageLoader, Surface } from '@/components/ui';
+import { QubisaTag } from '@/modules/qubisa/QubisaBits';
 
 // Tahap kelas dari jadwalnya.
 export const CLASS_PHASE = {
@@ -217,6 +218,7 @@ export default function VendorCourses() {
                     <Text weight={700} size="lg">
                       {c.title}
                     </Text>
+                    {c.source === 'QUBISA' && <QubisaTag sx={{ marginTop: 4 }} />}
                     {c.frozen && (
                       <Box mt={4}>
                         <Badge color="yellow" variant="light" sx={{ textTransform: 'none' }}>
@@ -250,7 +252,11 @@ export default function VendorCourses() {
                     >
                       Lihat di katalog
                     </Button>
-                    {pendingByCourse[c.id] ? (
+                    {c.source === 'QUBISA' ? (
+                      <Button size="xs" variant="light" onClick={() => navigate(`/vendor/qubisa/kursus/${c.id}`)}>
+                        Kelola kursus Qubisa
+                      </Button>
+                    ) : pendingByCourse[c.id] ? (
                       <Group spacing={6} noWrap>
                         <Badge color="yellow" variant="light" sx={{ textTransform: 'none' }}>
                           Ada pengajuan kelas berjalan

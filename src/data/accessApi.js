@@ -68,6 +68,8 @@ export const FEATURES = [
   // Penilaian essay dan unggah file (catatan user 2026-12-09): Vendor penyelenggara dan Admin Corpu.
   { key: 'grading', group: 'Pembuatan konten', label: 'Penilaian tes (essay dan unggah file)', def: { view: ['superadmin', ...ADM, 'vendor'], edit: ['superadmin', ...ADM, 'vendor'] } },
   { key: 'content.material', group: 'Pembuatan konten', label: 'Materi kelas (chapter dan tes)', def: { view: [...ADM, 'vendor', 'subcon'], create: ['vendor', 'subcon'], edit: [...ADM, 'vendor', 'subcon'], approve: ['vendor'] } },
+  // Kursus Qubisa (keputusan user 2026-12-10): Corpu Pusat, Entitas, dan Vendor berizin; Vendor direview Admin Corpu.
+  { key: 'qubisa', group: 'Pembuatan konten', label: 'Kursus Qubisa (katalog dan terbitkan)', def: { view: [...ADM, 'vendor'], create: [...ADM, 'vendor'], approve: ADM } },
   { key: 'course.request', group: 'Pembuatan konten', label: 'Permintaan kursus ke Vendor', def: { view: [...ADM, 'vendor'], approve: [...ADM, 'vendor'] } },
   { key: 'partner.vendor', group: 'Mitra dan pengajar', label: 'Vendor', def: { view: ['superadmin', ...ADM], create: ['superadmin', ...ADM], edit: ['superadmin', ...ADM] } },
   { key: 'partner.subcon', group: 'Mitra dan pengajar', label: 'Subcon', def: { view: [...ADM, 'vendor'], create: [...ADM, 'vendor'], edit: [...ADM, 'vendor'] } },
@@ -90,6 +92,7 @@ export const FEATURES = [
   { key: 'download', group: 'Data', label: 'Unduhan dan laporan', def: { view: ['superadmin', ...ADM, 'vendor'], export: ['superadmin', ...ADM, 'vendor'] } },
   { key: 'admin.userrole', group: 'Administrasi', label: 'User & Role Management', def: { view: ['superadmin'], create: ['superadmin'], edit: ['superadmin'], approve: ['superadmin'], export: ['superadmin'] } },
   { key: 'admin.sync', group: 'Administrasi', label: 'Sinkronisasi SAP', def: { view: ['superadmin'], create: ['superadmin'] } },
+  { key: 'admin.qubisa', group: 'Administrasi', label: 'Integrasi Qubisa', def: { view: ['superadmin'], edit: ['superadmin'] } },
 ];
 export const MENU_GROUPS = [...new Set(FEATURES.map((f) => f.group))];
 export const featureActions = (f) => ACTIONS.filter((a) => f.def[a.key]).map((a) => a.key);
@@ -185,7 +188,7 @@ function buildRoleRequests() {
 export const STEP_LABEL = { ATASAN: 'Atasan', SUPERADMIN: 'Superadmin' };
 
 // Dibuat saat pertama dibutuhkan (juga setelah data contoh diatur ulang).
-function ensureAccess() {
+export function ensureAccess() {
   const db = loadDb();
   // Master Role yang dibuat sebelum menu Bantuan mendapat izin bawaannya sekali.
   if (db.masterRoles && !db.sampleFlags?.helpPerms)
@@ -219,6 +222,15 @@ function ensureAccess() {
     mutate((d) => {
       d.sampleFlags = { ...(d.sampleFlags || {}), opsPerms125: true };
       d.masterRoles.forEach((m) => ['grading', 'partner.profile', 'partner.dashboard', 'calendar'].forEach((f) => {
+        const acts = defaultAccess(m.type)[f];
+        if (acts && !m.access[f]) m.access[f] = acts;
+      }));
+    });
+  // Master Role yang dibuat sebelum integrasi Qubisa mendapat izin bawaannya sekali.
+  if (db.masterRoles && !db.sampleFlags?.qubisaPerms)
+    mutate((d) => {
+      d.sampleFlags = { ...(d.sampleFlags || {}), qubisaPerms: true };
+      d.masterRoles.forEach((m) => ['qubisa', 'admin.qubisa'].forEach((f) => {
         const acts = defaultAccess(m.type)[f];
         if (acts && !m.access[f]) m.access[f] = acts;
       }));

@@ -20,6 +20,12 @@ const write = (key, value) => {
   }
 };
 
+// "Coba langsung di aplikasi" di Panduan (?tutorial=…&peran=…): mulai sebagai peran
+// panduan yang dibaca, sebelum penjaga halaman memilih peran lain.
+const ROLES = ['peserta', 'atasan', 'vendor', 'subcon', 'crpu', 'entitas', 'superadmin'];
+const params = new URLSearchParams(window.location.search);
+if (params.has('tutorial') && ROLES.includes(params.get('peran'))) write(ROLE_KEY, params.get('peran'));
+
 const sessionSlice = createSlice({
   name: 'session',
   initialState: {

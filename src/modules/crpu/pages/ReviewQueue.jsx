@@ -8,6 +8,8 @@ import { SUBMISSION_TYPES } from '@/data/rules';
 import PeriodPicker from '@/components/PeriodPicker';
 import SubmissionTable from '@/components/SubmissionTable';
 import { PageHeader, PageLoader, SegmentTabs } from '@/components/ui';
+import { useQubisaReviews } from '@/data/qubisaHooks';
+import QubisaReviewRows from '@/modules/qubisa/QubisaReviewRows';
 
 // Admin CRPU tidak melihat draft Vendor; draft belum dikirim.
 const TABS = [
@@ -25,6 +27,7 @@ export default function ReviewQueue() {
   const [type, setType] = useState(null);
   const [range, setRange] = useState([null, null]);
   const { data, isLoading } = useSubmissions();
+  const { data: qubisa = [] } = useQubisaReviews();
   const tab = TABS.find((t) => t.value === params.get('tab')) || TABS[0];
   if (isLoading) return <PageLoader />;
 
@@ -53,7 +56,7 @@ export default function ReviewQueue() {
         <SegmentTabs
           value={tab.value}
           onChange={(v) => setParams({ tab: v }, { replace: true })}
-          items={TABS.map((t) => ({ value: t.value, label: t.label, count: data.filter(t.match).length }))}
+          items={TABS.map((t) => ({ value: t.value, label: t.label, count: data.filter(t.match).length + qubisa.filter(t.match).length }))}
         />
       </Box>
       <Group mb="md" spacing="sm">
@@ -86,6 +89,7 @@ export default function ReviewQueue() {
           Menampilkan {rows.length} dari {inTab.length} pengajuan di tab ini
         </Text>
       )}
+      <QubisaReviewRows rows={qubisa.filter(tab.match).filter((r) => !q || `${r.title} ${r.vendorName}`.toLowerCase().includes(q.toLowerCase()))} />
       <SubmissionTable
         rows={rows}
         mode="crpu"

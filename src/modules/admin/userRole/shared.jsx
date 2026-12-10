@@ -49,6 +49,7 @@ const STATUS = {
   SENT: ['Terkirim', 'teal'],
   FAILED: ['Gagal', 'red'],
   EXPIRED: ['Kadaluwarsa', 'gray'],
+  REGISTERED: ['Sudah registrasi', 'pelindo'],
   ACTIVE: ['Active', 'teal'],
   ARCHIVED: ['Archived', 'gray'],
 };

@@ -535,7 +535,8 @@ export function ContactPersonField({ cls, onChange, errors = {} }) {
 // payerEntityId: permintaan kursus Admin → Vendor. Tagihan mengikuti entitas
 // peminta (MOM rapat 2026-12-01), jadi pilihan hanya wallet entitas itu dan
 // Vendor tidak bisa menggantinya.
-export function WalletPicker({ cls, onChange, error, compact = false, payerEntityId = cls.payerEntityId || null, lockPayer = false }) {
+// costLabel: nama biaya yang ditahan (kelas Qubisa memakai "Biaya Qubisa").
+export function WalletPicker({ cls, onChange, error, compact = false, payerEntityId = cls.payerEntityId || null, lockPayer = false, costLabel = 'Harga Vendor' }) {
   const wallets = useLmsWallets();
   const list = (wallets.data || []).filter((w) => w.status === 'ACTIVE' && w.type === cls.paymentMethod && (!payerEntityId || w.entityId === payerEntityId));
   const picked = list.find((w) => w.id === cls.walletId);
@@ -560,7 +561,7 @@ export function WalletPicker({ cls, onChange, error, compact = false, payerEntit
             ? undefined
             : payerEntityId
               ? `Tagihan permintaan masuk ke wallet entitas ${lockPayer ? 'peminta' : 'Anda'} (${entityLabel}). Target Wajib Kelas boleh dari entitas lain.`
-              : 'Harga Vendor ditahan saat kelas terbit, lalu dipotong setelah approver menyetujui.'
+              : `${costLabel} ditahan saat kelas terbit, lalu dipotong setelah approver menyetujui.`
         }
         disabled={lockPayer && !!picked}
         placeholder={list.length ? 'Pilih wallet' : payerEntityId ? `Entitas ${entityLabel} belum punya ${cls.paymentMethod === 'CW' ? 'Corporate' : 'Group'} Wallet aktif` : 'Belum ada wallet aktif'}
@@ -575,7 +576,7 @@ export function WalletPicker({ cls, onChange, error, compact = false, payerEntit
       />
       {!compact && picked && (
         <Text size="xs" mt={4} color={short ? 'red' : 'dimmed'}>
-          Tersedia {formatRupiah(avail(picked))} · Harga Vendor {formatRupiah(need)}
+          Tersedia {formatRupiah(avail(picked))} · {costLabel} {formatRupiah(need)}
           {short ? ` — saldo kurang ${formatRupiah(need - avail(picked))}, kelas tidak bisa diterbitkan.` : ' — ditahan saat terbit sampai approver menyetujui.'}
         </Text>
       )}

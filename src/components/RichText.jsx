@@ -47,7 +47,7 @@ function Tool({ label, icon: Icon, active, onClick, disabled }) {
   );
 }
 
-export function RichTextField({ id, label, description, placeholder, value, onChange, error, withAsterisk, minHeight = 110 }) {
+export function RichTextField({ id, label, description, placeholder, value, onChange, error, withAsterisk, minHeight = 110, disabled = false }) {
   // tiptap memegang callback dari render pertama; ref menjaga onChange tetap terbaru.
   const changeRef = useRef(onChange);
   changeRef.current = onChange;
@@ -56,6 +56,7 @@ export function RichTextField({ id, label, description, placeholder, value, onCh
   const editor = useEditor({
     extensions: extensions(placeholder),
     content: toHtml(value),
+    editable: !disabled,
     editorProps: { attributes: { id: id ? `${id}-editor` : undefined, 'aria-label': label || 'Isi teks' } },
     // Editor kosong disimpan sebagai '' supaya validasi "wajib diisi" tetap jalan.
     onUpdate: ({ editor: e }) => changeRef.current(e.isEmpty ? '' : e.getHTML()),
@@ -80,8 +81,8 @@ export function RichTextField({ id, label, description, placeholder, value, onCh
 
   return (
     <Input.Wrapper id={id} label={label} description={description} error={error} withAsterisk={withAsterisk} inputWrapperOrder={['label', 'description', 'input', 'error']}>
-      <Box mt={4} sx={{ border: `1px solid ${error ? '#fa5252' : '#CED4DA'}`, borderRadius: 8, background: '#fff', '&:focus-within': { borderColor: error ? '#fa5252' : '#0B5FA5' } }}>
-        {editor && (
+      <Box mt={4} sx={{ border: `1px solid ${error ? '#fa5252' : '#CED4DA'}`, borderRadius: 8, background: disabled ? '#F1F3F5' : '#fff', '&:focus-within': { borderColor: error ? '#fa5252' : '#0B5FA5' } }}>
+        {editor && !disabled && (
           <Group spacing={2} px={6} py={4} sx={{ borderBottom: '1px solid #E9ECEF' }}>
             <Tool label="Tebal" icon={IconBold} active={editor.isActive('bold')} onClick={() => chain().toggleBold().run()} />
             <Tool label="Miring" icon={IconItalic} active={editor.isActive('italic')} onClick={() => chain().toggleItalic().run()} />
@@ -96,7 +97,7 @@ export function RichTextField({ id, label, description, placeholder, value, onCh
             <Tool label="Hapus format" icon={IconClearFormatting} onClick={() => chain().unsetAllMarks().clearNodes().run()} />
           </Group>
         )}
-        <Box px="sm" py={8} sx={{ ...contentSx, '& .ProseMirror': { ...contentSx['& .ProseMirror'], minHeight }, cursor: 'text', fontSize: 14 }} onClick={() => editor?.commands.focus()}>
+        <Box px="sm" py={8} sx={{ ...contentSx, '& .ProseMirror': { ...contentSx['& .ProseMirror'], minHeight }, cursor: disabled ? 'not-allowed' : 'text', opacity: disabled ? 0.6 : 1, fontSize: 14 }} onClick={() => !disabled && editor?.commands.focus()}>
           <EditorContent editor={editor} />
         </Box>
       </Box>

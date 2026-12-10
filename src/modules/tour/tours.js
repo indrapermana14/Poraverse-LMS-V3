@@ -290,12 +290,63 @@ const SUBCON_DASHBOARD = {
   ],
 };
 
+// ---------- Kursus Qubisa ----------
+const myQubisaCourse = ({ db, user }) =>
+  (db.courses || []).find((c) => c.source === 'QUBISA' && c.status === 'PUBLISHED' && !c.archived && (user.vendorId ? c.organizerType === 'vendor' && c.vendorId === user.vendorId : user.role !== 'entitas' || c.entityId === user.entityId));
+// Draft yang sudah ada saja; tutorial tidak membuat draft baru.
+const qubisaDraftPath = (step) => ({ db, user }) => {
+  const d = (db.qubisa?.drafts || []).find((x) => ['DRAFT', 'REVISION'].includes(x.status) && (user.vendorId ? x.vendorId === user.vendorId : x.createdBy === 'admin' && (user.role !== 'entitas' || x.entityId === user.entityId)));
+  return d ? `${user.vendorId ? '/vendor' : '/crpu'}/qubisa/draft/${d.id}?langkah=${step}` : null;
+};
+const qubisaCoursePath = (tab) => (ctx) => {
+  const c = myQubisaCourse(ctx);
+  return c ? `${ctx.user.vendorId ? '/vendor/qubisa/kursus' : '/crpu/kursus'}/${c.id}?tab=${tab}` : null;
+};
+const manageQubisa = (root, pick, send, after) => ({
+  id: 'qubisa',
+  title: 'Kursus Qubisa',
+  desc: 'Memilih kursus dari Katalog Qubisa, mengatur kelas, dan memantau pesertanya.',
+  steps: [
+    { path: `${root}/qubisa`, target: { text: 'Katalog Qubisa', sel: 'a, button, h1, h2, .mantine-Title-root, .mantine-Text-root' }, title: 'Menu Katalog Qubisa', body: 'Kursus Qubisa diambil dari menu ini, tidak dibuat dari nol.' },
+    { path: `${root}/qubisa`, target: { text: 'Perbarui sekarang', sel: 'button' }, title: 'Sinkronkan katalog', body: 'Katalog diperbarui otomatis tiap hari. Klik **Perbarui sekarang** bila ingin data terbaru saat ini juga.' },
+    { path: `${root}/qubisa`, target: { prefix: 'Baru', sel: '[role=tab], button' }, title: 'Saring menurut status', body: '**Baru** berisi kursus yang belum dipilih siapa pun. **Ada perubahan** berisi kursus terbit yang datanya diubah Qubisa.' },
+    { path: `${root}/qubisa`, target: { text: pick, sel: 'button' }, title: pick, body: `Klik tombol ini di kartu kursus. Isiannya tiga langkah: tentang kursus, kelas dan jadwal, lalu periksa. Data dari Qubisa sudah terisi; lengkapi rumpun jabatan, pembayaran, dan sertifikatnya. Lalu klik **${send}**.` },
+    { path: qubisaDraftPath(2), target: { text: 'Kelas yang dibuka' }, title: 'Atur kelas', body: 'Ini draft yang sudah ada. Centang **Buka** di kelas yang dibuka untuk pegawai, lalu lengkapi isiannya. Isian abu-abu dari Qubisa. Tersimpan otomatis.' },
+    { path: qubisaDraftPath(3), target: { text: send, sel: 'button' }, title: send, body: after },
+    { path: qubisaCoursePath('kelas'), target: { text: 'Ubah', sel: 'button' }, title: 'Ubah kelas terbit', body: 'Di tab **Kelas**, ubah jadwal, kuota, dan harga peserta. Peserta diberi tahu bila jadwal berubah.' },
+    { path: qubisaCoursePath('peserta'), target: { text: 'Sertifikat dari Qubisa' }, title: 'Peserta dan sertifikat', body: 'Sertifikat dan jam belajar masuk otomatis dari Qubisa. Bila tidak masuk, pakai **Unggah manual** di baris pesertanya.' },
+    { path: `${root}/qubisa`, target: { text: pick, sel: 'button' }, title: 'Sekarang coba sendiri', body: `Klik **Selesai**, lalu klik **${pick}** di kursus yang Anda inginkan.` },
+  ],
+});
+const ADMIN_QUBISA = manageQubisa('/crpu', 'Pilih dan terbitkan', 'Terbitkan', 'Kursus langsung terbit tanpa review. Tombol ini menolak bila masih ada isian wajib yang kosong; klik **Lengkapi** untuk membukanya.');
+const VENDOR_QUBISA = manageQubisa('/vendor', 'Pilih dan ajukan', 'Ajukan ke Corpu', 'Admin Corpu mereview, lalu menyetujui, meminta revisi, atau menolak. Anda diberi tahu hasilnya.');
+
+const qubisaCatalogCourse = ({ db }) => {
+  const c = (db.courses || []).find((x) => x.source === 'QUBISA' && x.status === 'PUBLISHED' && !x.archived && !x.frozen);
+  return c ? `/belajar/kursus/${c.id}` : null;
+};
+const qubisaClassPath = ({ db, user }) => {
+  const e = (db.enrollments || []).find((x) => x.userId === user.id && x.status === 'ONGOING' && (db.courses || []).find((c) => c.id === x.courseId)?.source === 'QUBISA');
+  return e ? `/belajar/kelas/${e.id}` : null;
+};
+const LEARN_QUBISA = {
+  id: 'qubisa',
+  title: 'Kursus Qubisa',
+  desc: 'Mendaftar di sini, belajar di situs Qubisa.',
+  steps: [
+    { path: qubisaCatalogCourse, target: { text: 'Dibuat oleh Qubisa', area: false }, title: 'Kenali labelnya', body: 'Kursus berlabel **Dibuat oleh Qubisa** didaftar dan dibayar di sini seperti kursus lain, tetapi dipelajari di situs Qubisa.' },
+    { path: qubisaCatalogCourse, target: { text: 'Pilih batch' }, title: 'Pilih batch lalu daftar', body: 'Pilih jadwal yang cocok, lalu daftar. Anda otomatis didaftarkan ke Qubisa.' },
+    { path: qubisaClassPath, target: { text: 'Belajar di Qubisa', sel: 'button' }, title: 'Belajar di Qubisa', body: 'Membuka situs Qubisa. Kerjakan materi dan tesnya di sana sampai selesai.' },
+    { path: qubisaClassPath, target: { text: 'Sertifikat dan learning hour diterima' }, title: 'Sertifikat masuk otomatis', body: 'Setelah Anda selesai di Qubisa, sertifikat dan jam belajar masuk ke **Sertifikat Saya**.' },
+  ],
+};
+
 export const TOURS_BY_ROLE = {
-  peserta: [BUY, CONTINUE, GROWTH],
-  atasan: [BUY, CONTINUE, GROWTH, TEAM],
-  crpu: [ADMIN_CREATE, ADMIN_APPROVAL, ADMIN_RUN, ADMIN_PARTNER, ADMIN_REPORT],
-  entitas: [ADMIN_CREATE, ADMIN_APPROVAL, ADMIN_RUN, ADMIN_REPORT],
-  vendor: [VENDOR_SUBMIT, VENDOR_RECEIVE, VENDOR_APPROVAL, VENDOR_RUN, VENDOR_PROFILE, VENDOR_REPORT],
+  peserta: [BUY, CONTINUE, GROWTH, LEARN_QUBISA],
+  atasan: [BUY, CONTINUE, GROWTH, TEAM, LEARN_QUBISA],
+  crpu: [ADMIN_CREATE, ADMIN_QUBISA, ADMIN_APPROVAL, ADMIN_RUN, ADMIN_PARTNER, ADMIN_REPORT],
+  entitas: [ADMIN_CREATE, ADMIN_QUBISA, ADMIN_APPROVAL, ADMIN_RUN, ADMIN_REPORT],
+  vendor: [VENDOR_SUBMIT, VENDOR_QUBISA, VENDOR_RECEIVE, VENDOR_APPROVAL, VENDOR_RUN, VENDOR_PROFILE, VENDOR_REPORT],
   subcon: [SUBCON_MATERIAL, SUBCON_CLASS, SUBCON_COURSE, SUBCON_PORTFOLIO, SUBCON_DASHBOARD],
 };
 
@@ -306,21 +357,20 @@ export function resolveTour(tour, ctx) {
     .filter((s) => s.path !== null);
 }
 
-// Topik Panduan → tutorial yang dijalankan saat "Coba langsung di aplikasi" diklik.
-// Topik tanpa pasangan membuka daftar tutorial ('pilih').
-const GUIDE_TOURS = {
-  'p-beranda': 'beli', 'p-daftar': 'beli', 'p-wallet': 'beli', 'p-belajar': 'lanjut', 'p-forum': 'lanjut', 'p-sertifikat': 'kembang',
-  'v-mulai': 'laporan', 'v-kursus': 'ajukan', 'v-kelas': 'ajukan', 'v-permintaan': 'terima', 'v-status': 'approval', 'v-materi': 'approval', 'v-laporan': 'laporan',
-  'v-peserta': 'berjalan', 'v-penilaian': 'berjalan', 'v-kalender': 'berjalan', 'v-profil': 'profil',
-  's-tugas': 'materi', 's-materi': 'materi', 's-portofolio': 'portofolio', 's-dashboard': 'dashboard', 's-profil': 'dashboard',
-  'a-mulai': 'approval', 'a-review': 'approval', 'a-setuju': 'approval', 'a-tugas': 'approval', 'a-buat': 'buat', 'a-vendor': 'buat', 'a-kelas': 'buat', 'a-kursus': 'buat', 'a-laporan': 'laporan',
-  'a-peserta': 'berjalan', 'a-penilaian': 'berjalan', 'a-forum': 'berjalan', 'a-kalender': 'berjalan', 'a-mitra': 'mitra',
-  't-nilai': 'tim', 't-sppd': 'tim', 't-bawahan': 'tim', 't-wallet': 'tim',
+// Topik Panduan yang punya tutorial khusus. Topik lain memakai langkah dari
+// artikelnya sendiri (guideTour.js).
+export const GUIDE_TOURS = {
+  'p-daftar': 'beli', 'p-belajar': 'lanjut', 'p-qubisa': 'qubisa',
+  'v-kursus': 'ajukan', 'v-peserta': 'berjalan', 'v-profil': 'profil', 'v-laporan': 'laporan', 'v-qubisa': 'qubisa',
+  's-tugas': 'materi', 's-materi': 'materi', 's-portofolio': 'portofolio', 's-dashboard': 'dashboard',
+  'a-buat': 'buat', 'a-vendor': 'buat', 'a-peserta': 'berjalan', 'a-laporan': 'laporan', 'a-qubisa': 'qubisa',
+  't-nilai': 'tim',
+  // Admin saja; Vendor tidak punya tutorial 'buat', jadi memakai langkah artikelnya.
+  'f-kursus': 'buat', 'f-kelas': 'buat',
 };
-export const guideTourFor = (topicId) => GUIDE_TOURS[topicId] || 'pilih';
 
-// Tambahkan ?tutorial=<id> ke alamat halaman aplikasi.
-export const withTutorial = (path, topicId) => {
+// Alamat aplikasi untuk "Coba langsung": tutorial topik itu, sebagai peran pembacanya.
+export const withTutorial = (path, topicId, role) => {
   const [base, hash = ''] = String(path).split('#');
-  return `${base}${base.includes('?') ? '&' : '?'}tutorial=${guideTourFor(topicId)}${hash ? `#${hash}` : ''}`;
+  return `${base}${base.includes('?') ? '&' : '?'}tutorial=${topicId}&peran=${role}${hash ? `#${hash}` : ''}`;
 };

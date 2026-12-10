@@ -52,7 +52,8 @@ const OPTIONS = [
   },
 ];
 
-// Halaman masuk prototype: pengganti login, memilih peran yang ingin dicoba.
+// Pilih peran tanpa masuk (khusus prototype, /masuk/peran): mencoba peran mana pun
+// tanpa email dan kode. Halaman masuk sungguhan ada di /masuk (auth/LoginPage).
 export default function Landing() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -60,8 +61,8 @@ export default function Landing() {
   return (
     <Box sx={{ minHeight: '100vh', background: '#F3F5F8', display: 'flex', alignItems: 'center' }}>
       <Container size={1040} py={48}>
-        <Anchor component="button" size="sm" mb="md" onClick={() => navigate('/')} sx={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <IconArrowLeft size={16} /> Kembali ke Beranda Portaverse
+        <Anchor component="button" size="sm" mb="md" onClick={() => navigate('/masuk')} sx={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <IconArrowLeft size={16} /> Kembali ke halaman masuk
         </Anchor>
         <Stack spacing={6} mb={36}>
           <Group spacing={10}>

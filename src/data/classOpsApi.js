@@ -10,13 +10,14 @@
 import dayjs from 'dayjs';
 import { loadDb, mutate, uid } from './db';
 import { MIN_REASON, notify } from './notify';
-import { ENDED_ENROLLMENT, METHODS, classFull, classTrainerIds, entityName, inScope, salesState, todayIso } from './rules';
+import { ENDED_ENROLLMENT, METHODS, approvalEditable, classFull, classTrainerIds, entityName, inScope, salesState, todayIso } from './rules';
 import { CORPORATE_ENTITY_ID, PUSAT_STEPS, approvalSteps, classParticipants, paymentNotice, rnd } from './opsApi';
 import { requestTravel } from './travelApi';
 import { budgetYear } from './walletBudget';
 import { RESPONDENT_DIRECTORY } from './seedExtra';
 import { PEOPLE, USERS } from './seed';
 import { PAYMENT_METHODS } from './classOptions';
+import { qubisaOnCancel } from './qubisaApi';
 import { formatDateRange, rupiah } from './format';
 
 const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms));
@@ -100,6 +101,8 @@ function enrollRoute(db, k, step) {
   return { step, label: notice.approvers, entityId, to: pusat ? notice.to : `admin:${entityId}` };
 }
 function enrollApproval(db, k) {
+  // Kelas Qubisa Individual Wallet yang pengelolanya memilih Persetujuan admin = Ya.
+  if (approvalEditable(k) && k.needApproval) return { ...enrollRoute(db, k, 'COURSE'), steps: ['COURSE'], approvals: [] };
   if (k.paymentMethod !== 'GW') return null;
   const w = walletOf(db, k) || { type: 'GW', entityId: null, admins: [] };
   const steps = [approvalSteps(w)[0], 'COURSE'];
@@ -322,6 +325,7 @@ export async function removeParticipant({ scope, by = null, enrollmentId, reason
     if (refund > 0) refundPersonal(db, enr, cls, course.title, refund, 'Pengembalian, dikeluarkan dari kelas', at);
     Object.assign(enr, { status: 'CANCELLED', cancelledAt: at, cancelReason: `Dikeluarkan dari kelas: ${text}`, removal: { kind: 'REMOVED', reason: text, by, actor: actorTitle(scope), at, refund } });
     cls.seatsTaken = Math.max(0, (Number(cls.seatsTaken) || 0) - 1);
+    qubisaOnCancel(db, enr, 'Peserta dikeluarkan dari kelas');
     const subject = `${course.title} · ${cls.name}`;
     notify(db, { category: 'KURSUS', to: enr.userId, title: refund > 0 ? `Anda dikeluarkan dari kelas, saldo ${rupiah(refund)} dikembalikan` : 'Anda dikeluarkan dari kelas', subject, reason: text, from: by || actorTitle(scope), link: `/belajar/kursus/${course.id}` });
     logCourse(course, scope, by, 'Peserta dikeluarkan', `${cls.name}: ${p.name}. Alasan: ${text}`, cls.id);

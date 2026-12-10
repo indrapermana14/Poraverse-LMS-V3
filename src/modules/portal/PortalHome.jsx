@@ -153,7 +153,7 @@ function TopBar({ user, query, setQuery, onSearch }) {
                   </Text>
                 </Box>
                 <Menu.Divider />
-                <Menu.Item icon={<IconUserCircle size={16} />} onClick={() => navigate('/masuk')}>
+                <Menu.Item icon={<IconUserCircle size={16} />} onClick={() => navigate('/masuk/peran')}>
                   Coba sebagai peran lain
                 </Menu.Item>
                 <Menu.Item

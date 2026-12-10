@@ -21,6 +21,7 @@ import { eval3Answered, isRequired, maxPoints, selectRange } from '@/data/eval3D
 import { formatDate, formatMinutes, rupiah } from '@/data/format';
 import { ANSWER_FILE_ACCEPT, ANSWER_FILE_MAX } from '@/data/gradingData';
 import { CoverArt } from '@/components/ui';
+import { QubisaTag } from '@/modules/qubisa/QubisaBits';
 
 export function courseFacts(course) {
   const classes = course.classes || [];
@@ -46,6 +47,7 @@ export function CourseCard({ course, onClick, compact, note, status, tags = [] }
   const navigate = useNavigate();
   const f = courseFacts(course);
   const image = courseBanner(course);
+  const qb = course.source === 'QUBISA';
   return (
     <UnstyledButton
       onClick={onClick || (() => navigate(`/belajar/kursus/${course.id}`))}
@@ -63,8 +65,9 @@ export function CourseCard({ course, onClick, compact, note, status, tags = [] }
     >
       <CoverArt cover={course.cover} image={image} title={image ? undefined : course.title} height={compact ? 120 : 140} radius={0} label={course.category} />
       <Stack spacing={8} p="md" sx={{ flex: 1, flexGrow: '1 !important' }}>
-        {(status || tags.length > 0) && (
+        {(status || tags.length > 0 || qb) && (
           <Group spacing={6}>
+            {qb && <QubisaTag />}
             {[...tags, status].filter(Boolean).map((b) => (
               <Badge key={b.label} size="sm" color={b.color} variant="light" sx={{ textTransform: 'none' }}>
                 {b.label}
@@ -100,13 +103,13 @@ export function CourseCard({ course, onClick, compact, note, status, tags = [] }
           <Group spacing={4}>
             <IconClock size={14} color="#667085" />
             <Text size="xs" color="dimmed">
-              {f.maxMinutes ? `${formatMinutes(f.maxMinutes)} LH` : 'LH menyusul'}
+              {qb ? 'LH dari Qubisa' : f.maxMinutes ? `${formatMinutes(f.maxMinutes)} LH` : 'LH menyusul'}
             </Text>
           </Group>
           <Group spacing={4}>
             <IconCertificate size={14} color="#667085" />
             <Text size="xs" color="dimmed">
-              {f.certs.length} sertifikat
+              {qb ? 'Sertifikat Qubisa' : `${f.certs.length} sertifikat`}
             </Text>
           </Group>
         </Group>
@@ -137,9 +140,12 @@ export function ContinueCard({ enr }) {
         <CoverArt cover={enr.course.cover} height={110} image={enr.cls.images?.[0]?.dataUrl} />
       </Box>
       <Stack spacing={6} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 0 }}>
-        <Text size="xs" color="dimmed" lineClamp={1}>
-          {enr.cls.name}
-        </Text>
+        <Group spacing={6} noWrap>
+          {enr.course.source === 'QUBISA' && <QubisaTag size="xs" />}
+          <Text size="xs" color="dimmed" lineClamp={1}>
+            {enr.cls.name}
+          </Text>
+        </Group>
         <Text weight={700} lineClamp={1}>
           {enr.course.title}
         </Text>

@@ -11,6 +11,8 @@ project: rebuild-lms-v2
 
 - **Sedang dikerjakan:** catatan user setelah demo, 4 fase ([[2026-11-18-catatan-user-dan-fase-1]]). Fase 1–4 selesai (Fase 4: [[2026-11-19-fase-4-master-vendor-dan-subcon]]).
 - **Langkah berikutnya:**
+  - Integrasi Qubisa selesai sebagai 1.27.0 ([[2026-12-10-integrasi-qubisa]]). Konfirmasi tafsiran: biaya wallet = harga Qubisa × kuota, cara masuk peserta ke Qubisa, unduh berkas sertifikat.
+  - Halaman masuk, aktivasi akun, dan registrasi undangan baru selesai sebagai 1.26.0 ([[2026-12-10-masuk-aktivasi-undangan]]). Tunggu masukan user atas tampilan peta; minta rumusan strategi resmi Pelindo untuk panel kanan.
   - 14 fitur dari selisih v2 (forum, penilaian essay, absensi, kelola peserta, impor CSV, salin ke kelas, kalender, pengingat, ulasan, profil mitra, dashboard Subcon, klaim LH, kartu Group Wallet) selesai sebagai 1.25.0 ([[2026-12-09-fitur-lanjutan-dari-selisih-v2]]), **belum di-commit**. Tafsiran wallet saat kelola peserta dan definisi pemasukan Subcon menunggu konfirmasi (wallet: BPO).
   - Kompres video materi ([[2026-12-09-kompres-video-materi]]), termasuk proses yang tetap berjalan saat pindah chapter, perbaikan layout sertifikat peserta, tab General, pemisahan sudah/belum diambil di tab kategori, dan grafik pai Kursus per kategori (dengan modal daftar kursus) di Pengembangan Saya dan Dashboard Tim Saya selesai sebagai 1.24.0, **belum di-commit dan belum dirilis**. Masih perlu diuji dengan video 2–5 jam sungguhan.
   - Video singkat + kompres di browser ([[2026-12-09-video-singkat]], [[2026-12-09-kompres-video-singkat]]) dirilis sebagai 1.23.0. Masih perlu diuji di Safari/iOS dan dengan rekaman HP asli (HDR).
@@ -28,7 +30,7 @@ project: rebuild-lms-v2
 - **Prototype tayang:** https://poraverse-lms-v3.vercel.app (deploy otomatis dari `main`).
 - **Figma:** file "Portaverse LMS – Redesign UI": fondasi, 11 komponen, layar 01–06. Ikon SVG ada di `design/icons/`. Layar 07–10 tertunda karena batas Figma MCP Starter.
 - **Versi prototype:** lihat `CHANGELOG.md` / menu Riwayat Versi ([[2026-11-30-versioning]]).
-- **Terakhir diperbarui:** 2026-12-09 (14 fitur dari selisih v2, versi 1.25.0)
+- **Terakhir diperbarui:** 2026-12-10 (integrasi Qubisa, versi 1.27.0)
 
 ## Log
 
@@ -52,6 +54,64 @@ project: rebuild-lms-v2
 - hal yang perlu ditanyakan ke tim/klien
 
 -->
+
+### 2026-12-10 — Panduan: peran sesuai tautan dan artikel Qubisa (versi 1.27.0)
+
+- **Perbaikan:** tautan `/panduan?peran=crpu&…` membuka panduan Peserta bila peran aktif bukan Admin; sekarang mengikuti tautan ([[2026-11-25-panduan-per-peran]]).
+- **Ditambah:** `src/modules/guide/guideQubisa.js`: 4 artikel (Peserta, Vendor, Admin Corpu, Superadmin), 10 gambar, dan tanya jawab Qubisa. Label "Dibuat oleh Qubisa" di tabel Semua Kursus (`AdminCourses.jsx`).
+- **Menu peran di Panduan:** label peran menjadi menu (`RoleMenu` di `GuidePage.jsx`); hanya mengganti isi Panduan, bukan peran aktif. Di ponsel ada di daftar artikel.
+- **"Coba langsung di aplikasi":** tautan membawa `?tutorial=<id artikel>&peran=<peran>`; peran dipakai di `sessionSlice.js`. Artikel tanpa tutorial khusus memakai langkah dari gambar bernomornya sendiri (`src/modules/tour/guideTour.js`); gambar yang butuh klik dulu dilewati supaya tidak membuat draft, dan langkah yang bagiannya tidak ada di layar dilewati. Tutorial khusus baru: Kursus Qubisa (Admin, Vendor, Peserta/Atasan).
+- **Pilihan Kompetensi di form kelas:** dikelompokkan menurut fungsi jabatan; bila fungsi jabatan diisi, hanya fungsi itu dan kompetensi umum yang tampil (`CompetencyField.jsx`, [[2026-12-09-manajemen-kompetensi]]).
+- **Form template sertifikat dua versi:** drop down di kanan atas; Versi 1 form isian (`TemplateFormV1.jsx`), Versi 2 kanvas ([[2026-12-10-form-template-dua-versi]]).
+- **Form kelas Qubisa:** Subcon dihilangkan, trainer dan contact person hanya pratinjau (`src/modules/qubisa/QubisaPeople.jsx`, [[2026-12-10-integrasi-qubisa]]). Kolom Harga Subcon dibiarkan (pilihan user). Kelas Qubisa yang terbit sebelumnya belum punya data ini.
+- **Dicek:** 7 panduan × 3 peran aktif (Peserta, Vendor, tanpa peran), semua gambar artikel ada, build.
+
+### 2026-12-10 — Integrasi kursus Qubisa (versi 1.27.0)
+
+**Tujuan:** menganalisis flow Qubisa lama, mengusulkan flow dan layout baru, lalu membangunnya.
+
+**Dikerjakan:**
+- Analisis, usulan flow, layout, dan revisi lingkup di `docs/analisis/2026-12-10-flow-qubisa.md`.
+- Data dan aturan: `src/data/qubisaData.js`, `qubisaApi.js`, `qubisaHooks.js`; kaitan di `api.js` (daftar/tolak), `classOpsApi.js` (keluarkan peserta), `rules.js` (`buildSteps`), `certApi.js` + `seedExtra.js` (kanal sertifikat QUBISA), `accessApi.js` (izin `qubisa`, `admin.qubisa`), `navConfig.js`, `App.jsx`.
+- Layar baru di `src/modules/qubisa/`: Katalog Qubisa, Terbitkan (juga untuk review), kursus Qubisa Vendor, Integrasi Qubisa, status kelas peserta, halaman simulasi situs Qubisa.
+- Ubah: `AdminCourseDetail.jsx` (cabang Qubisa), `ReviewQueue.jsx`, `VendorCourses.jsx`, `Partners.jsx` (sakelar Qubisa), kartu dan halaman kursus peserta, `Classroom.jsx`, `CourseHistory.jsx`.
+- Diperiksa di browser: Admin Pusat (terbit, tinjau perubahan, tambah kelas), Vendor (ajukan, kelola), Admin Corpu (review dan setujui), Admin Entitas (lihat saja kursus Pusat), Peserta (label, daftar, halaman kelas, simulasi hasil gagal/berhasil, riwayat sertifikat), Superadmin (kirim ulang, simulasi perubahan).
+
+**Keputusan:**
+- Lihat [[2026-12-10-integrasi-qubisa]]: belajar sepenuhnya di Qubisa; LMS mengatur kursus, jadwal, harga, pembayaran, menerima sertifikat + LH.
+
+**Belum selesai / catatan untuk sesi berikutnya:**
+- Uji lanjutan (sesi yang sama) lolos: sakelar Qubisa di Master Vendor (Vendor tanpa izin hanya bisa melihat), ubah jadwal/kuota kelas, unggah sertifikat manual, minta revisi lalu kirim ulang, tolak dengan alasan, terbit dengan Corporate Wallet (target wajib terdaftar otomatis) dan Group Wallet + Evaluasi Level 3, tolak saat saldo wallet kurang.
+- Perbaikan dari uji: label biaya wallet kelas Qubisa menjadi "Biaya Qubisa" (prop `costLabel` di `WalletPicker`, catatan transaksi wallet), penjelasan metode pembayaran tanpa harga Subcon, status draft yang direvisi/ditolak (beserta alasan) untuk Admin, izin Qubisa tampil di detail Vendor.
+- Belum dicoba: pendaftaran peserta ke kelas Qubisa Group Wallet sampai disetujui, dan tahap Evaluasi Level 3 yang terbuka setelah sertifikat Qubisa diterima.
+- Tafsiran yang perlu dikonfirmasi ada di catatan keputusan.
+
+### 2026-12-10 — Redesign halaman masuk, aktivasi akun, dan registrasi undangan (versi 1.26.0)
+
+**Tujuan:** redesign login, aktivasi akun, dan registrasi undangan Portaverse lama ke gaya prototype; panel kanan diganti peta dunia Pelindo dan strateginya.
+
+**Dikerjakan:**
+- Layout bersama dan ilustrasi: `src/modules/auth/AuthLayout.jsx` (panel kanan + slide strategi), `WorldMap.jsx` (peta titik SVG, rute, pelabuhan berdenyut), `worldShapes.js` (poligon garis pantai sederhana).
+- Masuk `/masuk` (`LoginPage.jsx`): email + kata sandi → OTP, SSO simulasi, lupa kata sandi, status pendaftaran (ditinjau/ditolak/undangan belum selesai/tanpa role), daftar akun contoh.
+- Aktivasi `/aktivasi` (`ActivationPage.jsx`): 4 langkah lama dengan tampilan baru → Review Signup.
+- Undangan `/undangan/:code` (`InvitationSignupPage.jsx`): form eksternal → Review Signup; layar kedaluwarsa/terpakai/tidak valid/undangan internal.
+- Data: `src/data/authApi.js`; `ensureAccess` di `accessApi.js` diekspor.
+- Superadmin: status undangan "Sudah registrasi", menu "Buka tautan registrasi", detail Review Signup lebih lengkap, `?sub=` membuka sub-tab (`UserTab.jsx`, `shared.jsx`).
+- Pemilih peran pindah ke `/masuk/peran` (`Landing.jsx`, `PortalHome.jsx`); tur tidak muncul di halaman auth (`TourHost.jsx`).
+- Changelog 1.26.0.
+
+**Keputusan:**
+- Registrasi ranah TMS: alur tidak diubah, Review Signup tidak diperluas; undangan eksternal tetap lewat review ([[2026-12-10-masuk-aktivasi-undangan]]).
+
+**Diperiksa (browser pane, server uji port 5176/5177, data contoh terpisah):**
+- Masuk Peserta lewat OTP (kode salah → sisa percobaan, kode benar → Beranda Portaverse).
+- Registrasi undangan: validasi kosong, isi lengkap → status ditinjau; masuk dengan email itu → status ditinjau; Superadmin Approve → masuk menampilkan "belum punya role"; daftar undangan "Sudah registrasi".
+- Aktivasi NIPP 108377 (email manual) → kode email → kata sandi lemah ditolak → dokumen (file diisi lewat skrip uji) → terkirim.
+- Lupa kata sandi sampai pesan berhasil; ponsel 375 px tanpa gulir samping; `vite build` lolos.
+
+**Belum selesai / catatan untuk sesi berikutnya:**
+- Belum dicek: SSO di ponsel, alur ditolak → "Ajukan aktivasi ulang", Safari (animasi `r` lingkaran pelabuhan tidak jalan di Safari).
+- Panduan/FAQ belum diperbarui untuk halaman masuk baru.
 
 ### 2026-12-09 — 14 fitur dari selisih v2 (versi 1.25.0)
 

@@ -9,6 +9,7 @@ import { ENROLLMENT_STATUS, buildSteps } from '@/data/rules';
 import { formatDateRange } from '@/data/format';
 import { CoverArt } from '@/components/ui';
 import { CourseCard } from './LearnerUI';
+import { QubisaTag } from '@/modules/qubisa/QubisaBits';
 
 export function Scroller({ children, width = 280 }) {
   return (
@@ -99,6 +100,7 @@ export function MyCourseCard({ enr }) {
               Wajib
             </Badge>
           )}
+          {enr.course.source === 'QUBISA' && <QubisaTag />}
         </Group>
         <Text weight={700} size="sm" lineClamp={2} sx={{ minHeight: 40 }}>
           {enr.course.title}
@@ -112,7 +114,7 @@ export function MyCourseCard({ enr }) {
         <Group spacing={6} noWrap>
           <IconCertificate size={14} color="#667085" />
           <Text size="xs" color="dimmed">
-            {certs ? `${certs} sertifikat diperoleh` : enr.status === 'COMPLETED' ? 'Tanpa sertifikat' : `${enr.cls.certificates.length} sertifikat bisa diperoleh`}
+            {certs ? `${certs} sertifikat diperoleh` : enr.status === 'COMPLETED' ? 'Tanpa sertifikat' : enr.cls?.qubisa ? 'Sertifikat dari Qubisa' : `${enr.cls.certificates.length} sertifikat bisa diperoleh`}
           </Text>
         </Group>
         {next && (

@@ -7,7 +7,8 @@ import { ActionIcon, Badge, Box, Button, Group, Modal, Paper, Stack, Text, Unsty
 import { IconChevronRight, IconX } from '@tabler/icons-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useCurrentUser } from '@/data/hooks';
-import { loadDb } from '@/data/db';
+import { ensureQubisa } from '@/data/qubisaApi';
+import { guideTour } from './guideTour';
 import { TOURS_BY_ROLE, resolveTour } from './tours';
 
 const EVENT = 'tutorial-singkat';
@@ -27,6 +28,7 @@ const visible = (el) => {
 // atau tab terdekat), placeholder, atau selector CSS. Elemen UI tur diabaikan.
 function findTarget(t) {
   if (!t) return null;
+  if (t.guide) return findGuideMark(t.guide);
   if (t.placeholder) return [...document.querySelectorAll(`input[placeholder="${t.placeholder}"], textarea[placeholder="${t.placeholder}"]`)].find(visible) || null;
   if (!t.text && !t.prefix) return [...document.querySelectorAll(t.sel)].find(visible) || null;
   const want = norm(t.text || t.prefix);
@@ -38,6 +40,20 @@ function findTarget(t) {
   const deepest = hits.find((el) => !hits.some((o) => o !== el && el.contains(o))) || hits[0];
   const hit = (t.sel ? deepest : deepest.closest('button, a, [role=tab]')) || deepest;
   return t.area === false ? hit : areaOf(hit);
+}
+
+// Sasaran dari nomor gambar di Panduan; aturan carinya sama dengan scripts/panduan-gambar.mjs.
+function findGuideMark(q) {
+  if (q[0] === '#') return document.getElementById(q.slice(1));
+  const label = (e) => norm(e.getAttribute('aria-label') || e.placeholder || e.innerText);
+  const all = (sel) => [...document.querySelectorAll(sel)].filter((e) => !e.closest('[data-tour-ui]') && visible(e));
+  const own = all('button, a, [role=button], [role=tab], input, label, textarea').filter((e) => label(e).startsWith(q));
+  if (own.length) return own.sort((a, b) => label(a).length - label(b).length)[0];
+  const ph = all('input').find((e) => (e.placeholder || '').startsWith(q));
+  if (ph) return ph;
+  const text = all('div, span, th, p').filter((e) => !e.children.length && norm(e.innerText).toLowerCase().startsWith(q.toLowerCase()));
+  const el = text.sort((a, b) => label(a).length - label(b).length)[0];
+  return el ? (el.tagName === 'TH' ? el : areaOf(el)) : null;
 }
 
 // Judul bagian disorot bersama isinya: kartu (Paper) terdekat yang memuatnya, atau
@@ -82,6 +98,7 @@ export default function TourHost() {
   const [rect, setRect] = useState(null);
   const [searching, setSearching] = useState(false);
   const elRef = useRef(null);
+  const visited = useRef(null);
 
   // Menu "Tutorial singkat".
   useEffect(() => {
@@ -101,7 +118,7 @@ export default function TourHost() {
 
   // Muncul otomatis sekali per peran, saat sudah masuk halaman perannya.
   useEffect(() => {
-    if (!role || !tours.length || location.pathname === '/' || location.pathname === '/masuk' || location.pathname.startsWith('/panduan')) return;
+    if (!role || !tours.length || location.pathname === '/' || location.pathname.startsWith('/masuk') || location.pathname === '/aktivasi' || location.pathname.startsWith('/undangan') || location.pathname.startsWith('/panduan')) return;
     // Dibuka dari "Coba langsung di aplikasi": tutorial tautan yang dipakai, bukan daftar otomatis.
     const fromGuide = new URLSearchParams(location.search).has('tutorial');
     let seen = true;
@@ -114,23 +131,24 @@ export default function TourHost() {
     if (!seen && !fromGuide) setChooser(true);
   }, [role]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ?tutorial=<id> dari Panduan: jalankan tutorial itu (atau daftar bila 'pilih'/tidak ada),
-  // lalu hapus parameternya dari alamat.
+  // ?tutorial=<topik>&peran=<peran> dari Panduan (perannya dipakai di sessionSlice): jalankan
+  // tutorialnya (daftar bila tidak ada), lalu hapus parameternya dari alamat.
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const id = params.get('tutorial');
     if (!id || !role) return;
     params.delete('tutorial');
+    params.delete('peran');
     const rest = params.toString();
     navigate(`${location.pathname}${rest ? `?${rest}` : ''}${location.hash}`, { replace: true });
-    const tour = tours.find((t) => t.id === id);
+    const tour = tours.find((t) => t.id === id) || guideTour(id, { db: ensureQubisa(), user });
     if (tour) start(tour);
     else if (tours.length) setChooser(true);
   }, [location.search, role]); // eslint-disable-line react-hooks/exhaustive-deps
 
 
   const start = (tour) => {
-    const steps = resolveTour(tour, { db: loadDb(), user });
+    const steps = resolveTour(tour, { db: ensureQubisa(), user });
     setChooser(false);
     if (steps.length) setRun({ tour, steps, index: 0 });
   };
@@ -146,7 +164,9 @@ export default function TourHost() {
   useEffect(() => {
     if (!step) return undefined;
     const here = location.pathname + location.search;
-    if (step.path && here !== step.path) {
+    // Satu kali per langkah: ada halaman yang mengubah alamatnya sendiri setelah dibuka.
+    if (step.path && here !== step.path && visited.current !== step) {
+      visited.current = step;
       navigate(step.path);
       return undefined;
     }
@@ -167,10 +187,14 @@ export default function TourHost() {
         else el.scrollIntoView({ block: 'center', behavior: 'smooth' });
         setTimeout(() => !cancelled && setRect(el.getBoundingClientRect()), 350);
         setSearching(false);
-      } else if (step.target && tries < 20) {
+      } else if (step.target && tries < (step.target.guide && run.index > 0 && visited.current !== step ? 5 : 20)) {
         tries += 1;
         setTimeout(look, 200);
-      } else setSearching(false);
+      } else {
+        setSearching(false);
+        // Langkah dari artikel yang bagiannya sedang tidak ada (mis. datanya kosong): lewati.
+        if (step.target?.guide) setRun((r) => (r ? { ...r, steps: r.steps.filter((s) => s !== step) } : r));
+      }
     };
     look();
     return () => {

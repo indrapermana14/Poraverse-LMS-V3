@@ -73,7 +73,7 @@ export function ClassSummary({ cls, vendorId = null }) {
   const trainers = useTrainers();
   const templates = useCertTemplates();
   const ids = classTrainerIds(cls);
-  const trainerNames = (trainers.data || []).filter((t) => ids.includes(t.id)).map((t) => t.name);
+  const trainerNames = (cls.qid ? cls.qubisaTrainers || [] : (trainers.data || []).filter((t) => ids.includes(t.id))).map((t) => t.name);
   const subcons = useAllSubcons();
   const subcon = (subcons.data?.subcons || []).find((s) => s.id === cls.subconId);
   const wallets = useLmsWallets();
@@ -104,8 +104,8 @@ export function ClassSummary({ cls, vendorId = null }) {
         {[PAYMENT_METHODS[cls.paymentMethod]?.label, wallet ? `${wallet.name} (saldo ${rupiah(wallet.balance)})` : null].filter(Boolean).join(' · ')}
       </Field>
       <Field label="Harga katalog">{cls.price !== '' && cls.price !== null ? rupiah(cls.price) : ''}</Field>
-      <Field label="Harga Subcon / Vendor">
-        {[cls.priceSubcon !== '' && cls.priceSubcon != null ? `${rupiah(cls.priceSubcon)}${cls.subconLumpsum ? ' (lumpsum)' : ' / peserta'}` : null, cls.priceVendor ? rupiah(cls.priceVendor) : null]
+      <Field label={cls.qid ? 'Harga Qubisa' : 'Harga Subcon / Vendor'}>
+        {cls.qid ? `${rupiah(cls.qubisaPrice)} / peserta${cls.priceVendor ? ` · ditahan dari wallet ${rupiah(cls.priceVendor)}` : ''}` : [cls.priceSubcon !== '' && cls.priceSubcon != null ? `${rupiah(cls.priceSubcon)}${cls.subconLumpsum ? ' (lumpsum)' : ' / peserta'}` : null, cls.priceVendor ? rupiah(cls.priceVendor) : null]
           .filter(Boolean)
           .join(' / ') || '-'}
       </Field>
@@ -113,10 +113,11 @@ export function ClassSummary({ cls, vendorId = null }) {
         {cls.evaluationLevel ? `Level ${cls.evaluationLevel}${cls.evaluationLevel === '3' ? ` · ${cls.evalStages || '?'} tahap, ${cls.evalPeriod || '?'} bulan · ${evalQuestionsOf(cls).length} pernyataan${cls.evalQuestions ? '' : ' bawaan'}` : ''}` : 'Tidak ada'}
       </Field>
       <Field label="Contact person">{cls.contactPerson || '-'}</Field>
-      <Field label="Dokumen pendukung">{(cls.documents || []).length ? cls.documents.map((d) => d.name).join(', ') : '-'}</Field>
+      {/* Kelas Qubisa: dokumen pendukung terkunci kosong, jadi tidak ditampilkan. */}
+      {!cls.qid && <Field label="Dokumen pendukung">{(cls.documents || []).length ? cls.documents.map((d) => d.name).join(', ') : '-'}</Field>}
       <Field label="Trainer">{trainerNames.length ? trainerNames.join(', ') : '-'}</Field>
       <Field label="Materi">
-        {cls.materialMode === 'self' ? 'Disusun sendiri' : cls.materialMode === 'subcon' ? `Diserahkan ke ${subcon?.name || 'Subcon'}` : ''}
+        {cls.qid ? 'Dikelola Qubisa' : cls.materialMode === 'self' ? 'Disusun sendiri' : cls.materialMode === 'subcon' ? `Diserahkan ke ${subcon?.name || 'Subcon'}` : ''}
       </Field>
       <Box sx={{ gridColumn: '1 / -1' }}>
         <Text size="xs" color="dimmed" weight={500} mb={6}>
@@ -129,12 +130,16 @@ export function ClassSummary({ cls, vendorId = null }) {
               {templates.data ? ` · ${resolveTemplate(templates.data, cls, c, vendorId)?.title || 'tanpa template'}` : ''}
             </Badge>
           ))}
-          <Badge radius="sm" color={cls.hasPreTest ? 'teal' : 'gray'} variant="light" sx={{ textTransform: 'none' }}>
-            {cls.hasPreTest ? 'Ada pre-test' : 'Tanpa pre-test'}
-          </Badge>
-          <Badge radius="sm" color={cls.hasPostTest ? 'teal' : 'gray'} variant="light" sx={{ textTransform: 'none' }}>
-            {cls.hasPostTest ? `Post-test · lulus ≥ ${cls.passingGrade || '?'}` : 'Tanpa post-test'}
-          </Badge>
+          {!cls.qid && (
+            <>
+              <Badge radius="sm" color={cls.hasPreTest ? 'teal' : 'gray'} variant="light" sx={{ textTransform: 'none' }}>
+                {cls.hasPreTest ? 'Ada pre-test' : 'Tanpa pre-test'}
+              </Badge>
+              <Badge radius="sm" color={cls.hasPostTest ? 'teal' : 'gray'} variant="light" sx={{ textTransform: 'none' }}>
+                {cls.hasPostTest ? `Post-test · lulus ≥ ${cls.passingGrade || '?'}` : 'Tanpa post-test'}
+              </Badge>
+            </>
+          )}
           {cls.needApproval && (
             <Badge radius="sm" color="yellow" variant="light" sx={{ textTransform: 'none' }}>
               Pendaftaran perlu persetujuan
@@ -160,6 +165,16 @@ export function ClassSummary({ cls, vendorId = null }) {
       {cls.description && (
         <Field label="Deskripsi kelas" span>
           {cls.description}
+        </Field>
+      )}
+      {cls.qid && (cls.competencies || []).length > 0 && (
+        <Field label="Kompetensi" span>
+          {cls.competencies.join(', ')}
+        </Field>
+      )}
+      {cls.qid && cls.adminNote && (
+        <Field label="Catatan administrasi" span>
+          {cls.adminNote}
         </Field>
       )}
     </SimpleGrid>

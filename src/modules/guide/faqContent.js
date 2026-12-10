@@ -1,5 +1,6 @@
 // Tanya jawab tombol (?) per peran. Isi: [pertanyaan, jawaban, id artikel panduan, halaman].
 // Jawaban mengikuti aturan yang sama dengan Panduan; perbarui bila aturan berubah.
+import { FAQ_QUBISA, FAQ_QUBISA_SUPER } from './guideQubisa.js';
 
 const LOGIN = { name: 'Umum', items: [
   ['Apa bedanya ikon buku dan ikon tanda tanya?', 'Ikon buku membuka Panduan lengkap bergambar di tab baru. Ikon tanda tanya membuka menu bantuan: Tanya Jawab, Submit Ticket, dan WhatsApp Helpdesk.', '', ''],
@@ -104,6 +105,7 @@ const FAQ = {
       ['Kenapa post-test belum bisa diulang?', 'Jawaban post-test sebelumnya masih menunggu penilaian. Tunggu nilainya keluar dulu.', 'p-belajar', ''],
       ['Apakah pre-test yang menunggu penilaian mengunci chapter?', 'Tidak. Anda tetap bisa mempelajari chapter.', 'p-belajar', ''],
     ] },
+    FAQ_QUBISA.peserta,
     { name: 'Forum dan ulasan', items: [
       ['Di mana bertanya tentang materi?', 'Di ruang belajar, di bawah materi: Forum chapter untuk chapter itu, atau Forum kelas untuk semua peserta kelas Anda. Forum kursus ada di halaman kursus.', 'p-forum', '/belajar/jelajah?saya=1'],
       ['Siapa yang menjawab pertanyaan di forum?', 'Peserta lain dan penyelenggara (Vendor, Subcon, atau Admin Corpu). Jawaban penyelenggara bertanda Penyelenggara. Anda diberi tahu bila tulisan Anda dibalas.', 'p-forum', ''],
@@ -157,6 +159,7 @@ const FAQ = {
       ['Kenapa saya tidak bisa mengirim pengajuan?', 'Masih ada isian wajib kosong, atau status Vendor Anda Freeze.', 'v-kursus', ''],
     ] },
     { name: 'Isian kursus dan kelas', items: CLASS_FORM },
+    FAQ_QUBISA.vendor,
     { name: 'Permintaan dari Admin', items: [
       ['Di mana melihat permintaan Admin?', 'Di Tugas Saya, jenis Permintaan.', 'v-permintaan', '/vendor/tugas?jenis=permintaan'],
       ['Apakah isian dari Admin boleh diubah?', 'Boleh, kecuali entitas pemilik kursus. Hasilnya tetap direview Admin.', 'v-permintaan', ''],
@@ -279,6 +282,7 @@ const FAQ = {
       ['Bagaimana mengubah jadwal pengingat otomatis?', 'Di Kalender Pembelajaran, klik Atur pengingat. Isi hari (angka bulat 1 sampai 90), matikan, atau kembalikan ke bawaan, lalu Simpan. Hanya Admin Corpu Pusat dan Superadmin.', 'a-kalender', '/crpu/kalender'],
       ['Apakah pengingat yang sudah terkirim dikirim ulang setelah jadwal diubah?', 'Tidak. Jadwal baru berlaku untuk pengingat berikutnya.', 'a-kalender', ''],
     ] },
+    FAQ_QUBISA.crpu,
     { name: 'Membuat dan mengelola kursus', items: [
       ['Apakah kursus buatan Admin perlu direview?', 'Tidak, langsung terbit. Kecuali penyelenggaranya Vendor: dikirim sebagai permintaan dan direview setelah dilengkapi.', 'a-buat', '/crpu/buat'],
       ['Bagaimana menyerahkan kursus ke Vendor?', 'Saat membuat kursus, pilih Penyelenggara Vendor. Anda cukup mengisi langkah 1 dan 2, lalu Kirim ke Vendor.', 'a-vendor', '/crpu/buat'],
@@ -351,6 +355,7 @@ const FAQ = {
   ],
 };
 const SUPER = { name: 'User dan hak akses', items: [
+  FAQ_QUBISA_SUPER,
   ['Bagaimana mengundang user baru?', 'Di User Management, User Invitation List, klik Kirim Invitation. Internal memakai NIPP dari MDM, External memakai nama. Undangan berlaku 7 hari.', 'x-role', '/admin/user-role'],
   ['Apa syarat menyetujui pendaftaran pegawai internal?', 'Isi tanggal masa aktif SK Posisi Terakhir. Bila ditolak, alasannya wajib.', 'x-role', '/admin/user-role'],
   ['Kenapa role tidak bisa disimpan?', 'Deskripsi kosong, belum ada menu yang dicentang, ada menu tanpa hak, atau role yang sama sudah ada.', 'x-role', '/admin/user-role'],

@@ -204,7 +204,8 @@ function lmsRecords(db) {
     const course = db.courses.find((c) => c.id === e.courseId);
     const p = person(e.userId);
     e.certificates.forEach((c) => {
-      const tpl = versionAsTemplate(db, c.templateVersionId) || resolveTemplate(db.certTemplates, cls, c.type, course?.organizerType === 'vendor' ? course.vendorId : null);
+      // Sertifikat Qubisa diterbitkan Qubisa: tanpa template LMS dan tanpa masa berlaku.
+      const tpl = c.type === 'qubisa' ? null : versionAsTemplate(db, c.templateVersionId) || resolveTemplate(db.certTemplates, cls, c.type, course?.organizerType === 'vendor' ? course.vendorId : null);
       const issued = (c.issuedAt || '').slice(0, 10);
       out.push({
         id: `lms-${e.id}-${c.type}`,
@@ -215,8 +216,11 @@ function lmsRecords(db) {
         entityId: p.entityId,
         title: course?.title || '-',
         className: cls?.name || '',
-        kind: CERT_TYPES[c.type]?.label || 'Sertifikat',
-        source: 'LMS',
+        kind: c.type === 'qubisa' ? 'Sertifikat dari Qubisa' : CERT_TYPES[c.type]?.label || 'Sertifikat',
+        source: c.type === 'qubisa' ? 'QUBISA' : 'LMS',
+        fileName: c.fileName || null,
+        ...(c.type === 'qubisa' ? { issuer: 'Qubisa' } : {}),
+        manualBy: c.manualBy || null,
         issuedAt: issued,
         signedAt: c.issuedAt || issued,
         expiresAt: expiryFrom(issued, tpl?.validity),
@@ -261,7 +265,7 @@ function recordVisible(r, scope) {
   return false;
 }
 // Sertifikat yang terikat ke kelas Portaverse (terlihat Vendor/Subcon kelas itu).
-const CLASS_SOURCES = ['LMS', 'KEAHLIAN'];
+const CLASS_SOURCES = ['LMS', 'KEAHLIAN', 'QUBISA'];
 
 export async function getCertRecords({ scope } = {}) {
   await wait();
