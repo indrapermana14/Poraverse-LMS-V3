@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { showNotification } from '@mantine/notifications';
 import * as q from './qubisaApi';
+import { getQubisaAnalytics } from './qubisaAnalytics';
 import { useCurrentUser, useScope } from './hooks';
 
 const k = (...parts) => ['db', 'qubisa', ...parts];
@@ -26,6 +27,10 @@ function useQubisaMutation(fn, success, { quietError = false } = {}) {
 export const useQubisaCatalog = () => {
   const scope = useScope();
   return useQuery(k('catalog', scope.role, scope.vendorId || scope.entityId || null), () => q.getQubisaCatalog({ scope }));
+};
+export const useQubisaAnalytics = (enabled = true) => {
+  const scope = useScope();
+  return useQuery(k('analytics', scope.role, scope.vendorId || scope.entityId || null), () => getQubisaAnalytics({ scope }), { enabled });
 };
 export const useQubisaDraft = (id) => {
   const scope = useScope();

@@ -3,6 +3,20 @@
 Dibuat otomatis dari `src/data/changelog.js` (`npm run changelog`); jangan diubah manual.
 Nomor versi: MINOR naik untuk fitur atau perubahan alur, PATCH naik untuk perbaikan kecil.
 
+## 1.28.0 — 10 Desember 2026
+
+**Analitik Katalog Qubisa dan penandatangan template sertifikat**
+
+### Baru
+
+- Katalog Qubisa punya analitik di atas daftar kursus: kursus yang dipakai, peserta, penagihan Qubisa, pendapatan, dan selisihnya, lengkap dengan pertumbuhan dibanding periode sebelumnya. Bisa disaring menurut periode, entitas, dan metode pembayaran.
+- Grafiknya terbagi empat kelompok dan bisa disembunyikan: Keuangan, Peserta dan hasil, Kursus dan kelas, serta Kondisi katalog. Klik grafik atau baris tabel untuk melihat daftar pesertanya. Semua angka bisa diunduh lewat Unduh data.
+- Admin Corpu Pusat melihat semua kursus Qubisa, Admin Corpu Entitas melihat entitasnya dan turunannya, dan Vendor melihat kursusnya sendiri. Riwayat Januari–November 2026 adalah data contoh yang hanya dipakai grafik ini.
+
+### Perubahan
+
+- Template sertifikat Versi 1: penandatangan diisi dengan Nama, NIPP, Jabatan, dan Instansi. Pada Input Manual isiannya diketik sendiri; bila dipilih dari data penandatangan, isiannya terisi otomatis. Tanda tangan selalu berupa QR Code, jadi unggah gambar tanda tangan dihapus.
+
 ## 1.27.0 — 10 Desember 2026
 
 **Kursus Qubisa: pilih dari katalog, atur kelas, terima sertifikat**

@@ -6,6 +6,17 @@
 // Tampilan versi lama: src/data/snapshots.js (npm run snapshots).
 export const CHANGELOG = [
   {
+    version: '1.28.0',
+    date: '2026-12-10',
+    title: 'Analitik Katalog Qubisa dan penandatangan template sertifikat',
+    changes: [
+      { type: 'baru', text: 'Katalog Qubisa punya analitik di atas daftar kursus: kursus yang dipakai, peserta, penagihan Qubisa, pendapatan, dan selisihnya, lengkap dengan pertumbuhan dibanding periode sebelumnya. Bisa disaring menurut periode, entitas, dan metode pembayaran.' },
+      { type: 'baru', text: 'Grafiknya terbagi empat kelompok dan bisa disembunyikan: Keuangan, Peserta dan hasil, Kursus dan kelas, serta Kondisi katalog. Klik grafik atau baris tabel untuk melihat daftar pesertanya. Semua angka bisa diunduh lewat Unduh data.' },
+      { type: 'baru', text: 'Admin Corpu Pusat melihat semua kursus Qubisa, Admin Corpu Entitas melihat entitasnya dan turunannya, dan Vendor melihat kursusnya sendiri. Riwayat Januari–November 2026 adalah data contoh yang hanya dipakai grafik ini.' },
+      { type: 'ubah', text: 'Template sertifikat Versi 1: penandatangan diisi dengan Nama, NIPP, Jabatan, dan Instansi. Pada Input Manual isiannya diketik sendiri; bila dipilih dari data penandatangan, isiannya terisi otomatis. Tanda tangan selalu berupa QR Code, jadi unggah gambar tanda tangan dihapus.' },
+    ],
+  },
+  {
     version: '1.27.0',
     date: '2026-12-10',
     title: 'Kursus Qubisa: pilih dari katalog, atur kelas, terima sertifikat',

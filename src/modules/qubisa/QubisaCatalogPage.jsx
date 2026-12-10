@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Alert, Box, Button, Group, SimpleGrid, Stack, Text, TextInput } from '@mantine/core';
 import { IconAlertTriangle, IconCalendar, IconRefresh, IconSearch, IconUsers, IconWorldShare } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
@@ -8,6 +8,7 @@ import { useScope } from '@/data/hooks';
 import { useQubisaCatalog, useRefreshQubisa, useStartQubisaDraft } from '@/data/qubisaHooks';
 import { CoverArt, EmptyState, PageHeader, PageLoader, SegmentTabs, Surface } from '@/components/ui';
 import { QubisaStatusBadge, basePath } from './QubisaBits';
+import QubisaAnalytics from './QubisaAnalytics';
 import QubisaFailures from './QubisaFailures';
 
 const TABS = [
@@ -129,6 +130,7 @@ export default function QubisaCatalogPage() {
   const refresh = useRefreshQubisa();
   const [tab, setTab] = useState('semua');
   const [q, setQ] = useState('');
+  const listRef = useRef(null);
   const pusat = scope.kind === 'admin' && isPusatRole(scope.role);
 
   const rows = useMemo(() => {
@@ -140,6 +142,11 @@ export default function QubisaCatalogPage() {
   if (isLoading) return <PageLoader />;
   const all = data?.rows || [];
   const connected = data?.connection?.status === 'CONNECTED';
+  // Klik status di grafik: saring daftar kursus lalu gulir ke sana.
+  const showTab = (value) => {
+    setTab(value);
+    listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   return (
     <>
@@ -178,7 +185,9 @@ export default function QubisaCatalogPage() {
         </Alert>
       )}
 
-      <Box mb="md">
+      {data?.canUse && <QubisaAnalytics rows={all} tabs={TABS.slice(1)} onTab={showTab} pusat={pusat} />}
+
+      <Box mb="md" ref={listRef} sx={{ scrollMarginTop: 90 }}>
         <SegmentTabs
           value={tab}
           onChange={setTab}

@@ -126,7 +126,7 @@ const orderIdOf = (enr, cls, p) => `${enr.courseId}-${cls.id}-${dayjs(enr.enroll
 export function qubisaOnEnroll(db, enr, cls) {
   if (!isQubisaClass(cls) || !db.qubisa) return;
   const p = person(enr.userId);
-  enr.qubisa = { orderId: orderIdOf(enr, cls, p), status: 'REGISTERED', registeredAt: now(), resultAt: null };
+  enr.qubisa = { orderId: orderIdOf(enr, cls, p), status: 'REGISTERED', price: Number(cls.qubisa.price) || 0, registeredAt: now(), resultAt: null };
   pushLog(db, {
     kind: 'DAFTAR',
     subject: `${p.name} · ${cls.name}`,

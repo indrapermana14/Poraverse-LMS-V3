@@ -41,10 +41,22 @@ const STATUS = (extra = []) => ['Arti status di Katalog Qubisa', [
   ['Dihapus di Qubisa', 'Peserta terdaftar tetap bisa menyelesaikan. Supaya tidak ada pendaftar baru, kursus perlu di-Freeze atau diarsipkan Admin Corpu.'],
 ]];
 const CATALOG_MARKS = (pick) => [
-  ['Perbarui sekarang', 'Perbarui sekarang', 'Mengambil data terbaru dari Qubisa. Tanpa diklik pun katalog diperbarui otomatis tiap hari.'],
   ['Ada perubahan', 'Tab status', 'Menyaring kursus menurut statusnya.'],
   ['Cari judul kursus', 'Cari', 'Cari menurut judul kursus.'],
   [pick, pick, 'Membuka layar pengisian. Draft dibuat dan tersimpan otomatis.'],
+];
+const CATALOG_SCROLL = 'Dasar ·';
+const ANALYTICS_SHOT = (path) => ({ title: 'Analitik Katalog Qubisa', path, marks: [
+  ['Perbarui sekarang', 'Perbarui sekarang', 'Mengambil data terbaru dari Qubisa. Tanpa diklik pun katalog diperbarui otomatis tiap hari.'],
+  ['Unduh data', 'Unduh data', 'Mengunduh angka dan daftar peserta sesuai saringan periode, entitas, dan metode pembayaran.'],
+  ['Kursus dipakai', 'Angka utama', 'Kursus dipakai, peserta, penagihan, pendapatan, dan selisih, dibanding periode sebelumnya.'],
+  ['Sembunyikan grafik', 'Sembunyikan grafik', 'Menciutkan grafik supaya daftar kursus langsung terlihat.'],
+  ['Keuangan', 'Kelompok grafik', 'Keuangan, peserta dan hasil, kursus dan kelas, atau kondisi katalog. Klik grafik untuk melihat pesertanya.'],
+] });
+const ANALYTICS_RULES = [
+  ['Penagihan di analitik', 'Yang dibayar Pelindo ke Qubisa. Individual Wallet: harga Qubisa × peserta, sejak mendaftar. Corporate dan Group Wallet: harga Qubisa × kuota, sejak kelas terbit. Pendaftaran batal tidak ditagih.'],
+  ['Pendapatan di analitik', 'Yang dibayar peserta Individual Wallet, ditambah harga katalog peserta Group Wallet. Corporate Wallet Rp 0.'],
+  ['Selisih minus', 'Biaya Qubisa lebih besar dari pendapatan, misalnya karena ada kelas Corporate Wallet.'],
 ];
 // Tiga langkah pengisian, sama untuk Admin dan Vendor.
 const STEP_SHOTS = (path, pick, last, send) => [
@@ -76,7 +88,7 @@ export const A_QUBISA = {
     ['Sistem', 'Menerima hasil dari Qubisa', 'Sertifikat dan learning hour tercatat', 'Bila tidak masuk, pakai Unggah manual di tab Peserta.'],
   ],
   shots: [
-    { title: 'Langkah 1: Pilih kursus', path: '/crpu/qubisa', marks: CATALOG_MARKS('Pilih dan terbitkan') },
+    { title: 'Langkah 1: Pilih kursus', path: '/crpu/qubisa', scroll: CATALOG_SCROLL, marks: CATALOG_MARKS('Pilih dan terbitkan') },
     ...STEP_SHOTS('/crpu/qubisa', 'Pilih dan terbitkan', 'Periksa dan terbitkan', 'Terbitkan'),
     { title: 'Mengubah kelas yang sudah terbit', path: '/crpu/qubisa', prep: ['Buka kursus', 'Kelas'], marks: [['Ubah', 'Ubah', 'Mengubah jadwal, kuota, dan harga peserta. Peserta diberi tahu bila jadwal berubah.']] },
     { title: 'Peserta dan sertifikat dari Qubisa', path: '/crpu/qubisa', prep: ['Buka kursus', 'Peserta'], marks: [
@@ -84,6 +96,7 @@ export const A_QUBISA = {
       ['Sertifikat dari Qubisa', 'Sertifikat', 'Kapan masuk, atau siapa yang mengunggah manual.'],
       ['Unggah manual', 'Unggah manual', 'Pakai bila hasil dari Qubisa tidak masuk. Berkas dan learning hour wajib diisi.'],
     ] },
+    ANALYTICS_SHOT('/crpu/qubisa'),
   ],
   forms: FORMS(['Entitas pemilik', 'A', 'Entitas Anda. Admin entitas ini dan entitas di atasnya bisa mengatur kursus.', '', 'PT Pelabuhan Indonesia (Persero)']),
   checks: [CHECKS],
@@ -94,6 +107,7 @@ export const A_QUBISA = {
     ['Vendor yang mengajukan', 'Pengajuannya muncul di Antrean Review, bagian Kursus Qubisa dari Vendor. Cukup periksa isian LMS dan kelasnya.'],
     ['Vendor perlu izin', 'Buka Mitra → Vendor, ubah data Vendornya, lalu nyalakan Boleh kelola kursus Qubisa. Tanpa izin, Vendor hanya bisa melihat katalog.'],
     ['Ada kelas Qubisa yang belum dibuka', 'Klik Tambahkan di detail kursus. Data kursus tidak perlu diisi ulang.'],
+    ...ANALYTICS_RULES,
   ],
   table: STATUS([['Menunggu review', 'Diajukan Vendor, menunggu keputusan Admin Corpu.'], ['Perlu revisi', 'Dikembalikan ke Vendor dengan catatan.']]),
   errors: [
@@ -108,8 +122,9 @@ export const V_QUBISA = {
   intro: 'Pilih kursus dari menu Katalog Qubisa, atur kelas dan harganya, lalu ajukan ke Admin Corpu. Materi dan tes sudah disediakan Qubisa.',
   flow: [['Vendor', 'Buka Katalog Qubisa'], ['Vendor', 'Pilih dan ajukan'], ['Vendor', 'Atur kelas dan harga'], ['Vendor', 'Ajukan ke Corpu'], ['Admin Corpu', 'Setujui, minta revisi, atau tolak']],
   shots: [
-    { title: 'Langkah 1: Pilih kursus', path: '/vendor/qubisa', marks: CATALOG_MARKS('Pilih dan ajukan') },
+    { title: 'Langkah 1: Pilih kursus', path: '/vendor/qubisa', scroll: CATALOG_SCROLL, marks: CATALOG_MARKS('Pilih dan ajukan') },
     ...STEP_SHOTS('/vendor/qubisa', 'Pilih dan ajukan', 'Periksa dan ajukan', 'Ajukan ke Corpu'),
+    ANALYTICS_SHOT('/vendor/qubisa'),
   ],
   forms: FORMS(['Entitas tujuan', 'A', 'Mengikuti entitas Vendor Anda.', '', '']),
   checks: [CHECKS],
@@ -117,6 +132,7 @@ export const V_QUBISA = {
     ['Belum diberi izin Qubisa', 'Anda hanya bisa melihat katalog. Minta Admin Corpu menyalakan Boleh kelola kursus Qubisa.'],
     ['Diminta revisi', 'Kartu di katalog berstatus Perlu revisi. Klik Perbaiki, baca catatannya, lalu ajukan lagi.'],
     ['Sedang direview', 'Isian terkunci sampai Admin Corpu memutuskan.'],
+    ...ANALYTICS_RULES,
   ],
   table: STATUS([['Menunggu review', 'Sudah dikirim, menunggu Admin Corpu.'], ['Perlu revisi', 'Admin Corpu memberi catatan. Perbaiki lalu ajukan lagi.']]),
   errors: [
@@ -176,6 +192,7 @@ export const FAQ_QUBISA = {
   ]),
   crpu: group([
     ['Di mana membuat kursus Qubisa?', 'Di Kursus dan Kelas → Katalog Qubisa. Klik Pilih dan terbitkan, atur kelas dan pembayarannya, lalu Terbitkan.', 'a-qubisa', '/crpu/qubisa'],
+    ['Di mana melihat tagihan dan pendapatan kursus Qubisa?', 'Di bagian atas Katalog Qubisa. Pilih periodenya, lalu buka kelompok grafik Keuangan. Angkanya bisa diunduh lewat Unduh data.'],
     ['Bagaimana menyinkronkan kursus dari Qubisa?', 'Katalog diperbarui otomatis tiap hari. Untuk sekarang juga, klik Perbarui sekarang di Katalog Qubisa.', 'a-qubisa', '/crpu/qubisa'],
     ['Kenapa kursus bertanda Ada perubahan?', 'Qubisa mengubah data kursusnya. Klik Tinjau di detail kursus, bandingkan, lalu Terapkan.', 'a-qubisa', '/crpu/qubisa'],
     ['Sertifikat peserta dari Qubisa tidak masuk, bagaimana?', 'Buka detail kursus, tab Peserta, lalu klik Unggah manual. Isi berkas sertifikat dan learning hour.', 'a-qubisa', ''],

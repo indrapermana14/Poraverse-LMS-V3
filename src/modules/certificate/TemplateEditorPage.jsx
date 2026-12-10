@@ -116,7 +116,7 @@ export default function TemplateEditorPage() {
     if (!(t.signer.title || '').trim()) e.signerTitle = 'Isi jabatan penandatangan';
     if (!t.validity.lifetime && !(Number(t.validity.value) > 0)) e.validity = 'Isi masa aktif';
     if (v1) {
-      if (e.signer) {
+      if (e.signer && t.signer.mode === 'preset') {
         e.signer = 'Pilih penandatangan';
         delete e.signerTitle;
       }
