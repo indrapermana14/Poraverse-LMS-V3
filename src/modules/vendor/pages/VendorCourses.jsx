@@ -12,7 +12,7 @@ import { isEval3Class } from '@/data/eval3Data';
 import Eval3Results from '@/modules/eval3/Eval3Results';
 import ParticipantManager from '@/modules/classops/ParticipantManager';
 import AttendancePanel, { confirmLeaveAttendance } from '@/modules/classops/AttendancePanel';
-import { CONTENT_STATUS, METHODS, seatsText } from '@/data/rules';
+import { CONTENT_STATUS, METHODS, courseContentReady, seatsText } from '@/data/rules';
 import { formatDateRange, formatMinutes, rupiah } from '@/data/format';
 import { CoverArt, EmptyState, PageHeader, PageLoader, Surface } from '@/components/ui';
 import { QubisaTag } from '@/modules/qubisa/QubisaBits';
@@ -219,6 +219,11 @@ export default function VendorCourses() {
                       {c.title}
                     </Text>
                     {c.source === 'QUBISA' && <QubisaTag sx={{ marginTop: 4 }} />}
+                    {!c.frozen && !courseContentReady(c.classes) && (
+                      <Badge mt={4} color="orange" variant="light" sx={{ textTransform: 'none' }}>
+                        Materi belum siap
+                      </Badge>
+                    )}
                     {c.frozen && (
                       <Box mt={4}>
                         <Badge color="yellow" variant="light" sx={{ textTransform: 'none' }}>

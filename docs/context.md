@@ -174,6 +174,7 @@ lihat [[2026-11-12-flow-dan-layout-putaran-1]] dan
 | Sertifikat: analitik (kadaluarsa per tahun, terbit per bulan, sebaran entitas/organisasi/jabatan/sumber/jenis/kursus) | Selesai (2026-12-01) |
 | Aturan kelas per metode pembayaran (CW/GW/IW), persetujuan GW dua tahap, batal otomatis IW H-1, Fundamental per kelas, rekomendasi dari aspirasi TMS | Selesai (2026-12-03, [[2026-12-03-aturan-pembayaran-fundamental-rekomendasi]]) |
 | Tutorial singkat per peran (tur bertahap di layar, muncul sekali, menu profil) | Selesai (2026-12-02, [[2026-12-02-tutorial-singkat]]) |
+| Sertifikat: tambah/unggah tanpa wajib kelas, Sinkronisasi SAP untuk Admin Corpu sesuai cakupan, Sertifikat saya = Riwayat kursus | Selesai (2026-12-10, [[2026-12-10-sertifikat-tanpa-kelas-dan-sinkronisasi-admin]]) |
 | Trainer: profil, keahlian 1–10, riwayat mengajar; banyak trainer per kelas | Selesai (2026-11-16) |
 | Assessment: builder 4 langkah, hasil dan analisis, pengisian peserta/Vendor/Subcon | Selesai (2026-11-16) |
 | Subcon: Tugas Saya, penyusun chapter/pre-test/post-test, kirim ke Vendor | Selesai (putaran 2) |
@@ -212,6 +213,8 @@ lihat [[2026-11-12-flow-dan-layout-putaran-1]] dan
 | Video materi chapter: kompres di browser sebelum diunggah (asli sampai 2 GB; hasil < 100 MB bila bisa, maks. 200 MB selama masih tajam; video panjang boleh lebih; resolusi dan durasi tetap) | Selesai (2026-12-09, [[2026-12-09-kompres-video-materi]]) |
 | Grafik beragam (garis, donat, pai, radar, corong, meteran) dan "Unduh data" di Dashboard LMS, Analitik sertifikat, Analitik wallet, Dashboard Tiket | Selesai (2026-12-08, [[2026-12-08-analitik-grafik-dan-unduh-data]]) |
 | Semua Kursus: dashboard di atas tabel (ringkasan + grafik) dan status Freeze/Arsipkan untuk kursus dan kelas (alasan wajib) | Selesai (2026-12-09, [[2026-12-09-freeze-dan-dashboard-semua-kursus]]) |
+| Semua Kursus: memuat pengajuan kursus dan kelas, filter Status kursus dan filter Kelas (pengajuan kelas baru, materi) | Selesai (2026-12-10, [[2026-12-10-semua-kursus-memuat-pengajuan]]) |
+| Semua Kursus: status Materi belum siap bila belum ada kelas bermateri siap (bukan Terbit) | Selesai (2026-12-10, [[2026-12-10-status-materi-belum-siap]]) |
 | Admin mengubah kursus dan kelas terbit tanpa Freeze, termasuk buatan Vendor; Pusat semua kursus, Entitas hanya entitasnya dan turunannya | Selesai (2026-12-09, [[2026-12-09-cakupan-admin-ubah-kursus-terbit]]) |
 | Halaman masuk (email + OTP, SSO, lupa kata sandi, status pendaftaran), aktivasi akun pegawai (alur TMS tetap), registrasi undangan eksternal → Review Signup; panel peta dunia Pelindo | Selesai (2026-12-10, [[2026-12-10-masuk-aktivasi-undangan]]) |
 
@@ -261,6 +264,8 @@ Tanyakan dulu sebelum mengasumsikan salah satu dari ini:
 - Permintaan kelas (`tb_lms_class_request`) dan persetujuan PIC tetap dipakai atau tidak
 - ~~Persetujuan DH/GH (`waiting stakeholder`)~~ → persetujuan pembayaran wallet ([[2026-11-19-keputusan-struktur-tabel-awal]])
 - ~~Siapa mengatur daftar kurasi beranda dan banner~~ → Corpu Pusat dan Entitas; tanpa banner; PICA dan talenta diatur manual ([[2026-11-25-atur-rekomendasi]])
+- ~~Draft Vendor yang belum dikirim terlihat Admin Corpu di Semua Kursus atau tidak~~ → disembunyikan ([[2026-12-10-semua-kursus-memuat-pengajuan]])
+- ~~Kursus berstatus Materi belum siap: tampil di katalog atau disembunyikan~~ → tetap tampil dan bisa didaftari ([[2026-12-10-status-materi-belum-siap]])
 
 ## Struktur repo
 

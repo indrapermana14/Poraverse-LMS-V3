@@ -1,4 +1,4 @@
-import { Box, Button, Container, Text } from '@mantine/core';
+import { Box, Button } from '@mantine/core';
 import { IconArrowLeft } from '@tabler/icons-react';
 import { useSearchParams } from 'react-router-dom';
 import { useScope } from '@/data/hooks';
@@ -44,20 +44,5 @@ export function CertificatesPage() {
       {tab === 'template' && <TemplatesTab />}
       {tab === 'saya' && <MyCertificates />}
     </>
-  );
-}
-
-// Halaman Sertifikat Saya untuk peserta.
-export function LearnerCertificatesPage() {
-  return (
-    <Container size={1440}>
-      <Text weight={700} sx={{ fontSize: 28 }}>
-        Sertifikat saya
-      </Text>
-      <Text color="dimmed" mb="lg">
-        Semua sertifikat Anda dari kelas LMS, sistem kepegawaian, dan pelatihan di luar LMS, dalam satu tempat.
-      </Text>
-      <MyCertificates />
-    </Container>
   );
 }

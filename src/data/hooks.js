@@ -148,6 +148,8 @@ export const useAdminStats = () => {
   return useQuery(k('stats', scope.role), () => api.getAdminStats({ scope }));
 };
 export const useMyEnrollments = () => useQuery(k('enrollments'), () => api.getMyEnrollments());
+// Pendaftaran milik satu user, termasuk user di luar portal peserta (mis. Admin Corpu).
+export const useUserEnrollments = (userId) => useQuery(k('enrollments', userId), () => api.getMyEnrollments(userId), { enabled: !!userId });
 export const useEnrollment = (id) =>
   useQuery(k('enrollment', id), () => api.getEnrollment(id), { enabled: !!id });
 export const useWallets = () => useQuery(k('wallets'), () => api.getWallets());
@@ -402,9 +404,13 @@ export const useUploadTargets = (enabled = true, self = false) => {
   const sc = self ? { kind: 'peserta' } : scope;
   return useQuery(k('uploadTargets', scope.role, user?.id, self), () => api.getUploadTargets({ scope: sc, userId: user?.id }), { enabled: enabled && !!user });
 };
-export const useUploadCompetencyCertificate = () => useApiMutation(api.uploadCompetencyCertificate, { success: 'Sertifikat keahlian disimpan' });
+export const useCertPeople = (enabled = true) => {
+  const scope = useScope();
+  return useQuery(k('certPeople', scope.role), () => api.getCertPeople({ scope }), { enabled });
+};
+export const useUploadCompetencyCertificate = () => useApiMutation(api.uploadCompetencyCertificate, { success: 'Sertifikat disimpan' });
 export const useVerifyExternalCertificate = () =>
-  useUserMutation(api.verifyExternalCertificate, { success: (_, v) => (v.approve ? (v.keahlian ? 'Sertifikat keahlian disetujui' : 'Sertifikat disetujui dan LH ditambahkan') : 'Sertifikat ditolak. Pegawai sudah diberi tahu.') });
+  useUserMutation(api.verifyExternalCertificate, { success: (_, v) => (v.approve ? (v.keahlian ? 'Sertifikat disetujui' : 'Sertifikat disetujui dan LH ditambahkan') : 'Sertifikat ditolak. Pegawai sudah diberi tahu.') });
 export const useExpiryRecap = (opts = {}) => {
   const scope = useScope();
   return useQuery(k('expiryRecap', scope.role, opts.year, opts.month), () => api.getExpiryRecap({ scope, ...opts }));

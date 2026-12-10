@@ -51,7 +51,7 @@ export function certVars(record, template) {
       nipp: record.nipp,
       judul_pelatihan: record.title,
       nama_kelas: record.className || '-',
-      jenis_sertifikat: record.kind || TEMPLATE_CATEGORIES[template?.category]?.label || 'Sertifikat',
+      jenis_sertifikat: record.kind || TEMPLATE_CATEGORIES[template?.category]?.certName || 'Sertifikat',
       penyelenggara: record.penyelenggara || record.issuer || record.channel?.label || '-',
       tempat: record.tempat ?? '',
       pendukung: record.pendukung || record.entityName || '-',
@@ -73,7 +73,7 @@ export function sampleVars(template, overrides = {}) {
   return {
     data: {
       ...SAMPLE_DATA,
-      jenis_sertifikat: TEMPLATE_CATEGORIES[template?.category]?.label || SAMPLE_DATA.jenis_sertifikat,
+      jenis_sertifikat: TEMPLATE_CATEGORIES[template?.category]?.certName || SAMPLE_DATA.jenis_sertifikat,
       ...signerData(template),
       qr_seed: template?.id || 'contoh',
       ...overrides,

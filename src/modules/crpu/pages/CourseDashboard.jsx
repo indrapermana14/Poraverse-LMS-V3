@@ -2,12 +2,12 @@
 // yang menyaring tabel dan tiga grafik. Semua angka mengikuti filter entitas.
 import { useState } from 'react';
 import { Box, Button, Group, Paper, SimpleGrid, Text, Tooltip } from '@mantine/core';
-import { IconAlertTriangle, IconArchive, IconBooks, IconChevronDown, IconChevronUp, IconCircleCheck, IconPlayerPause, IconSchool, IconUsers } from '@tabler/icons-react';
+import { IconAlertTriangle, IconArchive, IconBooks, IconChevronDown, IconChevronUp, IconCircleCheck, IconFileText, IconPlayerPause, IconSchool, IconUsers } from '@tabler/icons-react';
 import { PieChart } from '@/components/charts';
 import { StatCard } from '@/components/ui';
-import { PUBLISH_STATE } from '@/data/rules';
+import { ALL_SUBMISSIONS, COURSE_STATE, PUBLISH_STATE, matchesCourseState } from '@/data/rules';
 
-const STATE_COLOR = { ACTIVE: '#12B886', FROZEN: '#F59F00', ARCHIVED: '#ADB5BD' };
+const STATE_COLOR = { DRAFT: '#CED4DA', IN_REVIEW: '#4C9BE8', REVISION: '#9775FA', REJECTED: '#E03131', CANCELLED: '#495057', ACTIVE: '#12B886', NOT_READY: '#FD7E14', FROZEN: '#F59F00', ARCHIVED: '#868E96' };
 const card = { borderRadius: 16, border: '1px solid #E4E8EE', background: '#fff', display: 'flex', flexDirection: 'column' };
 const TOP = 6;
 
@@ -68,34 +68,37 @@ function ranked(rows, keyOf) {
   return [...list.slice(0, TOP - 1), { label: `Lainnya (${list.length - TOP + 1})`, value: list.slice(TOP - 1).reduce((s, d) => s + d.value, 0), other: true }];
 }
 
-// courses: kursus dalam cakupan filter entitas (semua status). status: tab tabel yang aktif.
+// courses: kursus dan pengajuan dalam cakupan filter entitas. status: filter status yang aktif (null = semua).
 export default function CourseDashboard({ courses, status, onStatus }) {
   const [open, setOpen] = useState(true);
-  const of = (state) => courses.filter((c) => c.state === state);
-  const live = courses.filter((c) => c.state !== 'ARCHIVED');
+  const of = (state) => courses.filter((c) => matchesCourseState(c, state));
+  // Grafik rumpun/penyelenggara serta kartu Kelas dan Peserta: kursus disetujui yang tidak diarsipkan.
+  const live = courses.filter((c) => c.kind === 'course' && c.state !== 'ARCHIVED');
+  const waiting = of('IN_REVIEW').length;
   const sum = (key) => live.reduce((s, c) => s + (c[key] || 0), 0);
-  const frozenClasses = of('ACTIVE').reduce((s, c) => s + (c.frozenClassCount || 0), 0);
+  const frozenClasses = [...of('ACTIVE'), ...of('NOT_READY')].reduce((s, c) => s + (c.frozenClassCount || 0), 0);
   const stateCard = (state, icon, foot) => ({
-    label: PUBLISH_STATE[state].label,
+    label: PUBLISH_STATE[state]?.label || 'Pengajuan',
     value: of(state).length,
     foot: status === state ? 'Sedang ditampilkan' : foot,
-    color: PUBLISH_STATE[state].color,
+    color: PUBLISH_STATE[state]?.color || 'blue',
     icon,
     onClick: () => onStatus(state),
   });
   const cards = [
-    { label: 'Total kursus', value: courses.length, foot: 'Semua status', icon: <IconBooks size={18} /> },
+    { label: 'Total kursus', value: courses.length, foot: 'Termasuk pengajuan', icon: <IconBooks size={18} />, onClick: status ? () => onStatus(status) : undefined },
+    stateCard(ALL_SUBMISSIONS, <IconFileText size={18} />, waiting ? `${waiting} menunggu review` : 'Belum terbit'),
     stateCard('ACTIVE', <IconCircleCheck size={18} />, 'Tampil di katalog'),
+    stateCard('NOT_READY', <IconAlertTriangle size={18} />, 'Menunggu materi kelas'),
     stateCard('FROZEN', <IconPlayerPause size={18} />, frozenClasses ? `+ ${frozenClasses} kelas di kursus terbit` : 'Ditutup sementara'),
     stateCard('ARCHIVED', <IconArchive size={18} />, 'Ditutup tetap'),
-    { label: 'Kelas', value: sum('classCount'), foot: 'Di kursus terbit dan Freeze', icon: <IconSchool size={18} /> },
-    { label: 'Peserta', value: sum('participants').toLocaleString('id-ID'), foot: 'Terdaftar di kursus terbit dan Freeze', icon: <IconUsers size={18} /> },
-    { label: 'Materi belum siap', value: sum('contentPending'), foot: 'Kelas yang materinya belum siap', color: sum('contentPending') ? 'yellow' : 'gray', icon: sum('contentPending') ? <IconAlertTriangle size={18} /> : null },
+    { label: 'Kelas', value: sum('classCount'), foot: 'Di luar kursus yang diarsipkan', icon: <IconSchool size={18} /> },
+    { label: 'Peserta', value: sum('participants').toLocaleString('id-ID'), foot: 'Di luar kursus yang diarsipkan', icon: <IconUsers size={18} /> },
   ];
 
   return (
     <Box mb="lg" data-course-dashboard>
-      <SimpleGrid cols={7} spacing="sm" breakpoints={[{ maxWidth: 1500, cols: 4 }, { maxWidth: 'sm', cols: 2 }]}>
+      <SimpleGrid cols={4} spacing="sm" breakpoints={[{ maxWidth: 'sm', cols: 2 }]}>
         {cards.map((c) => (
           <StatCard key={c.label} {...c} />
         ))}
@@ -116,18 +119,18 @@ export default function CourseDashboard({ courses, status, onStatus }) {
                 centerLabel=""
                 legend="bottom"
                 emptyText="Belum ada kursus"
-                data={Object.keys(PUBLISH_STATE).map((key) => ({ key, label: PUBLISH_STATE[key].label, color: STATE_COLOR[key], value: of(key).length }))}
-                selected={PUBLISH_STATE[status].label}
+                data={Object.keys(COURSE_STATE).map((key) => ({ key, label: COURSE_STATE[key].label, color: STATE_COLOR[key], value: of(key).length }))}
+                selected={COURSE_STATE[status]?.label || null}
                 onSelect={(d) => onStatus(d.key)}
               />
             </Box>
           </Paper>
           <Paper p="lg" sx={card}>
-            <Head title="Kursus per rumpun jabatan" hint="Kursus terbit dan Freeze" />
+            <Head title="Kursus per rumpun jabatan" hint="Di luar kursus yang diarsipkan" />
             <Bars data={ranked(live, (c) => c.category)} empty="Belum ada kursus terbit" />
           </Paper>
           <Paper p="lg" sx={card}>
-            <Head title="Kursus per penyelenggara" hint="Kursus terbit dan Freeze" />
+            <Head title="Kursus per penyelenggara" hint="Di luar kursus yang diarsipkan" />
             <Bars data={ranked(live, (c) => c.vendorName)} empty="Belum ada kursus terbit" />
           </Paper>
         </SimpleGrid>

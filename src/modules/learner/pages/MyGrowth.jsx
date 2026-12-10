@@ -2,8 +2,8 @@
 // analitik pengembangan diri. Catatan user 2026-11-19: hanya data yang ada di
 // Portaverse. Jalur karier, level keahlian, dan kursus per KPI belum punya
 // sumber data, jadi ditampilkan sebagai catatan, bukan perkiraan.
-import { ActionIcon, Badge, Box, Button, Container, Divider, Group, Menu, Paper, RingProgress, SegmentedControl, SimpleGrid, Stack, Table, Text, ThemeIcon, Tooltip, UnstyledButton } from '@mantine/core';
-import { IconAlertCircle, IconArrowRight, IconBriefcase, IconCertificate, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconCirclePlus, IconClock, IconCloudUpload, IconPrinter, IconWallet } from '@tabler/icons-react';
+import { ActionIcon, Badge, Box, Button, Container, Divider, Group, Paper, RingProgress, SegmentedControl, SimpleGrid, Stack, Table, Text, ThemeIcon, Tooltip, UnstyledButton } from '@mantine/core';
+import { IconAlertCircle, IconArrowRight, IconBriefcase, IconCertificate, IconCheck, IconChevronLeft, IconChevronRight, IconClock, IconPrinter, IconWallet } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import dayjs from 'dayjs';
@@ -11,13 +11,11 @@ import { learner } from '@/data/learner';
 import { ENROLLMENT_STATUS } from '@/data/rules';
 import { PENDING_SOURCES } from '@/data/growthApi';
 import useHashScroll from '@/components/useHashScroll';
-import { useAchievements, useCurrentUser, useGrowthProfile, useHomeCatalog, useLearnerCourses, useMyCertificates, useMyEnrollments, useWallets } from '@/data/hooks';
+import { useAchievements, useGrowthProfile, useHomeCatalog, useLearnerCourses, useMyCertificates, useMyEnrollments, useWallets } from '@/data/hooks';
 import { formatDate } from '@/data/format';
 import { EmptyState, PageLoader, SegmentTabs } from '@/components/ui';
 import MyEval3Card from '@/modules/eval3/MyEval3Card';
-import { STATS as CERT_STATS, StatCard as CertStatCard } from '@/modules/certificate/MyCertificates';
-import { UploadCertificateModal } from '@/modules/certificate/CertUpload';
-import { AddExternalModal, CertDetailModal } from '@/modules/certificate/CertDialogs';
+import { CertificateHistory } from '@/modules/certificate/MyCertificates';
 import PendingSource from '../components/PendingSource';
 import WalletPanel from '../components/WalletPanel';
 import CoursesForYou from '../components/CoursesForYou';
@@ -690,74 +688,6 @@ function Cv({ profile, enrollments, certs }) {
           )}
         </Section>
       </Paper>
-    </Stack>
-  );
-}
-
-// Tab Sertifikat (catatan user 2026-12-08): daftar kartu sertifikat diganti riwayat
-// kursus semua tahun. Sertifikat tampil di baris kursusnya; pelatihan luar LMS
-// (Klaim Learning Hour) dan SAP menjadi baris sendiri. Kartu ringkasan menyaring baris.
-function CertificateHistory({ enrollments, courses, assignments, certs }) {
-  const user = useCurrentUser();
-  // Notifikasi klaim Learning Hour dan sertifikat membuka detailnya lewat ?sertifikat=.
-  const [params, setParams] = useSearchParams();
-  const fromNotif = params.get('sertifikat');
-  const closeNotif = () => {
-    const next = new URLSearchParams(params);
-    next.delete('sertifikat');
-    setParams(next, { replace: true });
-  };
-  const [stat, setStat] = useState('ALL');
-  const [addOpen, setAddOpen] = useState(false);
-  const [uploadOpen, setUploadOpen] = useState(false);
-  const active = CERT_STATS.find((x) => x.key === stat);
-  return (
-    <Stack spacing="lg">
-      <SimpleGrid cols={4} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 2 }]}>
-        {CERT_STATS.map((s) => (
-          <CertStatCard key={s.key} s={s} value={certs.filter(s.match).length} active={stat === s.key} onClick={() => setStat(s.key)} />
-        ))}
-      </SimpleGrid>
-      <CourseHistory
-        enrollments={enrollments}
-        courses={courses}
-        assignments={assignments}
-        certs={certs}
-        yearOnly={false}
-        certMatch={stat === 'ALL' ? null : active.match}
-        subtitle={`Semua kursus dan pelatihan Anda beserta sertifikatnya${stat === 'ALL' ? '' : ` · hanya yang punya sertifikat ${active.label.toLowerCase()}`}. Klik sertifikat untuk melihatnya.`}
-        actions={
-          // Dua tombol digabung menjadi satu menu (catatan user 2026-12-09).
-          <Menu position="bottom-start" withinPortal width={320}>
-            <Menu.Target>
-              <Button size="xs" leftIcon={<IconCirclePlus size={14} />} rightIcon={<IconChevronDown size={14} />}>
-                Tambah sertifikat
-              </Button>
-            </Menu.Target>
-            <Menu.Dropdown>
-              <Menu.Item icon={<IconCirclePlus size={18} />} onClick={() => setAddOpen(true)}>
-                <Text size="sm" weight={600}>
-                  Klaim Learning Hour
-                </Text>
-                <Text size="xs" color="dimmed">
-                  Kursus atau pelatihan di luar Portaverse beserta sertifikatnya
-                </Text>
-              </Menu.Item>
-              <Menu.Item icon={<IconCloudUpload size={18} />} onClick={() => setUploadOpen(true)}>
-                <Text size="sm" weight={600}>
-                  Unggah sertifikat keahlian
-                </Text>
-                <Text size="xs" color="dimmed">
-                  Sertifikat BNSP/LSP dari kelas Portaverse yang Anda ikuti
-                </Text>
-              </Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
-        }
-      />
-      <AddExternalModal opened={addOpen} onClose={() => setAddOpen(false)} userId={user?.id} />
-      <UploadCertificateModal opened={uploadOpen} onClose={() => setUploadOpen(false)} selfOnly />
-      <CertDetailModal id={certs.some((c) => c.id === fromNotif) ? fromNotif : null} onClose={closeNotif} />
     </Stack>
   );
 }

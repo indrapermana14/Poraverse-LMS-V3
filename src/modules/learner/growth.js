@@ -4,6 +4,7 @@
 // (tb_lms_class_job_family, tb_lms_class_job_function). Tidak ada perkiraan
 // level keahlian atau kesiapan jabatan (catatan user 2026-11-19).
 import dayjs from 'dayjs';
+import { isLhClaim } from '@/data/certApi';
 import { courseFunctions, courseRumpun } from '@/data/orgData';
 import { LEVELS } from '@/data/seed';
 import { courseFacts } from './components/LearnerUI';
@@ -205,7 +206,7 @@ export function courseHistory({ enrollments, courses = [], assignments = [], tod
 
 // Riwayat kursus + sertifikat (catatan user 2026-12-08): sertifikat LMS dan
 // sertifikat keahlian (unggahan BNSP/LSP) menempel ke baris kelas Portaverse-nya;
-// pelatihan luar LMS ("Tambah sertifikat") dan data SAP menjadi baris sendiri.
+// pelatihan dan sertifikat luar LMS serta data SAP menjadi baris sendiri.
 // Sertifikat Portaverse yang kelasnya tidak ada di riwayat juga menjadi baris sendiri.
 export function withCertificates(rows, certs = []) {
   const byEnrollment = {};
@@ -232,8 +233,8 @@ export function withCertificates(rows, certs = []) {
 function certRow(c) {
   const sourceKey = c.source === 'SAP' ? 'SAP' : c.source === 'EKSTERNAL' ? 'EXTERNAL' : 'SELF';
   // Pelatihan luar LMS masuk lewat Klaim Learning Hour (catatan user 2026-12-09).
-  const claim = c.source === 'EKSTERNAL';
-  const detail = c.source === 'SAP' ? 'Dicatat di riwayat kepegawaian' : claim ? (c.verification === 'REJECTED' ? 'Klaim Learning Hour, ditolak' : 'Klaim Learning Hour, diterima Admin Corpu') : 'Kelas LMS Portaverse';
+  const claim = isLhClaim(c);
+  const detail = c.source === 'SAP' ? 'Dicatat di riwayat kepegawaian' : claim ? (c.verification === 'REJECTED' ? 'Klaim Learning Hour, ditolak' : 'Klaim Learning Hour, diterima Admin Corpu') : c.source === 'EKSTERNAL' ? 'Sertifikat dari luar Portaverse' : 'Kelas LMS Portaverse';
   const timeline =
     c.verification === 'PENDING'
       ? { key: 'PENDING', note: claim ? 'Klaim Learning Hour menunggu peninjauan Admin Corpu' : 'Sertifikat menunggu persetujuan Admin Corpu' }

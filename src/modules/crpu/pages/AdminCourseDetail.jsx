@@ -26,7 +26,7 @@ import {
   useUpdateClass,
   useUpdateCourse,
 } from '@/data/hooks';
-import { CONTENT_STATUS, METHODS, STATUS, missingClassFields, missingCourseFields, publishState, seatsText } from '@/data/rules';
+import { CONTENT_STATUS, METHODS, STATUS, classContentReady, courseContentReady, missingClassFields, missingCourseFields, publishState, seatsText } from '@/data/rules';
 import { STATE_ACTIONS, StateDialog, StateMenu, actionsFor } from '@/components/PublishState';
 import ClassEditor from '@/modules/vendor/components/ClassEditor';
 import { hasTarget } from '@/data/classOptions';
@@ -247,7 +247,7 @@ function ClassDetailDrawer({ cls, course, onClose }) {
               </>
             )}
           </Box>
-          <CourseFacts archived={cls.archived} frozen={cls.frozen || course.frozen} facts={cls.facts} />
+          <CourseFacts archived={cls.archived} frozen={cls.frozen || course.frozen} contentReady={classContentReady(cls)} facts={cls.facts} />
           <Text size="xs" color="dimmed">
             {!cls.archived && !course.archived
               ? 'Isian kelas bisa diubah lewat tombol Ubah di daftar kelas.'
@@ -335,6 +335,7 @@ export default function AdminCourseDetail() {
   if (!course) return <Navigate to="/crpu/kursus" replace />;
   const activeClasses = course.classes.filter((k) => !k.archived);
   const state = publishState(course);
+  const contentReady = courseContentReady(course.classes);
   // Freeze di kursus berlaku untuk semua kelasnya; Freeze di kelas hanya untuk kelas itu.
   // Kelas terbit bisa diubah tanpa Freeze (dikonfirmasi user 2026-12-09); yang diarsipkan tidak.
   const editable = (k) => !k.archived && !course.archived;
@@ -367,6 +368,11 @@ export default function AdminCourseDetail() {
               {course.archived && (
                 <Badge color="gray" sx={{ textTransform: 'none' }}>
                   Diarsipkan
+                </Badge>
+              )}
+              {state === 'ACTIVE' && !contentReady && (
+                <Badge color="orange" sx={{ textTransform: 'none' }}>
+                  Materi belum siap
                 </Badge>
               )}
               {state === 'FROZEN' && (
@@ -454,7 +460,7 @@ export default function AdminCourseDetail() {
         <Surface>
           <SectionLabel>Status dan riwayat terbit</SectionLabel>
           <Box mb="xl">
-            <CourseFacts archived={course.archived} frozen={course.frozen} facts={course.facts} />
+            <CourseFacts archived={course.archived} frozen={course.frozen} contentReady={contentReady} facts={course.facts} />
           </Box>
           <SectionLabel>Data kursus</SectionLabel>
           <CourseSummary course={{ ...course, procurementNote: course.procurementNote || '-' }} />
@@ -528,7 +534,7 @@ export default function AdminCourseDetail() {
                     )}
                   </td>
                   <td>
-                    <PublishStatus archived={k.archived} frozen={k.frozen || course.frozen} facts={k.facts} />
+                    <PublishStatus archived={k.archived} frozen={k.frozen || course.frozen} contentReady={classContentReady(k)} facts={k.facts} />
                   </td>
                   <td>
                     <Text size="sm">{periodText(k.facts)}</Text>

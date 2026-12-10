@@ -6,6 +6,24 @@
 // Tampilan versi lama: src/data/snapshots.js (npm run snapshots).
 export const CHANGELOG = [
   {
+    version: '1.29.0',
+    date: '2026-12-10',
+    title: 'Tambah sertifikat dan Sinkronisasi SAP untuk Admin Corpu',
+    changes: [
+      { type: 'ubah', text: 'Tambah sertifikat kembali tersedia sebagai satu tombol dengan tiga pilihan: Unggah sertifikat (data dibaca dari berkas), Isi manual, dan Klaim Learning Hour.' },
+      { type: 'ubah', text: 'Sertifikat tidak lagi harus terkait kelas di Portaverse. Pegawai langsung mengunggah berkasnya, dan kelas Portaverse hanya isian opsional. Admin Corpu juga bisa mengunggah sertifikat untuk pegawai tanpa memilih kelas. Learning Hour tidak bertambah; untuk itu pakai Klaim Learning Hour.' },
+      { type: 'ubah', text: 'Tab Sertifikat saya milik Admin Corpu kini sama dengan tab Sertifikat di Pengembangan Saya: kartu ringkasan dan tabel Riwayat kursus.' },
+      { type: 'baru', text: 'Tombol Sinkronisasi di Semua sertifikat untuk Admin Corpu Pusat dan Entitas, menarik sertifikat dari SAP. Admin Entitas hanya menarik data entitasnya dan turunannya.' },
+      { type: 'ubah', text: 'Semua sertifikat punya satu baris berisi pencarian, Status, Kanal, Perusahaan, Periode, Sinkronisasi, dan Tambah sertifikat (berisi Buat sertifikat dan Unggah sertifikat). Nama karyawan dan nama kursus kini dicari dari satu kolom.' },
+      { type: 'ubah', text: 'Filter Periode di Sertifikat dan Semua sertifikat kini memakai pemilih periode yang sama dengan halaman lain: dua kalender dan pilihan cepat seperti Bulan ini atau Tahun ini. Sertifikat disaring menurut tanggal terbit, kapan pun masa berlakunya berakhir.' },
+      { type: 'ubah', text: 'Kategori template sertifikat kini hanya tiga: Kehadiran, Kelulusan, dan Sertifikasi. Template Pelatihan dipecah menjadi Kehadiran dan Kelulusan, Webinar menjadi Kehadiran, dan Kompetensi menjadi Sertifikasi.' },
+      { type: 'baru', text: 'Semua Kursus kini memuat semua kursus beserta kelasnya, termasuk yang masih pengajuan: Draft, Menunggu review, Perlu revisi, Ditolak, dan Dibatalkan. Draft Vendor yang belum dikirim tidak ikut tampil. Kelas tampil di bawah kursusnya dengan status dan materinya masing-masing.' },
+      { type: 'baru', text: 'Filter Status kursus dan filter Kelas di Semua Kursus. Filter Kelas mencari pengajuan kelas baru atau kelas menurut status materinya.' },
+      { type: 'ubah', text: 'Semua Kursus punya status baru Materi belum siap. Kursus yang sudah disetujui tetapi belum punya kelas bermateri siap tidak lagi berstatus Terbit; statusnya menjadi Terbit setelah materi minimal satu kelas siap. Label yang sama tampil di detail kursus dan Kursus Saya milik Vendor.' },
+      { type: 'perbaikan', text: 'Sertifikat yang ditolak bisa diunggah ulang dengan nomor yang sama.' },
+    ],
+  },
+  {
     version: '1.28.0',
     date: '2026-12-10',
     title: 'Analitik Katalog Qubisa dan penandatangan template sertifikat',

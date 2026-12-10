@@ -18,17 +18,18 @@ import {
   TextInput,
   UnstyledButton,
 } from '@mantine/core';
-import { DatePicker, DateRangePicker } from '@mantine/dates';
-import { IconCloudUpload, IconDownload, IconPlus, IconX } from '@tabler/icons-react';
+import { DatePicker } from '@mantine/dates';
+import { IconCertificate, IconCloudUpload, IconDownload, IconRefresh, IconSearch, IconX } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { ENTITIES, PEOPLE, USERS } from '@/data/seed';
 import { CERT_CHANNELS, TEMPLATE_CATEGORIES } from '@/data/seedExtra';
 import { useCertRecords, useCertTemplates, useIssueCertificates, useScope } from '@/data/hooks';
 import { formatDate, toDate, toDateString } from '@/data/format';
 import { EmptyState, PageLoader } from '@/components/ui';
+import PeriodPicker from '@/components/PeriodPicker';
 import CertificateStage, { sampleVars } from './certRender';
-import { CertDetailModal, ChannelBadge, DownloadCertButton, RecordStatusBadge, lastSyncText, verificationInfo } from './CertDialogs';
-import { UploadCertificateModal } from './CertUpload';
+import { CertDetailModal, ChannelBadge, DownloadCertButton, RecordStatusBadge, SyncModal, lastSyncText, verificationInfo } from './CertDialogs';
+import { CertificateMenu, UploadCertificateModal } from './CertUpload';
 import { downloadXls } from '@/components/download';
 import { employeeProfile } from '@/data/dashboardApi';
 import { CERT_RECORD_STATUS } from '@/data/rules';
@@ -116,7 +117,7 @@ function ExportModal({ rows, opened, onClose }) {
 }
 
 const STATUS_OPTIONS = (admin) => [
-  { value: 'ALL', label: 'Status: semua' },
+  { value: 'ALL', label: 'Status: Semua' },
   { value: 'ACTIVE', label: 'Diterbitkan' },
   { value: 'EXPIRING', label: 'Segera kadaluarsa' },
   { value: 'EXPIRED', label: 'Kadaluarsa' },
@@ -124,40 +125,36 @@ const STATUS_OPTIONS = (admin) => [
 ];
 
 // Daftar sertifikat lintas kanal (Admin), sertifikat kelas milik Vendor, atau kelas
-// mitra Subcon. UAT sertifikat: pencarian umum diganti filter nama karyawan dan
-// nama kursus yang bisa diketik; tanpa kartu dan analitik (ada di Ringkasan).
+// mitra Subcon. Satu baris pencarian, filter, Sinkronisasi, dan Tambah sertifikat
+// (catatan user 2026-12-10; menggantikan dua filter nama dari UAT sertifikat).
+// Tanpa kartu dan analitik (ada di Ringkasan).
+// Di ponsel tiap isian selebar layar.
+const full = { '@media (max-width: 576px)': { width: '100%' } };
 export default function CertRecordsTab({ initialStatus }) {
   const scope = useScope();
   const admin = scope.kind === 'admin';
   const { data, isLoading } = useCertRecords();
-  const [person, setPerson] = useState(null);
-  const [course, setCourse] = useState(null);
+  const [q, setQ] = useState('');
   const [status, setStatus] = useState(STATUS_OPTIONS(admin).some((o) => o.value === initialStatus) ? initialStatus : 'ALL');
   const [channel, setChannel] = useState('ALL');
   const [entity, setEntity] = useState('ALL');
-  // Periode sertifikat (bawaan kosong = semua): tanggal awal = batas tanggal terbit,
-  // tanggal akhir = batas tanggal berakhir. Sertifikat tampil bila terbit >= awal dan
-  // berakhir <= akhir; seumur hidup tidak punya tanggal berakhir sehingga tidak masuk.
+  // Periode (bawaan kosong = semua) menyaring menurut tanggal terbit saja, kapan pun
+  // sertifikatnya berakhir (catatan user 2026-12-10).
   const [range, setRange] = useState([null, null]);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState('8');
   const [detail, setDetail] = useState(null);
   const [issueOpen, setIssueOpen] = useState(false);
+  const [syncOpen, setSyncOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
 
   const rows = data?.rows || [];
-  const personOptions = useMemo(() => {
-    const seen = new Map();
-    rows.forEach((r) => seen.has(r.nipp) || seen.set(r.nipp, `${r.name} · ${r.nipp}`));
-    return [...seen.entries()].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, 'id'));
-  }, [rows]);
-  const courseOptions = useMemo(() => [...new Set(rows.map((r) => r.title))].sort((a, b) => a.localeCompare(b, 'id')), [rows]);
   const filtered = useMemo(
-    () =>
-      rows.filter((r) => {
-        if (person && r.nipp !== person) return false;
-        if (course && r.title !== course) return false;
+    () => {
+      const term = q.trim().toLowerCase();
+      return rows.filter((r) => {
+        if (term && !`${r.title} ${r.name} ${r.nipp} ${r.number}`.toLowerCase().includes(term)) return false;
         if (status === 'PENDING' && r.verification !== 'PENDING') return false;
         if (!['ALL', 'PENDING'].includes(status) && (r.status !== status || r.verification === 'PENDING')) return false;
         if (channel !== 'ALL' && r.source !== channel) return false;
@@ -165,10 +162,11 @@ export default function CertRecordsTab({ initialStatus }) {
         const start = toDateString(range[0]);
         const end = toDateString(range[1]);
         if (start && (r.issuedAt || '') < start) return false;
-        if (end && (!r.expiresAt || r.expiresAt > end)) return false;
+        if (end && (!r.issuedAt || r.issuedAt > end)) return false;
         return true;
-      }),
-    [rows, person, course, status, channel, entity, range],
+      });
+    },
+    [rows, q, status, channel, entity, range],
   );
 
   if (isLoading) return <PageLoader />;
@@ -176,10 +174,9 @@ export default function CertRecordsTab({ initialStatus }) {
   const per = Number(perPage);
   const pages = Math.max(1, Math.ceil(filtered.length / per));
   const shown = filtered.slice((Math.min(page, pages) - 1) * per, Math.min(page, pages) * per);
-  const filtersOn = person || course || status !== 'ALL' || channel !== 'ALL' || entity !== 'ALL' || range[0] || range[1];
+  const filtersOn = q || status !== 'ALL' || channel !== 'ALL' || entity !== 'ALL' || range[0] || range[1];
   const reset = () => {
-    setPerson(null);
-    setCourse(null);
+    setQ('');
     setStatus('ALL');
     setChannel('ALL');
     setEntity('ALL');
@@ -194,86 +191,75 @@ export default function CertRecordsTab({ initialStatus }) {
   return (
     <Stack spacing="md">
       <Paper p="md" sx={{ border: '1px solid #E4E8EE', borderRadius: 16 }}>
-        <Group spacing="sm" align="flex-end">
-          <Select
-            label="Nama karyawan"
-            placeholder="Ketik nama atau NIPP"
-            data={personOptions}
-            value={person}
-            onChange={pick(setPerson)}
-            searchable
-            clearable
-            nothingFound="Tidak ditemukan"
-            sx={{ flex: 1, flexGrow: '1 !important', minWidth: 220 }}
+        <Group spacing="xs">
+          <TextInput
+            aria-label="Cari sertifikat"
+            icon={<IconSearch size={16} />}
+            placeholder="Cari sertifikat, nama, atau NIPP"
+            value={q}
+            onChange={(e) => pick(setQ)(e.currentTarget.value)}
+            sx={{ flex: 1, flexGrow: '1 !important', minWidth: 140 }}
           />
-          <Select
-            label="Nama kursus atau sertifikat"
-            placeholder="Ketik nama kursus"
-            data={courseOptions}
-            value={course}
-            onChange={pick(setCourse)}
-            searchable
-            clearable
-            nothingFound="Tidak ditemukan"
-            sx={{ flex: 1, flexGrow: '1 !important', minWidth: 220 }}
-          />
-          <Select label="Status" value={status} onChange={pick(setStatus)} data={STATUS_OPTIONS(admin)} sx={{ width: 190, maxWidth: '100%' }} />
+          <Select aria-label="Status" value={status} onChange={pick(setStatus)} data={STATUS_OPTIONS(admin)} sx={{ width: 142, ...full }} />
           {admin && (
             <>
               <Select
-                label="Sumber"
+                aria-label="Kanal"
                 value={channel}
                 onChange={pick(setChannel)}
-                data={[{ value: 'ALL', label: 'Sumber: semua' }, ...Object.entries(CERT_CHANNELS).map(([value, c]) => ({ value, label: `${c.label} (${c.note})` }))]}
-                sx={{ width: 220, maxWidth: '100%' }}
+                data={[{ value: 'ALL', label: 'Kanal: Semua sumber' }, ...Object.entries(CERT_CHANNELS).map(([value, c]) => ({ value, label: `${c.label} (${c.note})` }))]}
+                sx={{ width: 198, ...full }}
               />
               <Select
-                label="Entitas"
+                aria-label="Perusahaan"
                 value={entity}
                 onChange={pick(setEntity)}
-                data={[{ value: 'ALL', label: 'Entitas: semua' }, ...ENTITIES.filter((e) => scope.entityIds?.includes(e.id)).map((e) => ({ value: e.id, label: e.short }))]}
-                sx={{ width: 170, maxWidth: '100%' }}
+                data={[{ value: 'ALL', label: 'Perusahaan: Semua' }, ...ENTITIES.filter((e) => scope.entityIds?.includes(e.id)).map((e) => ({ value: e.id, label: e.short }))]}
+                sx={{ width: 180, ...full }}
               />
             </>
           )}
-          <DateRangePicker
-            label="Periode sertifikat"
-            description="Tanggal awal = terbit, tanggal akhir = berakhir"
-            placeholder="Semua periode"
-            locale="id"
-            inputFormat="D MMM YYYY"
-            labelSeparator="–"
+          <PeriodPicker
+            aria-label="Periode terbit"
+            title="Menurut tanggal terbit"
+            placeholder="Periode: Semua"
             value={range}
             onChange={pick(setRange)}
             clearable
-            allowSingleDateInRange
-            sx={{ width: 250, maxWidth: '100%' }}
+            sx={{ width: range[0] ? 250 : 156, ...full }}
           />
-          {filtersOn && (
-            <Button variant="subtle" leftIcon={<IconX size={14} />} onClick={reset}>
-              Hapus filter
-            </Button>
+          {scope.kind !== 'subcon' && (
+            // Dua aksi selalu satu baris, juga saat turun ke baris kedua di layar sempit.
+            <Group spacing="xs" noWrap sx={{ marginLeft: 'auto', '@media (max-width: 576px)': { width: '100%', flexWrap: 'wrap', '& > *': { flex: 1 } } }}>
+              {admin && (
+                <Button variant="default" px="sm" leftIcon={<IconRefresh size={16} />} onClick={() => setSyncOpen(true)}>
+                  Sinkronisasi
+                </Button>
+              )}
+              <CertificateMenu
+                px="sm"
+                items={[
+                  { icon: IconCertificate, label: 'Buat sertifikat', note: 'Terbitkan dari template untuk pelatihan di luar kelas LMS', onClick: () => setIssueOpen(true) },
+                  { icon: IconCloudUpload, label: 'Unggah sertifikat', note: 'Sertifikat dari lembaga luar, mis. BNSP/LSP', onClick: () => setUploadOpen(true) },
+                ]}
+              />
+            </Group>
           )}
         </Group>
-        <Group position="apart" mt="md">
-          <Text size="xs" color="dimmed">
-            {admin ? `${lastSyncText(data.lastSyncAt)} dengan SAP · dijalankan Superadmin` : `${rows.length} sertifikat dari kelas ${scope.kind === 'vendor' ? 'Vendor Anda' : 'yang materinya Anda susun'}`}
-          </Text>
-          <Group spacing="sm">
-            {scope.kind !== 'subcon' && (
-              <>
-                <Button variant="default" leftIcon={<IconCloudUpload size={16} />} onClick={() => setUploadOpen(true)}>
-                  Unggah sertifikat
-                </Button>
-                <Button variant="default" leftIcon={<IconPlus size={16} />} onClick={() => setIssueOpen(true)}>
-                  Buat sertifikat
-                </Button>
-              </>
+        <Group position="apart" mt="sm" spacing="xs">
+          <Group spacing="xs">
+            <Text size="xs" color="dimmed">
+              {admin ? `${lastSyncText(data.lastSyncAt)} dengan SAP` : `${rows.length} sertifikat dari kelas ${scope.kind === 'vendor' ? 'Vendor Anda' : 'yang materinya Anda susun'}`}
+            </Text>
+            {filtersOn && (
+              <Button variant="subtle" size="xs" compact leftIcon={<IconX size={14} />} onClick={reset}>
+                Hapus filter
+              </Button>
             )}
-            <Button leftIcon={<IconDownload size={16} />} disabled={!filtered.length} onClick={() => setExportOpen(true)}>
-              Unduh Excel ({filtered.length})
-            </Button>
           </Group>
+          <Button variant="outline" size="xs" leftIcon={<IconDownload size={16} />} disabled={!filtered.length} onClick={() => setExportOpen(true)}>
+            Unduh Excel ({filtered.length})
+          </Button>
         </Group>
       </Paper>
 
@@ -380,6 +366,7 @@ export default function CertRecordsTab({ initialStatus }) {
 
       <CertDetailModal id={detail} onClose={() => setDetail(null)} canVerify={admin} />
       <IssueDrawer opened={issueOpen} onClose={() => setIssueOpen(false)} />
+      <SyncModal opened={syncOpen} onClose={() => setSyncOpen(false)} />
       <UploadCertificateModal opened={uploadOpen} onClose={() => setUploadOpen(false)} />
       <ExportModal rows={filtered} opened={exportOpen} onClose={() => setExportOpen(false)} />
     </Stack>

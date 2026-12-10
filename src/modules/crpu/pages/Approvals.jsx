@@ -5,7 +5,7 @@ import { Badge, Box, Button, Group, Modal, Stack, Table, Text, Textarea } from '
 import { useApprovals, useDecideEnrollment, useDecideTopup } from '@/data/hooks';
 import { formatDate, formatDetik, formatDateRange, formatDateTime, rupiah, rupiahPlain } from '@/data/format';
 import { PAYMENT_METHODS } from '@/data/classOptions';
-import { CertDetailModal, claimedMinutes } from '@/modules/certificate/CertDialogs';
+import { CertDetailModal, claimedMinutes, isClaim } from '@/modules/certificate/CertDialogs';
 import { EmptyState, PageHeader, PageLoader, Surface } from '@/components/ui';
 import { WalletPaymentsTable } from '@/modules/wallet/WalletPayments';
 
@@ -72,10 +72,10 @@ export default function Approvals() {
       <Stack spacing={32}>
         <Box>
           <Text id="sertifikat" weight={700} size="lg" mb={2}>
-            Klaim Learning Hour dan sertifikat keahlian
+            Klaim Learning Hour dan sertifikat
           </Text>
           <Text size="sm" color="dimmed" mb="sm">
-            Diajukan pegawai dari Pengembangan Saya: klaim Learning Hour kursus di luar Portaverse (LH bertambah setelah diterima) dan sertifikat keahlian hasil kelas Portaverse (tanpa tambahan LH).
+            Diajukan pegawai dari Pengembangan Saya: klaim Learning Hour kursus di luar Portaverse (LH bertambah setelah diterima) dan sertifikat yang ditambahkan sendiri (tanpa tambahan LH).
           </Text>
           <Surface p={0} sx={{ overflowX: 'auto' }}>
             {data.certificates.length === 0 ? (
@@ -112,10 +112,10 @@ export default function Approvals() {
                           )}
                         </Group>
                         <Text size="xs" color="dimmed">
-                          {r.source === 'KEAHLIAN' ? 'Sertifikat keahlian' : 'Klaim Learning Hour'} · {r.issuer} · {r.startDate ? formatDateRange(r.startDate, r.endDate || r.startDate, false) : `terbit ${formatDate(r.issuedAt)}`}
+                          {isClaim(r) ? 'Klaim Learning Hour' : r.source === 'KEAHLIAN' ? 'Sertifikat keahlian' : 'Sertifikat'} · {r.issuer} · {r.startDate ? formatDateRange(r.startDate, r.endDate || r.startDate, false) : `terbit ${formatDate(r.issuedAt)}`}
                         </Text>
                       </td>
-                      <td>{r.source === 'KEAHLIAN' ? 'Keahlian, tanpa LH' : claimedMinutes(r) ? formatDetik(claimedMinutes(r) * 60) : '-'}</td>
+                      <td>{!isClaim(r) ? 'Tanpa LH' : claimedMinutes(r) ? formatDetik(claimedMinutes(r) * 60) : '-'}</td>
                       <td>
                         <Text size="sm" color="dimmed">
                           {r.submittedAt ? formatDateTime(r.submittedAt) : '-'}

@@ -629,6 +629,14 @@ export async function reviewQubisaDraft({ scope, id, action, note = '', by }) {
   });
 }
 
+// Draft/pengajuan Qubisa yang belum terbit, untuk tabel Semua Kursus.
+export const qubisaOpenDrafts = (db) =>
+  db.qubisa.drafts
+    .filter((d) => d.status !== 'PUBLISHED')
+    .map((d) => ({ ...d, cat: catalogOf(db, d.qid) }))
+    .filter((d) => d.cat)
+    .map((d) => ({ ...d, classes: classForms(d.cat, d).filter((x) => x.selected) }));
+
 export async function getQubisaReviews({ scope }) {
   await wait();
   const db = ensureQubisa();

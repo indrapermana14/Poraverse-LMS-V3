@@ -50,7 +50,7 @@ export function actionOf(r) {
 
 const PAGE = 10;
 
-export default function CourseHistory({ enrollments, courses, assignments, certs = [], yearOnly = true, certMatch, actions, subtitle }) {
+export default function CourseHistory({ enrollments, courses, assignments, certs = [], yearOnly = true, certMatch, actions, subtitle, linkCourses = true }) {
   const navigate = useNavigate();
   const [timeline, setTimeline] = useState('ALL');
   const [source, setSource] = useState('ALL');
@@ -115,7 +115,7 @@ export default function CourseHistory({ enrollments, courses, assignments, certs
           </Text>
         </Box>
         <Group spacing="xs">
-        {actions}
+          {actions}
         <Menu position="bottom-end" withinPortal>
           <Menu.Target>
             <Button size="xs" variant="default" leftIcon={<IconDownload size={14} />}>
@@ -249,9 +249,11 @@ export default function CourseHistory({ enrollments, courses, assignments, certs
                     )}
                   </td>
                   <td style={{ textAlign: 'right' }}>
-                    <Button size="xs" variant={act.primary ? 'filled' : 'default'} onClick={() => (act.cert ? setDetail(act.cert) : navigate(act.to))}>
-                      {act.label}
-                    </Button>
+                    {(act.cert || linkCourses) && (
+                      <Button size="xs" variant={act.primary ? 'filled' : 'default'} onClick={() => (act.cert ? setDetail(act.cert) : navigate(act.to))}>
+                        {act.label}
+                      </Button>
+                    )}
                   </td>
                 </tr>
               );
@@ -260,7 +262,7 @@ export default function CourseHistory({ enrollments, courses, assignments, certs
         </Table>
         {!rows.length && (
           <Text size="sm" color="dimmed" align="center" py="md">
-            Tidak ada kursus untuk filter ini.
+            {history.length || !actions ? 'Tidak ada kursus untuk filter ini.' : 'Belum ada kursus atau sertifikat. Klik Tambah sertifikat untuk menambahkan yang pertama.'}
           </Text>
         )}
         {Math.ceil(rows.length / PAGE) > 1 && (
