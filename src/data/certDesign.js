@@ -340,24 +340,14 @@ export function withSlot(design, slot, patch, page = {}) {
   return { ...design, elements: [...design.elements, newEl({ ...paletteSlot(slot, w, h), ...patch })] };
 }
 
-// Gambar tanda tangan tampil di kiri QR Code; kotak QR dibagi dua. QR tetap ada
-// karena dipakai memverifikasi sertifikat. src null = hapus, QR kembali ke tengah.
-export function withSignatureImage(design, src) {
+// Template lama bisa memuat gambar tanda tangan di kiri QR Code. Tanda tangan kini
+// selalu QR Code, jadi gambarnya dilepas dan QR kembali ke tengah.
+export function withoutSignatureImage(design) {
   const img = design.elements.find((e) => e.slot === 'signature_image');
+  if (!img) return design;
   const qr = design.elements.find(isQrSignature);
-  if (img && src) return { ...design, elements: design.elements.map((e) => (e === img ? { ...e, src, hidden: false } : e)) };
-  if (img) {
-    const adjacent = qr && Math.abs(img.x + img.w - qr.x) < 1 && Math.abs(img.y - qr.y) < 1;
-    return { ...design, elements: design.elements.filter((e) => e !== img).map((e) => (e === qr && adjacent ? { ...e, x: img.x, w: img.w + qr.w } : e)) };
-  }
-  if (!src || !qr) return design;
-  const half = qr.w / 2;
-  return {
-    ...design,
-    elements: design.elements.flatMap((e) =>
-      e === qr ? [newEl({ type: 'image', slot: 'signature_image', name: 'Gambar Tanda Tangan', src, fit: 'contain', x: qr.x, y: qr.y, w: half, h: qr.h }), { ...qr, x: qr.x + half, w: half }] : [e],
-    ),
-  };
+  const adjacent = qr && Math.abs(img.x + img.w - qr.x) < 1 && Math.abs(img.y - qr.y) < 1;
+  return { ...design, elements: design.elements.filter((e) => e !== img).map((e) => (e === qr && adjacent ? { ...e, x: img.x, w: img.w + qr.w } : e)) };
 }
 
 // Form penandatangan → elemen kanvas.

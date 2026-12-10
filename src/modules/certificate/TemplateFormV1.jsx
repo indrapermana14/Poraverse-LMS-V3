@@ -4,9 +4,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Box, Button, Group, Input, Loader, NumberInput, Paper, Radio, Select, SimpleGrid, Stack, Text, TextInput, Textarea, UnstyledButton } from '@mantine/core';
 import { IconCloudUpload, IconInfoCircle, IconQrcode } from '@tabler/icons-react';
-import { BG_PRESETS, DEFAULT_LOGO, makeBgPreset, pageSize, withSignatureImage, withSlot } from '@/data/certDesign';
+import { BG_PRESETS, DEFAULT_LOGO, makeBgPreset, pageSize, withSlot, withoutSignatureImage } from '@/data/certDesign';
 import { footerHtml, withFooterHtml } from '@/data/certRich';
-import { EMPLOYEES, ENTITIES } from '@/data/seed';
+import { ENTITIES } from '@/data/seed';
 import { TEMPLATE_CATEGORIES } from '@/data/seedExtra';
 import { compressImage } from '@/components/imageTools';
 import RichTextEditor, { sanitizeHtml } from '@/components/RichTextEditor';
@@ -16,6 +16,11 @@ const BLUE = '#016DB2';
 const MAX_BYTES = 5 * 1024 * 1024;
 const FILE_HINT = 'Maksimal 5 MB, format png, jpg, atau jpeg.';
 const ONE_COL = [{ maxWidth: 'sm', cols: 1 }];
+// Isian terkunci tetap terbaca; Instansi setinggi isian di sebelahnya.
+const SIGNER_FIELDS = {
+  '& input:disabled, & textarea:disabled': { opacity: 1, color: '#495057', WebkitTextFillColor: '#495057' },
+  '& textarea': { paddingTop: '6px !important', paddingBottom: '6px !important' },
+};
 
 export const LOGO_SLOTS = [
   { slot: 'logo_kiri_atas', label: 'Logo Kiri Atas', required: true },
@@ -223,30 +228,23 @@ export default function TemplateFormV1({ t, set, setSigner, setDesign, errors, c
   }, [signer.heading]);
 
   const manual = signer.mode !== 'preset';
-  const employees = useMemo(() => {
-    const list = EMPLOYEES.map((e) => ({ value: e.nipp, label: `${e.name} · ${e.nipp}` }));
-    if (signer.name && !EMPLOYEES.some((e) => e.nipp === signer.nipp)) list.unshift({ value: signer.nipp || signer.name, label: [signer.name, signer.nipp].filter(Boolean).join(' · ') });
-    return list;
-  }, [signer.name, signer.nipp]);
-  const signImage = slotOf(design, 'signature_image');
+  // Tanda tangan selalu QR Code (permintaan user 2026-12-10); gambar lama dilepas.
+  const hasSignImage = !!slotOf(design, 'signature_image');
+  useEffect(() => {
+    if (hasSignImage) setDesign(withoutSignatureImage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasSignImage]);
 
   const changeMode = (mode) => {
     if (mode === signer.mode) return;
     setSigner({ mode, presetId: null, name: '', nipp: '', title: '' });
-    if (mode === 'preset') setDesign((d) => withSignatureImage(d, null));
-    clearError('signer', 'signerNipp', 'signerTitle');
-  };
-  const pickEmployee = (nipp) => {
-    const p = EMPLOYEES.find((e) => e.nipp === nipp);
-    if (!p) return;
-    setSigner({ presetId: null, name: p.name, nipp: p.nipp, title: p.position });
     clearError('signer', 'signerNipp', 'signerTitle');
   };
   const pickPreset = (id) => {
     const p = signatures.find((s) => s.id === id);
     if (!p) return;
-    setSigner({ presetId: p.id, name: p.name, nipp: p.nipp || '', title: p.title });
-    clearError('signer', 'signerNipp', 'signerTitle');
+    setSigner({ presetId: p.id, name: p.name, nipp: p.nipp || '', title: p.title, heading: p.heading || signer.heading });
+    clearError('signer', 'signerNipp', 'signerTitle', 'company');
   };
   const signerError = errors.signer || errors.signerTitle || errors.signerNipp;
 
@@ -401,7 +399,7 @@ export default function TemplateFormV1({ t, set, setSigner, setDesign, errors, c
 
         <Select
           label="Company"
-          description="Nama perusahaan yang tampil di atas tanda tangan"
+          description="Nama perusahaan yang tampil di atas tanda tangan. Sama dengan Instansi di bagian Penandatangan."
           inputWrapperOrder={['label', 'input', 'description', 'error']}
           withAsterisk
           searchable
@@ -447,23 +445,9 @@ export default function TemplateFormV1({ t, set, setSigner, setDesign, errors, c
           <Radio value="manual" label="Input Manual" />
           <Radio value="preset" label="Pilih dari Data Penandatangan" />
         </Radio.Group>
-        {manual ? (
+        {!manual && (
           <Select
-            label="Nama Penandatangan"
-            withAsterisk
-            searchable
-            nothingFound="Pegawai tidak ditemukan"
-            placeholder="Cari nama atau NIPP pegawai"
-            data={employees}
-            value={signer.name ? signer.nipp || signer.name : null}
-            onChange={pickEmployee}
-            description={signer.title ? `Jabatan: ${signer.title}` : null}
-            inputWrapperOrder={['label', 'input', 'description', 'error']}
-            error={signerError}
-          />
-        ) : (
-          <Select
-            label="Nama Penandatangan"
+            label="Data Penandatangan"
             withAsterisk
             searchable
             nothingFound="Penandatangan tidak ditemukan"
@@ -471,40 +455,75 @@ export default function TemplateFormV1({ t, set, setSigner, setDesign, errors, c
             data={signatures.map((s) => ({ value: s.id, label: [s.name, s.nipp].filter(Boolean).join(' · ') }))}
             value={signer.presetId}
             onChange={pickPreset}
-            description={signer.title ? `Jabatan: ${signer.title}` : null}
-            inputWrapperOrder={['label', 'input', 'description', 'error']}
             error={signerError}
           />
+        )}
+        {/* Data yang tampil saat QR Code dipindai. Input Manual: diketik sendiri, termasuk
+            pejabat di luar data pegawai; dari data penandatangan: terisi otomatis. */}
+        {(manual || signer.name) && (
+          <SimpleGrid cols={2} spacing="md" breakpoints={ONE_COL} sx={SIGNER_FIELDS}>
+            <TextInput
+              label="Nama Penandatangan"
+              withAsterisk={manual}
+              disabled={!manual}
+              placeholder="Tulis nama lengkap"
+              value={signer.name || ''}
+              onChange={(e) => {
+                setSigner({ name: e.currentTarget.value });
+                clearError('signer');
+              }}
+              error={manual && errors.signer}
+            />
+            <TextInput
+              label="NIPP"
+              disabled={!manual}
+              placeholder={manual ? 'Kosongkan bila bukan pegawai' : '-'}
+              inputMode="numeric"
+              value={signer.nipp || ''}
+              onChange={(e) => {
+                setSigner({ nipp: e.currentTarget.value.replace(/\D/g, '').slice(0, 10) });
+                clearError('signerNipp');
+              }}
+              error={manual && errors.signerNipp}
+            />
+            <TextInput
+              label="Jabatan"
+              withAsterisk={manual}
+              disabled={!manual}
+              placeholder="Tulis jabatan"
+              value={signer.title || ''}
+              onChange={(e) => {
+                setSigner({ title: e.currentTarget.value });
+                clearError('signerTitle');
+              }}
+              error={manual && errors.signerTitle}
+            />
+            <Textarea
+              label="Instansi"
+              withAsterisk={manual}
+              disabled={!manual}
+              autosize
+              minRows={1}
+              placeholder="Tulis nama instansi"
+              value={signer.heading || ''}
+              onChange={(e) => {
+                setSigner({ heading: e.currentTarget.value });
+                clearError('company');
+              }}
+              error={manual && errors.company && 'Isi instansi penandatangan'}
+            />
+          </SimpleGrid>
         )}
         <Box>
           <Text size="sm" weight={500} mb={4}>
             Tanda tangan
           </Text>
-          {manual ? (
-            <>
-              <Dropzone
-                title="Upload Tanda Tangan"
-                changeLabel="Ganti tanda tangan"
-                src={signImage?.src}
-                maxWidth={700}
-                maxHeight={360}
-                keepAlpha
-                onError={onError}
-                onDone={(src) => setDesign((d) => withSignatureImage(d, src))}
-                onRemove={() => setDesign((d) => withSignatureImage(d, null))}
-              />
-              <Text size="xs" color="dimmed">
-                Opsional. Gambar tampil di samping QR Code, yang tetap dibuat otomatis saat sertifikat terbit.
-              </Text>
-            </>
-          ) : (
-            <Group spacing="md" noWrap p="md" sx={{ border: '1px solid #E4E8EE', borderRadius: 14, background: '#F8FAFC' }}>
-              <IconQrcode size={48} stroke={1.2} style={{ flexShrink: 0 }} />
-              <Text size="sm" color="dimmed">
-                Berupa QR Code yang dibuat otomatis saat sertifikat terbit.
-              </Text>
-            </Group>
-          )}
+          <Group spacing="md" noWrap p="md" sx={{ border: '1px solid #E4E8EE', borderRadius: 14, background: '#F8FAFC' }}>
+            <IconQrcode size={48} stroke={1.2} style={{ flexShrink: 0 }} />
+            <Text size="sm" color="dimmed">
+              Berupa QR Code yang dibuat otomatis saat sertifikat terbit.
+            </Text>
+          </Group>
         </Box>
       </Card>
     </>
