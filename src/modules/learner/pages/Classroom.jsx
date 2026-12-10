@@ -66,6 +66,7 @@ import TravelWait, { TravelLetterBar } from '@/modules/travel/LearnerTravel';
 import { RelatedCourses } from '../components/HomeRows';
 import { CertDetailModal, EarnedCertificate } from '@/modules/certificate/CertDialogs';
 import { VideoPlayer } from '@/modules/content/VideoUpload';
+import QubisaClassStatus from '@/modules/qubisa/QubisaClassStatus';
 
 const STEP_ICON = {
   pretest: IconListNumbers,
@@ -722,6 +723,8 @@ export default function Classroom() {
   if (isLoading) return <PageLoader />;
   if (!enr) return null;
   const cls = enr.cls;
+  // Kelas Qubisa: belajar di situs Qubisa, tanpa ruang belajar LMS.
+  if (cls?.qubisa && enr.status !== 'PENDING_APPROVAL') return <QubisaClassStatus enr={enr} />;
 
   if (enr.status === 'PENDING_TRAVEL') return <TravelWait enr={enr} />;
   if (enr.status === 'PENDING_APPROVAL' || enr.status === 'REJECTED') {

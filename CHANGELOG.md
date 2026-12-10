@@ -3,6 +3,53 @@
 Dibuat otomatis dari `src/data/changelog.js` (`npm run changelog`); jangan diubah manual.
 Nomor versi: MINOR naik untuk fitur atau perubahan alur, PATCH naik untuk perbaikan kecil.
 
+## 1.27.0 — 10 Desember 2026
+
+**Kursus Qubisa: pilih dari katalog, atur kelas, terima sertifikat**
+
+### Baru
+
+- Menu Katalog Qubisa untuk Admin Corpu Pusat, Admin Corpu Entitas, dan Vendor yang diberi izin. Kursus Qubisa tampil sebagai kartu dengan status Baru, Sedang disiapkan, Sudah terbit, Ada perubahan, atau Dihapus di Qubisa. Katalog diperbarui otomatis tiap hari dan bisa diperbarui sekarang.
+- Menerbitkan kursus Qubisa cukup tiga langkah: tentang kursus, kelas dan jadwal, lalu periksa. Data dari Qubisa (judul, deskripsi, outline, jadwal, kuota) sudah terisi dan terkunci; trainer dan contact person tampil sebagai pratinjau. Pengelola hanya mengisi rumpun jabatan, memilih kelas yang dibuka, lalu mengatur target, metode pembayaran, harga peserta, sertifikat, dan kompetensi. Draft tersimpan otomatis.
+- Admin Corpu langsung menerbitkan. Vendor mengajukan ke Admin Corpu, yang menyetujui, meminta revisi, atau menolak dari Antrean Review (bagian Kursus Qubisa dari Vendor).
+- Peserta belajar di situs Qubisa, bukan di ruang belajar LMS. Halaman kelas berisi tombol Belajar di Qubisa dan tahapnya: terdaftar, belajar di Qubisa, sertifikat diterima. Peserta didaftarkan ke Qubisa saat mendaftar; pendaftaran yang ditolak atau dibatalkan dikirim sebagai pembatalan.
+- Kursus Qubisa berbaur di Beranda, Jelajah, dan Kursus Saya dengan label Dibuat oleh Qubisa; label yang sama tampil di tabel Semua Kursus milik admin. Sertifikat dan learning hour dari Qubisa masuk ke Sertifikat Saya dengan kanal Qubisa.
+- Di detail kursus Qubisa, pengelola mengubah jadwal, kuota, dan harga peserta tiap kelas. Jadwal baru dikirim ke Qubisa dan peserta terdaftar diberi tahu. Tab Peserta menampilkan status di Qubisa dan sertifikatnya, dengan Unggah manual bila hasil dari Qubisa tidak masuk.
+- Perubahan di Qubisa ditandai, tidak langsung diterapkan: pengelola membandingkan data lama dan baru lalu memilih Terapkan. Kelas Qubisa yang belum dibuka bisa ditambahkan tanpa mengisi ulang data kursus. Kursus yang dihapus di Qubisa diberi peringatan supaya di-Freeze atau diarsipkan.
+- Menu Integrasi Qubisa untuk Superadmin: koneksi Open API, tes koneksi, pengiriman yang gagal dengan Kirim ulang, data yang menunggu integrasi, dan riwayat. Ada simulasi perubahan dan penghapusan kursus di Qubisa untuk mencoba prototype.
+- Master Vendor punya sakelar Boleh kelola kursus Qubisa. Evaluasi Level 3 bisa dinyalakan per kelas Qubisa; tahap pertamanya dihitung sejak sertifikat dari Qubisa diterima.
+- Panduan dan Tanya Jawab kursus Qubisa untuk Peserta, Vendor, Admin Corpu, dan Superadmin.
+- Label peran di kanan atas Panduan menjadi menu untuk pindah ke panduan peran lain.
+- Form template sertifikat punya dua versi yang dipilih lewat drop down di kanan atas: Versi 1 berupa form isian berurutan dengan tombol Pratinjau, Versi 2 berupa editor kanvas. Isian tetap terbawa saat berpindah versi.
+
+### Perubahan
+
+- Pilihan Kompetensi di form kelas dikelompokkan menurut fungsi jabatan. Bila fungsi jabatan kursus atau kelas diisi, yang tampil hanya kompetensi fungsi itu dan kompetensi umum. Kompetensi juga bisa dicari lewat nama fungsinya.
+
+### Perbaikan
+
+- Tautan Panduan selalu membuka panduan peran yang dituju, walau peran aktif sudah berganti atau pengguna sudah keluar.
+- Tombol "Coba langsung di aplikasi" menjalankan langkah sesuai artikel yang dibaca, sebagai peran panduan itu, tidak lagi membuka daftar tutorial.
+
+## 1.26.0 — 10 Desember 2026
+
+**Halaman masuk, aktivasi akun, dan registrasi undangan baru**
+
+### Baru
+
+- Halaman masuk Portaverse bergaya baru: form di kiri, peta dunia di kanan yang menyorot Indonesia, pelabuhan Pelindo, dan jalur ke simpul perdagangan dunia, dengan pesan visi dan strategi Pelindo yang berganti otomatis. Di ponsel peta tampil sebagai pita di atas form.
+- Masuk memakai email dan kata sandi, lalu kode 6 digit yang dikirim ke email (berlaku 3 menit, 3 kali percobaan, kirim ulang setelah waktu habis). Tersedia juga Masuk dengan SSO Pelindo dan Ingat saya. Di prototype, email tidak benar-benar dikirim: kodenya ditampilkan di layar.
+- Lupa kata sandi cukup dua tahap di kartu yang sama: isi email, buka tautan, lalu buat kata sandi baru. Pesan yang tampil sama untuk email terdaftar maupun tidak.
+- Pendaftar yang masih ditinjau atau ditolak melihat statusnya saat mencoba masuk: tahap sekarang, siapa yang memeriksa, langkah berikutnya, dan alasan penolakan bila ada. Pengguna undangan yang belum menyelesaikan registrasi diarahkan ke form undangannya.
+- Di User & Role Management, undangan yang sudah diisi berstatus Sudah registrasi dan undangan eksternal aktif bisa dibuka lewat Buka tautan registrasi. Detail Review Signup menampilkan asal pendaftaran, unit kerja, atasan, tanggal lahir, alamat, dan dokumen yang diunggah.
+
+### Perubahan
+
+- Aktivasi akun pegawai baru tampil dengan gaya baru tanpa mengubah alurnya: NIPP dicek ke MDM, verifikasi kode email, buat kata sandi, lalu unggah foto profil, foto KTP, dan SK. Pengajuan masuk ke Review Signup Superadmin.
+- Registrasi undangan user eksternal tampil dengan gaya baru: nama dan email terisi dari undangan, lalu isi tanggal lahir, alamat, kata sandi, dan foto (opsional). Setelah dikirim, pendaftaran masuk ke Review Signup Superadmin. Tautan yang kedaluwarsa, sudah dipakai, atau tidak valid diberi penjelasan.
+- Satu aturan kata sandi untuk masuk, aktivasi, undangan, dan lupa kata sandi: minimal 12 karakter, huruf kapital, angka, dan simbol, diperiksa langsung saat mengetik.
+- Pilihan peran prototype pindah ke Pilih peran tanpa masuk (di daftar Akun contoh prototype pada halaman masuk, dan menu profil Coba sebagai peran lain). Keluar kini kembali ke halaman masuk.
+
 ## 1.25.0 — 9 Desember 2026
 
 **Forum, penilaian essay, absensi, kelola peserta, kalender, dan profil mitra**

@@ -46,6 +46,12 @@ kompetensi hanya daftar 15 nama yang dipilih bebas di form kelas.
   kursus/kelas tampil paling atas, lalu kompetensi umum, lalu lainnya. Bila
   memilih kompetensi fungsi lain, ada tombol menambah fungsi dan rumpunnya ke
   kelas.
+- **Diperbarui (user, 2026-12-10):** pilihan kompetensi di form kelas dikelompokkan
+  menurut fungsi jabatan, menggantikan kelompok "Sesuai fungsi jabatan kelas /
+  Kompetensi umum / Lainnya". Bila fungsi jabatan kursus atau kelas diisi, hanya
+  kompetensi fungsi itu dan kompetensi umum yang bisa dipilih; bila kosong, semua
+  tampil. Pilihan lama di luar fungsi itu tetap tersimpan. Kompetensi dengan beberapa fungsi tampil di tiap
+  kelompoknya. Alasan: pengguna langsung melihat kompetensi itu milik fungsi mana.
 - Data: `src/data/competencyApi.js`, `src/data/competencyData.js`. Nama dari
   `tb_competency`; kode, kelompok, indikator, dan pemetaan adalah data contoh.
   Usulan tabel baru: `tb_lms_v3_competency_job_function`

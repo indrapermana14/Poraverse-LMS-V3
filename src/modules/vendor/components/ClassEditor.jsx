@@ -24,6 +24,7 @@ import {
   CERT_TYPES,
   METHODS,
   applyClassRules,
+  approvalEditable,
   classDisplayName,
   evalLevelPatch,
   evalLocksTests,
@@ -51,11 +52,13 @@ import {
   targetCount,
 } from '@/data/classOptions';
 import { useScope } from '@/data/hooks';
+import { QUBISA_CLASS_EDITABLE } from '@/data/qubisaApi';
 import { toDate, toDateString } from '@/data/format';
 import { CITIES, isOffline } from '@/data/travelData';
 import Eval3QuestionsEditor from '@/modules/eval3/Eval3QuestionsEditor';
 import CertTemplatePicker from '@/modules/certificate/CertTemplatePicker';
 import TrainerPicker from '@/modules/trainer/components/TrainerPicker';
+import QubisaPeople from '@/modules/qubisa/QubisaPeople';
 import RevisionNotes from '@/components/RevisionNotes';
 import { SectionLabel, Surface } from '@/components/ui';
 import VendorPriceField from './VendorPriceField';
@@ -110,6 +113,10 @@ export default function ClassEditor({
   requireDetail = true,
   request = false, // permintaan Admin ke Vendor: bagian Vendor disembunyikan
   courseFunctions = [], // fungsi jabatan kursus, untuk menyaring saran kompetensi
+  // Kelas Qubisa: hanya isian QUBISA_CLASS_EDITABLE (data/qubisaApi.js) yang bisa diisi,
+  // sisanya terkunci karena datanya dari Qubisa. missingList: isian kurang versi Qubisa.
+  qubisa = false,
+  missingList = null,
 }) {
   const scope = useScope();
   const change = (next) => onChange(applyClassRules(next));
@@ -121,7 +128,7 @@ export default function ClassEditor({
   }, [staleMin]); // eslint-disable-line react-hooks/exhaustive-deps
   const all = siblings.length ? siblings.map((c) => (c.key === value.key ? value : c)) : [value];
   const missing = showErrors
-    ? [...missingClassFields(value), ...(requireDetail ? [...missingClassDetail(value), ...missingClassAttributes(value, all)] : [])]
+    ? missingList || [...missingClassFields(value), ...(requireDetail ? [...missingClassDetail(value), ...missingClassAttributes(value, all)] : [])]
     : [];
   const err = (field) =>
     missing
@@ -133,6 +140,8 @@ export default function ClassEditor({
   const cw = value.paymentMethod === 'CW';
   // Kelas selesai yang sudah dibayar: jadwal, wallet pembayar, dan Harga Vendor tidak bisa disentuh.
   const paidLock = lockPayment === 'paid' ? { sx: { pointerEvents: 'none', opacity: 0.6 }, attrs: { inert: '', 'aria-disabled': true } } : { sx: {}, attrs: {} };
+  // Komponen gabungan (gambar, trainer, dokumen, …) dikunci seluruhnya untuk kelas Qubisa.
+  const qbLock = qubisa ? { sx: { pointerEvents: 'none', opacity: 0.6 }, inert: '', 'aria-disabled': true } : {};
   const needsLocation = value.method === 'olv' || value.method === 'off';
   const wantsCompletion = value.certificates?.includes('completion');
   const levelLocksTests = evalLocksTests(value.evaluationLevel);
@@ -141,7 +150,7 @@ export default function ClassEditor({
   const copyFrom = (other) => {
     const next = { ...value };
     Object.keys(other).forEach((k) => {
-      if (!COPY_SKIP.includes(k)) next[k] = other[k];
+      if (qubisa ? QUBISA_CLASS_EDITABLE.includes(k) : !COPY_SKIP.includes(k)) next[k] = other[k];
     });
     change(next);
   };
@@ -168,7 +177,7 @@ export default function ClassEditor({
                   </Button>
                 </Menu.Target>
                 <Menu.Dropdown>
-                  <Menu.Label>Salin semua isian kecuali nama dan batch</Menu.Label>
+                  <Menu.Label>{qubisa ? 'Salin isian yang bisa diisi' : 'Salin semua isian kecuali nama dan batch'}</Menu.Label>
                   {copyable.map((s) => (
                     <Menu.Item key={s.key} onClick={() => copyFrom(s)}>
                       {classDisplayName(siblings, siblings.indexOf(s))}
@@ -194,6 +203,7 @@ export default function ClassEditor({
             <TextInput
               id="field-name"
               label="Nama kelas"
+              disabled={qubisa}
               placeholder={`Otomatis: ${defaultClassName(all, nameIdx)}`}
               description="Opsional, mis. Kelas pagi atau Kelas Surabaya. Kosongkan untuk nama otomatis."
               value={value.name}
@@ -203,17 +213,19 @@ export default function ClassEditor({
             {/* Fase 3: satu batch = satu kelas; nomor batch otomatis mengikuti urutan. */}
             <TextInput label="Batch" value={`Batch ${Number(value.batch) || 1}`} readOnly disabled description="Otomatis" sx={{ maxWidth: 170 }} />
           </Group>
-          <ClassImages value={value.images || []} onChange={(images) => patch({ images })} error={err('images')} />
+          <Box {...qbLock}>
+            <ClassImages value={value.images || []} onChange={(images) => patch({ images })} error={err('images')} />
+          </Box>
           <SimpleGrid cols={3} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
-            <Select id="field-category" label="Kategori kelas" withAsterisk placeholder="Pilih kategori" data={CLASS_CATEGORIES} value={value.category || null} onChange={(v) => patch({ category: v || '' })} error={err('category')} withinPortal zIndex={400} />
-            <Select id="field-classType" label="Tipe kelas" withAsterisk placeholder="Pilih tipe kelas" data={CLASS_TYPES} value={value.classType || null} onChange={(v) => patch({ classType: v || '' })} error={err('classType')} withinPortal zIndex={400} />
-            <Select id="field-difficulty" label="Tingkat kesulitan" withAsterisk placeholder="Pilih tingkat" data={DIFFICULTIES} value={value.difficulty || null} onChange={(v) => patch({ difficulty: v || '' })} error={err('difficulty')} withinPortal zIndex={400} />
+            <Select id="field-category" disabled={qubisa} label="Kategori kelas" withAsterisk placeholder="Pilih kategori" data={CLASS_CATEGORIES} value={value.category || null} onChange={(v) => patch({ category: v || '' })} error={err('category')} withinPortal zIndex={400} />
+            <Select id="field-classType" disabled={qubisa} label="Tipe kelas" withAsterisk placeholder="Pilih tipe kelas" data={CLASS_TYPES} value={value.classType || null} onChange={(v) => patch({ classType: v || '' })} error={err('classType')} withinPortal zIndex={400} />
+            <Select id="field-difficulty" disabled={qubisa} label="Tingkat kesulitan" withAsterisk placeholder="Pilih tingkat" data={DIFFICULTIES} value={value.difficulty || null} onChange={(v) => patch({ difficulty: v || '' })} error={err('difficulty')} withinPortal zIndex={400} />
           </SimpleGrid>
-          <Textarea label="Deskripsi kelas" description="Opsional." placeholder="Hal khusus tentang kelas ini, misalnya jadwal harian" autosize minRows={2} value={value.description || ''} onChange={setInput('description')} />
+          <Textarea label="Deskripsi kelas" disabled={qubisa} description="Opsional." placeholder="Hal khusus tentang kelas ini, misalnya jadwal harian" autosize minRows={2} value={value.description || ''} onChange={setInput('description')} />
           {showDetail && (
             <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
-              <Textarea id="field-specificInfo" label="Keterangan spesifik" withAsterisk={requireDetail} placeholder="Hal khusus kelas ini, mis. untuk operator shift malam" autosize minRows={3} value={value.specificInfo || ''} onChange={setInput('specificInfo')} error={err('specificInfo')} />
-              <Textarea id="field-specificGoal" label="Tujuan spesifik" withAsterisk={requireDetail} placeholder="Hasil yang ingin dicapai peserta kelas ini" autosize minRows={3} value={value.specificGoal || ''} onChange={setInput('specificGoal')} error={err('specificGoal')} />
+              <Textarea id="field-specificInfo" disabled={qubisa} label="Keterangan spesifik" withAsterisk={requireDetail} placeholder="Hal khusus kelas ini, mis. untuk operator shift malam" autosize minRows={3} value={value.specificInfo || ''} onChange={setInput('specificInfo')} error={err('specificInfo')} />
+              <Textarea id="field-specificGoal" disabled={qubisa} label="Tujuan spesifik" withAsterisk={requireDetail} placeholder="Hasil yang ingin dicapai peserta kelas ini" autosize minRows={3} value={value.specificGoal || ''} onChange={setInput('specificGoal')} error={err('specificGoal')} />
             </SimpleGrid>
           )}
         </Stack>
@@ -231,12 +243,14 @@ export default function ClassEditor({
                 return (
                   <UnstyledButton
                     key={key}
+                    disabled={qubisa}
                     onClick={() => patch({ method: key })}
                     sx={(t) => ({
                       border: `1px solid ${active ? t.colors.pelindo[6] : err('method') ? t.colors.red[6] : '#D0D5DD'}`,
                       background: active ? t.colors.pelindo[0] : '#fff',
                       borderRadius: 12,
                       padding: '10px 14px',
+                      '&:disabled': { opacity: 0.6, cursor: 'not-allowed' },
                     })}
                   >
                     <Text size="sm" weight={600} color={active ? 'pelindo' : undefined}>
@@ -293,8 +307,8 @@ export default function ClassEditor({
           )}
           <Stack spacing="md" sx={paidLock.sx} {...paidLock.attrs}>
             <SimpleGrid cols={4} spacing="md" breakpoints={[{ maxWidth: 'md', cols: 2 }, { maxWidth: 'xs', cols: 1 }]}>
-              <DatePicker id="field-startDate" label="Tanggal mulai kelas" withAsterisk placeholder="Pilih tanggal" locale="id" inputFormat="D MMMM YYYY" minDate={today()} value={toDate(value.startDate)} onChange={(d) => patch({ startDate: toDateString(d) })} error={err('startDate')} withinPortal zIndex={400} />
-              <TextInput id="field-startTime" type="time" label="Waktu mulai" withAsterisk value={value.startTime || ''} onChange={setInput('startTime')} error={err('startTime')} />
+              <DatePicker id="field-startDate" disabled={qubisa} label="Tanggal mulai kelas" withAsterisk placeholder="Pilih tanggal" locale="id" inputFormat="D MMMM YYYY" minDate={today()} value={toDate(value.startDate)} onChange={(d) => patch({ startDate: toDateString(d) })} error={err('startDate')} withinPortal zIndex={400} />
+              <TextInput id="field-startTime" disabled={qubisa} type="time" label="Waktu mulai" withAsterisk value={value.startTime || ''} onChange={setInput('startTime')} error={err('startTime')} />
               <DatePicker
                 id="field-endDate"
                 label={
@@ -307,7 +321,7 @@ export default function ClassEditor({
                 placeholder={value.noEndDate ? 'Berlaku selamanya' : value.startDate ? 'Pilih tanggal' : 'Isi tanggal mulai dulu'}
                 locale="id"
                 inputFormat="D MMMM YYYY"
-                disabled={!value.startDate || value.noEndDate}
+                disabled={qubisa || !value.startDate || value.noEndDate}
                 minDate={toDate(value.startDate) || undefined}
                 value={toDate(value.endDate)}
                 onChange={(d) => patch({ endDate: toDateString(d) })}
@@ -315,12 +329,13 @@ export default function ClassEditor({
                 withinPortal
                 zIndex={400}
               />
-              <TextInput id="field-endTime" type="time" label="Waktu selesai" withAsterisk={!value.noEndDate} disabled={!!value.noEndDate} value={value.endTime || ''} onChange={setInput('endTime')} error={err('endTime')} />
+              <TextInput id="field-endTime" type="time" label="Waktu selesai" withAsterisk={!value.noEndDate} disabled={qubisa || !!value.noEndDate} value={value.endTime || ''} onChange={setInput('endTime')} error={err('endTime')} />
             </SimpleGrid>
             <Checkbox
               label="Berlaku selamanya (tanpa tanggal selesai)"
               description="Peserta bisa belajar kapan saja sejak tanggal mulai. Kelas ini tidak bisa memakai BAST."
               checked={!!value.noEndDate}
+              disabled={qubisa}
               onChange={(e) => patch({ noEndDate: e.currentTarget.checked })}
             />
           </Stack>
@@ -370,28 +385,29 @@ export default function ClassEditor({
               data={YES_NO}
               value={yn(!!value.needApproval)}
               onChange={(v) => patch({ needApproval: v === 'yes' })}
-              disabled
-              description={cw ? 'Otomatis Tidak: kelas penugasan hanya untuk peserta wajib, yang terdaftar otomatis.' : value.paymentMethod === 'GW' ? 'Otomatis Ya: disetujui approver GH/DH Group Wallet, lalu Admin Corpu.' : value.paymentMethod === 'IW' ? 'Otomatis Tidak: Individual Wallet tidak perlu persetujuan selama saldo cukup.' : 'Mengikuti metode pembayaran.'}
+              disabled={!approvalEditable(value)}
+              description={approvalEditable(value) ? 'Ya: Admin Corpu menyetujui atau menolak pendaftar. Tidak: pendaftar langsung terdaftar selama saldonya cukup.' : cw ? 'Otomatis Tidak: kelas penugasan hanya untuk peserta wajib, yang terdaftar otomatis.' : value.paymentMethod === 'GW' ? 'Otomatis Ya: disetujui approver GH/DH Group Wallet, lalu Admin Corpu.' : value.paymentMethod === 'IW' ? 'Otomatis Tidak: Individual Wallet tidak perlu persetujuan selama saldo cukup.' : 'Mengikuti metode pembayaran.'}
               inputWrapperOrder={['label', 'input', 'description', 'error']}
               withinPortal
               zIndex={400}
             />
-            <NumberInput id="field-minParticipants" label="Peserta minimum" withAsterisk placeholder="Contoh: 10" min={1} hideControls disabled={cw && hasTarget(value)} description={cw && hasTarget(value) ? 'Otomatis 1 karena ada Target Wajib Kelas.' : undefined} inputWrapperOrder={['label', 'input', 'description', 'error']} value={value.minParticipants === '' || value.minParticipants == null ? undefined : Number(value.minParticipants)} onChange={(v) => patch({ minParticipants: v ?? '' })} error={err('minParticipants')} />
+            <NumberInput id="field-minParticipants" label="Peserta minimum" withAsterisk placeholder="Contoh: 10" min={1} hideControls disabled={qubisa || (cw && hasTarget(value))} description={cw && hasTarget(value) ? 'Otomatis 1 karena ada Target Wajib Kelas.' : undefined} inputWrapperOrder={['label', 'input', 'description', 'error']} value={value.minParticipants === '' || value.minParticipants == null ? undefined : Number(value.minParticipants)} onChange={(v) => patch({ minParticipants: v ?? '' })} error={err('minParticipants')} />
             <Stack spacing={8}>
-            <NumberInput id="field-quota" label="Peserta maksimum" withAsterisk={!value.unlimitedQuota} disabled={(cw && hasTarget(value)) || value.unlimitedQuota} description={cw && hasTarget(value) ? 'Sama dengan jumlah peserta wajib; kelas penugasan tidak dijual ke pegawai lain.' : value.unlimitedQuota ? 'Tanpa batas peserta.' : 'Jumlah kursi yang dibuka untuk peserta.'} placeholder="Contoh: 40" min={1} hideControls value={value.quota === '' || value.quota == null ? undefined : Number(value.quota)} onChange={(v) => patch({ quota: v ?? '' })} error={err('quota')} inputWrapperOrder={['label', 'input', 'description', 'error']} />
+            <NumberInput id="field-quota" label="Peserta maksimum" withAsterisk={!value.unlimitedQuota} disabled={qubisa || (cw && hasTarget(value)) || value.unlimitedQuota} description={cw && hasTarget(value) ? 'Sama dengan jumlah peserta wajib; kelas penugasan tidak dijual ke pegawai lain.' : value.unlimitedQuota ? 'Tanpa batas peserta.' : 'Jumlah kursi yang dibuka untuk peserta.'} placeholder="Contoh: 40" min={1} hideControls value={value.quota === '' || value.quota == null ? undefined : Number(value.quota)} onChange={(v) => patch({ quota: v ?? '' })} error={err('quota')} inputWrapperOrder={['label', 'input', 'description', 'error']} />
             {unlimitedAllowed(value) && (
               <Checkbox
                 id="field-unlimitedQuota"
                 label="Tanpa batas maksimum peserta"
                 description="Kursi tidak dibatasi. Peserta minimum tetap berlaku."
                 checked={!!value.unlimitedQuota}
+                disabled={qubisa}
                 onChange={(e) => patch({ unlimitedQuota: e.currentTarget.checked })}
                 error={err('unlimitedQuota')}
               />
             )}
             </Stack>
           </SimpleGrid>
-          {salesCloseApplies(value) && (
+          {!qubisa && salesCloseApplies(value) && (
             <DatePicker
               id="field-salesCloseDate"
               label="Penjualan ditutup"
@@ -418,7 +434,7 @@ export default function ClassEditor({
             placeholder="Pilih metode pembayaran"
             data={Object.entries(PAYMENT_METHODS).map(([v, p]) => ({ value: v, label: p.label }))}
             value={value.paymentMethod || null}
-            onChange={(v) => patch(paymentPatch(value, v))}
+            onChange={(v) => patch({ ...paymentPatch(value, v), ...(qubisa ? { walletId: '', needApproval: false } : {}) })}
             disabled={!!lockPayment}
             description={lockPayment === 'paid' ? 'Terkunci: kelas sudah selesai dan pembayarannya sudah dipotong dari wallet.' : lockPayment ? 'Terkunci: kelas ini sudah punya peserta.' : value.paymentMethod ? PAYMENT_METHODS[value.paymentMethod].hint : 'Corporate Wallet wajib mengisi Target Wajib Kelas; Individual dan Group Wallet boleh tanpa target.'}
             error={err('paymentMethod')}
@@ -428,7 +444,7 @@ export default function ClassEditor({
           />
           {['CW', 'GW'].includes(value.paymentMethod) && (
             <Box sx={{ maxWidth: 420, ...paidLock.sx }} {...paidLock.attrs}>
-              <WalletPicker cls={value} onChange={(p) => patch(p)} error={err('walletId')} payerEntityId={request && scope.kind === 'admin' ? scope.entityId : value.payerEntityId || null} lockPayer={!request && !!value.payerEntityId} />
+              <WalletPicker cls={value} onChange={(p) => patch(p)} error={err('walletId')} costLabel={qubisa ? 'Biaya Qubisa' : undefined} payerEntityId={request && scope.kind === 'admin' ? scope.entityId : value.payerEntityId || null} lockPayer={!request && !!value.payerEntityId} />
             </Box>
           )}
         </Stack>
@@ -438,10 +454,19 @@ export default function ClassEditor({
         {/* ---- Harga ---- */}
         <SectionLabel mt="xl" id="sec-harga">Harga</SectionLabel>
         <SimpleGrid cols={3} spacing="md" breakpoints={[{ maxWidth: 'lg', cols: 1 }]}>
-          <SubconPriceField cls={value} onChange={(p) => patch(p)} disabled={cw} error={err('priceSubcon')} />
-          <Box sx={paidLock.sx} {...paidLock.attrs}>
-            <VendorPriceField cls={value} enabled={vendorPriceEditable(value)} onChange={(p) => patch(p)} />
-          </Box>
+          {qubisa ? (
+            <>
+              <TextInput label="Harga Subcon" disabled value="Tidak ada" description="Materi disediakan Qubisa." />
+              <TextInput label="Harga Vendor" disabled value={`${formatRupiah(value.qubisaPrice)} / peserta`} description="Harga Qubisa, tagihan ke Pelindo." />
+            </>
+          ) : (
+            <>
+              <SubconPriceField cls={value} onChange={(p) => patch(p)} disabled={cw} error={err('priceSubcon')} />
+              <Box sx={paidLock.sx} {...paidLock.attrs}>
+                <VendorPriceField cls={value} enabled={vendorPriceEditable(value)} onChange={(p) => patch(p)} />
+              </Box>
+            </>
+          )}
           <NumberInput
             id="field-price"
             label="Harga katalog"
@@ -460,18 +485,22 @@ export default function ClassEditor({
         </SimpleGrid>
 
         {/* ---- Penyelenggara ---- */}
-        <SectionLabel mt="xl" id="sec-kontak">Subcon, trainer, dan contact person</SectionLabel>
-        <Stack spacing="md">
-          <Box sx={{ maxWidth: 520 }}>
-            <SubconSelect cls={value} onChange={(p) => patch(p)} vendorId={vendorId} organizerType={organizerType} />
-          </Box>
-          <TrainerPicker
-            value={classTrainerIds(value)}
-            onChange={(ids) => patch({ trainerIds: ids })}
-            description="Opsional. Pilih dari menu Trainer, bisa lebih dari satu; tiap trainer bertanda Internal atau Eksternal."
-          />
-          <ContactPersonField cls={value} onChange={(p) => patch(p)} errors={{ contactEmail: err('contactEmail'), contactPhone: err('contactPhone') }} />
-        </Stack>
+        <SectionLabel mt="xl" id="sec-kontak">{qubisa ? 'Trainer dan contact person' : 'Subcon, trainer, dan contact person'}</SectionLabel>
+        {qubisa ? (
+          <QubisaPeople cls={value} />
+        ) : (
+          <Stack spacing="md">
+            <Box sx={{ maxWidth: 520 }}>
+              <SubconSelect cls={value} onChange={(p) => patch(p)} vendorId={vendorId} organizerType={organizerType} />
+            </Box>
+            <TrainerPicker
+              value={classTrainerIds(value)}
+              onChange={(ids) => patch({ trainerIds: ids })}
+              description="Opsional. Pilih dari menu Trainer, bisa lebih dari satu; tiap trainer bertanda Internal atau Eksternal."
+            />
+            <ContactPersonField cls={value} onChange={(p) => patch(p)} errors={{ contactEmail: err('contactEmail'), contactPhone: err('contactPhone') }} />
+          </Stack>
+        )}
 
         {/* ---- Evaluasi, sertifikat, tes ---- */}
         <SectionLabel mt="xl" id="sec-evaluasi">Evaluasi, sertifikat, dan tes</SectionLabel>
@@ -486,6 +515,7 @@ export default function ClassEditor({
                 </>
               }
               data={EVAL_LEVELS}
+              disabled={qubisa}
               value={value.evaluationLevel || ''}
               onChange={(v) => patch(evalLevelPatch(v))}
               error={err('evaluationLevel')}
@@ -511,11 +541,11 @@ export default function ClassEditor({
                   <Stack key={key} spacing={6}>
                     <Checkbox
                       checked={checked}
-                      label={`${c.label} — ${c.rule.toLowerCase()}`}
+                      label={`${c.label} — ${qubisa && key === 'completion' ? 'didapat setelah Qubisa menyatakan peserta lulus.' : c.rule.toLowerCase()}`}
                       onChange={(e) => {
                         const on = e.currentTarget.checked;
                         const v = on ? [...(value.certificates || []), key] : (value.certificates || []).filter((x) => x !== key);
-                        patch({ certificates: v, hasPostTest: v.includes('completion') ? true : value.hasPostTest });
+                        patch({ certificates: v, ...(qubisa ? {} : { hasPostTest: v.includes('completion') ? true : value.hasPostTest }) });
                       }}
                     />
                     {checked && <CertTemplatePicker certType={key} cls={value} vendorId={vendorId} onChange={(certTemplates) => patch({ certTemplates })} />}
@@ -530,15 +560,15 @@ export default function ClassEditor({
             </Stack>
           </Box>
           <Group spacing="xl">
-            <Switch label="Ada pre-test" checked={!!value.hasPreTest} disabled={levelLocksTests} onChange={(e) => patch({ hasPreTest: e.currentTarget.checked })} />
-            <Switch id="field-hasPostTest" label="Ada post-test" checked={!!value.hasPostTest} disabled={levelLocksTests} onChange={(e) => patch({ hasPostTest: e.currentTarget.checked })} error={err('hasPostTest')} />
+            <Switch label="Ada pre-test" checked={!!value.hasPreTest} disabled={qubisa || levelLocksTests} onChange={(e) => patch({ hasPreTest: e.currentTarget.checked })} />
+            <Switch id="field-hasPostTest" label="Ada post-test" checked={!!value.hasPostTest} disabled={qubisa || levelLocksTests} onChange={(e) => patch({ hasPostTest: e.currentTarget.checked })} error={err('hasPostTest')} />
           </Group>
           {levelLocksTests && (
             <Text size="xs" color="dimmed" mt={-8}>
               Pre-test dan post-test dikunci oleh level evaluasi yang dipilih.
             </Text>
           )}
-          {wantsCompletion && (
+          {wantsCompletion && !qubisa && (
             <NumberInput
               id="field-passingGrade"
               label="Batas nilai lulus"
@@ -554,7 +584,7 @@ export default function ClassEditor({
             />
           )}
           <Text size="xs" color="dimmed">
-            Soal pre-test dan post-test disusun di langkah Materi, atau oleh Subcon bila materinya diserahkan.
+            {qubisa ? 'Tes dan batas nilai lulus diatur Qubisa.' : 'Soal pre-test dan post-test disusun di langkah Materi, atau oleh Subcon bila materinya diserahkan.'}
           </Text>
         </Stack>
 
@@ -604,7 +634,9 @@ export default function ClassEditor({
             zIndex={400}
           />
           <Textarea label="Catatan administrasi" description="Opsional." autosize minRows={2} value={value.adminNote || ''} onChange={setInput('adminNote')} />
-          <SupportDocuments value={value.documents || []} onChange={(documents) => patch({ documents })} />
+          <Box {...qbLock}>
+            <SupportDocuments value={value.documents || []} onChange={(documents) => patch({ documents })} />
+          </Box>
         </Stack>
         </>
         )}

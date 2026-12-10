@@ -3,12 +3,13 @@
 // Isi di guideContent.js, gambar di public/panduan (scripts/panduan-gambar.mjs).
 import { withTutorial } from '@/modules/tour/tours';
 import { useEffect, useRef, useState } from 'react';
-import { Accordion, ActionIcon, Affix, Anchor, Badge, Box, Breadcrumbs, Button, Drawer, Group, Image, Kbd, Modal, SegmentedControl, SimpleGrid, Stack, Table, Text, TextInput, Transition, UnstyledButton } from '@mantine/core';
+import { Accordion, ActionIcon, Affix, Anchor, Badge, Box, Breadcrumbs, Button, Drawer, Group, Image, Kbd, Menu, Modal, SegmentedControl, SimpleGrid, Stack, Table, Text, TextInput, Transition, UnstyledButton } from '@mantine/core';
 import { useWindowScroll } from '@mantine/hooks';
-import { IconArrowLeft, IconArrowRight, IconAlertTriangle, IconArrowUp, IconBook2, IconBulb, IconCalendarEvent, IconCertificate, IconChecklist, IconChevronRight, IconExternalLink, IconFilePlus, IconForms, IconKey, IconMenu2, IconReportAnalytics, IconSchool, IconSearch, IconSettings, IconUsers, IconWallet, IconZoomIn, IconRocket } from '@tabler/icons-react';
+import { IconArrowLeft, IconArrowRight, IconAlertTriangle, IconArrowUp, IconBook2, IconBulb, IconCalendarEvent, IconCertificate, IconCheck, IconChecklist, IconChevronDown, IconChevronRight, IconExternalLink, IconFilePlus, IconForms, IconKey, IconMenu2, IconReportAnalytics, IconSchool, IconSearch, IconSettings, IconUsers, IconWallet, IconZoomIn, IconRocket } from '@tabler/icons-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useCurrentUser } from '@/data/hooks';
 import BlobImage from '@/components/BlobImage';
+import { GUIDES } from './guideContent';
 import { guideFor } from './resolve';
 
 const ICONS = { mulai: IconRocket, kursus: IconSchool, pengajuan: IconFilePlus, kelola: IconSettings, berjalan: IconCalendarEvent, review: IconChecklist, eval3: IconReportAnalytics, sppd: IconUsers, materi: IconBook2, mitra: IconUsers, sertifikat: IconCertificate, wallet: IconWallet, laporan: IconReportAnalytics, akses: IconKey, isian: IconForms, bantuan: IconBulb };
@@ -368,7 +369,7 @@ function Home({ guide, groups, href }) {
   );
 }
 
-function Article({ topic, topics, group, related, prev, next, href }) {
+function Article({ role, topic, topics, group, related, prev, next, href }) {
   const [zoom, setZoom] = useState(null);
   const [show, setShow] = useState('all');
   const [current, setCurrent] = useState('alur');
@@ -399,7 +400,7 @@ function Article({ topic, topics, group, related, prev, next, href }) {
         <Text size="lg" mb="md" sx={{ color: '#475467' }}>
           {topic.intro}
         </Text>
-        <Button component="a" href={withTutorial(topic.path, topic.id)} target="_blank" rel="noreferrer" variant="light" rightIcon={<IconExternalLink size={16} />}>
+        <Button component="a" href={withTutorial(topic.path, topic.id, role)} target="_blank" rel="noreferrer" variant="light" rightIcon={<IconExternalLink size={16} />}>
           Coba langsung di aplikasi
         </Button>
         <Box component="section" id="alur" sx={SECTION}>
@@ -562,14 +563,40 @@ function Article({ topic, topics, group, related, prev, next, href }) {
   );
 }
 
+// Pilih panduan peran lain. Hanya mengganti isi Panduan, bukan peran aktif di aplikasi.
+// Artikel yang sedang dibaca tetap terbuka bila peran tujuan juga punya.
+function RoleMenu({ role, name, topicId, position = 'bottom-end' }) {
+  return (
+    <Menu position={position} width={240} shadow="md" withinPortal zIndex={300}>
+      <Menu.Target>
+        <Button compact radius="xl" px={14} rightIcon={<IconChevronDown size={16} />} aria-label={`Panduan ${name}. Ganti peran`}>
+          {name}
+        </Button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Label>Lihat panduan untuk</Menu.Label>
+        {Object.entries(GUIDES).map(([key, g]) => {
+          const keep = topicId && guideFor(key).topics.some((t) => t.id === topicId);
+          return (
+            <Menu.Item key={key} component={Link} to={`/panduan?peran=${key}${keep ? `&topik=${topicId}` : ''}`} aria-current={key === role || undefined} rightSection={key === role ? <IconCheck size={16} color="#0B5FA5" /> : null} sx={key === role ? { fontWeight: 700 } : undefined}>
+              {g.name}
+            </Menu.Item>
+          );
+        })}
+      </Menu.Dropdown>
+    </Menu>
+  );
+}
+
 export default function GuidePage() {
   const user = useCurrentUser();
   const [params] = useSearchParams();
   const [menu, setMenu] = useState(false);
   const [scroll, scrollTo] = useWindowScroll();
-  // Hanya panduan peran sendiri, atau panduan peserta (portal peserta bisa dibuka semua peran).
+  // Peran mengikuti tautan, supaya tautan Panduan tetap membuka isi yang sama walau
+  // peran aktif sudah berganti atau pengguna sudah keluar.
   const asked = params.get('peran');
-  const role = asked === 'peserta' || !user ? 'peserta' : user.role;
+  const role = Object.keys(GUIDES).includes(asked) ? asked : user?.role || 'peserta';
   const guide = guideFor(role);
   const href = (id) => `/panduan?peran=${role}${id ? `&topik=${id}` : ''}`;
   const { groups } = guide;
@@ -604,10 +631,9 @@ export default function GuidePage() {
           {/* Halaman depan sudah punya kotak cari besar. */}
           {topic && <SearchBox guide={guide} href={href} />}
         </Box>
+        {/* Di ponsel, pilihan peran ada di daftar artikel supaya kotak cari tidak terhimpit. */}
         <Group spacing="sm" noWrap sx={{ flexShrink: 0, '@media (max-width: 768px)': { display: 'none' } }}>
-          <Badge size="lg" variant="filled" sx={{ textTransform: 'none' }}>
-            {guide.name}
-          </Badge>
+          <RoleMenu role={role} name={guide.name} topicId={topic?.id} />
           <Text size="sm" color="dimmed">
             {ordered.length} artikel
           </Text>
@@ -619,7 +645,7 @@ export default function GuidePage() {
         </Box>
         <Box component="main" sx={{ flex: 1, minWidth: 0 }}>
           {topic ? (
-            <Article key={topic.id} topic={topic} topics={ordered} group={group} related={group.topics.filter((t) => t !== topic)} prev={ordered[index - 1]} next={ordered[index + 1]} href={href} />
+            <Article key={topic.id} role={role} topic={topic} topics={ordered} group={group} related={group.topics.filter((t) => t !== topic)} prev={ordered[index - 1]} next={ordered[index + 1]} href={href} />
           ) : (
             <Home guide={guide} groups={groups} href={href} />
           )}
@@ -635,6 +661,9 @@ export default function GuidePage() {
         </Transition>
       </Affix>
       <Drawer opened={menu} onClose={() => setMenu(false)} size={300} padding={0} title={<Text weight={700} p="md">Daftar artikel</Text>} styles={{ drawer: { overflowY: 'auto' } }}>
+        <Box px="md" pb="sm">
+          <RoleMenu role={role} name={guide.name} topicId={topic?.id} position="bottom-start" />
+        </Box>
         <Nav groups={groups} topic={topic} href={href} onPick={() => setMenu(false)} />
       </Drawer>
     </Box>

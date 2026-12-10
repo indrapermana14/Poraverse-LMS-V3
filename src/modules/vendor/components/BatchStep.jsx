@@ -2,7 +2,7 @@
 // kelas. Daftar kartu batch di atas, lalu satu form berisi seluruh isian batch
 // yang dipilih, dengan navigasi bagian dan jumlah isian yang kurang.
 // Menggantikan tiga sub-langkah lama (Batch dan kelas → Detail → Atribut).
-import { ActionIcon, Badge, Box, Button, Group, Menu, Paper, SimpleGrid, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core';
+import { ActionIcon, Badge, Box, Button, Checkbox, Group, Menu, Paper, SimpleGrid, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core';
 import { IconCopy, IconDots, IconPlus, IconTrash } from '@tabler/icons-react';
 import { formatDateRange } from '@/data/format';
 import { METHODS, emptyClass, missingClassAttributes, missingClassDetail, missingClassFields, missingRequestClass, renumberBatches } from '@/data/rules';
@@ -23,6 +23,8 @@ const SECTIONS = [
 
 // Bagian yang tetap diisi Admin saat kursus diserahkan ke Vendor.
 const REQUEST_SECTIONS = SECTIONS.slice(0, 3);
+// Kelas Qubisa tidak memakai Subcon.
+const QUBISA_SECTIONS = SECTIONS.map((s) => (s.key === 'kontak' ? { ...s, label: 'Trainer dan contact person' } : s));
 
 export const batchMissing = (c, classes, request = false) =>
   request ? missingRequestClass(c, classes) : [...missingClassFields(c), ...missingClassDetail(c), ...missingClassAttributes(c, classes)];
@@ -30,7 +32,7 @@ const rupiah = (n) => (Number(n) > 0 ? `Rp ${Number(n).toLocaleString('id-ID')}`
 // Salin batch: semua isian kecuali identitas dan tanggal.
 const copyOf = (c, batch) => ({ ...c, key: emptyClass(batch).key, batch, name: '', startDate: null, endDate: null, noEndDate: false });
 
-function BatchCard({ request, cls, index, selected, missing, onSelect, onCopy, onRemove, canRemove }) {
+function BatchCard({ request, qubisa, onToggle, cls, index, selected, missing, onSelect, onCopy, onRemove, canRemove }) {
   return (
     <Box
       role="button"
@@ -59,6 +61,9 @@ function BatchCard({ request, cls, index, selected, missing, onSelect, onCopy, o
             </Text>
           </Box>
           <Box onClick={(e) => e.stopPropagation()}>
+          {qubisa ? (
+            <Checkbox label="Buka" checked={!!cls.selected} disabled={!onToggle} onChange={(e) => onToggle(e.currentTarget.checked)} aria-label={`Buka ${cls.name}`} />
+          ) : (
           <Menu position="bottom-end" withinPortal>
             <Menu.Target>
               <ActionIcon size="sm" variant="subtle" aria-label={`Aksi Batch ${index + 1}`}>
@@ -74,6 +79,7 @@ function BatchCard({ request, cls, index, selected, missing, onSelect, onCopy, o
               </Menu.Item>
             </Menu.Dropdown>
           </Menu>
+          )}
           </Box>
         </Group>
         <Text size="xs" color="dimmed" mt={4} lineClamp={1}>
@@ -83,8 +89,8 @@ function BatchCard({ request, cls, index, selected, missing, onSelect, onCopy, o
           {cls.unlimitedQuota ? 'Tanpa batas peserta' : cls.quota ? `${cls.quota} kursi` : 'Kuota belum diisi'}
           {request ? '' : ` · ${rupiah(cls.price)}`}
         </Text>
-        <Badge mt={8} size="sm" color={missing ? 'orange' : 'teal'} variant="light" sx={{ textTransform: 'none' }}>
-          {missing ? `${missing} isian wajib kurang` : 'Lengkap'}
+        <Badge mt={8} size="sm" color={qubisa && !cls.selected ? 'gray' : missing ? 'orange' : 'teal'} variant="light" sx={{ textTransform: 'none' }}>
+          {qubisa && !cls.selected ? 'Tidak dibuka' : missing ? `${missing} isian wajib kurang` : 'Lengkap'}
         </Badge>
       </Paper>
     </Box>
@@ -136,7 +142,7 @@ function SectionNav({ missing, sections }) {
   );
 }
 
-export default function BatchStep({ classes, onChange, selected, onSelect, showErrors, notes, vendorId, organizerType, request = false, courseFunctions = [] }) {
+export default function BatchStep({ classes, onChange, selected, onSelect, showErrors, notes, vendorId, organizerType, request = false, courseFunctions = [], qubisa = null }) {
   const idx = Math.min(selected, Math.max(classes.length - 1, 0));
   const cls = classes[idx];
   const set = (list, nextSelected) => {
@@ -149,27 +155,36 @@ export default function BatchStep({ classes, onChange, selected, onSelect, showE
   };
   const copy = (i) => set([...classes.slice(0, i + 1), copyOf(classes[i], i + 2), ...classes.slice(i + 1)], i + 1);
   const remove = (i) => set(classes.filter((_, j) => j !== i), Math.max(0, i - 1));
-  const missingOf = (c) => batchMissing(c, classes, request);
+  // qubisa = { missingOf }: kelas dari katalog Qubisa, tinggal dipilih mana yang dibuka.
+  const missingOf = qubisa ? qubisa.missingOf : (c) => batchMissing(c, classes, request);
+  const toggle = (i, selected) => onChange(classes.map((c, j) => (j === i ? { ...c, selected } : c)));
 
   return (
     <Stack spacing="lg">
       <Surface>
         <Group position="apart" align="flex-start" mb="md">
           <Box>
-            <Text weight={700}>Batch kelas</Text>
+            <Text weight={700}>{qubisa ? 'Kelas yang dibuka' : 'Batch kelas'}</Text>
             <Text size="sm" color="dimmed">
-              Satu batch adalah satu kelas dengan jadwalnya sendiri. Pilih batch untuk mengisi detailnya. Batch baru menyalin isian batch sebelumnya, kecuali nama dan tanggal.
+              {qubisa ? 'Kelas dan jadwalnya dari Qubisa. Centang Buka pada kelas yang dibuka untuk pegawai, lalu pilih kartunya untuk mengisi detailnya. Isian abu-abu sudah terisi dari Qubisa.' : <>Satu batch adalah satu kelas dengan jadwalnya sendiri. Pilih batch untuk mengisi detailnya. Batch baru menyalin isian batch sebelumnya, kecuali nama dan tanggal.</>}
             </Text>
           </Box>
-          <Button leftIcon={<IconPlus size={16} />} onClick={add}>
-            Tambah batch
-          </Button>
+          {!qubisa && (
+            <Button leftIcon={<IconPlus size={16} />} onClick={add}>
+              Tambah batch
+            </Button>
+          )}
         </Group>
         {classes.length ? (
           <SimpleGrid cols={4} spacing="sm" breakpoints={[{ maxWidth: 'lg', cols: 3 }, { maxWidth: 'md', cols: 2 }, { maxWidth: 'xs', cols: 1 }]}>
             {classes.map((c, i) => (
               <BatchCard
                 request={request}
+                qubisa={!!qubisa}
+                onToggle={(v) => {
+                  toggle(i, v);
+                  onSelect(i);
+                }}
                 key={c.key || i}
                 cls={c}
                 index={i}
@@ -189,16 +204,31 @@ export default function BatchStep({ classes, onChange, selected, onSelect, showE
         )}
       </Surface>
 
-      {cls && (
+      {cls && qubisa && !cls.selected && (
+        <Surface>
+          <Group position="apart">
+            <Text size="sm" color="dimmed">
+              {cls.name} tidak dibuka untuk pegawai, jadi tidak perlu diisi.
+            </Text>
+            <Button variant="light" onClick={() => toggle(idx, true)}>
+              Buka kelas ini
+            </Button>
+          </Group>
+        </Surface>
+      )}
+
+      {cls && (!qubisa || cls.selected) && (
         <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 240px', gap: 20, alignItems: 'start', '@media (max-width: 992px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
           <ClassEditor
             key={cls.key}
             value={cls}
             index={idx}
-            siblings={classes}
+            siblings={qubisa ? classes.filter((c) => c.selected) : classes}
+            qubisa={!!qubisa}
+            missingList={qubisa ? missingOf(cls) : null}
             onChange={(next) => set(classes.map((c, j) => (j === idx ? next : c)))}
             onRemove={() => remove(idx)}
-            canRemove={classes.length > 1}
+            canRemove={!qubisa && classes.length > 1}
             notes={notes}
             showErrors={showErrors}
             vendorId={vendorId}
@@ -207,7 +237,7 @@ export default function BatchStep({ classes, onChange, selected, onSelect, showE
             courseFunctions={courseFunctions}
           />
           <Box sx={{ '@media (max-width: 992px)': { display: 'none' } }}>
-            <SectionNav missing={missingOf(cls)} sections={request ? REQUEST_SECTIONS : SECTIONS} />
+            <SectionNav missing={missingOf(cls)} sections={request ? REQUEST_SECTIONS : qubisa ? QUBISA_SECTIONS : SECTIONS} />
             <Tooltip label="Batch berikutnya" withArrow disabled={idx >= classes.length - 1}>
               <Button fullWidth mt="sm" variant="default" disabled={idx >= classes.length - 1} onClick={() => onSelect(idx + 1)}>
                 Batch berikutnya

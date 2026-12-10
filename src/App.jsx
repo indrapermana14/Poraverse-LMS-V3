@@ -24,6 +24,9 @@ import { ADMIN_NAV, LEARNER_NAV, TEAM_NAV } from '@/layouts/navConfig';
 import { useCourses, useSubmissions } from '@/data/hooks';
 import { STATUS } from '@/data/rules';
 import Landing from '@/modules/Landing';
+import LoginPage from '@/modules/auth/LoginPage';
+import ActivationPage from '@/modules/auth/ActivationPage';
+import InvitationSignupPage from '@/modules/auth/InvitationSignupPage';
 import PortalHome from '@/modules/portal/PortalHome';
 import SubmissionList from '@/modules/vendor/pages/SubmissionList';
 import SubmissionEditor from '@/modules/vendor/pages/SubmissionEditor';
@@ -76,6 +79,11 @@ import TrainerChapterPage from '@/modules/trainer/pages/TrainerChapterPage';
 import UserRoleManagement from '@/modules/admin/UserRoleManagement';
 import MyRoleAccess from '@/modules/learner/pages/MyRoleAccess';
 import SapSyncPage from '@/modules/admin/SapSyncPage';
+import QubisaCatalogPage from '@/modules/qubisa/QubisaCatalogPage';
+import QubisaDraftPage from '@/modules/qubisa/QubisaDraftPage';
+import QubisaVendorCourse from '@/modules/qubisa/QubisaVendorCourse';
+import QubisaIntegrationPage from '@/modules/qubisa/QubisaIntegrationPage';
+import QubisaSimulationPage from '@/modules/qubisa/QubisaSimulationPage';
 
 // Menyelaraskan peran dengan area yang dibuka lewat URL langsung.
 function RoleGate({ role, roles, children }) {
@@ -174,13 +182,18 @@ export default function App() {
     >
       <Routes>
         <Route path="/" element={<PortalHome />} />
-        <Route path="/masuk" element={<Landing />} />
+        <Route path="/masuk" element={<LoginPage />} />
+        <Route path="/masuk/peran" element={<Landing />} />
+        <Route path="/aktivasi" element={<ActivationPage />} />
+        <Route path="/undangan/:code" element={<InvitationSignupPage />} />
         {/* Dokumentasi berdiri sendiri, dibuka di tab baru. */}
         <Route path="/panduan" element={<GuidePage />} />
         <Route path="/surat/:id" element={<LetterPage />} />
         <Route path="/berita-acara/:id" element={<TravelBAPage />} />
         {/* Tujuan QR tanda tangan di sertifikat; nomor sertifikat memuat garis miring. */}
         <Route path="/verifikasi/*" element={<VerifyPage />} />
+        {/* Pengganti situs Qubisa di prototype. */}
+        <Route path="/simulasi/qubisa/:enrollmentId" element={<QubisaSimulationPage />} />
 
         <Route
           path="/vendor"
@@ -198,6 +211,9 @@ export default function App() {
           <Route path="pengajuan/:id/ubah" element={<SubmissionEditor />} />
           <Route path="kursus" element={<VendorCourses />} />
           <Route path="video-singkat" element={<ShortVideoManagePage />} />
+          <Route path="qubisa" element={<QubisaCatalogPage />} />
+          <Route path="qubisa/draft/:id" element={<QubisaDraftPage />} />
+          <Route path="qubisa/kursus/:id" element={<QubisaVendorCourse />} />
           <Route path="kalender" element={<LearningCalendarPage />} />
           <Route path="penilaian" element={<GradingPage />} />
           <Route path="ajukan/kursus" element={<NewCourseStart />} />
@@ -271,6 +287,8 @@ export default function App() {
           <Route path="review/:id" element={<ReviewPage />} />
           <Route path="kursus" element={<AdminCourses />} />
           <Route path="rekomendasi" element={<Recommendations />} />
+          <Route path="qubisa" element={<QubisaCatalogPage />} />
+          <Route path="qubisa/draft/:id" element={<QubisaDraftPage />} />
           <Route path="kompetensi" element={<CompetencyPage />} />
           <Route path="video-singkat" element={<ShortVideoManagePage />} />
           <Route path="kalender" element={<LearningCalendarPage />} />
@@ -316,6 +334,7 @@ export default function App() {
           <Route index element={<AdminHome />} />
           <Route path="user-role" element={<UserRoleManagement />} />
           <Route path="sinkronisasi" element={<SapSyncPage />} />
+          <Route path="integrasi-qubisa" element={<QubisaIntegrationPage />} />
           <Route path="laporan" element={<ReportsPage />} />
           <Route path="unduhan" element={<Navigate to="/admin/laporan" replace />} />
         </Route>

@@ -82,7 +82,7 @@ const TOOLS = [
 ];
 
 // Editor teks sederhana tanpa library tambahan (contentEditable).
-export default function RichTextEditor({ value, onChange, placeholder = 'Tulis deskripsi…', minHeight = 160, onClear }) {
+export default function RichTextEditor({ value, onChange, placeholder = 'Tulis deskripsi…', minHeight = 160, onClear, label = 'Deskripsi' }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -134,7 +134,7 @@ export default function RichTextEditor({ value, onChange, placeholder = 'Tulis d
           suppressContentEditableWarning
           role="textbox"
           aria-multiline="true"
-          aria-label="Deskripsi"
+          aria-label={label}
           data-placeholder={placeholder}
           onInput={emit}
           onBlur={emit}

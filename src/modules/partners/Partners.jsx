@@ -18,6 +18,7 @@ import {
   Textarea,
   Timeline,
   UnstyledButton,
+  Switch,
 } from '@mantine/core';
 import { DatePicker } from '@mantine/dates';
 import dayjs from 'dayjs';
@@ -36,7 +37,7 @@ const tableSx = {
   '& tbody tr': { cursor: 'pointer' },
 };
 
-const EMPTY = { name: '', pic: '', email: '', phone: '', field: '', entityId: null, vendorId: null, type: null, validFrom: null, validUntil: null };
+const EMPTY = { name: '', pic: '', email: '', phone: '', field: '', entityId: null, vendorId: null, type: null, validFrom: null, validUntil: null, qubisa: false };
 const toDate = (x) => (x ? dayjs(x).toDate() : null);
 const toIso = (d) => (d ? dayjs(d).format('YYYY-MM-DD') : null);
 
@@ -180,7 +181,7 @@ function PartnerForm({ kind, opened, onClose, initial, vendors, fixedVendorId })
     if (Object.keys(err).length) return;
     const data =
       kind === 'vendor'
-        ? { name: v.name, pic: v.pic, email: v.email, phone: v.phone, field: v.field, entityId: v.entityId, type: v.type, validFrom: v.validFrom, validUntil: v.validUntil }
+        ? { name: v.name, pic: v.pic, email: v.email, phone: v.phone, field: v.field, entityId: v.entityId, type: v.type, validFrom: v.validFrom, validUntil: v.validUntil, qubisa: !!v.qubisa }
         : { name: v.name, pic: v.pic, email: v.email, field: v.field, vendorId: fixedVendorId || v.vendorId };
     save.mutate({ kind, id: initial?.id, data, scope }, { onSuccess: onClose });
   };
@@ -251,6 +252,15 @@ function PartnerForm({ kind, opened, onClose, initial, vendors, fixedVendorId })
                 {initial?.status === 'FREEZE' && initial?.frozenBySystem ? ' Memperpanjang tanggal akan mengaktifkan Vendor kembali.' : ''}
               </Text>
             </Box>
+            <Switch
+              label="Boleh kelola kursus Qubisa"
+              description="Vendor bisa memilih kursus dari Katalog Qubisa dan mengajukannya ke Admin Corpu."
+              checked={!!v.qubisa}
+              onChange={(e) => {
+                const on = e.currentTarget.checked;
+                setV((y) => ({ ...y, qubisa: on }));
+              }}
+            />
           </>
         )}
         {kind !== 'vendor' && (
@@ -521,6 +531,7 @@ export default function Partners({ kind, mode = 'admin' }) {
               <InfoRow label="PIC">{current.pic || '-'}</InfoRow>
               <InfoRow label="Email">{current.email || '-'}</InfoRow>
               {isVendorKind && <InfoRow label="Telepon">{current.phone || '-'}</InfoRow>}
+              {isVendorKind && <InfoRow label="Kursus Qubisa">{current.qubisa ? 'Boleh mengelola' : 'Tidak'}</InfoRow>}
               <InfoRow label="Bidang">{current.field || '-'}</InfoRow>
               <InfoRow label="Terdaftar sejak">{formatDate(current.addedAt)}</InfoRow>
             </Box>

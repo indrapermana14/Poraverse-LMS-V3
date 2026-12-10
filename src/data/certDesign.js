@@ -327,6 +327,39 @@ export function toQrSignatureDesign(design, { orientation = 'LANDSCAPE', size = 
   return { ...design, elements };
 }
 
+// ---------- Form template Versi 1: isian → elemen kanvas ----------
+
+const paletteSlot = (slot, pw, ph) => PALETTE.flatMap((g) => g.items).map((i) => i.make(pw, ph)).find((e) => e.slot === slot);
+
+// Ubah komponen tunggal (logo, footer, sosial media); dibuat dulu bila desainnya belum punya.
+export function withSlot(design, slot, patch, page = {}) {
+  if (design.elements.some((e) => e.slot === slot)) {
+    return { ...design, elements: design.elements.map((e) => (e.slot === slot ? { ...e, hidden: false, ...patch } : e)) };
+  }
+  const { w, h } = pageSize(page.orientation, page.size);
+  return { ...design, elements: [...design.elements, newEl({ ...paletteSlot(slot, w, h), ...patch })] };
+}
+
+// Gambar tanda tangan tampil di kiri QR Code; kotak QR dibagi dua. QR tetap ada
+// karena dipakai memverifikasi sertifikat. src null = hapus, QR kembali ke tengah.
+export function withSignatureImage(design, src) {
+  const img = design.elements.find((e) => e.slot === 'signature_image');
+  const qr = design.elements.find(isQrSignature);
+  if (img && src) return { ...design, elements: design.elements.map((e) => (e === img ? { ...e, src, hidden: false } : e)) };
+  if (img) {
+    const adjacent = qr && Math.abs(img.x + img.w - qr.x) < 1 && Math.abs(img.y - qr.y) < 1;
+    return { ...design, elements: design.elements.filter((e) => e !== img).map((e) => (e === qr && adjacent ? { ...e, x: img.x, w: img.w + qr.w } : e)) };
+  }
+  if (!src || !qr) return design;
+  const half = qr.w / 2;
+  return {
+    ...design,
+    elements: design.elements.flatMap((e) =>
+      e === qr ? [newEl({ type: 'image', slot: 'signature_image', name: 'Gambar Tanda Tangan', src, fit: 'contain', x: qr.x, y: qr.y, w: half, h: qr.h }), { ...qr, x: qr.x + half, w: half }] : [e],
+    ),
+  };
+}
+
 // Form penandatangan → elemen kanvas.
 export function applySignerToDesign(design, signer) {
   if (!design?.elements) return design;

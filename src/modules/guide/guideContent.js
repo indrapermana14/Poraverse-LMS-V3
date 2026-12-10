@@ -4,9 +4,11 @@
 // prep: teks tombol yang diklik dulu sebelum gambar diambil.
 import { DETAILS, formTopics, materialTopic } from './guideForms.js';
 import { EXTRA } from './guideExtra.js';
+import { A_QUBISA, P_QUBISA, V_QUBISA, X_QUBISA } from './guideQubisa.js';
 
 const N = 'Lonceng di kanan atas berubah merah bila ada kabar baru.';
 
+// Artikel pertama tiap peran tampil sebagai "Alur utama" di halaman depan Panduan.
 const PESERTA = [
   {
     id: 'p-beranda', title: 'Mengenal Beranda', path: '/belajar',
@@ -131,6 +133,7 @@ const PESERTA = [
     ],
     tips: ['Saldo yang tidak terpakai hangus di akhir tahun. Anda diingatkan sebelumnya.'],
   },
+  P_QUBISA,
 ];
 
 const VENDOR = [
@@ -330,6 +333,7 @@ const VENDOR = [
     table: ['Siapa mengubah apa', [['Anda', 'Logo, sampul, tentang, alamat, situs web, rumpun jabatan, bidang, kontak, galeri, dan dokumen.'], ['Admin Corpu', 'Nama, PIC, email, telepon, tipe Vendor, dan masa berlaku.'], ['Admin Corpu', 'Evaluasi Vendor. Vendor hanya membacanya.']]],
     tips: ['Data dan evaluasi Subcon bisa dibuka dari Subcon Saya, lalu klik nama Subcon.'],
   },
+  V_QUBISA,
 ];
 
 const SUBCON = [
@@ -671,6 +675,7 @@ const SUPER = [
     shots: [{ title: 'Sinkronisasi SAP', path: '/admin/sinkronisasi', marks: [['Jalankan sinkronisasi', 'Jalankan', 'Data yang sudah ada tidak digandakan.']] }],
     tips: ['Pengiriman sertifikat ke SAP masih menunggu integrasi.'],
   },
+  X_QUBISA,
 ];
 
 const notif = (base, role) => ({
@@ -719,7 +724,7 @@ const P_SPPD = {
   shots: [{ title: 'Menunggu izin atasan', path: '/belajar/kelas/e-k89-u-peserta', marks: [['Menunggu izin atasan', 'Status', 'Kursi Anda ditahan.'], ['Kembali ke beranda', 'Kembali', 'Anda diberi tahu saat diputuskan.']] }],
 };
 
-const admin = [...ADMIN, {
+const admin = [...ADMIN, A_QUBISA, {
   id: 'a-sppd', title: 'Perjalanan dinas dan surat (SPPD)', path: '/crpu/kursus/c88?tab=perjalanan', match: '/crpu/sppd', intro: 'Pantau izin atasan, betulkan kota kantor, dan terbitkan surat perjalanan dinas peserta kelas offline.',
   flow: [['Sistem', 'Meminta izin'], ['Atasan', 'Mengizinkan'], ['Admin', 'Terbitkan surat'], ['Peserta', 'Menerima surat']],
   shots: [{ title: 'Tab Perjalanan dinas', path: '/crpu/kursus/c88?tab=perjalanan', marks: [['Perjalanan dinas', 'Tab', 'Muncul pada kursus dengan kelas offline.'], ['Siap dibuat surat', 'Ringkasan', 'Sudah diizinkan atasan.'], ['Berita acara perjalanan', 'Berita acara', 'Satu per kelas.'], ['Terbitkan surat terpilih', 'Terbitkan banyak', 'Centang peserta lebih dulu.']] }, { title: 'Daftar peserta', path: '/crpu/kursus/c88?tab=perjalanan', scroll: 'Cari peserta', marks: [['Betulkan kota Rizky', 'Kota kantor', 'Betulkan bila data TMS salah.'], ['Terbitkan surat Rizky', 'Terbitkan', 'Untuk satu peserta.']] }],
@@ -820,9 +825,9 @@ Object.values(GUIDES).forEach((g) => {
 // Kategori artikel: urutan sidebar dan kartu di halaman depan panduan.
 export const GROUPS = [
   { key: 'mulai', name: 'Mulai di sini', desc: 'Kenali halaman utama dan notifikasi', ids: ['p-beranda', 'v-mulai', 's-tugas', 's-dashboard', 'a-mulai', 'n-peserta', 'n-vendor', 'n-subcon', 'n-atasan', 'n-crpu'] },
-  { key: 'kursus', name: 'Kursus dan belajar', desc: 'Cari kursus, mendaftar, belajar, dan berdiskusi', ids: ['p-daftar', 'p-belajar', 'p-forum'] },
-  { key: 'pengajuan', name: 'Pengajuan kursus', desc: 'Ajukan kursus dan kelas, pantau statusnya', ids: ['v-kursus', 'v-kelas', 'v-permintaan', 'v-status'] },
-  { key: 'kelola', name: 'Membuat dan mengelola kursus', desc: 'Buat kursus, serahkan ke Vendor, atur beranda', ids: ['a-buat', 'a-vendor', 'a-kelas', 'a-kursus', 'a-rekomendasi'] },
+  { key: 'kursus', name: 'Kursus dan belajar', desc: 'Cari kursus, mendaftar, belajar, dan berdiskusi', ids: ['p-daftar', 'p-belajar', 'p-qubisa', 'p-forum'] },
+  { key: 'pengajuan', name: 'Pengajuan kursus', desc: 'Ajukan kursus dan kelas, pantau statusnya', ids: ['v-kursus', 'v-kelas', 'v-qubisa', 'v-permintaan', 'v-status'] },
+  { key: 'kelola', name: 'Membuat dan mengelola kursus', desc: 'Buat kursus, serahkan ke Vendor, atur beranda', ids: ['a-buat', 'a-vendor', 'a-kelas', 'a-kursus', 'a-qubisa', 'a-rekomendasi'] },
   { key: 'berjalan', name: 'Kelas berjalan', desc: 'Peserta, absensi, penilaian tes, forum, dan kalender', ids: ['a-peserta', 'v-peserta', 'a-penilaian', 'v-penilaian', 'a-forum', 'v-forum', 's-forum', 'a-kalender', 'v-kalender'] },
   { key: 'eval3', name: 'Evaluasi Level 3', desc: 'Penilaian atasan setelah pelatihan', ids: ['t-nilai', 'a-eval3', 'v-eval3'] },
   { key: 'sppd', name: 'Tim dan perjalanan dinas', desc: 'Izin atasan, surat, dan bawahan', ids: ['t-sppd', 't-bawahan', 'a-sppd', 'v-sppd', 'p-sppd'] },
@@ -834,5 +839,5 @@ export const GROUPS = [
   { key: 'wallet', name: 'Wallet dan pembayaran', desc: 'Saldo, top up, dan pembayaran kelas', ids: ['p-wallet', 't-wallet', 'a-wallet'] },
   { key: 'laporan', name: 'Laporan', desc: 'Lihat dan unduh data', ids: ['v-laporan', 'a-laporan'] },
   { key: 'bantuan', name: 'Bantuan', desc: 'Tiket, tutorial, dan tanya jawab', ids: ['b-peserta', 'b-vendor', 'b-subcon', 'b-atasan', 'b-crpu', 'a-tiket', 'a-bantuan'] },
-  { key: 'akses', name: 'Akses dan integrasi', desc: 'User, role, dan sinkronisasi SAP', ids: ['p-role', 'x-role', 'x-sap'] },
+  { key: 'akses', name: 'Akses dan integrasi', desc: 'User, role, sinkronisasi SAP, dan Qubisa', ids: ['p-role', 'x-role', 'x-sap', 'x-qubisa'] },
 ];

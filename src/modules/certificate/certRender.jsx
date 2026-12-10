@@ -15,6 +15,7 @@ import {
   isQrSignature,
   pageSize,
 } from '@/data/certDesign';
+import { hasRich, layoutRich, parseRich } from '@/data/certRich';
 
 // Gambar dari data URL / URL untuk Konva.
 export function useImg(src) {
@@ -196,7 +197,34 @@ function ImageBody({ el, ctx, preview }) {
   return <Placeholder el={el} label={el.name} />;
 }
 
+// Teks berformat (footer dari form template Versi 1).
+function RichBody({ el, ctx, showTokens }) {
+  const pad = el.padding || 0;
+  const lh = el.lineHeight || 1.3;
+  const fam = fontFamily(el.fontFamily);
+  const lines = parseRich(el.html).map((l) => ({ ...l, runs: l.runs.map((r) => ({ ...r, text: showTokens ? r.text : fillVars(r.text, ctx, el.dateFormat) })) }));
+  const { items, height } = layoutRich(lines, { width: Math.max(4, el.w - pad * 2), height: el.h, fontSize: el.fontSize || 16, family: fam, lineHeight: lh, align: el.align, bold: el.bold, italic: el.italic });
+  const top = el.valign === 'middle' ? (el.h - height) / 2 : el.valign === 'bottom' ? el.h - height : 0;
+  return items.map((t, i) => (
+    <Text
+      key={i}
+      x={pad + t.x}
+      y={top + t.y}
+      text={t.text}
+      fontSize={t.fs}
+      fontFamily={fam}
+      fontStyle={fontStyle(t)}
+      textDecoration={t.underline || el.underline ? 'underline' : ''}
+      fill={el.color || '#0f172a'}
+      lineHeight={lh}
+      wrap="none"
+      listening={false}
+    />
+  ));
+}
+
 function TextBody({ el, ctx, showTokens }) {
+  if (hasRich(el)) return <RichBody el={el} ctx={ctx} showTokens={showTokens} />;
   const raw = showTokens ? el.text ?? '' : fillVars(el.text ?? '', ctx, el.dateFormat);
   const text = el.uppercase ? raw.toUpperCase() : raw;
   const pad = el.padding || 0;

@@ -11,6 +11,7 @@ import EntityFilter, { matchesEntity } from '@/components/EntityFilter';
 import { StateDialog, StateMenu } from '@/components/PublishState';
 import { PUBLISH_STATE } from '@/data/rules';
 import CourseDashboard from './CourseDashboard';
+import { QubisaTag } from '@/modules/qubisa/QubisaBits';
 
 const Long = ({ children }) => (
   <Text size="sm" lineClamp={2} title={children || undefined} sx={{ width: 240, maxWidth: '100%' }}>
@@ -165,6 +166,7 @@ export default function AdminCourses() {
                             {c.category}
                             {c.archived ? ' · diarsipkan' : c.frozen ? ' · freeze' : c.frozenClassCount ? ` · ${c.frozenClassCount} kelas freeze` : ''}
                           </Text>
+                          {c.source === 'QUBISA' && <QubisaTag size="xs" sx={{ marginTop: 4 }} />}
                         </Box>
                         {/* Di kolom yang menempel supaya aksi selalu terlihat saat tabel digulir. */}
                         <StateMenu state={c.state} label={`Aksi status ${c.title}`} onPick={(key) => setAction({ kind: 'course', id: c.id, name: c.title, action: key })} />

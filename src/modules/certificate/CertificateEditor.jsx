@@ -120,7 +120,7 @@ const ALL_ANCHORS = [...CORNERS, 'top-center', 'bottom-center', ...SIDES];
 // Mode terbatas (Admin Corpu Entitas dan Vendor, UAT sertifikat 1 Des 2026): hanya
 // logo, penandatangan, dan footer yang boleh diubah; elemen lain mengikuti desain
 // resmi Admin Corpu Pusat dan terkunci.
-const EDITABLE_SLOTS = ['signer_heading', 'signer', 'signature', 'footer', 'social'];
+const EDITABLE_SLOTS = ['signer_heading', 'signer', 'signature', 'signature_image', 'footer', 'social'];
 export const isEditableInRestricted = (el) => el.type === 'logo' || EDITABLE_SLOTS.includes(el.slot);
 
 const ICONS = {

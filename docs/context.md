@@ -193,7 +193,8 @@ lihat [[2026-11-12-flow-dan-layout-putaran-1]] dan
 | Portofolio Subcon: usulan kursus ke Vendor, kelas portofolio, pengajuan dari portofolio | Selesai (2026-11-26, [[2026-11-26-portofolio-subcon]]) |
 | Portofolio Subcon: pengajuan kursus baru (min. 1 kelas) atau kelas baru untuk kursus terbit, lewat Vendor lalu Admin Corpu (menggantikan usulan dan kelas lepas) | Selesai (2026-12-03, [[2026-12-03-pengajuan-portofolio-subcon]]) |
 | Manajemen Trainer seperti acuan: trainer milik Subcon, akses per role, tanpa verifikasi, detail kelas/peserta/chapter dari riwayat mengajar | Selesai (2026-11-26, [[2026-11-26-manajemen-trainer-acuan]]) |
-| BAST, pengadaan, Qubisa | Belum |
+| BAST, pengadaan | Belum |
+| Kursus Qubisa: Katalog Qubisa, Terbitkan satu layar (Vendor direview Corpu), belajar di situs Qubisa, sertifikat + LH dari Qubisa, unggah manual, perubahan ditandai, Integrasi Qubisa (Superadmin), label "Dibuat oleh Qubisa" | Selesai (2026-12-10, [[2026-12-10-integrasi-qubisa]]) |
 | Catatan user Fase 1: Superadmin, User & Role Management (Master Role, request role, undangan, signup, arsip), sinkronisasi hanya SAP, Assessment dan leaderboard dihapus, wallet pakai entitas | Selesai (2026-11-18, [[2026-11-18-catatan-user-dan-fase-1]]) |
 | Catatan user Fase 2: beranda peserta baru (Kursus Pilihan, baris kursus, lanjutan), Jelajah dengan dropdown + Kursus saya, pilihan batch, kepemilikan otomatis peserta target, versi mobile peserta | Selesai (2026-11-18) |
 | Beranda personal (minat, jabatan, jabatan berikutnya), Perkembangan Saya (LH, karier, keahlian, KPI, sertifikat, CV) | Selesai (2026-11-18, [[2026-11-18-beranda-personal-dan-perkembangan-saya]]) |
@@ -211,6 +212,7 @@ lihat [[2026-11-12-flow-dan-layout-putaran-1]] dan
 | Grafik beragam (garis, donat, pai, radar, corong, meteran) dan "Unduh data" di Dashboard LMS, Analitik sertifikat, Analitik wallet, Dashboard Tiket | Selesai (2026-12-08, [[2026-12-08-analitik-grafik-dan-unduh-data]]) |
 | Semua Kursus: dashboard di atas tabel (ringkasan + grafik) dan status Freeze/Arsipkan untuk kursus dan kelas (alasan wajib) | Selesai (2026-12-09, [[2026-12-09-freeze-dan-dashboard-semua-kursus]]) |
 | Admin mengubah kursus dan kelas terbit tanpa Freeze, termasuk buatan Vendor; Pusat semua kursus, Entitas hanya entitasnya dan turunannya | Selesai (2026-12-09, [[2026-12-09-cakupan-admin-ubah-kursus-terbit]]) |
+| Halaman masuk (email + OTP, SSO, lupa kata sandi, status pendaftaran), aktivasi akun pegawai (alur TMS tetap), registrasi undangan eksternal → Review Signup; panel peta dunia Pelindo | Selesai (2026-12-10, [[2026-12-10-masuk-aktivasi-undangan]]) |
 
 ## Belum diputuskan
 
@@ -219,6 +221,8 @@ Tanyakan dulu sebelum mengasumsikan salah satu dari ini:
 - ~~SPPD: kota kantor, penerbit, penandatangan, arti "BA"~~ → TMS + koreksi Admin; Vendor mengajukan, Admin Corpu menerbitkan; tanda tangan lewat PEO; BA = berita acara per kelas; biaya tetap bila ditolak ([[2026-11-25-keputusan-sppd-lanjutan]])
 - ~~Fitur peserta unlimited (kuota tanpa batas)~~ → hanya Individual Wallet, tanpa batas maksimum, minimum tetap ([[2026-12-03-aturan-pembayaran-fundamental-rekomendasi]])
 - Server email untuk notifikasi tiket (prototype: Menunggu integrasi)
+- Qubisa: biaya Corporate/Group Wallet (prototype: harga Qubisa × kuota), cara peserta masuk ke situs Qubisa, unduh berkas sertifikat, API pembatalan dan jadwal (prototype: Menunggu integrasi) ([[2026-12-10-integrasi-qubisa]])
+- Rumusan visi/strategi Pelindo di panel peta halaman masuk dan aturan kata sandi resmi lintas modul (prototype: 12 karakter, kapital, angka, simbol) ([[2026-12-10-masuk-aktivasi-undangan]])
 - SPPD: mekanisme integrasi PEO (termasuk nomor surat) dan Pelindo Travel
 - Mekanisme kirim sertifikat Portaverse ke SAP (belum ada, masih diajukan ke pihak terkait; prototype: "Menunggu integrasi")
 - ~~Tipe dan masa berlaku Vendor~~ → Internal/Eksternal, tanggal kontrak diisi manual; habis → otomatis Freeze;

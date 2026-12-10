@@ -4,7 +4,8 @@
 import { useMemo, useState } from 'react';
 import { Anchor, Badge, Box, Button, Group, Menu, Modal, MultiSelect, Radio, ScrollArea, Select, SimpleGrid, Stack, Table, Text, TextInput, Textarea, ActionIcon } from '@mantine/core';
 import { DatePicker } from '@mantine/dates';
-import { IconArchive, IconDots, IconFileText, IconHistory, IconRestore, IconSearch, IconSend, IconUserPlus, IconUserShield } from '@tabler/icons-react';
+import { IconArchive, IconDots, IconExternalLink, IconFileText, IconHistory, IconRestore, IconSearch, IconSend, IconUserPlus, IconUserShield } from '@tabler/icons-react';
+import { useSearchParams } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { useAssignRoles, useDecideSignup, useInviteUser, useResendInvitation, useScope, useSetUserArchived } from '@/data/hooks';
 import { mdmLookup, roleType } from '@/data/accessApi';
@@ -108,11 +109,28 @@ function SignupModal({ s, onClose }) {
           Informasi User
         </Text>
         <Row k="Tipe user">{KIND_LABEL[s.kind]}</Row>
+        {s.source && <Row k="Asal pendaftaran">{s.source === 'UNDANGAN' ? 'Registrasi undangan' : 'Aktivasi akun mandiri'}</Row>}
         <Row k="Nomor handphone">{s.phone}</Row>
         <Row k="Status pegawai">{s.employeeStatus}</Row>
-        <Row k="Entitas">{s.entityName}</Row>
+        <Row k={s.kind === 'EXTERNAL' ? 'Organisasi' : 'Entitas'}>{s.kind === 'EXTERNAL' ? s.org || '-' : s.entityName}</Row>
+        {s.unit && <Row k="Unit kerja">{s.unit}</Row>}
+        {s.position && <Row k="Jabatan (MDM)">{s.position}</Row>}
+        {s.boss && <Row k="Atasan langsung">{s.boss}</Row>}
+        {s.birthDate && <Row k="Tanggal lahir">{formatDate(s.birthDate)}</Row>}
+        {s.address && <Row k="Alamat">{s.address}</Row>}
         <Row k="Tanggal register">{formatDateTime(s.registeredAt)}</Row>
-        {s.skHire && (
+        {s.docs?.length ? (
+          <Row k="Dokumen">
+            {s.docs.map((d, i) => (
+              <span key={d.label}>
+                {i > 0 && ' · '}
+                <Anchor size="sm" title={d.name}>
+                  <IconFileText size={14} /> {d.label}
+                </Anchor>
+              </span>
+            ))}
+          </Row>
+        ) : s.skHire && (
           <Row k="Dokumen">
             <Anchor size="sm">
               <IconFileText size={14} /> SK Pengangkatan Pekerja
@@ -232,7 +250,8 @@ export default function UserTab({ data }) {
   const scope = useScope();
   const resend = useResendInvitation();
   const archive = useSetUserArchived();
-  const [sub, setSub] = useState('list');
+  const [params] = useSearchParams();
+  const [sub, setSub] = useState(() => (['invite', 'signup', 'list', 'archive'].includes(params.get('sub')) ? params.get('sub') : 'list'));
   const [q, setQ] = useState('');
   const [kind, setKind] = useState(null);
   const [status, setStatus] = useState(null);
@@ -281,7 +300,7 @@ export default function UserTab({ data }) {
             }
           />
           <Surface p={0}>
-            {filters([{ value: 'SENT', label: 'Terkirim' }, { value: 'FAILED', label: 'Gagal' }, { value: 'EXPIRED', label: 'Kadaluwarsa' }])}
+            {filters([{ value: 'SENT', label: 'Terkirim' }, { value: 'FAILED', label: 'Gagal' }, { value: 'EXPIRED', label: 'Kadaluwarsa' }, { value: 'REGISTERED', label: 'Sudah registrasi' }])}
             {invites.length ? (
               <ScrollArea>
                 <Table verticalSpacing={10} horizontalSpacing={16} fontSize="sm" sx={tableSx(820)}>
@@ -317,7 +336,12 @@ export default function UserTab({ data }) {
                               </ActionIcon>
                             </Menu.Target>
                             <Menu.Dropdown>
-                              {i.status !== 'SENT' && (
+                              {i.kind === 'EXTERNAL' && i.status === 'SENT' && (
+                                <Menu.Item icon={<IconExternalLink size={14} />} component="a" href={`/undangan/${i.id}`} target="_blank" rel="noreferrer">
+                                  Buka tautan registrasi
+                                </Menu.Item>
+                              )}
+                              {i.status !== 'SENT' && i.status !== 'REGISTERED' && (
                                 <Menu.Item icon={<IconSend size={14} />} onClick={() => resend.mutate({ scope, id: i.id })}>
                                   Kirim ulang
                                 </Menu.Item>

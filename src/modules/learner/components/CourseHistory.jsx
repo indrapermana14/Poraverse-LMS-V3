@@ -202,7 +202,11 @@ export default function CourseHistory({ enrollments, courses, assignments, certs
                     </Text>
                   </td>
                   <td style={{ width: 130 }}>
-                    {r.external ? (
+                    {r.cls?.qubisa ? (
+                      <Text size="xs" color="dimmed">
+                        {r.learningSeconds ? `Di Qubisa · ${hours(r.learningSeconds)} jam LH` : 'Belajar di situs Qubisa'}
+                      </Text>
+                    ) : r.external ? (
                       <Text size="xs" color="dimmed">
                         {r.learningSeconds ? `${hours(r.learningSeconds)} jam LH` : r.claimedSeconds ? `${hours(r.claimedSeconds)} jam LH diajukan` : 'Tanpa LH'}
                       </Text>
@@ -220,7 +224,7 @@ export default function CourseHistory({ enrollments, courses, assignments, certs
                     )}
                   </td>
                   <td style={{ minWidth: 200 }}>
-                    {!r.external && (
+                    {!r.external && !r.cls?.qubisa && (
                       <Text size="xs" color="dimmed">
                         {r.pre != null ? `Pre ${r.pre}` : 'Pre -'} · {r.post != null ? `Post ${r.post}` : 'Post -'}
                       </Text>

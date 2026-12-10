@@ -40,7 +40,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { RelatedCourses } from '../components/HomeRows';
 import { courseFunctions, courseRumpun } from '@/data/orgData';
 import { useCourse, useEnroll, useMyEnrollments, useRequestTopup, useWallets } from '@/data/hooks';
-import { CERT_TYPES, ENROLLMENT_STATUS, METHODS, classFull, classTotalMinutes, salesState } from '@/data/rules';
+import { CERT_TYPES, ENROLLMENT_STATUS, METHODS, approvalEditable, classFull, classTotalMinutes, salesState } from '@/data/rules';
 import { formatDate, formatDateRange, formatMinutes, rupiah, rupiahPlain } from '@/data/format';
 import ClassBanner from '../components/ClassBanner';
 import CourseReviews from '../components/CourseReviews';
@@ -49,6 +49,7 @@ import { useCourseReviewSummary } from '@/data/reviewHooks';
 import { RichTextView } from '@/components/RichText';
 import { richLines } from '@/data/richText';
 import { PageLoader, SectionLabel, Surface } from '@/components/ui';
+import { QubisaTag } from '@/modules/qubisa/QubisaBits';
 
 const CHAPTER_ICON = { video: IconPlayerPlay, artikel: IconArticle, dokumen: IconFileText };
 
@@ -143,7 +144,7 @@ function EnrollPanel({ course, cls, existing }) {
             showNotification({
               color: 'teal',
               title: 'Anda terdaftar',
-              message: cls.contentStatus === 'READY' ? 'Ruang belajar sudah terbuka.' : `Materi sedang disiapkan. Ruang belajar terbuka sebelum kelas dimulai ${formatDate(cls.startDate)}.`,
+              message: cls.qubisa ? 'Buka kelas untuk mulai belajar di situs Qubisa.' : cls.contentStatus === 'READY' ? 'Ruang belajar sudah terbuka.' : `Materi sedang disiapkan. Ruang belajar terbuka sebelum kelas dimulai ${formatDate(cls.startDate)}.`,
             });
             navigate(`/belajar/kelas/${e.id}`);
           } else {
@@ -268,15 +269,26 @@ function EnrollPanel({ course, cls, existing }) {
             <Stack spacing={6}>
               <Group spacing={8} noWrap>
                 <IconClock size={16} color="#667085" />
-                <Text size="sm">{minutes ? `${formatMinutes(minutes)} Learning Hours` : 'Learning Hours diumumkan setelah materi siap'}</Text>
+                <Text size="sm">{cls.qubisa ? 'Learning Hours dikirim Qubisa setelah Anda selesai' : minutes ? `${formatMinutes(minutes)} Learning Hours` : 'Learning Hours diumumkan setelah materi siap'}</Text>
               </Group>
+              {cls.qubisa && (
+                <Group spacing={8} noWrap align="flex-start">
+                  <IconCertificate size={16} color="#667085" style={{ marginTop: 2 }} />
+                  <Box>
+                    <Text size="sm">Sertifikat dari Qubisa</Text>
+                    <Text size="xs" color="dimmed">
+                      Diterbitkan Qubisa saat Anda menyelesaikan kursus, lalu tersimpan di Sertifikat Saya.
+                    </Text>
+                  </Box>
+                </Group>
+              )}
               {cls.certificates.map((c) => (
                 <Group key={c} spacing={8} noWrap align="flex-start">
                   <IconCertificate size={16} color="#667085" style={{ marginTop: 2 }} />
                   <Box>
                     <Text size="sm">{CERT_TYPES[c].label}</Text>
                     <Text size="xs" color="dimmed">
-                      {c === 'completion' ? `Lulus semua tes dengan nilai minimal ${cls.passingGrade}.` : CERT_TYPES[c].rule}
+                      {c === 'completion' && cls.qubisa ? 'Didapat setelah Qubisa menyatakan Anda lulus.' : c === 'completion' ? `Lulus semua tes dengan nilai minimal ${cls.passingGrade}.` : CERT_TYPES[c].rule}
                     </Text>
                   </Box>
                 </Group>
@@ -318,11 +330,16 @@ function EnrollPanel({ course, cls, existing }) {
             loading={enroll.isLoading}
             onClick={paid ? () => setConfirmOpen(true) : doEnroll}
           >
-            {outside ? 'Khusus peserta penugasan' : sale === 'CANCELLED' ? 'Kelas dibatalkan' : closed ? 'Pendaftaran ditutup' : full ? 'Kuota penuh' : cls.paymentMethod === 'GW' ? 'Ajukan pendaftaran' : paid ? 'Daftar dan bayar' : 'Daftar gratis'}
+            {outside ? 'Khusus peserta penugasan' : sale === 'CANCELLED' ? 'Kelas dibatalkan' : closed ? 'Pendaftaran ditutup' : full ? 'Kuota penuh' : cls.paymentMethod === 'GW' ? 'Ajukan pendaftaran' : approvalEditable(cls) && cls.needApproval ? (paid ? 'Ajukan dan bayar' : 'Ajukan pendaftaran') : paid ? 'Daftar dan bayar' : 'Daftar gratis'}
           </Button>
           {cls.paymentMethod === 'GW' && !outside && !closed && (
             <Text size="xs" color="dimmed" mt={6}>
               Perlu persetujuan approver GH/DH Group Wallet, lalu Admin Corpu.
+            </Text>
+          )}
+          {approvalEditable(cls) && cls.needApproval && !closed && (
+            <Text size="xs" color="dimmed" mt={6}>
+              Perlu persetujuan Admin Corpu. Bila ditolak, saldo Anda dikembalikan.
             </Text>
           )}
           {existing?.status === 'REJECTED' && !outside && (
@@ -357,7 +374,7 @@ function EnrollPanel({ course, cls, existing }) {
           ))}
         </Stack>
         <Text size="sm" color="dimmed">
-          Saldo langsung dipotong dan Anda langsung terdaftar.
+          {approvalEditable(cls) && cls.needApproval ? 'Saldo langsung dipotong, lalu pendaftaran menunggu persetujuan Admin Corpu. Bila ditolak, saldo dikembalikan.' : 'Saldo langsung dipotong dan Anda langsung terdaftar.'}
         </Text>
         <Group position="right" mt="lg">
           <Button variant="default" disabled={enroll.isLoading} onClick={() => setConfirmOpen(false)}>
@@ -460,6 +477,7 @@ export default function CourseDetail() {
 
   if (isLoading || enr.isLoading) return <PageLoader />;
   if (!course) return null;
+  const qb = course.source === 'QUBISA';
   // Sampai 3 batch: semua tampil. Lebih dari itu: batch terdekat (+ yang dipilih), sisanya di dropdown per bulan.
   const many = sorted.length > 3;
   const shown = many ? sorted.filter((k) => k.id === featured?.id || k.id === selectedId) : sorted;
@@ -499,6 +517,7 @@ export default function CourseDetail() {
             </Group>
             {/* Penggolongan seperti data Portaverse: rumpun, fungsi, organisasi. */}
             <Group spacing={6} mt="sm">
+              {qb && <QubisaTag size="md" />}
               {courseRumpun(course).map((r) => (
                 <Badge key={r} variant="light" sx={{ textTransform: 'none' }}>
                   Rumpun {r}
@@ -517,7 +536,7 @@ export default function CourseDetail() {
             </Group>
           </Box>
 
-          <Box>
+          <Surface p="lg">
             <Text weight={700} size="lg" mb={6}>
               Tentang kursus
             </Text>
@@ -525,20 +544,20 @@ export default function CourseDetail() {
             <Text size="sm" color="dimmed" mt="sm">
               <b>Tujuan:</b> {course.objective}
             </Text>
-          </Box>
-
-          {outline.length > 0 && (
-            <Box>
-              <Text weight={700} size="lg" mb={6}>
-                Yang akan Anda pelajari
-              </Text>
-              <List spacing={6} icon={<ThemeIcon size={20} radius="xl" color="teal" variant="light"><IconCheck size={13} /></ThemeIcon>}>
-                {outline.map((o) => (
-                  <List.Item key={o}>{o}</List.Item>
-                ))}
-              </List>
-            </Box>
-          )}
+            {outline.length > 0 && (
+              <>
+                <Divider my="lg" color="#EEF1F5" />
+                <Text weight={700} size="lg" mb={6}>
+                  Yang akan Anda pelajari
+                </Text>
+                <List spacing={6} icon={<ThemeIcon size={20} radius="xl" color="teal" variant="light"><IconCheck size={13} /></ThemeIcon>}>
+                  {outline.map((o) => (
+                    <List.Item key={o}>{o}</List.Item>
+                  ))}
+                </List>
+              </>
+            )}
+          </Surface>
 
           <Box>
             <Text weight={700} size="lg">
@@ -565,7 +584,15 @@ export default function CourseDetail() {
             </Stack>
           </Box>
 
-          {cls && (
+          {qb && (
+            <Alert color="violet" radius="md" icon={<IconInfoCircle size={18} />} title="Belajar di situs Qubisa">
+              <Text size="sm">
+                Kursus ini dibuat oleh Qubisa. Setelah terdaftar, buka kelas lalu pilih <b>Belajar di Qubisa</b>. Materi dan tes ada di Qubisa; sertifikat dan learning hour dikirim Qubisa ke Portaverse setelah Anda selesai.
+              </Text>
+            </Alert>
+          )}
+
+          {cls && !qb && (
             <Box>
               <Group position="apart" mb="sm">
                 <Text weight={700} size="lg">
@@ -623,7 +650,7 @@ export default function CourseDetail() {
 
           {/* Catatan user 2026-12-09: daftar ulasan dan forum kursus. */}
           <CourseReviews key={course.id} courseId={course.id} />
-          <ForumPanel level="course" courseId={course.id} />
+          {!qb && <ForumPanel level="course" courseId={course.id} />}
         </Stack>
 
         <Box sx={{ position: 'sticky', top: 92, '@media (max-width: 900px)': { position: 'static', order: -1 } }}>

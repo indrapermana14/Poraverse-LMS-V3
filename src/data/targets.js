@@ -65,11 +65,12 @@ function alignPendingSample(db) {
   return true;
 }
 
-// Persetujuan peserta hanya untuk Group Wallet (GH/DH lalu Admin Corpu).
+// Persetujuan peserta hanya untuk Group Wallet (GH/DH lalu Admin Corpu), dan kelas Qubisa
+// Individual Wallet yang pengelolanya memilih Ya.
 function alignApproval(db) {
   let changed = false;
   db.classes.forEach((k) => {
-    const need = k.paymentMethod === 'GW';
+    const need = k.paymentMethod === 'GW' || (!!k.qubisa && k.paymentMethod === 'IW' && !!k.needApproval);
     if (!!k.needApproval !== need) {
       k.needApproval = need;
       changed = true;
@@ -78,7 +79,7 @@ function alignApproval(db) {
   // Individual Wallet tanpa persetujuan: pendaftaran lama yang menunggu langsung terdaftar.
   db.enrollments.forEach((e) => {
     const k = db.classes.find((x) => x.id === e.classId);
-    if (e.status === 'PENDING_APPROVAL' && k && k.paymentMethod === 'IW') {
+    if (e.status === 'PENDING_APPROVAL' && k && k.paymentMethod === 'IW' && !k.needApproval) {
       e.status = 'ONGOING';
       changed = true;
     }

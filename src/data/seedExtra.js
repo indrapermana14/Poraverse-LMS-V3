@@ -134,6 +134,8 @@ export const CERT_CHANNELS = {
   // UAT sertifikat: sertifikat keahlian (BNSP/LSP) dari kelas Portaverse yang dibiayai
   // kantor, diunggah peserta, Vendor, atau Admin Corpu.
   KEAHLIAN: { label: 'Sertifikat keahlian', note: 'BNSP/LSP', color: 'orange' },
+  // Kursus Qubisa: sertifikat diterbitkan Qubisa, LMS hanya menyimpan (keputusan user 2026-12-10).
+  QUBISA: { label: 'Qubisa', note: 'Dibuat oleh Qubisa', color: 'violet' },
 };
 
 const rec = (id, p) => ({

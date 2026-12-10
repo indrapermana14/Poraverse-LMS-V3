@@ -51,7 +51,7 @@ import CourseForm from '../components/CourseForm';
 import MaterialStep, { ClassMaterial } from '../components/MaterialStep';
 import { FREEZE_HINT, useCanStartNew } from '@/components/VendorAccess';
 
-function SaveIndicator({ state, savedAt }) {
+export function SaveIndicator({ state, savedAt }) {
   if (state === 'saving') {
     return (
       <Group spacing={6}>

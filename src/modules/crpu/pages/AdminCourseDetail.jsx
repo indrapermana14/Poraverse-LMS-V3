@@ -48,6 +48,8 @@ import CourseForm from '@/modules/vendor/components/CourseForm';
 import ContentTable from '@/modules/content/ContentTable';
 import ParticipantManager from '@/modules/classops/ParticipantManager';
 import AttendancePanel, { confirmLeaveAttendance } from '@/modules/classops/AttendancePanel';
+import { QubisaChangesPanel, QubisaClassTable, QubisaParticipants } from '@/modules/qubisa/QubisaCoursePanel';
+import { QubisaTag } from '@/modules/qubisa/QubisaBits';
 
 // Lebar minimum supaya kolom tidak terhimpit; pembungkus menggulir ke samping.
 const tableSx = {
@@ -183,7 +185,7 @@ function ClassDrawer({ cls, course, onClose }) {
                 requireDetail={false}
                 vendorId={course.organizerType === 'vendor' ? course.vendorId : null}
                 organizerType={course.organizerType}
-                courseFunctions={course.jobFunctions || []}
+                courseFunctions={course.jobFunctions ?? [course.jobFunction].filter(Boolean)}
               />
             </Stack>
           </Box>
@@ -340,6 +342,8 @@ export default function AdminCourseDetail() {
   const tripClass = tripClasses.find((k) => k.id === params.get('kelas')) || tripClasses[0];
   const evalClasses = course.classes.filter(isEval3Class);
   const peopleClass = course.classes.find((k) => k.id === (classFilter || params.get('kelas'))) || activeClasses[0] || course.classes[0];
+  // Kursus Qubisa: materi, tes, forum, dan info kursus dikelola Qubisa (keputusan user 2026-12-10).
+  const qb = course.source === 'QUBISA';
 
   const addClass = () =>
     create.mutate(
@@ -359,6 +363,7 @@ export default function AdminCourseDetail() {
               <Badge variant="outline" sx={{ textTransform: 'none' }}>
                 {course.entityName}
               </Badge>
+              {qb && <QubisaTag />}
               {course.archived && (
                 <Badge color="gray" sx={{ textTransform: 'none' }}>
                   Diarsipkan
@@ -378,9 +383,12 @@ export default function AdminCourseDetail() {
             </Text>
           </Box>
           <Group spacing="xs">
+            {!qb && (
             <Button variant="default" leftIcon={<IconPencil size={16} />} onClick={() => setEditCourse(true)}>
               Ubah info
             </Button>
+            )}
+            {!qb && (
             <Button
               variant="default"
               leftIcon={<IconPlus size={16} />}
@@ -391,6 +399,7 @@ export default function AdminCourseDetail() {
             >
               Tambah kelas
             </Button>
+            )}
             {actionsFor(state).map((key) => {
               const a = STATE_ACTIONS[key];
               return (
@@ -418,6 +427,8 @@ export default function AdminCourseDetail() {
         </Alert>
       )}
 
+      {qb && <QubisaChangesPanel courseId={course.id} />}
+
       <Box mb="lg">
         <SegmentTabs
           value={tab}
@@ -428,8 +439,12 @@ export default function AdminCourseDetail() {
             { value: 'peserta', label: 'Peserta', count: course.classes.reduce((s, k) => s + k.participants.length, 0) },
             ...(evalClasses.length ? [{ value: 'evaluasi', label: 'Evaluasi Level 3' }] : []),
             ...(tripClasses.length ? [{ value: 'perjalanan', label: 'Perjalanan dinas' }] : []),
-            { value: 'materi', label: 'Materi', count: activeClasses.filter((k) => k.contentStatus !== 'READY').length || undefined },
-            { value: 'forum', label: 'Forum' },
+            ...(qb
+              ? []
+              : [
+                  { value: 'materi', label: 'Materi', count: activeClasses.filter((k) => k.contentStatus !== 'READY').length || undefined },
+                  { value: 'forum', label: 'Forum' },
+                ]),
             { value: 'riwayat', label: 'Riwayat' },
           ]}
         />
@@ -472,7 +487,9 @@ export default function AdminCourseDetail() {
         </Surface>
       )}
 
-      {tab === 'kelas' && (
+      {tab === 'kelas' && qb && <QubisaClassTable courseId={course.id} />}
+
+      {tab === 'kelas' && !qb && (
         <Surface p={0} sx={{ overflowX: 'auto' }}>
           <Table verticalSpacing={12} horizontalSpacing={18} sx={tableSx}>
             <thead>
@@ -590,7 +607,9 @@ export default function AdminCourseDetail() {
         </>
       )}
 
-      {tab === 'peserta' && (
+      {tab === 'peserta' && qb && <QubisaParticipants courseId={course.id} classId={params.get('kelas')} />}
+
+      {tab === 'peserta' && !qb && (
         <>
           <Group mb="md" spacing="sm">
             <Select
@@ -621,9 +640,9 @@ export default function AdminCourseDetail() {
         </>
       )}
 
-      {tab === 'materi' && <ContentTable rows={activeClasses} role="admin" emptyTitle="Tidak ada kelas aktif" />}
+      {tab === 'materi' && !qb && <ContentTable rows={activeClasses} role="admin" emptyTitle="Tidak ada kelas aktif" />}
 
-      {tab === 'forum' && <CourseForumTab course={course} />}
+      {tab === 'forum' && !qb && <CourseForumTab course={course} />}
 
       {tab === 'riwayat' && (
         <Surface>

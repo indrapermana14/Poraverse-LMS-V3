@@ -297,6 +297,10 @@ export const evalLevelPatch = (level) => ({ evaluationLevel: level || '', ...(le
 // dikosongkan lagi supaya wajib diisi ulang untuk Individual/Group Wallet.
 export const paymentPatch = (cls, v) => ({ paymentMethod: v || '', ...(cls.paymentMethod === 'CW' && v !== 'CW' ? { priceSubcon: '', price: '' } : {}) });
 
+// Kelas Qubisa dengan Individual Wallet: pengelola memilih sendiri perlu persetujuan atau
+// tidak (permintaan user 2026-12-10). `qid` = draft dari katalog, `qubisa` = kelas terbit.
+export const approvalEditable = (cls) => !!(cls?.qid || cls?.qubisa) && cls.paymentMethod === 'IW';
+
 export function applyClassRules(cls) {
   const next = { ...cls };
   // Berlaku selamanya: tanpa tanggal/waktu selesai, jadi tidak bisa BAST.
@@ -310,7 +314,7 @@ export function applyClassRules(cls) {
   //   user 2026-12-03), tanpa persetujuan admin.
   // - GW: persetujuan peserta dua tahap (GH/DH lalu Admin Corpu).
   // - IW: tanpa persetujuan selama saldo cukup.
-  next.needApproval = next.paymentMethod === 'GW';
+  next.needApproval = next.paymentMethod === 'GW' || (approvalEditable(next) && !!next.needApproval);
   if (next.paymentMethod === 'CW') {
     if (hasTarget(next)) {
       const people = targetCount(next.target);
@@ -514,6 +518,14 @@ export function scoreTest(test, answers, manual = null) {
 
 // Langkah ruang belajar, berurutan. status: 'done' | 'current' | 'locked'
 export function buildSteps(enr, cls) {
+  // Kelas Qubisa: belajar sepenuhnya di situs Qubisa; LMS hanya menerima sertifikat.
+  if (cls?.qubisa) {
+    const done = enr.status === 'COMPLETED';
+    return [
+      { key: 'qubisa', type: 'qubisa', title: 'Belajar di Qubisa', done, status: done ? 'done' : 'current' },
+      { key: 'certificate', type: 'certificate', title: 'Sertifikat dari Qubisa', done, status: done ? 'done' : 'locked' },
+    ];
+  }
   const p = enr.progress;
   const steps = [];
   if (cls.preTest) {

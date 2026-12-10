@@ -27,6 +27,8 @@ import {
   IconClipboardCheck,
   IconId,
   IconLayoutDashboard,
+  IconPlugConnected,
+  IconWorldShare,
 } from '@tabler/icons-react';
 
 // Menu sidebar per peran. Item dengan `children` menjadi grup yang bisa dibuka.
@@ -80,6 +82,13 @@ export const ADMIN_NAV = {
       description: 'Kelas baru diajukan dari Kursus Saya',
       icon: IconFilePlus,
       to: '/vendor/ajukan/kursus',
+    },
+    {
+      label: 'Katalog Qubisa',
+      description: 'Kursus Qubisa untuk diterbitkan',
+      icon: IconWorldShare,
+      to: '/vendor/qubisa',
+      perm: 'qubisa',
     },
     {
       label: 'Video Singkat',
@@ -200,6 +209,7 @@ export const ADMIN_NAV = {
       children: [
         { label: 'Semua Kursus', to: '/crpu/kursus' },
         { label: 'Buat Kursus', to: '/crpu/buat' },
+        { label: 'Katalog Qubisa', to: '/crpu/qubisa', perm: 'qubisa' },
         { label: 'Atur Rekomendasi', to: '/crpu/rekomendasi' },
         { label: 'Video Singkat', to: '/crpu/video-singkat', perm: 'shortvideo' },
         { label: 'Penilaian Tes', to: '/crpu/penilaian', perm: 'grading' },
@@ -306,6 +316,13 @@ ADMIN_NAV.superadmin = [
     icon: IconRefresh,
     to: '/admin/sinkronisasi',
     perm: 'admin.sync',
+  },
+  {
+    label: 'Integrasi Qubisa',
+    description: 'Koneksi dan pengiriman gagal',
+    icon: IconPlugConnected,
+    to: '/admin/integrasi-qubisa',
+    perm: 'admin.qubisa',
   },
   {
     label: 'Laporan',

@@ -10,7 +10,7 @@ import { MIN_REASON, getNotifications as readNotifications, notify } from './not
 import { ensureReminders } from './reminders';
 import { autoEnrollTargets } from './targets';
 import { formatDateRange } from './format';
-import { METHODS, offCatalog, publishState } from './rules';
+import { METHODS, approvalEditable, offCatalog, publishState } from './rules';
 import { courseFunctions, courseRumpun } from './orgData';
 import { addIwExtra, budgetYear } from './walletBudget';
 import { ADMIN_TITLE, CORPORATE_ENTITY_ID, PUSAT_STEPS, approvalSteps, cancelClassWalletRequest, chargeClassWallet, refundClassWallet, paymentNotice, txStatus, walletAvailable } from './opsApi';
@@ -47,6 +47,7 @@ import { aspirationOf, positionOf } from './growthApi';
 import { notifyTravelRequest, requestTravel } from './travelApi';
 import { learner } from './learner';
 import { applyTestProgress, ensureGrading, recordSubmission } from './gradingData';
+import { ensureQubisa, qubisaOnCancel, qubisaOnEnroll } from './qubisaApi';
 
 const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms));
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -167,6 +168,8 @@ function enrollRoute(db, k, step) {
   return { step, label: notice.approvers, entityId, to: pusat ? notice.to : `admin:${entityId}` };
 }
 function enrollApproval(db, k) {
+  // Kelas Qubisa Individual Wallet yang pengelolanya memilih Persetujuan admin = Ya.
+  if (approvalEditable(k) && k.needApproval) return { ...enrollRoute(db, k, 'COURSE'), steps: ['COURSE'], approvals: [] };
   if (k.paymentMethod !== 'GW') return null;
   const w = (db.lmsWallets || []).find((x) => x.id === k.walletId) || { type: 'GW', entityId: null, admins: [] };
   const steps = [approvalSteps(w)[0], 'COURSE'];
@@ -186,7 +189,7 @@ function learnerCourse(db, course, person) {
 
 export async function getCourses({ learner = false } = {}) {
   await wait();
-  const db = loadDb();
+  const db = ensureQubisa();
   return clone(
     db.courses
       // Kursus Freeze hilang dari katalog peserta; daftar untuk Admin/Vendor tetap memuatnya.
@@ -203,7 +206,7 @@ export async function getCourses({ learner = false } = {}) {
 
 export async function getCourse(id) {
   await wait();
-  const db = loadDb();
+  const db = ensureQubisa();
   const course = db.courses.find((c) => c.id === id);
   if (!course) fail('Kursus tidak ditemukan.');
   const enrollCounts = {};
@@ -834,7 +837,7 @@ export async function getCourseCategories({ userId, courseIds = [] }) {
 // Segera mulai dihitung dari katalog.
 export async function getHomeCatalog() {
   await wait();
-  const db = loadDb();
+  const db = ensureQubisa();
   const today = dayjs().format('YYYY-MM-DD');
   const published = db.courses
     .filter((c) => c.status === 'PUBLISHED' && !offCatalog(c))
@@ -1123,7 +1126,7 @@ function enrichEnrollment(db, e) {
 
 export async function getMyEnrollments(userId = learner().id) {
   await wait();
-  const db = loadDb();
+  const db = ensureQubisa();
   return clone(
     db.enrollments
       .filter((e) => e.userId === userId)
@@ -1221,6 +1224,8 @@ export async function enroll({ classId, payWith, userId = learner().id }) {
       certificates: [],
     };
     db.enrollments.push(enrollment);
+    // Kelas Qubisa: peserta langsung didaftarkan dan ditagihkan ke Qubisa (keputusan user 2026-12-10).
+    qubisaOnEnroll(db, enrollment, cls);
     const title = course?.title || '';
     // Peserta wajib yang mendaftar lagi setelah ditolak atasan: izin diminta ulang.
     if (!outside && requestTravel(db, enrollment, cls)) return clone(enrollment);
@@ -1500,6 +1505,7 @@ export async function decideEnrollment({ id, approve, reason = '', by = null, sc
       if (enr.paidWith && enr.pricePaid) {
         db.wallets[enr.userId][enr.paidWith].balance += enr.pricePaid;
       }
+      qubisaOnCancel(db, enr, 'Pendaftaran ditolak');
     }
     return enr.status;
   });
@@ -1976,7 +1982,7 @@ function classFacts(db, course, k) {
 
 export async function getAdminCourses({ scope } = {}) {
   await wait();
-  const db = loadDb();
+  const db = ensureQubisa();
   return clone(
     db.courses
       .filter((c) => c.status === 'PUBLISHED' && (!scope?.kind || inScope(scope, c.entityId)))
@@ -2399,3 +2405,4 @@ export * from './dashboardApi';
 export * from './curationApi';
 export * from './competencyApi';
 export * from './contactApi';
+export * from './qubisaApi';
