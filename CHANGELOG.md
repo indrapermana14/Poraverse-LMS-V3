@@ -3,6 +3,14 @@
 Dibuat otomatis dari `src/data/changelog.js` (`npm run changelog`); jangan diubah manual.
 Nomor versi: MINOR naik untuk fitur atau perubahan alur, PATCH naik untuk perbaikan kecil.
 
+## 1.29.1 — 10 Desember 2026
+
+**Daftar kelas di Semua Kursus tertutup**
+
+### Perubahan
+
+- Kelas di Semua Kursus kini tertutup saat halaman dibuka. Klik panah di samping kursus untuk melihat kelasnya, atau nyalakan Tampilkan kelas untuk membuka semuanya.
+
 ## 1.29.0 — 10 Desember 2026
 
 **Tambah sertifikat dan Sinkronisasi SAP untuk Admin Corpu**

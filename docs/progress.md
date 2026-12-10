@@ -32,7 +32,7 @@ project: rebuild-lms-v2
 - **Prototype tayang:** https://poraverse-lms-v3.vercel.app (deploy otomatis dari `main`).
 - **Figma:** file "Portaverse LMS – Redesign UI": fondasi, 11 komponen, layar 01–06. Ikon SVG ada di `design/icons/`. Layar 07–10 tertunda karena batas Figma MCP Starter.
 - **Versi prototype:** lihat `CHANGELOG.md` / menu Riwayat Versi ([[2026-11-30-versioning]]).
-- **Terakhir diperbarui:** 2026-12-10 (Semua Kursus memuat pengajuan dan kelas, versi 1.29.0)
+- **Terakhir diperbarui:** 2026-12-10 (daftar kelas di Semua Kursus tertutup, versi 1.29.1)
 
 ## Log
 
@@ -56,6 +56,11 @@ project: rebuild-lms-v2
 - hal yang perlu ditanyakan ke tim/klien
 
 -->
+
+### 2026-12-10 — Daftar kelas di Semua Kursus tertutup (versi 1.29.1)
+
+**Dikerjakan:**
+- Bawaan "Tampilkan kelas" dimatikan (`src/modules/crpu/pages/AdminCourses.jsx`). Dirilis ke `main`.
 
 ### 2026-12-10 — Semua Kursus memuat pengajuan dan kelas (versi 1.29.0)
 
