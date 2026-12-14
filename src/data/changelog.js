@@ -6,6 +6,14 @@
 // Tampilan versi lama: src/data/snapshots.js (npm run snapshots).
 export const CHANGELOG = [
   {
+    version: '1.30.0',
+    date: '2026-12-14',
+    title: 'Bagian Corporate Wallet dalam persen atau rupiah',
+    changes: [
+      { type: 'ubah', text: 'Di panel Setel anggaran pembelajaran, Bagian Corporate Wallet kini bisa diisi dalam persentase atau nominal rupiah. Hasilnya langsung terlihat: nominal untuk persentase, atau persentase untuk nominal, beserta sisa untuk Group Wallet. Nominal tidak boleh melebihi sisa anggaran setelah Individual Wallet.' },
+    ],
+  },
+  {
     version: '1.29.2',
     date: '2026-12-10',
     title: 'Tombol Simpan draft dan label Kerjakan sendiri',

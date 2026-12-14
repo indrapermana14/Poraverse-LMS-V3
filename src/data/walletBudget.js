@@ -24,6 +24,10 @@ let seq = 0;
 const uid = (prefix) => `${prefix}-${Date.now().toString(36)}-b${(seq += 1)}`;
 const N = (v) => Number(v) || 0;
 const rp = (v) => `Rp ${N(v).toLocaleString('id-ID')}`;
+// Persen dengan paling banyak satu angka desimal: 50, 37,5.
+export const pctText = (v) => N(v).toLocaleString('id-ID', { maximumFractionDigits: 1 });
+// Bagian Corporate dan Group Wallet, sesuai cara mengisinya (persen atau nominal).
+export const shareText = (b) => (b.cwMode === 'AMOUNT' ? `CW ${rp(b.cw)} / GW sisanya` : `CW ${pctText(b.cwPct)}% / GW ${pctText(100 - N(b.cwPct))}%`);
 const people = () => RESPONDENT_DIRECTORY.filter((p) => p.role === 'peserta');
 const entName = (id) => ENTITIES.find((e) => e.id === id)?.name || '-';
 function fail(message) {
@@ -131,10 +135,13 @@ export function draftBudget(ctx, input) {
   const total = N(input.total);
   const per = N(input.iwPerPerson);
   const head = Math.floor(N(input.headcount));
-  const pct = Math.min(100, Math.max(0, N(input.cwPct)));
+  const mode = input.cwMode === 'AMOUNT' ? 'AMOUNT' : 'PCT';
   const iw = per * head;
   const rest = Math.max(0, total - iw);
-  const cw = Math.floor((rest * pct) / 100);
+  // Bagian Corporate Wallet diisi dalam persen dari sisa, atau langsung nominal rupiah.
+  const cwAmount = Math.max(0, Math.floor(N(input.cwAmount)));
+  const cw = mode === 'AMOUNT' ? Math.min(cwAmount, rest) : Math.floor((rest * Math.min(100, Math.max(0, N(input.cwPct)))) / 100);
+  const pct = mode === 'AMOUNT' ? (rest > 0 ? Math.round((cw / rest) * 1000) / 10 : 0) : Math.min(100, Math.max(0, N(input.cwPct)));
   const gw = rest - cw;
   const rows = ctx.recipients.map((r) => {
     const amount = N(input.gw?.[r.key]);
@@ -153,11 +160,12 @@ export function draftBudget(ctx, input) {
   if (!(total > 0)) errors.push('Isi total anggaran.');
   if (!(head >= 1)) errors.push('Isi jumlah pegawai.');
   if (total > 0 && iw > total) errors.push(`Individual Wallet (${rp(iw)}) melebihi total anggaran.`);
+  if (mode === 'AMOUNT' && cwAmount > rest && !(iw > total)) errors.push(`Bagian Corporate Wallet (${rp(cwAmount)}) melebihi sisa anggaran setelah Individual Wallet (${rp(rest)}).`);
   if (gwSum > gw) errors.push(`Pembagian Group Wallet lebih ${rp(gwSum - gw)} dari bagiannya.`);
   if (rows.some((r) => r.error)) errors.push('Ada jatah Group Wallet yang lebih kecil dari saldo yang sudah terpakai atau ditahan.');
   if (cw < cwMin) errors.push(`Bagian Corporate Wallet paling sedikit ${rp(cwMin)} karena sudah terpakai atau ditahan.`);
   if (!errors.length && unallocated < 0) errors.push(`Pembagian melebihi total anggaran sebesar ${rp(-unallocated)}.`);
-  return { now, total, per, head, pct, iw, rest, cw, gw, rows, gwSum, gwLeft: gw - gwSum, cwWallet, cwBefore, cwMin, iwExtra, gwOther, unallocated, errors };
+  return { now, total, per, head, mode, pct, iw, rest, cw, gw, rows, gwSum, gwLeft: gw - gwSum, cwWallet, cwBefore, cwMin, iwExtra, gwOther, unallocated, errors };
 }
 
 // ---------- Ringkasan anggaran ----------
@@ -193,6 +201,8 @@ export function budgetSummary(db, scope = null) {
     iwPerPerson: per,
     headcount: pusatView ? b?.headcount || staff.length : staff.length,
     cwPct: b?.cwPct ?? DEFAULT_CW_PCT,
+    cwMode: b?.cwMode || 'PCT',
+    cw: b?.cw ?? 0,
     cwWalletId: b?.cwWalletId || null,
     source: b?.source || null,
     setAt: b?.setAt || null,
@@ -283,7 +293,7 @@ export function shiftIwPerPerson(db, to, { at, actor, note }) {
   return delta;
 }
 
-const settingsText = (b) => `Total ${rp(b.total)} · IW ${rp(b.iwPerPerson)} × ${N(b.headcount).toLocaleString('id-ID')} orang · CW ${b.cwPct}% / GW ${100 - b.cwPct}%`;
+const settingsText = (b) => `Total ${rp(b.total)} · IW ${rp(b.iwPerPerson)} × ${N(b.headcount).toLocaleString('id-ID')} orang · ${shareText(b)}`;
 
 // Simpan anggaran dari form. Tahun berjalan langsung berlaku (selisih jatah
 // ditambah atau dikurangi); tahun depan disimpan sebagai rencana.
@@ -301,6 +311,7 @@ export function applyBudgetInput(db, input, { at, actor }) {
     total: d.total,
     iwPerPerson: d.per,
     headcount: d.head,
+    cwMode: d.mode,
     cwPct: d.pct,
     cw: d.cw,
     iwExtra: d.now ? old?.iwExtra || 0 : 0,
