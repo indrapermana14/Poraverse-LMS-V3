@@ -3,6 +3,14 @@
 Dibuat otomatis dari `src/data/changelog.js` (`npm run changelog`); jangan diubah manual.
 Nomor versi: MINOR naik untuk fitur atau perubahan alur, PATCH naik untuk perbaikan kecil.
 
+## 1.30.0 — 14 Desember 2026
+
+**Bagian Corporate Wallet dalam persen atau rupiah**
+
+### Perubahan
+
+- Di panel Setel anggaran pembelajaran, Bagian Corporate Wallet kini bisa diisi dalam persentase atau nominal rupiah. Hasilnya langsung terlihat: nominal untuk persentase, atau persentase untuk nominal, beserta sisa untuk Group Wallet. Nominal tidak boleh melebihi sisa anggaran setelah Individual Wallet.
+
 ## 1.29.2 — 10 Desember 2026
 
 **Tombol Simpan draft dan label Kerjakan sendiri**

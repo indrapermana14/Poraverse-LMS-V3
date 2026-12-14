@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { Alert, Badge, Box, Button, Divider, Drawer, Group, Modal, NumberInput, ScrollArea, SegmentedControl, Select, SimpleGrid, Stack, Table, Text, Tooltip } from '@mantine/core';
 import { IconAdjustments, IconInfoCircle } from '@tabler/icons-react';
 import { useSaveWalletBudget, useWalletBudget } from '@/data/hooks';
-import { draftBudget, evenSplit } from '@/data/walletBudget';
+import { draftBudget, evenSplit, pctText } from '@/data/walletBudget';
 import { formatDate, rupiahPlain } from '@/data/format';
 import { Surface } from '@/components/ui';
 import { TYPE_META, moneyProps, rpShort } from './walletBits';
@@ -63,7 +63,9 @@ function startInput(b, year) {
     total: src.total || '',
     iwPerPerson: src.iwPerPerson ?? '',
     headcount: src.headcount || b.form.headcountAuto,
+    cwMode: src.cwMode || 'PCT',
     cwPct: src.cwPct ?? 50,
+    cwAmount: src.cwMode === 'AMOUNT' ? src.cw ?? '' : '',
     cwWalletId: src.cwWalletId || b.form.cwWallets[0]?.id || null,
     // Tahun berjalan: mulai dari jatah yang sudah ada. Rencana baru: bagi rata.
     gw: plan ? Object.fromEntries((plan.gw || []).map((g) => [g.key, g.amount])) : now ? Object.fromEntries(b.form.recipients.map((r) => [r.key, r.allocated])) : {},
@@ -150,9 +152,38 @@ function BudgetDrawer({ budget, scope, onClose }) {
               )}
             </Box>
             <Box>
-              <NumberInput label="Bagian Corporate Wallet (%)" withAsterisk min={0} max={100} hideControls description="Dari sisa anggaran setelah Individual Wallet. Bawaannya 50%, boleh Anda ubah sesuai kebutuhan." value={num(input.cwPct)} onChange={(v) => set({ cwPct: v ?? '' })} />
+              <Text size="sm" weight={500}>
+                Bagian Corporate Wallet{' '}
+                <Text component="span" color="red">
+                  *
+                </Text>
+              </Text>
+              <Text size="xs" color="dimmed" mb={6}>
+                Dari sisa anggaran setelah Individual Wallet ({rupiahPlain(d.rest)}). Isi dalam persen atau nominal rupiah.
+              </Text>
+              <SegmentedControl
+                fullWidth
+                size="xs"
+                mb={8}
+                value={input.cwMode}
+                // Saat berganti cara, nilai yang sedang berlaku dibawa ke isian yang baru.
+                onChange={(m) => set(m === 'AMOUNT' ? { cwMode: m, cwAmount: d.cw } : { cwMode: m, cwPct: d.pct })}
+                data={[
+                  { value: 'PCT', label: 'Persentase (%)' },
+                  { value: 'AMOUNT', label: 'Nominal (Rp)' },
+                ]}
+              />
+              {input.cwMode === 'AMOUNT' ? (
+                <NumberInput aria-label="Bagian Corporate Wallet (Rp)" placeholder="Cth. Rp 500.000.000" {...moneyProps} value={num(input.cwAmount)} onChange={(v) => set({ cwAmount: v ?? '' })} />
+              ) : (
+                <NumberInput aria-label="Bagian Corporate Wallet (%)" placeholder="Cth. 50" min={0} max={100} precision={1} removeTrailingZeros hideControls rightSection={<Text size="sm" color="dimmed">%</Text>} value={num(input.cwPct)} onChange={(v) => set({ cwPct: v ?? '' })} />
+              )}
               <Text size="xs" color="dimmed" mt={4}>
-                Group Wallet mendapat sisanya: {100 - d.pct}%.
+                {input.cwMode === 'AMOUNT' && Number(input.cwAmount) > d.rest
+                  ? `Melebihi sisa anggaran ${rupiahPlain(d.rest)}. Kurangi nominalnya.`
+                  : input.cwMode === 'AMOUNT'
+                  ? `Setara ${pctText(d.pct)}% dari sisa anggaran. Group Wallet mendapat sisanya: ${rupiahPlain(d.gw)}.`
+                  : `Corporate Wallet ${rupiahPlain(d.cw)}. Group Wallet mendapat sisanya: ${pctText(100 - d.pct)}% (${rupiahPlain(d.gw)}).`}
               </Text>
             </Box>
             {ctx.cwWallets.length > 1 && <Select label="Corporate Wallet penerima" data={ctx.cwWallets.map((w) => ({ value: w.id, label: w.name }))} value={input.cwWalletId} onChange={(v) => set({ cwWalletId: v })} withinPortal />}
@@ -172,8 +203,8 @@ function BudgetDrawer({ budget, scope, onClose }) {
                 <CalcRow label="Individual Wallet" hint={`${rupiahPlain(d.per)} × ${d.head.toLocaleString('id-ID')} orang`} value={`− ${rupiahPlain(d.iw)}`} color={TYPE_META.IW.color} />
                 <Divider />
                 <CalcRow label="Sisa untuk Corporate dan Group Wallet" value={rupiahPlain(d.rest)} strong />
-                <CalcRow label={`Corporate Wallet (${d.pct}%)`} hint={now && d.cwBefore !== d.cw ? `Sekarang ${rupiahPlain(d.cwBefore)}` : null} value={rupiahPlain(d.cw)} color={TYPE_META.CW.color} />
-                <CalcRow label={`Group Wallet (${100 - d.pct}%)`} hint={`Dibagikan ${rupiahPlain(d.gwSum)} ke ${d.rows.filter((r) => r.amount > 0).length} wallet${d.gwLeft >= d.rows.length ? `, ${rupiahPlain(d.gwLeft)} belum dibagikan` : ''}`} value={rupiahPlain(d.gw)} color={TYPE_META.GW.color} />
+                <CalcRow label={`Corporate Wallet (${pctText(d.pct)}%)`} hint={now && d.cwBefore !== d.cw ? `Sekarang ${rupiahPlain(d.cwBefore)}` : null} value={rupiahPlain(d.cw)} color={TYPE_META.CW.color} />
+                <CalcRow label={`Group Wallet (${pctText(100 - d.pct)}%)`} hint={`Dibagikan ${rupiahPlain(d.gwSum)} ke ${d.rows.filter((r) => r.amount > 0).length} wallet${d.gwLeft >= d.rows.length ? `, ${rupiahPlain(d.gwLeft)} belum dibagikan` : ''}`} value={rupiahPlain(d.gw)} color={TYPE_META.GW.color} />
                 {d.iwExtra + d.gwOther > 0 && <CalcRow label="Penyesuaian yang sudah berjalan" hint="Tambahan saldo pegawai dan Group Wallet nonaktif tahun ini" value={`− ${rupiahPlain(d.iwExtra + d.gwOther)}`} />}
                 <Divider />
                 <CalcRow
@@ -310,7 +341,7 @@ export default function BudgetCard({ scope }) {
             {b.scoped
               ? 'Jatah dibagikan Admin Corpu Pusat dari anggaran tahunan.'
               : b.setAt
-                ? `Disetel ${formatDate(b.setAt)} · ${b.setBy} · Corporate ${b.cwPct}% / Group ${100 - b.cwPct}% dari sisa setelah Individual Wallet`
+                ? `Disetel ${formatDate(b.setAt)} · ${b.setBy} · ${b.cwMode === 'AMOUNT' ? `Corporate ${rupiahPlain(b.cw)}, Group sisanya` : `Corporate ${pctText(b.cwPct)}% / Group ${pctText(100 - b.cwPct)}%`} dari sisa setelah Individual Wallet`
                 : 'Anggaran tahun ini belum disetel.'}
           </Text>
         </Box>
