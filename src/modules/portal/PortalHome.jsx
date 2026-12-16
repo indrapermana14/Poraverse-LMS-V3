@@ -215,19 +215,19 @@ function ShipCard() {
   );
 }
 
-// Pengikut, mengikuti, dan jumlah komunitas di kartu profil hero.
+// Pengikut, diikuti, dan postingan di kartu profil hero, sama dengan profil
+// Portaverse Knowledge (KMS). Jumlah CoP dan CoI ada di bagian Komunitas Saya.
 function SocialStats({ social, onOpen }) {
   const items = [
-    { label: 'Pengikut', value: social.followers },
-    { label: 'Mengikuti', value: social.following },
-    { label: 'CoP', value: social.cop, hint: 'Community of Practice yang Anda ikuti' },
-    { label: 'CoI', value: social.coi, hint: 'Community of Interest yang Anda ikuti' },
+    { label: 'Pengikut', value: social.followers, hint: 'Pegawai yang mengikuti Anda di Portaverse Knowledge' },
+    { label: 'Diikuti', value: social.following, hint: 'Pegawai yang Anda ikuti di Portaverse Knowledge' },
+    { label: 'Postingan', value: social.posts, hint: 'Postingan Anda di Portaverse Knowledge' },
   ];
   return (
     <UnstyledButton
       onClick={onOpen}
       aria-label="Buka profil sosial di Portaverse Knowledge"
-      sx={{ '@media (max-width: 600px)': { display: 'none' }, maxWidth: 460, display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', borderRadius: 14, border: '1px solid rgba(255,255,255,0.18)', background: 'rgba(255,255,255,0.06)', color: '#fff', overflow: 'hidden', transition: 'background 140ms', '&:hover, &:focus-visible': { background: 'rgba(255,255,255,0.14)' } }}
+      sx={{ '@media (max-width: 600px)': { display: 'none' }, maxWidth: 460, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', borderRadius: 14, border: '1px solid rgba(255,255,255,0.18)', background: 'rgba(255,255,255,0.06)', color: '#fff', overflow: 'hidden', transition: 'background 140ms', '&:hover, &:focus-visible': { background: 'rgba(255,255,255,0.14)' } }}
     >
       {items.map((it, i) => (
         <Tooltip key={it.label} label={it.hint || `${it.label} di Portaverse Knowledge`} withinPortal>
