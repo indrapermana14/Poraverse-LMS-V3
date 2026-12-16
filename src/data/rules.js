@@ -122,6 +122,9 @@ const addDays = (iso, n) => {
   return isoDate(new Date(y, m - 1, d + n));
 };
 export const todayIso = () => isoDate(new Date());
+// Ruang belajar terkunci sampai tanggal mulai kelas (keputusan user 2026-12-16).
+export const classNotStarted = (cls, today = todayIso()) => !!cls?.startDate && cls.startDate > today;
+export const enrollmentWaitingStart = (enr, cls = enr?.cls) => enr?.status === 'ONGOING' && classNotStarted(cls);
 export function defaultSalesClose(startDate, today = todayIso()) {
   if (!startDate) return '';
   const week = addDays(startDate, -SALES_CLOSE_DAYS);

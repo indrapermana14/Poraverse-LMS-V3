@@ -44,6 +44,8 @@ export function actionOf(r) {
   if (r.status === 'COMPLETED') return { label: 'Lihat hasil', to: `/belajar/kelas/${r.enrollmentId}` };
   if (r.status === 'INVITED') return { label: 'Lihat kursus', to: `/belajar/kursus/${r.course.id}` };
   if (r.status === 'ONGOING' && !['SOON', 'UPCOMING', 'MISSED'].includes(r.timeline.key)) return { label: r.done ? 'Lanjutkan' : 'Mulai belajar', to: `/belajar/kelas/${r.enrollmentId}`, primary: true };
+  // Kelas terjadwal: ruang belajar baru dibuka pada tanggal mulai.
+  if (r.enrollmentId && r.status === 'ONGOING' && r.timeline.key !== 'MISSED') return { label: 'Lihat kursus', to: `/belajar/kursus/${r.course.id}` };
   if (r.enrollmentId && r.status === 'ONGOING') return { label: 'Buka kelas', to: `/belajar/kelas/${r.enrollmentId}` };
   return { label: 'Lihat kursus', to: `/belajar/kursus/${r.course.id}` };
 }

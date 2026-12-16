@@ -18,6 +18,7 @@ import { SpotlightProvider } from '@mantine/spotlight';
 import { IconBook2, IconFileDescription, IconSearch } from '@tabler/icons-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useNavTrail } from '@/components/BackLink';
 import { setRole } from '@/app/sessionSlice';
 import AdminLayout from '@/layouts/AdminLayout';
 import LearnerLayout from '@/layouts/LearnerLayout';
@@ -151,6 +152,8 @@ function useSpotlightActions(role) {
 export default function App() {
   const role = useSelector((s) => s.session.role);
   const { pathname } = useLocation();
+  // Riwayat halaman untuk tombol kembali (BackLink).
+  useNavTrail();
   // Portal peserta dipakai dua pegawai contoh: data pegawai sebelumnya tidak boleh tersisa di cache.
   const qc = useQueryClient();
   useEffect(() => {

@@ -39,7 +39,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { RelatedCourses } from '../components/HomeRows';
 import { courseFunctions, courseRumpun } from '@/data/orgData';
 import { useCourse, useEnroll, useMyEnrollments, useRequestTopup, useWallets } from '@/data/hooks';
-import { CERT_TYPES, ENROLLMENT_STATUS, METHODS, approvalEditable, classFull, classTotalMinutes, salesState } from '@/data/rules';
+import { CERT_TYPES, ENROLLMENT_STATUS, METHODS, approvalEditable, classFull, classNotStarted, classTotalMinutes, enrollmentWaitingStart, salesState } from '@/data/rules';
 import { PAYMENT_METHODS, needsEnrollApproval } from '@/data/classOptions';
 import { formatDate, formatDateRange, formatMinutes, rupiah, rupiahPlain } from '@/data/format';
 import ClassBanner from '../components/ClassBanner';
@@ -50,6 +50,9 @@ import { RichTextView } from '@/components/RichText';
 import { richLines } from '@/data/richText';
 import { PageLoader, SectionLabel, Surface } from '@/components/ui';
 import { QubisaTag } from '@/modules/qubisa/QubisaBits';
+import CancelEnrollment from '../components/CancelEnrollment';
+import BackLink from '@/components/BackLink';
+import { cancelNote } from '@/data/enrollCancelApi';
 
 const CHAPTER_ICON = { video: IconPlayerPlay, artikel: IconArticle, dokumen: IconFileText };
 
@@ -134,11 +137,13 @@ function EnrollPanel({ course, cls, existing }) {
         },
         onSuccess: (e) => {
           setConfirmOpen(false);
-          if (e.status === 'ONGOING') {
+          if (e.status === 'ONGOING' && classNotStarted(cls)) {
+            showNotification({ color: 'teal', title: 'Anda terdaftar', message: `Ruang belajar dibuka saat kelas dimulai pada ${formatDate(cls.startDate)}.` });
+          } else if (e.status === 'ONGOING') {
             showNotification({
               color: 'teal',
               title: 'Anda terdaftar',
-              message: cls.qubisa ? 'Buka kelas untuk mulai belajar di situs Qubisa.' : cls.contentStatus === 'READY' ? 'Ruang belajar sudah terbuka.' : `Materi sedang disiapkan. Ruang belajar terbuka sebelum kelas dimulai ${formatDate(cls.startDate)}.`,
+              message: cls.qubisa ? 'Buka kelas untuk mulai belajar di situs Qubisa.' : cls.contentStatus === 'READY' ? 'Ruang belajar sudah terbuka.' : 'Materi sedang disiapkan. Ruang belajar terbuka setelah materi siap.',
             });
             navigate(`/belajar/kelas/${e.id}`);
           } else {
@@ -187,8 +192,8 @@ function EnrollPanel({ course, cls, existing }) {
       )}
       {existing && !['REJECTED', 'CANCELLED'].includes(existing.status) ? (
         <Stack spacing="sm" mt="md">
-          <Badge size="lg" color={ENROLLMENT_STATUS[existing.status].color} variant="light" sx={{ textTransform: 'none' }}>
-            {ENROLLMENT_STATUS[existing.status].label}
+          <Badge size="lg" color={enrollmentWaitingStart(existing, cls) ? 'cyan' : ENROLLMENT_STATUS[existing.status].color} variant="light" sx={{ textTransform: 'none' }}>
+            {enrollmentWaitingStart(existing, cls) ? 'Terdaftar · belum dimulai' : ENROLLMENT_STATUS[existing.status].label}
           </Badge>
           {existing.status === 'PENDING_TRAVEL' ? (
             <Text size="sm" color="dimmed">
@@ -198,11 +203,16 @@ function EnrollPanel({ course, cls, existing }) {
             <Text size="sm" color="dimmed">
               Pendaftaran Anda sedang menunggu persetujuan Admin CRPU. Ruang belajar terbuka setelah disetujui.
             </Text>
+          ) : enrollmentWaitingStart(existing, cls) ? (
+            <Text size="sm" color="dimmed">
+              Ruang belajar, termasuk pre-test, dibuka saat kelas dimulai pada {formatDate(cls.startDate)}.
+            </Text>
           ) : (
             <Button size="md" onClick={() => navigate(`/belajar/kelas/${existing.id}`)}>
               {existing.status === 'COMPLETED' ? 'Lihat hasil belajar' : 'Masuk ruang belajar'}
             </Button>
           )}
+          <CancelEnrollment enr={existing} />
         </Stack>
       ) : (
         <>
@@ -341,6 +351,12 @@ function EnrollPanel({ course, cls, existing }) {
           {existing?.status === 'REJECTED' && !outside && (
             <Text size="xs" color="red" mt={6}>
               Pendaftaran sebelumnya ditolak{existing.rejectReason ? `: ${existing.rejectReason}` : ''}. Anda bisa mendaftar lagi.
+            </Text>
+          )}
+          {cancelNote(existing) && !outside && (
+            <Text size="xs" color="dimmed" mt={6}>
+              {cancelNote(existing)}
+              {sale === 'OPEN' && !closed ? ' Anda bisa mendaftar lagi selama pendaftaran dibuka.' : ''}
             </Text>
           )}
         </>
@@ -484,6 +500,9 @@ export default function CourseDetail() {
 
   return (
     <Container size={1440}>
+      <Box mb="sm">
+        <BackLink />
+      </Box>
       <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 380px', gap: 28, alignItems: 'start', '@media (max-width: 900px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
         <Stack spacing="xl">
           <Box>
