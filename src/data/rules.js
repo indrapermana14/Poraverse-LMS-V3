@@ -1,6 +1,6 @@
 import { ENTITIES } from './seed';
 import { TEMPLATE_CATEGORIES } from './seedExtra';
-import { emptyTarget, hasTarget, targetCount, vendorPriceEditable } from './classOptions';
+import { emptyTarget, hasTarget, needsEnrollApproval, targetCount, vendorPriceEditable } from './classOptions';
 import { hasOptions, maxPoints, missingEval3Question, pointsOf } from './eval3Data';
 import { richPlain } from './richText';
 
@@ -312,9 +312,11 @@ export function applyClassRules(cls) {
   //   dan katalog 0), Harga Vendor diisi langsung, hanya peserta wajib yang ikut,
   //   jadi kuota = jumlah peserta wajib, peserta minimum otomatis 1 (catatan
   //   user 2026-12-03), tanpa persetujuan admin.
-  // - GW: persetujuan peserta dua tahap (GH/DH lalu Admin Corpu).
+  // - GW: persetujuan peserta dua tahap (penyetuju wallet lalu Admin Corpu).
+  // - EW: aturan kelas sama dengan GW; persetujuan peserta oleh atasannya lalu
+  //   Admin Corpu entitas pemilik wallet (keputusan user 2026-12-15).
   // - IW: tanpa persetujuan selama saldo cukup.
-  next.needApproval = next.paymentMethod === 'GW' || (approvalEditable(next) && !!next.needApproval);
+  next.needApproval = needsEnrollApproval(next.paymentMethod) || (approvalEditable(next) && !!next.needApproval);
   if (next.paymentMethod === 'CW') {
     if (hasTarget(next)) {
       const people = targetCount(next.target);
@@ -353,7 +355,7 @@ export function applyClassRules(cls) {
   // Tanggal tutup penjualan: bawaan 7 hari sebelum mulai; kosong bila tidak berlaku.
   if (!salesCloseApplies(next)) next.salesCloseDate = '';
   else if (isBlank(next.salesCloseDate) || next.salesCloseDate >= next.startDate) next.salesCloseDate = defaultSalesClose(next.startDate);
-  if (!['CW', 'GW'].includes(next.paymentMethod)) {
+  if (!['CW', 'GW', 'EW'].includes(next.paymentMethod)) {
     next.walletId = '';
     next.payerLabel = '';
   }
@@ -395,7 +397,7 @@ export function missingClassAttributes(cls, siblings = [cls], today = todayIso()
   if (cls.materialMode === 'subcon' && cls.paymentMethod !== 'CW' && isBlank(cls.priceSubcon)) add('priceSubcon', 'Harga Subcon');
   if (isBlank(cls.paymentMethod)) add('paymentMethod', 'Metode pembayaran');
   else if (cls.paymentMethod === 'CW' && !target) add('target', 'Corporate Wallet wajib mengisi Target Wajib Kelas');
-  if (['CW', 'GW'].includes(cls.paymentMethod) && isBlank(cls.walletId)) add('walletId', 'Wallet pembayar');
+  if (['CW', 'GW', 'EW'].includes(cls.paymentMethod) && isBlank(cls.walletId)) add('walletId', 'Wallet pembayar');
   if (cls.evaluationLevel === '3') {
     if (isBlank(cls.evalStages)) add('evalStages', 'Tahapan Evaluasi Level 3');
     if (isBlank(cls.evalPeriod)) add('evalPeriod', 'Periode Evaluasi Level 3');

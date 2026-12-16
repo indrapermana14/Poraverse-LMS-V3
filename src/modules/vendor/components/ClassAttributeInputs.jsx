@@ -26,7 +26,7 @@ import ContactBookModal from './ContactBookModal';
 import { entityName, inScope, makerName } from '@/data/rules';
 import { uid } from '@/data/db';
 import { RESPONDENT_DIRECTORY } from '@/data/seedExtra';
-import { DOC_LIMIT, IMAGE_LIMIT, TARGET_GROUPS, TARGET_POSITIONS, emptyTarget, targetCount } from '@/data/classOptions';
+import { DOC_LIMIT, IMAGE_LIMIT, PAYMENT_METHODS, TARGET_GROUPS, TARGET_POSITIONS, emptyTarget, targetCount } from '@/data/classOptions';
 import { compressImage } from '@/components/imageTools';
 import { formatSize, putVideo } from '@/data/videoStore';
 
@@ -274,7 +274,7 @@ export function TargetField({ value, onChange, error, compact = false, required 
       {!compact && (
         <FieldLabel
           required={required}
-          description={required ? 'Wajib diisi karena metode pembayaran Corporate Wallet. Peserta wajib terdaftar otomatis saat kelas terbit tanpa membayar; pegawai lain tidak bisa ikut.' : 'Opsional untuk Individual dan Group Wallet: peserta di daftar ini melihat kelas sebagai kelas wajib, lalu mendaftar sendiri. Wajib bila Corporate Wallet.'}
+          description={required ? 'Wajib diisi karena metode pembayaran Corporate Wallet. Peserta wajib terdaftar otomatis saat kelas terbit tanpa membayar; pegawai lain tidak bisa ikut.' : 'Opsional untuk Individual, Group, dan Entitas Wallet: peserta di daftar ini melihat kelas sebagai kelas wajib, lalu mendaftar sendiri. Wajib bila Corporate Wallet.'}
         >
           Target Wajib Kelas
         </FieldLabel>
@@ -532,7 +532,7 @@ export function ContactPersonField({ cls, onChange, errors = {} }) {
 }
 
 
-// ---- Wallet pembayar (Corporate/Group Wallet) ----
+// ---- Wallet pembayar (Corporate/Group/Entitas Wallet) ----
 // payerEntityId: permintaan kursus Admin → Vendor. Tagihan mengikuti entitas
 // peminta (MOM rapat 2026-12-01), jadi pilihan hanya wallet entitas itu dan
 // Vendor tidak bisa menggantinya.
@@ -565,8 +565,9 @@ export function WalletPicker({ cls, onChange, error, compact = false, payerEntit
               : `${costLabel} ditahan saat kelas terbit, lalu dipotong setelah approver menyetujui.`
         }
         disabled={lockPayer && !!picked}
-        placeholder={list.length ? 'Pilih wallet' : payerEntityId ? `Entitas ${entityLabel} belum punya ${cls.paymentMethod === 'CW' ? 'Corporate' : 'Group'} Wallet aktif` : 'Belum ada wallet aktif'}
-        data={list.map((w) => ({ value: w.id, label: compact ? w.name : `${w.name} · tersedia ${formatRupiah(avail(w))}` }))}
+        placeholder={list.length ? 'Pilih wallet' : payerEntityId ? `Entitas ${entityLabel} belum punya ${PAYMENT_METHODS[cls.paymentMethod]?.label || 'wallet'} aktif` : `Belum ada ${PAYMENT_METHODS[cls.paymentMethod]?.label || 'wallet'} aktif`}
+        // Entitas Wallet hanya berlaku untuk entitas pemiliknya, jadi nama entitasnya ikut ditampilkan.
+        data={list.map((w) => ({ value: w.id, label: compact ? w.name : `${w.name}${w.type === 'EW' ? ` · ${w.entityName}` : ''} · tersedia ${formatRupiah(avail(w))}` }))}
         value={cls.walletId || null}
         onChange={pick}
         error={error || (short ? ' ' : null)}
@@ -579,6 +580,7 @@ export function WalletPicker({ cls, onChange, error, compact = false, payerEntit
         <Text size="xs" mt={4} color={short ? 'red' : 'dimmed'}>
           Tersedia {formatRupiah(avail(picked))} · {costLabel} {formatRupiah(need)}
           {short ? ` — saldo kurang ${formatRupiah(need - avail(picked))}, kelas tidak bisa diterbitkan.` : ' — ditahan saat terbit sampai approver menyetujui.'}
+          {picked.type === 'EW' ? ` Hanya pegawai ${picked.entityName} yang bisa mendaftar.` : ''}
         </Text>
       )}
     </Box>

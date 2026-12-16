@@ -36,7 +36,7 @@ export function backfillNotifications(db) {
   (db.classes || []).filter((k) => k.subconId && !k.archived && ['NOT_STARTED', 'IN_PROGRESS'].includes(k.contentStatus)).forEach((k) =>
     add(`kt-${k.id}`, course(k.courseId)?.publishedAt, { category: 'MATERI', to: `subcon:${k.subconId}`, title: 'Tugas materi baru', subject: `${course(k.courseId)?.title} · ${k.name}`, link: `/subcon/materi/${k.id}` }),
   );
-  (db.topups || []).filter((t) => t.status === 'PENDING').forEach((t) => add(`t-${t.id}`, t.at, { category: 'WALLET', to: `admin:${t.entityId || 'e0'}`, title: 'Permintaan top up', subject: `${t.userName} · Rp ${Number(t.amount).toLocaleString('id-ID')}`, link: '/crpu/persetujuan#topup' }));
+  (db.topups || []).filter((t) => t.status === 'PENDING').forEach((t) => add(`t-${t.id}`, t.at, { category: 'WALLET', to: t.approval?.bossId || `admin:${t.entityId || 'e0'}`, title: 'Permintaan top up', subject: `${t.userName} · Rp ${Number(t.amount).toLocaleString('id-ID')}`, link: t.approval?.bossId ? '/tim?tab=topup' : '/crpu/persetujuan#topup' }));
   (db.certRecords || []).filter((r) => r.verification === 'PENDING').forEach((r) => add(`c-${r.id}`, r.submittedAt || r.issuedAt, { category: 'SERTIFIKAT', to: `admin:${r.entityId}`, title: 'Sertifikat menunggu persetujuan', subject: `${r.name} · ${r.title}`, link: `/crpu/persetujuan?sertifikat=${r.id}` }));
   (db.lmsWallets || []).forEach((w) =>
     w.transactions.filter((t) => t.type === 'DEBIT' && t.status === 'PENDING').forEach((t) =>

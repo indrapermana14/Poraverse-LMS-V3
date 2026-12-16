@@ -70,7 +70,7 @@ function alignPendingSample(db) {
 function alignApproval(db) {
   let changed = false;
   db.classes.forEach((k) => {
-    const need = k.paymentMethod === 'GW' || (!!k.qubisa && k.paymentMethod === 'IW' && !!k.needApproval);
+    const need = ['GW', 'EW'].includes(k.paymentMethod) || (!!k.qubisa && k.paymentMethod === 'IW' && !!k.needApproval);
     if (!!k.needApproval !== need) {
       k.needApproval = need;
       changed = true;
@@ -92,10 +92,10 @@ function alignWallet(db) {
   db.sampleFlags = { ...(db.sampleFlags || {}), targetAutoEnroll: true };
   const wallet = (db.lmsWallets || []).find((w) => w.type === 'CW' && w.status === 'ACTIVE');
   db.classes.filter(hasTarget).forEach((k) => {
-    if (!['CW', 'GW'].includes(k.paymentMethod) && wallet) {
+    if (!['CW', 'GW', 'EW'].includes(k.paymentMethod) && wallet) {
       Object.assign(k, { paymentMethod: 'CW', walletId: wallet.id, price: 0, isPublic: false });
     }
-    if (['CW', 'GW'].includes(k.paymentMethod)) autoEnrollTargets(db, k, new Date().toISOString().slice(0, 19));
+    if (['CW', 'GW', 'EW'].includes(k.paymentMethod)) autoEnrollTargets(db, k, new Date().toISOString().slice(0, 19));
   });
   return true;
 }

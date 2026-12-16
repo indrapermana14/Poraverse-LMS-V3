@@ -142,7 +142,7 @@ function ClassDrawer({ cls, course, onClose }) {
         ...missingClassFields(value),
         ...(!value.paymentMethod ? [{ field: 'paymentMethod', label: 'Metode pembayaran' }] : []),
         ...(value.paymentMethod === 'CW' && !hasTarget(value) ? [{ field: 'target', label: 'Target Wajib Kelas (wajib untuk Corporate Wallet)' }] : []),
-        ...(['CW', 'GW'].includes(value.paymentMethod) && !value.walletId ? [{ field: 'walletId', label: 'Wallet pembayar' }] : []),
+        ...(['CW', 'GW', 'EW'].includes(value.paymentMethod) && !value.walletId ? [{ field: 'walletId', label: 'Wallet pembayar' }] : []),
       ]
     : [];
   const save = () => {
@@ -170,7 +170,7 @@ function ClassDrawer({ cls, course, onClose }) {
                   ? ''
                   : paid
                   ? ` Pembayaran kelas ini sudah disetujui. Bila ${lock ? 'wallet pembayar atau Harga Vendor' : 'metode pembayaran, wallet pembayar, atau Harga Vendor'} diubah, ${rupiah(cls.walletPayment.amount)} dikembalikan ke wallet lama dan permintaan pembayaran baru dikirim ke approver.`
-                  : ['CW', 'GW'].includes(value.paymentMethod)
+                  : ['CW', 'GW', 'EW'].includes(value.paymentMethod)
                     ? ' Bila wallet pembayar atau Harga Vendor diubah, permintaan pembayaran lama dibatalkan dan yang baru dikirim ke approver.'
                     : ''}
               </Alert>

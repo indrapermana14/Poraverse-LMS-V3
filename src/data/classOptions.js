@@ -22,8 +22,12 @@ export const DIFFICULTIES = [
 export const PAYMENT_METHODS = {
   IW: { label: 'Individual Wallet', hint: 'Dibayar peserta dari wallet pribadinya. Langsung terdaftar selama saldonya cukup, tanpa persetujuan admin.' },
   CW: { label: 'Corporate Wallet', hint: 'Kelas penugasan yang ditanggung perusahaan induk, PT Pelabuhan Indonesia (Persero). Wajib ada Target Wajib Kelas; harga Subcon dan katalog Rp 0.' },
-  GW: { label: 'Group Wallet', hint: 'Ditanggung anak perusahaan atau Regional pemilik wallet. Target Wajib Kelas tidak wajib; pendaftaran disetujui approver GH/DH lalu Admin Corpu.' },
+  GW: { label: 'Group Wallet', hint: 'Ditanggung Group di Kantor Pusat PT Pelabuhan Indonesia (Persero) pemilik wallet. Target Wajib Kelas tidak wajib; pendaftaran disetujui Admin Wallet Corpu Pusat lalu Admin Corpu.' },
+  EW: { label: 'Entitas Wallet', hint: 'Ditanggung anak perusahaan pemilik wallet dan hanya untuk pegawainya. Target Wajib Kelas tidak wajib; pendaftaran disetujui atasan peserta lalu Admin Corpu entitas itu.' },
 };
+// Group dan Entitas Wallet memakai aturan kelas yang sama: peserta mendaftar
+// sendiri dan menunggu persetujuan (keputusan user 2026-12-15).
+export const needsEnrollApproval = (method) => method === 'GW' || method === 'EW';
 
 export const EVAL_LEVELS = [
   { value: '', label: 'Tidak ada' },
@@ -59,6 +63,9 @@ export const TARGET_GROUPS = [
   { value: 'Regional 3 Tanjung Perak', count: 45 },
   { value: 'Regional 4 Makassar', count: 31 },
 ];
+// Group di Kantor Pusat PT Pelabuhan Indonesia (unit yang dipimpin Group Head), pemilik
+// Group Wallet (catatan user 2026-12-15). Data contoh: belum ada sumber daftar group.
+export const HO_GROUPS = ['Pengelolaan SDM', 'Teknologi Informasi', 'Keuangan Korporat', 'Operasi dan Komersial', 'Hukum dan Kepatuhan'].map((value) => ({ value, label: value }));
 export const TARGET_POSITIONS = [
   { value: 'Operator Alat Berat', count: 86 },
   { value: 'Supervisor Operasional', count: 24 },
@@ -148,4 +155,4 @@ export function vendorPriceTotals(rows = [], feePercent = 0) {
   return { academic, fee, support, accommodation, grand: academic + fee + support + accommodation };
 }
 // Harga Vendor diisi sendiri (import/manual) bila dibayar Corporate/Group Wallet.
-export const vendorPriceEditable = (cls) => cls?.paymentMethod === 'CW' || cls?.paymentMethod === 'GW';
+export const vendorPriceEditable = (cls) => ['CW', 'GW', 'EW'].includes(cls?.paymentMethod);

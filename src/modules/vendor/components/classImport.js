@@ -26,7 +26,7 @@ const COLUMNS = [
   { head: 'Peserta maksimum', key: 'quota', get: (c) => c.quota ?? '' },
   { head: 'Harga katalog (Rp)', key: 'price', get: (c) => c.price ?? '' },
   { head: 'Akses publik (Ya/Tidak)', key: 'isPublic', get: (c) => (c.isPublic === null || c.isPublic === undefined ? '' : yesNo(c.isPublic)) },
-  { head: 'Metode pembayaran (Individual Wallet / Corporate Wallet / Group Wallet)', key: 'paymentMethod', get: (c) => PAYMENT_METHODS[c.paymentMethod]?.label || '' },
+  { head: 'Metode pembayaran (Individual Wallet / Corporate Wallet / Group Wallet / Entitas Wallet)', key: 'paymentMethod', get: (c) => PAYMENT_METHODS[c.paymentMethod]?.label || '' },
   { head: 'Sertifikat (Kehadiran / Kelulusan)', key: 'certificates', get: (c) => (c.certificates || []).map((k) => CERT_TYPES[k]?.short).join(', ') },
   { head: 'Pre-test (Ya/Tidak)', key: 'hasPreTest', get: (c) => yesNo(c.hasPreTest) },
   { head: 'Post-test (Ya/Tidak)', key: 'hasPostTest', get: (c) => yesNo(c.hasPostTest) },

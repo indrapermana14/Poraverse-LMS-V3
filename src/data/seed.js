@@ -19,7 +19,7 @@ import { buildShortVideos } from './shortVideoData';
 import { seedTravel, seedVendorTravel } from './travelData';
 import { ensureVersions, snapshotIfChanged } from './templateVersions';
 import { ensureIwPolicy } from './iwPolicy';
-import { applyBudgetRollover, ensureWalletBudget } from './walletBudget';
+import { applyBudgetRollover, ensureEntityWallets, ensureWalletBudget, ensureTopupApprovals, seedEntityWalletClass, seedWalletLogSamples } from './walletBudget';
 import { applyVendorExpiry } from './vendorMaster';
 import { applySalesClose, seedSalesSample } from './salesClose';
 import { COMPETENCIES, LEGACY_CATEGORY, LEGACY_COMPETENCY, LEGACY_JOB_FAMILY, LEGACY_JOB_FUNCTION, ORGANIZERS, RUMPUN_NAMES, functionsOf } from './orgData';
@@ -2048,7 +2048,7 @@ export function upgradeDb(db) {
   RESPONDENT_DIRECTORY.filter((p) => p.role === 'peserta').forEach((p, i) => {
     db.wallets = db.wallets || {};
     if (!db.wallets[p.id]) {
-      db.wallets[p.id] = { personal: { label: 'Wallet pribadi', balance: [750000, 1500000, 500000, 2000000, 1250000, 300000, 900000, 1800000, 600000, 1100000][i % 10] } };
+      db.wallets[p.id] = { personal: { label: 'Individual Wallet', balance: [750000, 1500000, 500000, 2000000, 1250000, 300000, 900000, 1800000, 600000, 1100000][i % 10] } };
       changed = true;
     }
   });
@@ -2109,6 +2109,8 @@ export function upgradeDb(db) {
   if (ensureIwPolicy(db)) changed = true;
   // Anggaran pembelajaran tahunan: jatah IW/CW/GW dan pergantian tahun (2026-12-07).
   if (ensureWalletBudget(db)) changed = true;
+  // Group Wallet hanya grup di PT Pelabuhan Indonesia; anak perusahaan memakai Entitas Wallet (2026-12-15).
+  if (ensureEntityWallets(db)) changed = true;
   if (applyBudgetRollover(db)) changed = true;
   // Master Vendor: tipe, masa berlaku, status, riwayat (Fase 4).
   if (seedVendorMaster(db)) changed = true;
@@ -2124,6 +2126,10 @@ export function upgradeDb(db) {
   // Setelah kelas contoh ditandai dibayar Corporate/Group Wallet.
   if (seedTravel(db)) changed = true;
   if (seedVendorTravel(db)) changed = true;
+  // Kelas contoh Entitas Wallet, setelah kelas asalnya (k79-self) dibuat.
+  if (seedEntityWalletClass(db)) changed = true;
+  if (seedWalletLogSamples(db)) changed = true;
+  if (ensureTopupApprovals(db)) changed = true;
   if (seedTickets(db)) changed = true;
   // Setelah oneClassPerBatch: kelas k44-past dan k44-sby sudah ada.
   if (seedTrainerSamples(db)) changed = true;
@@ -2760,7 +2766,7 @@ export function buildSeed() {
     enrollments: buildEnrollments(courses, classes),
     wallets: {
       'u-peserta': {
-        personal: { label: 'Wallet pribadi', balance: 1200000 },
+        personal: { label: 'Individual Wallet', balance: 1200000 },
         group: { label: 'Wallet grup — Regional 2', balance: 8500000 },
       },
     },

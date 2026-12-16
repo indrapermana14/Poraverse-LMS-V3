@@ -147,6 +147,7 @@ Versi teks ada di `docs/Docs-LMS-Old/File MD/`; versi gambar di subfolder
 - **Kanvas sertifikat:** konva + react-konva (disetujui 2026-11-16, [[2026-11-16-sertifikat-trainer-assessment]])
 - **Isian periode:** daterangepicker 4.0.2 (disetujui 2026-11-20, [[2026-11-20-plugin-daterangepicker]])
 - **Text editor deskripsi/outline kursus:** tiptap 2.10.3 (disetujui 2026-11-30, [[2026-11-30-catatan-uji-vendor]])
+- **Baca dan tulis Excel (.xlsx) di browser:** read-excel-file 9.3.28 dan write-excel-file 4.1.17 (disetujui 2026-12-15, [[2026-12-15-wallet-satu-per-pemilik-dan-tahun-anggaran]])
 - **Kompres video di browser (video singkat dan video materi):** mediabunny 1.66.5 (disetujui 2026-12-09, [[2026-12-09-kompres-video-singkat]], [[2026-12-09-kompres-video-materi]])
 - **Gaya visual sisi peserta:** mengambil pola dari platform kursus dan
   streaming modern (Coursera, Udemy, Netflix): katalog berbasis kartu,
@@ -184,6 +185,11 @@ lihat [[2026-11-12-flow-dan-layout-putaran-1]] dan
 | Admin: buat/ubah/arsip kursus dan kelas, materi semua kelas, Vendor, Subcon, trainer, peserta | Selesai (putaran 3) |
 | Vendor menyusun chapter dan tes di pengajuan (tetap disetujui Corpu) | Selesai (putaran 3) |
 | Manajemen Wallet (wallet pembayar kelas), Learning Analytics, Download Management, Manajemen Tanda Tangan (PIN, dipakai di template) | Selesai (2026-11-17) |
+| Penerima Individual Wallet dipilih per NIPP di Setel anggaran (pilih atau unggah daftar NIPP), menggantikan angka jumlah pegawai | Selesai (2026-12-15, [[2026-12-15-penerima-iw-per-nipp]]) |
+| Wallet satu per pemilik dengan nama otomatis tanpa tahun, Group Wallet hanya Group di Kantor Pusat, anggaran selalu tahun berjalan (saldo 0 di awal tahun), penerima IW manual atau unggah Excel, saringan tahun dan saldo per tahun di Log audit, analitik pemanfaatan IW | Selesai (2026-12-15, [[2026-12-15-wallet-satu-per-pemilik-dan-tahun-anggaran]]) |
+| Entitas Wallet (EW) anak perusahaan: anggaran entitas disetel admin entitas atau Pusat, kelas EW (aturan seperti GW), persetujuan atasan peserta lalu Admin Corpu entitas; Group Wallet hanya grup di PT Pelabuhan Indonesia | Selesai (2026-12-15, [[2026-12-15-entitas-wallet]]) |
+| Entitas Wallet tanpa batas anggaran (Setel anggaran entitas dihapus): admin entitas menambah dan mengurangi saldo kapan saja di tahun berjalan; laporan saldo masuk dan keluar (kartu Saldo Entitas Wallet, Unduh laporan, tabel per tahun di Log audit); centang Anggaran tambahan untuk Corporate, Group, Individual Wallet | Selesai (2026-12-15, [[2026-12-15-entitas-wallet-tanpa-batas-anggaran]]) |
+| Top up Individual Wallet dua tahap: DH/GH lalu Admin Corpu Pusat (pegawai Pusat), atasan lalu Admin Corpu entitas (anak perusahaan); tab Top up wallet di Tim Saya; pemutus dan alasan penolakan tercatat di Log audit | Selesai (2026-12-16, [[2026-12-16-top-up-iw-dua-tahap]]) |
 | Editor template sertifikat berbasis komponen seperti prototype acuan (data dinamis dari database) | Selesai (2026-11-16) |
 | Atribut kelas lengkap LMS lama + validasi/kondisi, Target Wajib Kelas dan wallet di sisi peserta | Selesai (2026-11-16) |
 | Penilaian essay/unggah oleh trainer, profil Subcon, struktur entitas dan akun admin (Superadmin) | Penilaian essay/unggah dan profil Subcon selesai 2026-12-09 (baris di bawah); struktur entitas dan akun admin belum |
@@ -225,6 +231,11 @@ Tanyakan dulu sebelum mengasumsikan salah satu dari ini:
 - ~~SPPD: kota kantor, penerbit, penandatangan, arti "BA"~~ → TMS + koreksi Admin; Vendor mengajukan, Admin Corpu menerbitkan; tanda tangan lewat PEO; BA = berita acara per kelas; biaya tetap bila ditolak ([[2026-11-25-keputusan-sppd-lanjutan]])
 - ~~Fitur peserta unlimited (kuota tanpa batas)~~ → hanya Individual Wallet, tanpa batas maksimum, minimum tetap ([[2026-12-03-aturan-pembayaran-fundamental-rekomendasi]])
 - Server email untuk notifikasi tiket (prototype: Menunggu integrasi)
+- Penerima Individual Wallet per NIPP (perubahan di tahun berjalan berlaku langsung, dikonfirmasi user): pegawai yang tidak dipilih boleh di-top up atau tidak (prototype: boleh); unggahan kini Excel .xlsx ([[2026-12-15-penerima-iw-per-nipp]], [[2026-12-15-wallet-satu-per-pemilik-dan-tahun-anggaran]])
+- Wallet: sumber daftar Group di Kantor Pusat untuk Group Wallet (prototype: data contoh); arti "tidak menyelesaikan kursus" di analitik IW (prototype: belum berstatus Selesai, termasuk kelas yang masih berjalan); group pengguna Corporate Wallet (prototype: Kantor Pusat dan Regional) ([[2026-12-15-wallet-satu-per-pemilik-dan-tahun-anggaran]])
+- Top up Individual Wallet dua tahap (dikonfirmasi user: Pusat = DH/GH lalu Admin Corpu Pusat; anak perusahaan = atasan lalu Admin Corpu entitas): sumber data DH/GH (prototype: data atasan contoh) dan pegawai tanpa data atasan (prototype: langsung ke Admin Corpu). Admin Corpu Pusat boleh memutuskan top up pegawai anak perusahaan (dikonfirmasi user) ([[2026-12-16-top-up-iw-dua-tahap]])
+- Admin wallet (semua jenis) diatur di Role Management modul TMS: cara LMS membaca penetapan itu dan role TMS mana yang dipakai (prototype: tidak ditampilkan; approver Group Wallet di Tim Saya masih data contoh) ([[2026-12-15-entitas-wallet]])
+- Entitas Wallet: apakah pegawai entitas turunan boleh ikut kelas EW induknya dan apakah admin entitas induk boleh mengelola EW turunan (prototype: tidak, hanya melihat); pegawai tanpa data atasan (prototype: langsung ke Admin Corpu entitas); Individual Wallet pegawai anak perusahaan tetap dari anggaran Pusat atau tidak (prototype: ya) ([[2026-12-15-entitas-wallet]])
 - Qubisa: biaya Corporate/Group Wallet (prototype: harga Qubisa × kuota), cara peserta masuk ke situs Qubisa, unduh berkas sertifikat, API pembatalan dan jadwal (prototype: Menunggu integrasi) ([[2026-12-10-integrasi-qubisa]])
 - Rumusan visi/strategi Pelindo di panel peta halaman masuk dan aturan kata sandi resmi lintas modul (prototype: 12 karakter, kapital, angka, simbol) ([[2026-12-10-masuk-aktivasi-undangan]])
 - SPPD: mekanisme integrasi PEO (termasuk nomor surat) dan Pelindo Travel
@@ -293,7 +304,7 @@ docs/
 - **Evaluasi Level 1:** evaluasi yang diisi peserta setelah kursus
 - **Evaluasi Level 3:** penilaian atasan atas peningkatan peserta, dilakukan
   pada waktu yang ditentukan Corpu/Vendor saat pembuatan kursus
-- **Wallet:** saldo untuk membayar kursus (individual, group, corporate)
+- **Wallet:** saldo untuk membayar kursus (individual, group, entitas, corporate). Group Wallet = Group di Kantor Pusat PT Pelabuhan Indonesia; Entitas Wallet = anak perusahaan. Tiap pemilik punya satu wallet, anggarannya dibedakan per tahun
 - **Qubisa:** penyedia kursus eksternal yang diintegrasikan ke LMS
 - **SSO:** Single Sign-On
 - **BRD:** Business Requirements Document

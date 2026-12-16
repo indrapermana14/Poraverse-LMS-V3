@@ -2,11 +2,12 @@
 // serapan anggaran (donat), pemakaian per bulan dan akumulasinya (garis), jenis wallet
 // (donat), kategori kursus (pai), sebaran per entitas/group dan kursus terbesar (batang),
 // serta serapan tiap wallet. Klik grafik untuk melihat transaksi di baliknya.
+// Sejak 2026-12-15: pemanfaatan Individual Wallet (membeli tetapi belum selesai, belum memakai).
 import { useMemo, useState } from 'react';
 import { Badge, Box, Group, Modal, Progress, ScrollArea, SegmentedControl, Select, SimpleGrid, Table, Text, Tooltip, UnstyledButton } from '@mantine/core';
 import dayjs from 'dayjs';
 import { useScope, useWalletAnalytics } from '@/data/hooks';
-import { descendantIds, entityName } from '@/data/rules';
+import { ENROLLMENT_STATUS, descendantIds, entityName } from '@/data/rules';
 import { formatDate, rupiahPlain, yearRange } from '@/data/format';
 import { LineChart, PieChart } from '@/components/charts';
 import { PageLoader, StatCard, Surface } from '@/components/ui';
@@ -30,6 +31,19 @@ function topN(list, top = 6) {
   const sum = (k) => rest.reduce((s, g) => s + g[k], 0);
   return [...list.slice(0, top - 1), { key: 'lainnya', label: `Lainnya (${rest.length})`, used: sum('used'), held: sum('held'), value: sum('value'), rows: rest.flatMap((g) => g.rows) }];
 }
+// Pegawai penerima Individual Wallet menurut pemakaiannya tahun ini.
+const IW_PARTS = [
+  { key: 'UNFINISHED', label: 'Membeli, belum selesai', color: '#F2A93B' },
+  { key: 'UNUSED', label: 'Belum memakai', color: '#CED4DA' },
+  { key: 'DONE', label: 'Membeli, semua selesai', color: '#12B886' },
+];
+const enrollLabel = (c) => ENROLLMENT_STATUS[c.enrollStatus]?.label || 'Tidak terdaftar lagi';
+const PERSON_COLS = [col('NIPP', 'nipp'), col('Nama', 'name'), col('Entitas', 'entityName'), col('Unit kerja', 'group')];
+const IW_COLUMNS = {
+  UNFINISHED: [...PERSON_COLS, col('Kursus', 'courseTitle'), col('Kelas', 'className'), col('Tanggal beli', (r) => formatDate(r.at)), col('Dibayar (Rp)', 'amount'), col('Status belajar', enrollLabel)],
+  UNUSED: [...PERSON_COLS, col('Saldo Individual Wallet (Rp)', 'balance')],
+  DONE: [...PERSON_COLS, col('Kursus selesai', (r) => r.courses.length), col('Terpakai (Rp)', 'used')],
+};
 const TYPE_OPTIONS = Object.entries(TYPE_META).map(([value, t]) => ({ value, label: t.label }));
 
 const Empty = () => (
@@ -205,6 +219,7 @@ export default function WalletAnalytics() {
   const [type, setType] = useState(null);
   const [detail, setDetail] = useState(null);
   const [spread, setSpread] = useState('byEntity');
+  const [iwTab, setIwTab] = useState('UNFINISHED');
 
   const view = useMemo(() => {
     if (!data) return null;
@@ -236,8 +251,24 @@ export default function WalletAnalytics() {
     const byMonth = groupBy(records, (r) => r.at.slice(0, 7));
     const monthLabel = (k) => dayjs(`${k}-01`).format(months.length > 12 ? "MMM 'YY" : 'MMM');
 
+    // Pemanfaatan Individual Wallet: tahun anggaran berjalan, mengikuti saringan entitas.
+    const iwPeople = !type || type === 'IW' ? data.iw.filter((p) => inEntity(p.entityId)) : [];
+    const iwRows = (key) => {
+      const list = iwPeople.filter((p) => p.status === key);
+      // Belum selesai: satu baris per kursus yang belum selesai.
+      return key === 'UNFINISHED' ? list.flatMap((p) => p.courses.filter((c) => !c.done).map((c) => ({ ...p, ...c }))) : list;
+    };
+    const iwParts = IW_PARTS.map((s) => ({ ...s, value: iwPeople.filter((p) => p.status === s.key).length, rows: iwRows(s.key) }));
+    const iwByEntity = [...new Set(iwPeople.map((p) => p.entityId))].map((id) => {
+      const list = iwPeople.filter((p) => p.entityId === id);
+      return { id, name: list[0].entityName, total: list.length, parts: IW_PARTS.map((s) => ({ ...s, value: list.filter((p) => p.status === s.key).length })) };
+    });
+
     return {
       records,
+      iwPeople,
+      iwParts,
+      iwByEntity: iwByEntity.sort((a, b) => b.total - a.total),
       used: sum(records, 'USED'),
       held: sum(records, 'HELD'),
       quota,
@@ -301,6 +332,7 @@ export default function WalletAnalytics() {
     },
     { key: 'entity', label: 'Sebaran per entitas', rows: view.byEntity, columns: groupCols('Entitas') },
     { key: 'group', label: 'Sebaran per group', rows: view.byGroup, columns: groupCols('Group') },
+    ...view.iwParts.map((s) => ({ key: `iw-${s.key}`, label: `Individual Wallet ${data.year}: ${s.label.toLowerCase()}`, rows: s.rows, columns: IW_COLUMNS[s.key] })),
     // Daftar lengkap; kursus yang seluruh pembayarannya sudah dikembalikan tidak ikut.
     { key: 'course', label: 'Pemakaian per kursus', rows: view.allCourses, columns: groupCols('Kursus') },
   ];
@@ -362,7 +394,7 @@ export default function WalletAnalytics() {
         </Panel>
       </SimpleGrid>
       <SimpleGrid cols={3} spacing="lg" mb="lg" breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
-        <Panel title="Jenis wallet" desc="Individual, Corporate, dan Group Wallet.">
+        <Panel title="Jenis wallet" desc="Individual, Corporate, Group, dan Entitas Wallet.">
           <Box sx={{ margin: 'auto 0' }}>
             <PieChart donut data={view.byType} format={short} centerLabel="pemakaian" legend="bottom" emptyText="Belum ada pemakaian pada saringan ini." onSelect={open('Jenis wallet')} />
           </Box>
@@ -425,7 +457,81 @@ export default function WalletAnalytics() {
           <HBars data={view.byCourse} onOpen={open('Kursus')} />
         </Panel>
       </SimpleGrid>
+      {(!type || type === 'IW') && <IwUsage year={data.year} view={view} tab={iwTab} onTab={setIwTab} />}
       <DetailModal detail={detail} onClose={() => setDetail(null)} />
     </>
+  );
+}
+
+// Pemanfaatan Individual Wallet: donat dan batang per entitas, lalu daftar pegawainya.
+function IwUsage({ year, view, tab, onTab }) {
+  const part = view.iwParts.find((s) => s.key === tab);
+  const columns = IW_COLUMNS[tab];
+  const DESC = {
+    UNFINISHED: 'Kursus yang dibayar dengan Individual Wallet tahun ini tetapi belum berstatus Selesai, termasuk kelas yang masih berjalan.',
+    UNUSED: 'Pegawai penerima yang tahun ini belum membeli kursus apa pun dengan Individual Wallet.',
+    DONE: 'Pegawai yang semua kursus berbayar Individual Wallet-nya tahun ini sudah selesai.',
+  };
+  return (
+    <SimpleGrid cols={3} spacing="lg" mt="lg" breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
+      <Panel title={`Pemanfaatan Individual Wallet ${year}`} desc={`${view.iwPeople.length.toLocaleString('id-ID')} pegawai penerima pada saringan entitas ini. Klik irisan untuk melihat daftarnya.`}>
+        <PieChart donut data={view.iwParts} centerLabel="pegawai" legend="bottom" emptyText="Belum ada penerima Individual Wallet pada saringan ini." selected={part.value ? part.label : null} onSelect={(d) => onTab(d.key)} />
+        {view.iwByEntity.length > 0 && (
+          <Box mt="md" sx={{ display: 'grid', gap: 8 }}>
+            <Text size="xs" weight={600}>
+              Per entitas
+            </Text>
+            {view.iwByEntity.map((e) => (
+              <Box key={e.id}>
+                <Text size="xs" lineClamp={1}>
+                  {e.name}
+                </Text>
+                <Progress size="md" radius="xl" sections={e.parts.map((s) => ({ value: (s.value / e.total) * 100, color: s.color, tooltip: `${s.label}: ${s.value} pegawai` }))} aria-label={`${e.name}: ${e.parts.map((s) => `${s.label} ${s.value}`).join(', ')}`} />
+                <Text size="xs" color="dimmed">
+                  {e.parts.map((s) => `${s.value} ${s.label.toLowerCase()}`).join(' · ')}
+                </Text>
+              </Box>
+            ))}
+          </Box>
+        )}
+      </Panel>
+      <Panel
+        wide
+        title={`${part.label}: ${part.value.toLocaleString('id-ID')} pegawai`}
+        desc={DESC[tab]}
+        right={<SegmentedControl size="xs" aria-label="Kelompok pegawai" value={tab} onChange={onTab} data={view.iwParts.map((s) => ({ value: s.key, label: `${s.label} (${s.value})` }))} />}
+      >
+        {!part.rows.length ? (
+          <Text size="sm" color="dimmed" py="md" align="center">
+            Tidak ada pegawai pada kelompok ini.
+          </Text>
+        ) : (
+          // width 0 + minWidth 100%: tabel lebar tidak ikut melebarkan kartu dan halaman di layar kecil; cukup digeser di dalam kartu.
+          <Box sx={{ width: 0, minWidth: '100%', overflowX: 'auto' }}>
+            <ScrollArea.Autosize maxHeight={380}>
+              <Table verticalSpacing={8} horizontalSpacing={12} fontSize="sm" sx={{ minWidth: 640 }}>
+                <thead>
+                  <tr>
+                    {columns.map((c) => (
+                      <th key={c.label}>{c.label}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {part.rows.map((r) => (
+                    <tr key={`${r.id}-${r.classId || r.courseId || ''}`}>
+                      {columns.map((c) => {
+                        const v = c.value(r);
+                        return <td key={c.label}>{c.label.includes('(Rp)') ? rupiahPlain(v) : v || '-'}</td>;
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </ScrollArea.Autosize>
+          </Box>
+        )}
+      </Panel>
+    </SimpleGrid>
   );
 }

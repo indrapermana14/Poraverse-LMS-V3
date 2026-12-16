@@ -11,7 +11,7 @@ import dayjs from 'dayjs';
 import { RESPONDENT_DIRECTORY } from './seedExtra';
 
 export const IW_DEFAULT_INITIAL = 2000000;
-const WALLET_LABEL = 'Wallet pribadi';
+const WALLET_LABEL = 'Individual Wallet';
 // ID lokal (tidak mengimpor db.js supaya tidak terjadi impor melingkar dengan seed.js).
 let seq = 0;
 const uid = (prefix) => `${prefix}-${Date.now().toString(36)}-${(seq += 1)}`;
@@ -56,17 +56,16 @@ export function ensureIwPolicy(db) {
   return true;
 }
 
-// Pergantian tahun: sisa saldo hangus, lalu reset ke saldo awal.
+// Pergantian tahun: sisa saldo hangus. Saldo baru diisi saat anggaran tahun itu disetel
+// (catatan user 2026-12-15), bukan otomatis di awal tahun.
 export function rolloverIw(db, toYear, at = `${toYear}-01-01T00:00:00`) {
   const policy = db.iwPolicy;
-  const initial = policy.initialBalance;
   db.wallets = db.wallets || {};
   people().forEach((p) => {
     db.wallets[p.id] = db.wallets[p.id] || {};
     const w = (db.wallets[p.id].personal = { label: WALLET_LABEL, balance: 0, ...(db.wallets[p.id].personal || {}) });
-    if (w.balance > 0) push(db, { userId: p.id, action: 'expire', amount: w.balance, at, note: `Sisa saldo ${toYear - 1} hangus` });
-    push(db, { userId: p.id, action: 'addition', amount: initial, at, note: `Saldo awal ${toYear}`, kind: 'INITIAL' });
-    w.balance = initial;
+    if (w.balance > 0) push(db, { userId: p.id, action: 'expire', amount: w.balance, at, year: toYear - 1, note: `Sisa saldo ${toYear - 1} hangus` });
+    w.balance = 0;
   });
   policy.periodYear = toYear;
   policy.lastResetAt = at;

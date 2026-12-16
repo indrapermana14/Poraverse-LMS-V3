@@ -22,7 +22,7 @@ import { rpShort } from '@/modules/wallet/walletBits';
 const BILL = '#E8590C';
 const INCOME = '#12B886';
 const PEOPLE = '#228BE6';
-const METHOD_COLOR = { IW: '#0B5FA5', CW: '#7048E8', GW: '#F08C00' };
+const METHOD_COLOR = { IW: '#0B5FA5', CW: '#7048E8', GW: '#F08C00', EW: '#0E9384' };
 const OPEN_KEY = 'lms-proto-qubisa-grafik';
 const num = (v) => Number(v || 0).toLocaleString('id-ID');
 // Rupiah ringkas tanpa "Rp" untuk sumbu grafik dan tengah donat yang sempit.
@@ -301,7 +301,7 @@ function PeopleCharts({ a, onMonth, onOpen }) {
       <Box sx={{ gridColumn: '1 / -1' }}>
         <Panel
           title="Sebaran peserta dan biaya"
-          desc={by === 'byEntity' ? 'Menurut entitas peserta. Biaya kelas Corporate dan Group Wallet masuk ke entitas pemilik kursus' : by === 'byRumpun' ? 'Menurut rumpun jabatan kursus' : 'Menurut penyelenggara kursus'}
+          desc={by === 'byEntity' ? 'Menurut entitas peserta. Biaya kelas Corporate, Group, dan Entitas Wallet masuk ke entitas pemilik kursus' : by === 'byRumpun' ? 'Menurut rumpun jabatan kursus' : 'Menurut penyelenggara kursus'}
           right={
             <Group spacing="xs">
               <SegmentedControl size="xs" value={by} onChange={setBy} data={[{ value: 'byEntity', label: 'Entitas' }, { value: 'byRumpun', label: 'Rumpun' }, { value: 'byOrganizer', label: 'Penyelenggara' }]} />
@@ -510,8 +510,8 @@ export default function QubisaAnalytics({ rows, tabs, onTab, pusat }) {
       <SimpleGrid cols={5} spacing="sm" breakpoints={[{ maxWidth: 1300, cols: 3 }, { maxWidth: 'sm', cols: 2 }]}>
         <Kpi icon={IconBooks} color="violet" label="Kursus dipakai" value={`${cur.courses} dari ${rows.length}`} sub={`${prev.courses} pada periode lalu`} hint="Kursus Qubisa yang punya peserta pada periode ini." delta={<Delta cur={cur.courses} prev={prev.courses} />} />
         <Kpi icon={IconUsers} color="blue" label="Peserta" value={num(cur.participants)} sub={`${num(cur.certificates)} sertifikat diterima`} hint="Pendaftaran pada periode ini, tidak termasuk yang batal." delta={<Delta cur={cur.participants} prev={prev.participants} />} />
-        <Kpi icon={IconFileInvoice} color="orange" label="Penagihan" value={rpShort(cur.billing)} full={rupiahPlain(cur.billing)} sub="Dibayar Pelindo ke Qubisa" hint="Individual Wallet: harga Qubisa × peserta. Corporate dan Group Wallet: harga Qubisa × kuota, sejak kelas terbit. Pendaftaran batal tidak ditagih." delta={<Delta neutral cur={cur.billing} prev={prev.billing} />} />
-        <Kpi icon={IconWallet} color="teal" label="Pendapatan" value={rpShort(cur.income)} full={rupiahPlain(cur.income)} sub="Dari peserta" hint="Yang dibayar peserta Individual Wallet, ditambah harga katalog peserta Group Wallet. Corporate Wallet Rp 0." delta={<Delta cur={cur.income} prev={prev.income} />} />
+        <Kpi icon={IconFileInvoice} color="orange" label="Penagihan" value={rpShort(cur.billing)} full={rupiahPlain(cur.billing)} sub="Dibayar Pelindo ke Qubisa" hint="Individual Wallet: harga Qubisa × peserta. Corporate, Group, dan Entitas Wallet: harga Qubisa × kuota, sejak kelas terbit. Pendaftaran batal tidak ditagih." delta={<Delta neutral cur={cur.billing} prev={prev.billing} />} />
+        <Kpi icon={IconWallet} color="teal" label="Pendapatan" value={rpShort(cur.income)} full={rupiahPlain(cur.income)} sub="Dari peserta" hint="Yang dibayar peserta Individual Wallet, ditambah harga katalog peserta Group dan Entitas Wallet. Corporate Wallet Rp 0." delta={<Delta cur={cur.income} prev={prev.income} />} />
         <Kpi
           icon={IconScale}
           color={cur.margin < 0 ? 'red' : 'teal'}

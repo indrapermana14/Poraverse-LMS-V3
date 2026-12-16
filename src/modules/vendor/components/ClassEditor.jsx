@@ -290,7 +290,7 @@ export default function ClassEditor({
               label={
                 <>
                   Kota pelaksanaan
-                  <Hint>Peserta Corporate/Group Wallet yang kota kantornya berbeda perlu izin perjalanan dinas (SPPD) dari atasannya sebelum resmi terdaftar.</Hint>
+                  <Hint>Peserta Corporate, Group, atau Entitas Wallet yang kota kantornya berbeda perlu izin perjalanan dinas (SPPD) dari atasannya sebelum resmi terdaftar.</Hint>
                 </>
               }
               withAsterisk
@@ -387,7 +387,7 @@ export default function ClassEditor({
               value={yn(!!value.needApproval)}
               onChange={(v) => patch({ needApproval: v === 'yes' })}
               disabled={!approvalEditable(value)}
-              description={approvalEditable(value) ? 'Ya: Admin Corpu menyetujui atau menolak pendaftar. Tidak: pendaftar langsung terdaftar selama saldonya cukup.' : cw ? 'Otomatis Tidak: kelas penugasan hanya untuk peserta wajib, yang terdaftar otomatis.' : value.paymentMethod === 'GW' ? 'Otomatis Ya: disetujui approver GH/DH Group Wallet, lalu Admin Corpu.' : value.paymentMethod === 'IW' ? 'Otomatis Tidak: Individual Wallet tidak perlu persetujuan selama saldo cukup.' : 'Mengikuti metode pembayaran.'}
+              description={approvalEditable(value) ? 'Ya: Admin Corpu menyetujui atau menolak pendaftar. Tidak: pendaftar langsung terdaftar selama saldonya cukup.' : cw ? 'Otomatis Tidak: kelas penugasan hanya untuk peserta wajib, yang terdaftar otomatis.' : value.paymentMethod === 'GW' ? 'Otomatis Ya: disetujui Admin Wallet Corpu Pusat, lalu Admin Corpu.' : value.paymentMethod === 'EW' ? 'Otomatis Ya: disetujui atasan peserta, lalu Admin Corpu entitas pemilik wallet.' : value.paymentMethod === 'IW' ? 'Otomatis Tidak: Individual Wallet tidak perlu persetujuan selama saldo cukup.' : 'Mengikuti metode pembayaran.'}
               inputWrapperOrder={['label', 'input', 'description', 'error']}
               withinPortal
               zIndex={400}
@@ -437,13 +437,13 @@ export default function ClassEditor({
             value={value.paymentMethod || null}
             onChange={(v) => patch({ ...paymentPatch(value, v), ...(qubisa ? { walletId: '', needApproval: false } : {}) })}
             disabled={!!lockPayment}
-            description={lockPayment === 'paid' ? 'Terkunci: kelas sudah selesai dan pembayarannya sudah dipotong dari wallet.' : lockPayment ? 'Terkunci: kelas ini sudah punya peserta.' : value.paymentMethod ? PAYMENT_METHODS[value.paymentMethod].hint : 'Corporate Wallet wajib mengisi Target Wajib Kelas; Individual dan Group Wallet boleh tanpa target.'}
+            description={lockPayment === 'paid' ? 'Terkunci: kelas sudah selesai dan pembayarannya sudah dipotong dari wallet.' : lockPayment ? 'Terkunci: kelas ini sudah punya peserta.' : value.paymentMethod ? PAYMENT_METHODS[value.paymentMethod].hint : 'Corporate Wallet wajib mengisi Target Wajib Kelas; Individual, Group, dan Entitas Wallet boleh tanpa target.'}
             error={err('paymentMethod')}
             sx={{ maxWidth: 420 }}
             withinPortal
             zIndex={400}
           />
-          {['CW', 'GW'].includes(value.paymentMethod) && (
+          {['CW', 'GW', 'EW'].includes(value.paymentMethod) && (
             <Box sx={{ maxWidth: 420, ...paidLock.sx }} {...paidLock.attrs}>
               <WalletPicker cls={value} onChange={(p) => patch(p)} error={err('walletId')} costLabel={qubisa ? 'Biaya Qubisa' : undefined} payerEntityId={request && scope.kind === 'admin' ? scope.entityId : value.payerEntityId || null} lockPayer={!request && !!value.payerEntityId} />
             </Box>

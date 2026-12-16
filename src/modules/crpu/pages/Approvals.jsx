@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import useHashScroll from '@/components/useHashScroll';
 import { Badge, Box, Button, Group, Modal, Stack, Table, Text, Textarea } from '@mantine/core';
-import { useApprovals, useDecideEnrollment, useDecideTopup } from '@/data/hooks';
+import { useApprovals, useDecideEnrollment, useDecideTopup, useScope } from '@/data/hooks';
 import { formatDate, formatDetik, formatDateRange, formatDateTime, rupiah, rupiahPlain } from '@/data/format';
 import { PAYMENT_METHODS } from '@/data/classOptions';
 import { CertDetailModal, claimedMinutes, isClaim } from '@/modules/certificate/CertDialogs';
@@ -15,17 +15,21 @@ const tableSx = {
   '& thead tr th': { background: '#F8FAFC', color: '#344054', fontWeight: 600, borderBottom: '1px solid #E4E8EE' },
 };
 
-function RejectModal({ enr, onClose }) {
-  const decide = useDecideEnrollment();
+// Dipakai untuk pendaftaran (enr) dan top up Individual Wallet (topup).
+function RejectModal({ enr, topup, onClose }) {
+  const decideEnr = useDecideEnrollment();
+  const decideTop = useDecideTopup();
+  const scope = useScope();
+  const decide = topup ? decideTop : decideEnr;
   const [reason, setReason] = useState('');
   const close = () => {
     setReason('');
     onClose();
   };
   return (
-    <Modal opened={!!enr} onClose={close} centered radius="md" title={<Text weight={700}>Tolak pendaftaran?</Text>}>
+    <Modal opened={!!(enr || topup)} onClose={close} centered radius="md" title={<Text weight={700}>{topup ? 'Tolak top up?' : 'Tolak pendaftaran?'}</Text>}>
       <Text size="sm" mb="sm">
-        {enr?.user?.name} · {enr?.course.title}
+        {topup ? `${topup.userName} · ${topup.walletLabel} · ${rupiahPlain(topup.amount)}` : `${enr?.user?.name} · ${enr?.course.title}`}
       </Text>
       <Textarea
         label="Alasan penolakan"
@@ -33,7 +37,7 @@ function RejectModal({ enr, onClose }) {
         withAsterisk
         autosize
         minRows={3}
-        placeholder="Mis. kelas ini diprioritaskan untuk petugas yang bertugas di area terkait"
+        placeholder={topup ? 'Mis. saldo yang ada masih cukup untuk kursus tahun ini' : 'Mis. kelas ini diprioritaskan untuk petugas yang bertugas di area terkait'}
         value={reason}
         onChange={(e) => setReason(e.currentTarget.value)}
       />
@@ -41,8 +45,8 @@ function RejectModal({ enr, onClose }) {
         <Button variant="default" onClick={close}>
           Batal
         </Button>
-        <Button color="red" loading={decide.isLoading} disabled={reason.trim().length < 10} onClick={() => decide.mutate({ id: enr.id, approve: false, reason }, { onSuccess: close })}>
-          Tolak pendaftaran
+        <Button color="red" loading={decide.isLoading} disabled={reason.trim().length < 10} onClick={() => decide.mutate(topup ? { id: topup.id, approve: false, reason, scope } : { id: enr.id, approve: false, reason }, { onSuccess: close })}>
+          {topup ? 'Tolak top up' : 'Tolak pendaftaran'}
         </Button>
       </Group>
     </Modal>
@@ -55,9 +59,11 @@ export default function Approvals() {
   const certId = params.get('sertifikat');
   const setCertId = (v) => setParams(v ? { sertifikat: v } : {}, { replace: true });
   const [rejecting, setRejecting] = useState(null);
+  const [rejectingTop, setRejectingTop] = useState(null);
   const { data, isLoading } = useApprovals();
   const decideEnr = useDecideEnrollment();
   const decideTop = useDecideTopup();
+  const scope = useScope();
   useHashScroll(!isLoading);
   if (isLoading) return <PageLoader />;
 
@@ -68,6 +74,7 @@ export default function Approvals() {
         subtitle="Pembayaran kelas dari wallet, klaim Learning Hour, pengajuan lama peserta di luar wajib kelas, dan top up wallet"
       />
       <RejectModal enr={rejecting} onClose={() => setRejecting(null)} />
+      <RejectModal topup={rejectingTop} onClose={() => setRejectingTop(null)} />
       <CertDetailModal id={certId} onClose={() => setCertId(null)} canVerify />
       <Stack spacing={32}>
         <Box>
@@ -138,7 +145,7 @@ export default function Approvals() {
             Pembayaran kelas dari wallet
           </Text>
           <Text size="sm" color="dimmed" mb="sm">
-            Harga Vendor kelas berbayar Corporate/Group Wallet ditahan dari saldo sampai approver menyetujui. Corporate Wallet dan Group Wallet Kantor Pusat diputuskan Admin Corpu Pusat; Group Wallet anak usaha cukup satu approver (GH atau DH).
+            Harga Vendor kelas berbayar Corporate, Group, atau Entitas Wallet ditahan dari saldo sampai disetujui. Corporate dan Group Wallet diputuskan Admin Corpu Pusat; Entitas Wallet diputuskan Admin Corpu entitas pemilik wallet (Admin Corpu Pusat juga bisa).
           </Text>
           <Surface p={0} sx={{ overflowX: 'auto' }}>
             <WalletPaymentsTable />
@@ -221,19 +228,25 @@ export default function Approvals() {
                         </Text>
                       </td>
                       <td>
-                        <Group spacing={8} position="right">
-                          <Button
-                            size="xs"
-                            variant="default"
-                            color="red"
-                            onClick={() => setRejecting(e)}
-                          >
-                            Tolak
-                          </Button>
-                          <Button size="xs" onClick={() => decideEnr.mutate({ id: e.id, approve: true })}>
-                            Setujui
-                          </Button>
-                        </Group>
+                        {e.canDecide === false ? (
+                          <Text size="xs" color="dimmed" align="right">
+                            Menunggu keputusan {e.approval?.label}
+                          </Text>
+                        ) : (
+                          <Group spacing={8} position="right">
+                            <Button
+                              size="xs"
+                              variant="default"
+                              color="red"
+                              onClick={() => setRejecting(e)}
+                            >
+                              Tolak
+                            </Button>
+                            <Button size="xs" onClick={() => decideEnr.mutate({ id: e.id, approve: true })}>
+                              Setujui
+                            </Button>
+                          </Group>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -258,7 +271,8 @@ export default function Approvals() {
                     <th>Wallet</th>
                     <th>Jumlah</th>
                     <th>Keterangan</th>
-                    <th style={{ width: 220 }} />
+                    <th>Tahap persetujuan</th>
+                    <th style={{ width: 200 }} />
                   </tr>
                 </thead>
                 <tbody>
@@ -269,7 +283,7 @@ export default function Approvals() {
                           {t.userName}
                         </Text>
                         <Text size="xs" color="dimmed">
-                          {formatDateTime(t.at)}
+                          {t.entityName} · {formatDateTime(t.at)}
                         </Text>
                       </td>
                       <td>
@@ -286,14 +300,26 @@ export default function Approvals() {
                         </Text>
                       </td>
                       <td>
-                        <Group spacing={8} position="right">
-                          <Button size="xs" variant="default" onClick={() => decideTop.mutate({ id: t.id, approve: false })}>
-                            Tolak
-                          </Button>
-                          <Button size="xs" onClick={() => decideTop.mutate({ id: t.id, approve: true })}>
-                            Setujui
-                          </Button>
-                        </Group>
+                        <Text size="sm">{t.approval ? `Tahap ${t.approval.approvals.length + 1} dari ${t.approval.steps.length}` : 'Admin Corpu'}</Text>
+                        <Text size="xs" color="dimmed">
+                          {t.approval?.approvals.length ? `Disetujui ${t.approval.approvals.map((a) => a.by).join(', ')}` : `Menunggu ${t.approval?.label || 'Admin Corpu'}`}
+                        </Text>
+                      </td>
+                      <td>
+                        {t.canDecide ? (
+                          <Group spacing={8} position="right" noWrap>
+                            <Button size="xs" variant="default" onClick={() => setRejectingTop(t)}>
+                              Tolak
+                            </Button>
+                            <Button size="xs" onClick={() => decideTop.mutate({ id: t.id, approve: true, scope })}>
+                              Setujui
+                            </Button>
+                          </Group>
+                        ) : (
+                          <Text size="xs" color="dimmed" align="right">
+                            Belum giliran Admin Corpu
+                          </Text>
+                        )}
                       </td>
                     </tr>
                   ))}

@@ -10,6 +10,7 @@ import TeamPage from './modules/eval3/TeamPage';
 import Eval3FormPage from './modules/eval3/Eval3FormPage';
 import TourHost from './modules/tour/TourHost';
 import ShortVideoManagePage from './modules/shortvideo/ShortVideoManagePage';
+import BannerManagePage from './modules/portal/banner/BannerManagePage';
 import ShortVideoPage from './modules/shortvideo/ShortVideoPage';
 import { Container } from '@mantine/core';
 import { useEffect, useMemo } from 'react';
@@ -291,6 +292,7 @@ export default function App() {
           <Route path="qubisa/draft/:id" element={<QubisaDraftPage />} />
           <Route path="kompetensi" element={<CompetencyPage />} />
           <Route path="video-singkat" element={<ShortVideoManagePage />} />
+          <Route path="banner" element={<BannerManagePage />} />
           <Route path="kalender" element={<LearningCalendarPage />} />
           <Route path="penilaian" element={<GradingPage />} />
           <Route path="kursus/:id" element={<AdminCourseDetail />} />

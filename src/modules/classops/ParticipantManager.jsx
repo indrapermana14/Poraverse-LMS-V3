@@ -57,8 +57,8 @@ function AddDialog({ roster, opened, onClose }) {
       ) : (
         <Stack spacing="md">
           <Alert color="blue" radius="md" icon={<IconInfoCircle size={18} />}>
-            {cls.paymentMethod === 'GW'
-              ? `Kelas ini ditanggung ${cls.paymentLabel}${cls.walletName ? ` (${cls.walletName})` : ''}, jadi peserta tidak membayar. Seperti pendaftaran biasa, peserta yang ditambahkan menunggu persetujuan ${roster.addApproval} sebelum bisa belajar.`
+            {['GW', 'EW'].includes(cls.paymentMethod)
+              ? `Kelas ini ditanggung ${cls.paymentLabel}${cls.walletName ? ` (${cls.walletName})` : ''}, jadi peserta tidak membayar. Seperti pendaftaran biasa, peserta yang ditambahkan menunggu persetujuan ${roster.addApproval} sebelum bisa belajar.${roster.entityOnly ? ` Hanya pegawai ${roster.entityOnly} yang bisa ditambahkan.` : ''}`
               : `Kelas ini ditanggung ${cls.paymentLabel}, jadi peserta tidak membayar dan langsung terdaftar. Bila kelas tatap muka di luar kota kantornya, peserta menunggu izin atasan lebih dulu, seperti pendaftaran biasa. Peserta diberi tahu lewat notifikasi.`}
           </Alert>
           <TextInput icon={<IconSearch size={16} />} placeholder="Cari nama, NIPP, atau unit kerja" aria-label="Cari pegawai" value={q} onChange={(e) => { setQ(e.currentTarget.value); setPage(1); }} data-autofocus />

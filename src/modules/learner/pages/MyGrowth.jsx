@@ -181,7 +181,7 @@ function Summary({ ach, enrollments, allEnrollments, profile, certs, catalog, wa
     })(),
     ...(wallets?.topups || [])
       .filter((t) => t.status === 'PENDING')
-      .map((t) => ({ key: `t-${t.id}`, tag: 'Wallet', color: 'blue', title: `Top up ${rupiah(t.amount)}`, note: 'Menunggu Admin Corpu', to: '/belajar/perkembangan#individual-wallet' })),
+      .map((t) => ({ key: `t-${t.id}`, tag: 'Wallet', color: 'blue', title: `Top up ${rupiah(t.amount)}`, note: `Menunggu ${t.approval?.label || 'Admin Corpu'}`, to: '/belajar/perkembangan#individual-wallet' })),
   ];
 
   return (

@@ -1,10 +1,12 @@
 // Log audit Manajemen Wallet (catatan user 2026-12-07): setiap pemakaian dan
 // setiap perubahan saldo atau data wallet, hanya bisa dibaca dan diunduh.
+// Sejak 2026-12-15 disaring per tahun anggaran (bawaan: tahun berjalan), dengan
+// jatah, pemakaian, dan sisa saldo tiap wallet pada tahun itu.
 import { useMemo, useState } from 'react';
 import { Badge, Box, Button, Group, Pagination, ScrollArea, Select, Table, Text, TextInput } from '@mantine/core';
 import { IconDownload, IconHistory, IconLock, IconSearch } from '@tabler/icons-react';
 import dayjs from 'dayjs';
-import { useWalletAudit } from '@/data/hooks';
+import { useWalletAudit, useWalletBudget, useWalletYearBalances } from '@/data/hooks';
 import { AUDIT_KINDS } from '@/data/walletBudget';
 import { formatDateTime, rupiahPlain } from '@/data/format';
 import { EmptyState, PageLoader, Surface } from '@/components/ui';
@@ -23,8 +25,8 @@ function Change({ r }) {
   return (
     <Box>
       {money && (
-        <Text size="sm" weight={700} sx={{ color: r.held ? '#B26A00' : r.amount < 0 ? '#C92A2A' : '#087F5B', whiteSpace: 'nowrap' }}>
-          {r.held ? (r.amount < 0 ? 'Ditahan ' : 'Dilepas ') : r.amount < 0 ? '− ' : '+ '}
+        <Text size="sm" weight={700} sx={{ color: r.requested ? '#475467' : r.held ? '#B26A00' : r.amount < 0 ? '#C92A2A' : '#087F5B', whiteSpace: 'nowrap' }}>
+          {r.requested ? 'Diajukan ' : r.held ? (r.amount < 0 ? 'Ditahan ' : 'Dilepas ') : r.amount < 0 ? '− ' : '+ '}
           {rupiahPlain(Math.abs(r.amount))}
         </Text>
       )}
@@ -53,6 +55,11 @@ function Change({ r }) {
 
 export default function WalletAuditLog() {
   const { data = [], isLoading } = useWalletAudit();
+  const { data: budget } = useWalletBudget();
+  const [pickedYear, setPickedYear] = useState(null);
+  const year = pickedYear || budget?.year;
+  const { data: balances = [] } = useWalletYearBalances(year);
+  const years = useMemo(() => [...new Set([budget?.year, ...data.map((r) => r.year)].filter(Boolean))].sort((a, b) => b - a), [data, budget]);
   const [range, setRange] = useState([null, null]);
   const [type, setType] = useState(null);
   const [wallet, setWallet] = useState(null);
@@ -67,6 +74,7 @@ export default function WalletAuditLog() {
     const text = q.trim().toLowerCase();
     return data.filter(
       (r) =>
+        r.year === year &&
         (!from || !dayjs(r.at).isBefore(from)) &&
         (!to || !dayjs(r.at).isAfter(to)) &&
         (!type || (type === 'BUDGET' ? !r.walletType : r.walletType === type)) &&
@@ -74,7 +82,7 @@ export default function WalletAuditLog() {
         (!kind || r.kind === kind) &&
         (!text || `${r.action} ${r.actor} ${r.walletName} ${r.note} ${r.detail}`.toLowerCase().includes(text)),
     );
-  }, [data, range, type, wallet, kind, q]);
+  }, [data, year, range, type, wallet, kind, q]);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   const current = Math.min(page, pages);
   const shown = rows.slice((current - 1) * PAGE, current * PAGE);
@@ -84,9 +92,9 @@ export default function WalletAuditLog() {
   };
   const download = () =>
     downloadCsv(
-      ['Waktu', 'Jenis aktivitas', 'Aktivitas', 'Wallet', 'Jenis wallet', 'Entitas', 'Pelaku', 'Jumlah (Rp)', 'Sebelum', 'Sesudah', 'Kursus / kelas', 'Catatan'],
-      rows.map((r) => [formatDateTime(r.at), r.kindLabel, r.action, r.walletName || '-', r.walletTypeLabel, r.entityName, r.actor, typeof r.amount === 'number' ? r.amount : '', r.before ?? '', r.after ?? '', r.detail || '-', r.note || '-']),
-      'log-audit-wallet',
+      ['Tahun anggaran', 'Waktu', 'Jenis aktivitas', 'Aktivitas', 'Wallet', 'Jenis wallet', 'Entitas', 'Pelaku', 'Jumlah (Rp)', 'Sebelum', 'Sesudah', 'Kursus / kelas', 'Catatan'],
+      rows.map((r) => [r.year, formatDateTime(r.at), r.kindLabel, r.action, r.walletName || '-', r.walletTypeLabel, r.entityName, r.actor, typeof r.amount === 'number' ? r.amount : '', r.before ?? '', r.after ?? '', r.detail || '-', r.note || '-']),
+      `log-audit-wallet-${year}`,
     );
 
   if (isLoading) return <PageLoader />;
@@ -94,6 +102,7 @@ export default function WalletAuditLog() {
     <Surface p={0}>
       <Group p="md" spacing="sm" align="flex-end">
         <TextInput label="Cari" icon={<IconSearch size={16} />} placeholder="Aktivitas, pelaku, atau catatan" value={q} onChange={(e) => reset(setQ)(e.currentTarget.value)} sx={{ flex: 1, flexGrow: '1 !important', minWidth: 220 }} />
+        <Select label="Tahun anggaran" data={years.map((y) => ({ value: String(y), label: y === budget?.year ? `${y} (berjalan)` : String(y) }))} value={year ? String(year) : null} onChange={reset((v) => setPickedYear(Number(v)))} withinPortal sx={{ width: 170, maxWidth: '100%' }} />
         <PeriodPicker label="Periode" size="sm" clearable placeholder="Semua waktu" value={range} onChange={reset(setRange)} sx={{ width: 240, maxWidth: '100%' }} />
         <Select label="Jenis aktivitas" placeholder="Semua" data={KIND_OPTIONS} value={kind} onChange={reset(setKind)} clearable withinPortal sx={{ width: 180, maxWidth: '100%' }} />
         <Select label="Jenis wallet" placeholder="Semua" data={TYPE_OPTIONS} value={type} onChange={reset(setType)} clearable withinPortal sx={{ width: 180, maxWidth: '100%' }} />
@@ -102,6 +111,55 @@ export default function WalletAuditLog() {
           Unduh log
         </Button>
       </Group>
+      <Box px="md" pb="md">
+        <Text size="sm" weight={700}>
+          Saldo wallet tahun anggaran {year}
+        </Text>
+        <Text size="xs" color="dimmed" mb={6}>
+          {year === budget?.year
+            ? 'Saldo masuk: saldo awal, alokasi, tambah saldo, dan pindahan masuk. Saldo keluar: pengurangan dan pindahan keluar. Sisa = masuk − keluar − terpakai, termasuk yang masih ditahan untuk kelas terbit.'
+            : `Tahun ${year} sudah ditutup: sisa di bawah ini hangus di akhir tahun dan saldo kembali Rp 0 sampai anggaran tahun berikutnya disetel.`}
+        </Text>
+        {balances.length ? (
+          <ScrollArea>
+            <Table verticalSpacing={6} horizontalSpacing={12} fontSize="sm" withBorder sx={{ minWidth: 860 }}>
+              <thead>
+                <tr>
+                  <th>Wallet</th>
+                  <th>Jenis</th>
+                  <th style={{ textAlign: 'right' }}>Saldo masuk</th>
+                  <th style={{ textAlign: 'right' }}>Saldo keluar</th>
+                  <th style={{ textAlign: 'right' }}>Terpakai</th>
+                  <th style={{ textAlign: 'right' }}>Sisa</th>
+                </tr>
+              </thead>
+              <tbody>
+                {balances.map((b) => (
+                  <tr key={b.id}>
+                    <td>
+                      <Text size="sm" weight={600}>
+                        {b.name}
+                      </Text>
+                      <Text size="xs" color="dimmed">
+                        {b.entityName}
+                      </Text>
+                    </td>
+                    <td>{b.typeLabel}</td>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{rupiahPlain(b.incoming)}</td>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{rupiahPlain(b.outgoing)}</td>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{rupiahPlain(b.used)}</td>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 700 }}>{rupiahPlain(b.left)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </ScrollArea>
+        ) : (
+          <Text size="sm" color="dimmed">
+            Belum ada anggaran yang disetel untuk tahun {year}.
+          </Text>
+        )}
+      </Box>
       <Group spacing={6} px="md" pb="xs">
         <IconLock size={14} color="#667085" />
         <Text size="xs" color="dimmed">

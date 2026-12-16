@@ -11,12 +11,13 @@ import dayjs from 'dayjs';
 import { loadDb, mutate, uid } from './db';
 import { MIN_REASON, notify } from './notify';
 import { ENDED_ENROLLMENT, METHODS, approvalEditable, classFull, classTrainerIds, entityName, inScope, salesState, todayIso } from './rules';
-import { CORPORATE_ENTITY_ID, PUSAT_STEPS, approvalSteps, classParticipants, paymentNotice, rnd } from './opsApi';
+import { classParticipants, rnd } from './opsApi';
+import { enrollApproval, enrollApprovalText, entityWalletBlock, withoutTo } from './enrollRoute';
 import { requestTravel } from './travelApi';
 import { budgetYear } from './walletBudget';
 import { RESPONDENT_DIRECTORY } from './seedExtra';
 import { PEOPLE, USERS } from './seed';
-import { PAYMENT_METHODS } from './classOptions';
+import { PAYMENT_METHODS, needsEnrollApproval } from './classOptions';
 import { qubisaOnCancel } from './qubisaApi';
 import { formatDateRange, rupiah } from './format';
 
@@ -33,7 +34,7 @@ export const ATTENDANCE = {
   ABSEN: { label: 'Tidak hadir', color: 'red' },
 };
 export const ATTENDANCE_NOTE_MAX = 200;
-const COMPANY_PAID = ['CW', 'GW'];
+const COMPANY_PAID = ['CW', 'GW', 'EW'];
 
 // ---------- Bantuan ----------
 const personOf = (id) =>
@@ -67,7 +68,7 @@ function addBlock(cls, course) {
   if (archived) return archived;
   // Freeze menutup pendaftaran baru; peserta target baru pun baru didaftarkan saat diaktifkan kembali.
   if (cls.frozen || course.frozen) return 'Kelas atau kursusnya sedang Freeze, jadi pendaftaran baru ditutup sementara. Tambah peserta setelah diaktifkan kembali.';
-  if (!COMPANY_PAID.includes(cls.paymentMethod)) return 'Kelas ini dibayar dari Individual Wallet, jadi peserta mendaftar dan membayar sendiri dari katalog. Tambah peserta hanya untuk kelas Corporate Wallet atau Group Wallet.';
+  if (!COMPANY_PAID.includes(cls.paymentMethod)) return 'Kelas ini dibayar dari Individual Wallet, jadi peserta mendaftar dan membayar sendiri dari katalog. Tambah peserta hanya untuk kelas Corporate, Group, atau Entitas Wallet.';
   if (ended(cls)) return 'Kelas sudah selesai, jadi peserta tidak bisa ditambah lagi.';
   if (salesState(cls) === 'CANCELLED') return 'Kelas ini dibatalkan, jadi peserta tidak bisa ditambah.';
   if (classFull(cls)) return `Kuota kelas sudah penuh (${cls.seatsTaken}/${cls.quota}).`;
@@ -88,27 +89,7 @@ function targetBlock(src, target, course) {
   return null;
 }
 
-// Persetujuan pendaftaran kelas Group Wallet: approver GH/DH pemilik wallet lalu
-// Admin Corpu entitas kursus. Salinan kecil dari `enrollRoute`/`enrollApproval`
-// di api.js (tidak diekspor di sana); aturannya tidak diubah.
-function enrollRoute(db, k, step) {
-  const courseEntity = (db.courses || []).find((c) => c.id === k.courseId)?.entityId;
-  if (step === 'COURSE') return { step, label: `Admin Corpu ${entityName(courseEntity)}`, entityId: courseEntity, to: `admin:${courseEntity}` };
-  const w = walletOf(db, k) || { type: 'GW', entityId: null, admins: [] };
-  const notice = paymentNotice(w, step);
-  const pusat = PUSAT_STEPS.includes(step);
-  const entityId = pusat ? CORPORATE_ENTITY_ID : w.entityId || courseEntity;
-  return { step, label: notice.approvers, entityId, to: pusat ? notice.to : `admin:${entityId}` };
-}
-function enrollApproval(db, k) {
-  // Kelas Qubisa Individual Wallet yang pengelolanya memilih Persetujuan admin = Ya.
-  if (approvalEditable(k) && k.needApproval) return { ...enrollRoute(db, k, 'COURSE'), steps: ['COURSE'], approvals: [] };
-  if (k.paymentMethod !== 'GW') return null;
-  const w = walletOf(db, k) || { type: 'GW', entityId: null, admins: [] };
-  const steps = [approvalSteps(w)[0], 'COURSE'];
-  return { ...enrollRoute(db, k, steps[0]), steps, approvals: [] };
-}
-const withoutTo = ({ to, ...a }) => a;
+// Rute persetujuan pendaftaran (Group dan Entitas Wallet) ada di enrollRoute.js.
 
 // Pembayaran pribadi (Individual Wallet) sebuah pendaftaran, memakai catatan yang sama dengan `decideEnrollment`.
 const personalPaid = (db, enr) => (enr.paidWith && !COMPANY_PAID.includes(enr.paidWith) && db.wallets?.[enr.userId]?.[enr.paidWith] ? Number(enr.pricePaid) || 0 : 0);
@@ -194,8 +175,9 @@ export async function getClassRoster({ scope, classId }) {
     })
     .sort((a, b) => a.name.localeCompare(b.name));
   const enrolled = new Set(real.map((e) => e.userId));
-  const route = enrollApproval(db, cls);
   const srcWallet = walletOf(db, cls);
+  // Entitas Wallet hanya untuk pegawai entitas pemilik wallet.
+  const ownerEntityId = cls.paymentMethod === 'EW' ? srcWallet?.entityId || null : null;
   return clone({
     mode,
     cls: {
@@ -224,9 +206,10 @@ export async function getClassRoster({ scope, classId }) {
     sampleCount: Math.max(0, (Number(cls.seatsTaken) || 0) - real.length),
     manageBlock: mode === 'manage' ? archivedBlock(cls, course) : null,
     addBlock: mode === 'manage' ? addBlock(cls, course) : null,
-    // Kelas Group Wallet: peserta yang ditambahkan tetap melewati persetujuan pendaftaran.
-    addApproval: route ? `${route.label}, lalu Admin Corpu ${entityName(course.entityId)}` : '',
-    directory: RESPONDENT_DIRECTORY.filter((p) => p.role === 'peserta').map((p) => ({ id: p.id, name: p.name, nipp: p.nipp, org: p.org, entityName: entityName(p.entityId), enrolled: enrolled.has(p.id) })),
+    // Kelas Group dan Entitas Wallet: peserta yang ditambahkan tetap melewati persetujuan pendaftaran.
+    addApproval: cls.paymentMethod === 'EW' ? `atasan peserta, lalu Admin Corpu ${entityName(ownerEntityId || course.entityId)}` : enrollApprovalText(db, cls),
+    entityOnly: ownerEntityId ? entityName(ownerEntityId) : '',
+    directory: RESPONDENT_DIRECTORY.filter((p) => p.role === 'peserta' && (!ownerEntityId || p.entityId === ownerEntityId)).map((p) => ({ id: p.id, name: p.name, nipp: p.nipp, org: p.org, entityName: entityName(p.entityId), enrolled: enrolled.has(p.id) })),
     targets: siblings
       .filter((k) => k.id !== cls.id && !k.archived)
       .map((k) => {
@@ -241,7 +224,7 @@ export async function getClassRoster({ scope, classId }) {
           paymentLabel: methodName(k),
           walletName: w?.name || '',
           // Wallet pembayar berbeda: persetujuan pendaftaran Group Wallet diulang di kelas tujuan.
-          reapprove: k.paymentMethod === 'GW' && k.walletId !== cls.walletId ? enrollApproval(db, k)?.label || '' : '',
+          reapprove: needsEnrollApproval(k.paymentMethod) && k.walletId !== cls.walletId ? (k.paymentMethod === 'EW' ? 'atasan peserta' : enrollApproval(db, k)?.label || '') : '',
           block: targetBlock(cls, k, course),
         };
       }),
@@ -269,25 +252,27 @@ export async function addParticipants({ scope, by = null, classId, userIds = [] 
       const p = RESPONDENT_DIRECTORY.find((x) => x.id === id && x.role === 'peserta');
       if (!p) skipped.push({ name: id, reason: 'tidak ada di direktori pegawai' });
       else if (enrolled.has(id)) skipped.push({ name: p.name, reason: 'sudah terdaftar di kelas ini' });
+      else if (entityWalletBlock(db, cls, p)) skipped.push({ name: p.name, reason: `bukan pegawai ${entityWalletBlock(db, cls, p)}, pemilik Entitas Wallet kelas ini` });
       else fresh.push(p);
     });
-    if (!fresh.length) fail('Semua pegawai yang dipilih sudah terdaftar di kelas ini.');
+    if (!fresh.length) fail(skipped.some((x) => x.reason.startsWith('bukan pegawai')) ? 'Pegawai yang dipilih tidak bisa ditambahkan: kelas Entitas Wallet hanya untuk pegawai entitas pemilik wallet.' : 'Semua pegawai yang dipilih sudah terdaftar di kelas ini.');
     const free = freeSeats(cls);
     // Kuota tidak pernah dilampaui: bila pilihan melebihi sisa kursi, tidak ada yang ditambahkan.
     if (free !== null && fresh.length > free) fail(`Sisa kuota ${free} kursi, sedangkan Anda memilih ${fresh.length} pegawai baru. Kurangi pilihan.`);
-    const route = enrollApproval(db, cls);
     const subject = `${course.title} · ${cls.name}`;
     const added = [];
     fresh.forEach((p) => {
+      // Entitas Wallet: tahap pertama milik atasan tiap peserta, jadi rutenya per orang.
+      const route = enrollApproval(db, cls, p.id);
       // Corporate/Group Wallet menanggung biaya kelas, jadi peserta tidak membayar (sama dengan `enroll`).
       // TAFSIRAN (aturan belum ada): peserta yang ditambahkan dicatat sebagai penugasan (`assigned`),
-      // dan di kelas Group Wallet tetap melewati persetujuan GH/DH lalu Admin Corpu seperti pendaftaran biasa.
+      // dan di kelas Group/Entitas Wallet tetap melewati persetujuan seperti pendaftaran biasa.
       const enr = newEnrollment(cls, p.id, { paidWith: cls.paymentMethod, pricePaid: 0, assigned: true, addedBy: { name: by, actor: actorTitle(scope), at: now() }, ...(route ? { status: 'PENDING_APPROVAL', approval: withoutTo(route) } : {}) });
       db.enrollments.push(enr);
       cls.seatsTaken = (Number(cls.seatsTaken) || 0) + 1;
       course.enrolledCount = (course.enrolledCount || 0) + 1;
       if (route) {
-        notify(db, { category: 'KURSUS', to: route.to, title: 'Pendaftaran menunggu persetujuan', subject: `${p.name} · ${course.title} · ${route.label}`, from: by || actorTitle(scope), link: '/crpu/persetujuan#pendaftaran' });
+        notify(db, { category: 'KURSUS', to: route.to, title: route.bossId ? 'Bawahan didaftarkan ke kelas, menunggu persetujuan Anda' : 'Pendaftaran menunggu persetujuan', subject: `${p.name} · ${course.title} · ${route.label}`, from: by || actorTitle(scope), link: route.bossId ? '/tim?tab=pendaftaran' : '/crpu/persetujuan#pendaftaran' });
         notify(db, { category: 'KURSUS', to: p.id, title: 'Anda didaftarkan ke kelas, menunggu persetujuan', subject, reason: `Didaftarkan oleh ${actorTitle(scope)}. Menunggu persetujuan ${route.label}.`, from: by || actorTitle(scope), link: `/belajar/kursus/${course.id}` });
       } else {
         // Kelas di kota lain: izin atasan diminta seperti pendaftaran biasa (kabar izin dikirim di sana).
@@ -360,6 +345,7 @@ export async function transferParticipants({ scope, by = null, classId, enrollme
       if (enr.status === 'COMPLETED') return no('sudah menyelesaikan kelas asal');
       if (activeEnrollments(db, target.id).some((e) => e.userId === enr.userId)) return no('sudah terdaftar di kelas tujuan');
       if (classFull(target)) return no('kuota kelas tujuan sudah penuh');
+      if (entityWalletBlock(db, target, p)) return no(`bukan pegawai ${entityWalletBlock(db, target, p)}, pemilik Entitas Wallet kelas tujuan`);
       // Individual Wallet: pembayaran kelas asal dikembalikan penuh lalu harga kelas tujuan dipotong
       // (pola `enroll` dan pengembalian yang ada; pengembalian penuh, bukan selisih, mengikuti keputusan 2026-12-09).
       const paid = personalPaid(db, enr);
@@ -378,7 +364,7 @@ export async function transferParticipants({ scope, by = null, classId, enrollme
         db.walletTx = [...(db.walletTx || []), { id: uid('wt'), userId: enr.userId, wallet: payKey, action: 'reduction', amount: newPrice, at, year: budgetYear(db), note: 'Pembelian kursus, pindah kelas', courseId: target.courseId, courseTitle: course.title, classId: target.id, className: target.name }];
       }
       // Group Wallet dengan wallet pembayar berbeda, atau pendaftaran yang belum disetujui: persetujuan dimulai lagi di kelas tujuan.
-      const route = target.paymentMethod === 'GW' && (!sameWallet || enr.status === 'PENDING_APPROVAL') ? enrollApproval(db, target) : null;
+      const route = needsEnrollApproval(target.paymentMethod) && (!sameWallet || enr.status === 'PENDING_APPROVAL') ? enrollApproval(db, target, enr.userId) : null;
       const next = newEnrollment(target, enr.userId, {
         paidWith: COMPANY_PAID.includes(target.paymentMethod) ? target.paymentMethod : newPrice > 0 ? payKey : null,
         pricePaid: newPrice,

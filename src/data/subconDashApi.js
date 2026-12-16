@@ -23,7 +23,7 @@ export const INCOME_BUCKET = {
   MENUNGGU: { label: 'Belum berjalan', color: 'yellow', hex: '#F59F00' },
   BATAL: { label: 'Batal', color: 'red', hex: '#E03131' },
 };
-const PAY_COLORS = { IW: '#0B5FA5', GW: '#15AABF', CW: '#7048E8' };
+const PAY_COLORS = { IW: '#0B5FA5', GW: '#15AABF', CW: '#7048E8', EW: '#0E9384' };
 const METHOD_COLORS = { osl: '#0B5FA5', olv: '#15AABF', off: '#FD7E14', hyb: '#7048E8' };
 const TOP_COLORS = ['#0B5FA5', '#15AABF', '#F59F00', '#ADB5BD'];
 

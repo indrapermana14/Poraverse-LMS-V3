@@ -114,8 +114,10 @@ export function eval3ScheduleText(stages, period) {
 }
 
 // Data atasan milik TMS (struktur organisasi); LMS hanya membaca. Di prototype
-// hanya contoh berikut (disetujui user 2026-11-25).
-const SUPERVISOR_OF = { 'u-peserta': 'u-atasan', p3: 'u-atasan', d4: 'u-atasan' };
+// hanya contoh berikut (disetujui user 2026-11-25). `d1` (pegawai PT Pelindo Multi
+// Terminal) ditambahkan 2026-12-15 supaya persetujuan atasan untuk kelas Entitas
+// Wallet bisa dicoba dengan peran Atasan yang sama.
+const SUPERVISOR_OF = { 'u-peserta': 'u-atasan', p3: 'u-atasan', d4: 'u-atasan', d1: 'u-atasan' };
 const SUPERVISORS = { 'u-atasan': { id: 'u-atasan', name: 'Bambang Sudarsono', nipp: '104410', title: 'Senior Manajer Manajemen Risiko' } };
 export const subordinateIds = (userId) => Object.keys(SUPERVISOR_OF).filter((id) => SUPERVISOR_OF[id] === userId);
 export const supervisorOf = (userId) => SUPERVISORS[SUPERVISOR_OF[userId]] || null;

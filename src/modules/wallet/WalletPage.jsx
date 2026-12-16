@@ -1,11 +1,13 @@
 // Manajemen Wallet (Admin Corpu). Acuan: modul Wallet lms-v2-frontend —
-// wadah wallet Corporate/Group, Individual Wallet pegawai, buat wallet,
+// wadah wallet Corporate/Group/Entitas, Individual Wallet pegawai, buat wallet,
 // detail (admin, ubah saldo, riwayat transaksi), dan unduh e-statement.
 // Sejak 2026-12-07: anggaran tahunan (BudgetCard), analitik pemakaian, dan
-// log audit; saldo hanya diubah Admin Corpu Pusat.
+// log audit; saldo Corporate/Group/Individual Wallet hanya diubah Admin Corpu Pusat.
+// Sejak 2026-12-15: Group Wallet hanya untuk grup di PT Pelabuhan Indonesia
+// (Persero); anak perusahaan memakai Entitas Wallet dengan anggaran sendiri
+// (EntityBudgetCard), dikelola Admin Corpu entitasnya atau Admin Corpu Pusat.
 import { useMemo, useState } from 'react';
 import {
-  ActionIcon,
   Alert,
   Badge,
   Box,
@@ -26,7 +28,7 @@ import {
   TextInput,
   Textarea,
 } from '@mantine/core';
-import { IconCalendarRepeat, IconDownload, IconPencil, IconPlus, IconSearch, IconTrash, IconWallet } from '@tabler/icons-react';
+import { IconCalendarRepeat, IconDownload, IconPencil, IconPlus, IconSearch, IconWallet } from '@tabler/icons-react';
 import {
   useAdjustLmsWalletBalance,
   useCreateLmsWallet,
@@ -40,28 +42,25 @@ import {
   useSetIndividualBalances,
   useSetLmsWalletStatus,
   useUpdateLmsWallet,
-  useUpdateLmsWalletAdmins,
   useWalletBudget,
 } from '@/data/hooks';
-import { WALLET_ADMIN_ROLES, WALLET_TX_TYPES, WALLET_TYPES } from '@/data/seedExtra';
-import { TARGET_GROUPS } from '@/data/classOptions';
-import { CORPORATE_ENTITY_ID, walletProblems } from '@/data/opsApi';
+import { WALLET_TX_TYPES, WALLET_TYPES } from '@/data/seedExtra';
+import { HO_GROUPS, TARGET_GROUPS } from '@/data/classOptions';
+import { CORPORATE_ENTITY_ID, canManageWallet, walletProblems } from '@/data/opsApi';
 import { entityById, entityTree, isPusatRole } from '@/data/rules';
+import { defaultWalletName } from '@/data/walletBudget';
 import { formatDate, formatDateTime, rupiahPlain } from '@/data/format';
 import { EmptyState, PageHeader, PageLoader, SegmentTabs, StatCard, Surface } from '@/components/ui';
 import { downloadCsv } from '@/components/download';
 import { BALANCE_MODES, WALLET_TX_STATUS } from '@/data/opsApi';
 import { WalletPaymentsTable } from './WalletPayments';
 import BudgetCard from './BudgetCard';
+import EntityBudgetCard from './EntityBudgetCard';
 import WalletAnalytics from './WalletAnalytics';
 import WalletAuditLog from './WalletAuditLog';
 import { digits, fmt } from './walletBits';
 
 const GROUPS = TARGET_GROUPS.map((g) => ({ value: g.value, label: g.value }));
-// Admin dan approver wallet dicatat per peran + entitas, bukan nama orang
-// (catatan user 2026-11-18).
-const ENTITY_OPTIONS = entityTree('e0').map((e) => ({ value: e.id, label: `${'— '.repeat(e.depth)}${e.name}` }));
-const adminOf = (role, entityId) => ({ role, entityId, nipp: `${role}-${entityId}`, name: entityById(entityId)?.name || '' });
 
 const TypeBadge = ({ type }) => (
   <Badge color={WALLET_TYPES[type]?.color} variant="light" sx={{ textTransform: 'none' }}>
@@ -85,106 +84,79 @@ function eStatement(wallets, name) {
 }
 
 // ---------- Form buat wallet ----------
-const emptyWallet = (entityId) => ({ name: '', type: 'GW', entityId, ownerGroup: null, userGroups: [], initial: '', note: '', admins: [adminOf('ADMIN', entityId || 'e0')] });
+// Admin Corpu Pusat membuat semua jenis; Admin Corpu Entitas hanya Entitas Wallet entitasnya.
+const emptyWallet = (scope) => {
+  const pusat = isPusatRole(scope.role);
+  const entityId = pusat ? CORPORATE_ENTITY_ID : scope.entityId;
+  return { name: '', type: pusat ? 'GW' : 'EW', entityId, ownerGroup: null, userGroups: [], initial: '', note: '' };
+};
+const SUBSIDIARIES = entityTree('e0')
+  .filter((e) => e.id !== CORPORATE_ENTITY_ID)
+  .map((e) => ({ value: e.id, label: `${'— '.repeat(Math.max(0, e.depth - 1))}${e.name}` }));
+const TYPE_HELP = {
+  CW: 'Menanggung semua peserta kelas penugasan atas nama perusahaan induk, PT Pelabuhan Indonesia (Persero). Disetujui Admin Corpu Pusat.',
+  GW: 'Untuk Group di Kantor Pusat PT Pelabuhan Indonesia (Persero), satu wallet per Group. Saldonya dari anggaran pembelajaran Pusat.',
+  EW: 'Untuk satu anak perusahaan dan hanya berlaku bagi entitas itu. Saldonya tidak dibatasi anggaran Pusat: ditambah dan dikurangi Admin Corpu entitas itu (atau Admin Corpu Pusat) kapan saja di tahun berjalan.',
+};
 
-function AdminRows({ admins, onChange, error }) {
-  const used = admins.map((a) => a.nipp);
-  return (
-    <Box>
-      <Text size="sm" weight={500}>
-        Admin wallet <span style={{ color: '#fa5252' }}>*</span>
-      </Text>
-      <Text size="xs" color="dimmed" mb={6}>
-        Minimal satu Admin Wallet. Approver GH/DH menyetujui pemakaian dan top up. Dicatat per entitas, bukan per orang.
-      </Text>
-      <Stack spacing={6}>
-        {admins.map((a, i) => (
-          <Group key={`${a.nipp}-${i}`} spacing={6} noWrap>
-            <Select
-              size="xs"
-              data={Object.entries(WALLET_ADMIN_ROLES).map(([value, label]) => ({ value, label, disabled: value !== a.role && used.includes(`${value}-${a.entityId}`) }))}
-              value={a.role}
-              onChange={(v) => onChange(admins.map((x, j) => (j === i ? adminOf(v, x.entityId) : x)))}
-              withinPortal
-              sx={{ width: 230, maxWidth: '100%' }}
-              aria-label={`Peran admin ${i + 1}`}
-            />
-            <Select
-              size="xs"
-              data={ENTITY_OPTIONS.map((o) => ({ ...o, disabled: o.value !== a.entityId && used.includes(`${a.role}-${o.value}`) }))}
-              value={a.entityId}
-              onChange={(v) => onChange(admins.map((x, j) => (j === i ? adminOf(x.role, v) : x)))}
-              withinPortal
-              sx={{ flex: 1, flexGrow: '1 !important' }}
-              aria-label={`Entitas admin ${i + 1}`}
-            />
-            <ActionIcon color="red" variant="subtle" disabled={admins.length <= 1} onClick={() => onChange(admins.filter((_, j) => j !== i))} aria-label="Hapus admin">
-              <IconTrash size={15} />
-            </ActionIcon>
-          </Group>
-        ))}
-      </Stack>
-      <Button
-        size="xs"
-        variant="subtle"
-        leftIcon={<IconPlus size={14} />}
-        mt={4}
-        onClick={() => {
-          const role = ['GH', 'DH', 'ADMIN'].find((r) => !used.includes(`${r}-e0`)) || 'GH';
-          const entityId = ENTITY_OPTIONS.find((o) => !used.includes(`${role}-${o.value}`))?.value || 'e0';
-          onChange([...admins, adminOf(role, entityId)]);
-        }}
-      >
-        Tambah admin
-      </Button>
-      {error && (
-        <Text size="xs" color="red">
-          {error}
-        </Text>
-      )}
-    </Box>
-  );
-}
-
-// Form buat / ubah wallet. Corporate Wallet selalu milik PT Pelabuhan Indonesia
-// (Persero) dan hanya bisa dibuat/diubah Admin Corpu Pusat.
+// Form buat / ubah wallet. Corporate dan Group Wallet selalu milik PT Pelabuhan
+// Indonesia (Persero) dan hanya dibuat/diubah Admin Corpu Pusat. Entitas Wallet
+// milik satu anak perusahaan: dibuat Admin Corpu entitas itu atau Admin Corpu Pusat.
 function WalletFormDrawer({ opened, onClose, scope, initial = null }) {
   const editing = !!initial;
   const create = useCreateLmsWallet();
   const update = useUpdateLmsWallet();
-  const start = () => (initial ? { ...initial, initial: '', note: '' } : emptyWallet(scope.entityId));
+  const { data: budget } = useWalletBudget();
+  const { data: wallets = [] } = useLmsWallets();
+  const start = () => (initial ? { ...initial, initial: '', note: '' } : emptyWallet(scope));
   const [w, setW] = useState(start);
   const [show, setShow] = useState(false);
   const pusat = isPusatRole(scope.role);
-  // Admin Corpu Entitas tidak mengisi saldo awal.
-  const draft = pusat ? w : { ...w, initial: 0 };
-  const errors = show ? walletProblems(draft, editing) : {};
+  const errors = show ? walletProblems(w, editing) : {};
   const set = (p) => setW((x) => ({ ...x, ...p }));
-  const isCW = w.type === 'CW';
-  const typeLocked = editing && (initial.transactions || []).some((t) => t.type === 'DEBIT');
-  // Wallet yang dibuat otomatis untuk anak perusahaan memakai nama entitas sebagai group.
-  const groups = [...GROUPS, ...[w.ownerGroup, ...w.userGroups].filter((g, i, all) => g && all.indexOf(g) === i && !GROUPS.some((x) => x.value === g)).map((g) => ({ value: g, label: g }))];
-  const tree = entityTree(scope.entityId).map((e) => ({ value: e.id, label: `${'— '.repeat(e.depth)}${e.name}` }));
-  const entities = tree.some((e) => e.value === CORPORATE_ENTITY_ID) ? tree : [{ value: CORPORATE_ENTITY_ID, label: entityById(CORPORATE_ENTITY_ID)?.name }, ...tree];
-  const setType = (type) => set(type === 'CW' ? { type, entityId: CORPORATE_ENTITY_ID } : { type, entityId: w.type === 'CW' && !editing ? scope.entityId : w.entityId });
+  const isEW = w.type === 'EW';
+  // Nama wallet dibuat sistem dari jenis dan pemiliknya; tiap pemilik hanya punya satu wallet.
+  const owned = w.type === 'CW' || (isEW ? w.entityId : w.ownerGroup);
+  const autoName = editing && initial.type === w.type && initial.ownerGroup === w.ownerGroup ? initial.name : owned ? defaultWalletName(w.type, w.entityId, w.ownerGroup) : '';
+  const exists = !!autoName && wallets.some((x) => x.name === autoName && x.id !== initial?.id);
+  const paid = editing && (initial.transactions || []).some((t) => t.type === 'DEBIT');
+  // Entitas Wallet memakai anggaran entitas, jadi tidak bertukar jenis dengan Corporate/Group Wallet.
+  const typeLocked = paid || (editing && initial.type === 'EW') || !pusat;
+  // Wallet lama bisa memakai nama group di luar daftar; tetap ditampilkan.
+  const known = w.type === 'GW' ? HO_GROUPS : GROUPS;
+  const groups = [...known, ...[w.ownerGroup, ...w.userGroups].filter((g, i, all) => g && all.indexOf(g) === i && !known.some((x) => x.value === g)).map((g) => ({ value: g, label: g }))];
+  const setType = (type) => {
+    if (type === 'EW') set({ type, entityId: null, ownerGroup: null, userGroups: [] });
+    else set({ type, entityId: CORPORATE_ENTITY_ID, ownerGroup: null, userGroups: [] });
+  };
+  // Saldo awal Corporate/Group Wallet diambil dari anggaran Pusat yang belum dibagi; Entitas Wallet tidak dibatasi.
+  const free = Math.max(0, budget?.unallocated ?? 0);
+  const overFree = !editing && !isEW && Number(w.initial) > free;
   const submit = () => {
     setShow(true);
-    if (Object.keys(walletProblems(draft, editing)).length) return;
+    if (Object.keys(walletProblems(w, editing)).length || overFree || exists) return;
     const done = {
       onSuccess: () => {
-        if (!editing) setW(emptyWallet(scope.entityId));
+        if (!editing) setW(emptyWallet(scope));
         setShow(false);
         onClose();
       },
     };
     if (editing) update.mutate({ scope, id: initial.id, wallet: w }, done);
-    else create.mutate({ scope, wallet: draft }, done);
+    else create.mutate({ scope, wallet: w }, done);
   };
   return (
     <Drawer opened={opened} onClose={onClose} position="right" size={560} padding="lg" title={<Text weight={700}>{editing ? 'Ubah wallet' : 'Buat wallet'}</Text>}>
       <ScrollArea sx={{ height: 'calc(100vh - 150px)' }} offsetScrollbars>
         <Stack spacing="md">
-          <TextInput label="Nama wallet" withAsterisk placeholder="Tulis nama wallet di sini" value={w.name} onChange={(e) => set({ name: e.currentTarget.value })} error={errors.name} />
+          <TextInput
+            label="Nama wallet"
+            value={autoName}
+            disabled
+            placeholder={isEW ? 'Terisi setelah entitas pemilik dipilih' : 'Terisi setelah group pemegang dipilih'}
+            description="Dibuat otomatis dari jenis dan pemilik wallet."
+            error={exists ? 'Wallet ini sudah ada. Tiap pemilik hanya punya satu wallet.' : null}
+          />
           <Box>
             <Text size="sm" weight={500} mb={6}>
               Jenis wallet <span style={{ color: '#fa5252' }}>*</span>
@@ -195,44 +167,61 @@ function WalletFormDrawer({ opened, onClose, scope, initial = null }) {
               onChange={setType}
               disabled={typeLocked}
               data={[
-                { value: 'CW', label: 'Corporate Wallet', disabled: !pusat },
-                { value: 'GW', label: 'Group Wallet' },
+                { value: 'CW', label: 'Corporate Wallet', disabled: editing && isEW },
+                { value: 'GW', label: 'Group Wallet', disabled: editing && isEW },
+                { value: 'EW', label: 'Entitas Wallet', disabled: editing && !isEW },
               ]}
             />
             <Text size="xs" color="dimmed" mt={4}>
-              {typeLocked
-                ? 'Jenis wallet tidak bisa diubah karena sudah dipakai membayar kelas.'
-                : isCW
-                  ? 'Menanggung semua peserta kelas atas nama perusahaan induk, PT Pelabuhan Indonesia (Persero). Disetujui Admin Corpu Pusat.'
-                  : `Menanggung semua peserta kelas atas nama anak perusahaan atau Regional pemilik wallet.${pusat ? '' : ' Corporate Wallet hanya bisa dibuat Admin Corpu Pusat.'}`}
+              {TYPE_HELP[w.type]}
+              {paid ? ' Jenis wallet tidak bisa diubah karena sudah dipakai membayar kelas.' : editing && isEW ? ' Entitas Wallet tidak bisa diubah menjadi jenis lain.' : !pusat ? ' Corporate dan Group Wallet hanya bisa dibuat Admin Corpu Pusat.' : ''}
             </Text>
           </Box>
-          <Select
-            label="Entitas"
-            data={entities}
-            value={isCW ? CORPORATE_ENTITY_ID : w.entityId}
-            onChange={(v) => set({ entityId: v })}
-            disabled={isCW}
-            description={isCW ? 'Corporate Wallet otomatis milik PT Pelabuhan Indonesia (Persero).' : null}
-            withinPortal
-          />
-          <Select label="Group pemegang wallet" withAsterisk placeholder="Pilih group yang akan menjadi owner wallet ini" data={groups} value={w.ownerGroup} onChange={(v) => set({ ownerGroup: v, userGroups: w.userGroups.length ? w.userGroups : v ? [v] : [] })} error={errors.ownerGroup} withinPortal />
-          <MultiSelect label="Group pengguna wallet" withAsterisk placeholder="Pilih group yang dapat menggunakan budget wallet ini" data={groups} value={w.userGroups} onChange={(v) => set({ userGroups: v })} error={errors.userGroups} withinPortal />
+          {isEW ? (
+            <Select
+              label="Entitas pemilik"
+              withAsterisk
+              placeholder="Pilih anak perusahaan"
+              data={SUBSIDIARIES}
+              value={w.entityId}
+              onChange={(v) => set({ entityId: v })}
+              disabled={editing || !pusat}
+              description={`Wallet ini hanya berlaku untuk entitas pemiliknya: wallet pembayar kelas entitas itu, dan hanya pegawainya yang bisa didaftarkan.${editing ? ' Entitas pemilik tidak bisa diganti.' : ''}`}
+              error={errors.entityId}
+              withinPortal
+            />
+          ) : (
+            <>
+              <Select label="Entitas" data={[{ value: CORPORATE_ENTITY_ID, label: entityById(CORPORATE_ENTITY_ID)?.name }]} value={CORPORATE_ENTITY_ID} disabled description="Corporate dan Group Wallet otomatis milik PT Pelabuhan Indonesia (Persero)." withinPortal />
+              <Select label="Group pemegang wallet" withAsterisk placeholder="Pilih group yang akan menjadi owner wallet ini" data={groups} value={w.ownerGroup} onChange={(v) => set({ ownerGroup: v, userGroups: w.userGroups.length ? w.userGroups : v ? [v] : [] })} error={errors.ownerGroup} withinPortal />
+              <MultiSelect label="Group pengguna wallet" withAsterisk placeholder="Pilih group yang dapat menggunakan budget wallet ini" data={groups} value={w.userGroups} onChange={(v) => set({ userGroups: v })} error={errors.userGroups} withinPortal />
+            </>
+          )}
           {editing ? (
             <Text size="sm" color="dimmed">
-              Saldo saat ini {rupiahPlain(initial.balance)}. {pusat ? 'Saldo diubah lewat Ubah saldo di detail wallet.' : 'Saldo diatur Admin Corpu Pusat dari anggaran tahunan.'}
+              Saldo saat ini {rupiahPlain(initial.balance)}. Saldo diubah lewat Ubah saldo di detail wallet.
             </Text>
-          ) : pusat ? (
+          ) : (
             <>
-              <NumberInput label="Saldo awal" withAsterisk placeholder="Cth. Rp 100.000" description="Diambil dari bagian anggaran yang belum dibagi. Boleh Rp 0." min={0} hideControls parser={digits} formatter={fmt} value={w.initial === '' ? undefined : Number(w.initial)} onChange={(v) => set({ initial: v ?? '' })} error={errors.initial} />
+              <NumberInput
+                label="Saldo awal"
+                withAsterisk
+                placeholder="Cth. Rp 100.000"
+                description={isEW ? 'Tercatat sebagai saldo masuk pertama. Bisa ditambah atau dikurangi kapan saja lewat Ubah saldo. Boleh Rp 0.' : `Diambil dari bagian anggaran Pusat yang belum dibagi: ${rupiahPlain(free)}. Boleh Rp 0.`}
+                min={0}
+                hideControls
+                parser={digits}
+                formatter={fmt}
+                value={w.initial === '' ? undefined : Number(w.initial)}
+                onChange={(v) => set({ initial: v ?? '' })}
+                error={errors.initial || (overFree ? `Melebihi anggaran yang belum dibagi (${rupiahPlain(free)}).` : null)}
+              />
               <Textarea label="Catatan" description="Opsional, mis. sumber anggaran." autosize minRows={2} value={w.note} onChange={(e) => set({ note: e.currentTarget.value })} />
             </>
-          ) : (
-            <Text size="sm" color="dimmed">
-              Wallet dibuat dengan saldo Rp 0. Saldonya diisi Admin Corpu Pusat dari anggaran tahunan.
-            </Text>
           )}
-          <AdminRows admins={w.admins} onChange={(admins) => set({ admins })} error={errors.admins} />
+          <Text size="xs" color="dimmed">
+            Admin wallet diatur di menu Role Management pada modul TMS, bukan di sini.
+          </Text>
         </Stack>
       </ScrollArea>
       <Group position="right" mt="md">
@@ -247,10 +236,15 @@ function WalletFormDrawer({ opened, onClose, scope, initial = null }) {
   );
 }
 
-// ---------- Ubah saldo (Admin Corpu Pusat) ----------
+// ---------- Ubah saldo ----------
 // Tambah mengambil dari bagian anggaran yang belum dibagi, Kurangi
 // mengembalikannya, Pindahkan memindah ke wallet lain. Alasan wajib diisi.
-function BalanceChange({ w, scope, unallocated }) {
+// Corporate/Group Wallet memakai anggaran Pusat (Admin Corpu Pusat). Entitas
+// Wallet tidak dibatasi anggaran (catatan user 2026-12-15): Admin Corpu entitas
+// itu atau Pusat menambah dan mengurangi kapan saja; tiap entitas hanya punya
+// satu Entitas Wallet, jadi tidak ada Pindahkan.
+function BalanceChange({ w, scope, unallocated, year }) {
+  const ew = w.type === 'EW';
   const adjust = useAdjustLmsWalletBalance();
   const { data: wallets = [] } = useLmsWallets();
   const active = w.status === 'ACTIVE';
@@ -258,35 +252,44 @@ function BalanceChange({ w, scope, unallocated }) {
   const [amount, setAmount] = useState('');
   const [toId, setToId] = useState(null);
   const [note, setNote] = useState('');
+  // Anggaran tambahan: saldo baru di tahun berjalan, total anggaran ikut naik.
+  const [extra, setExtra] = useState(false);
   const value = Number(amount) || 0;
   const free = Math.max(0, unallocated);
-  const targets = wallets.filter((x) => x.id !== w.id && x.status === 'ACTIVE');
+  // Pindahan hanya sesama Corporate/Group Wallet.
+  const targets = wallets.filter((x) => x.id !== w.id && x.status === 'ACTIVE' && x.type !== 'EW');
   const to = targets.find((x) => x.id === toId) || null;
   const problem = !value
     ? null
-    : mode === 'ADD' && value > free
-      ? `Bagian anggaran yang belum dibagi tinggal ${rupiahPlain(free)}. Naikkan total anggaran lewat Setel anggaran, atau kurangi saldo wallet lain lebih dulu.`
+    : mode === 'ADD' && !ew && !extra && value > free
+      ? `Bagian anggaran yang belum dibagi tinggal ${rupiahPlain(free)}. Centang Anggaran tambahan, atau kurangi saldo wallet lain lebih dulu.`
       : mode !== 'ADD' && value > w.available
         ? `Saldo tersedia hanya ${rupiahPlain(w.available)}${w.held ? ` (${rupiahPlain(w.held)} sedang ditahan untuk kelas terbit)` : ''}.`
         : null;
   const after = w.balance + (mode === 'ADD' ? value : -value);
   const ready = value > 0 && !problem && note.trim().length >= 5 && (mode !== 'TRANSFER' || !!to);
-  const hint = {
-    ADD: `Diambil dari bagian anggaran yang belum dibagi: ${rupiahPlain(free)}.`,
-    REDUCE: `Dikembalikan ke bagian anggaran yang belum dibagi. Paling banyak ${rupiahPlain(w.available)} (saldo tersedia).`,
-    TRANSFER: `Dipindahkan ke wallet lain tanpa mengubah total anggaran. Paling banyak ${rupiahPlain(w.available)} (saldo tersedia).`,
-  }[mode];
+  const hint = ew
+    ? {
+        ADD: `Tidak dibatasi: saldo bisa ditambah kapan saja selama tahun anggaran ${year}. Tercatat sebagai saldo masuk di laporan dan Log audit.`,
+        REDUCE: `Tercatat sebagai saldo keluar di laporan dan Log audit. Paling banyak ${rupiahPlain(w.available)} (saldo tersedia).`,
+      }[mode]
+    : {
+        ADD: extra ? `Saldo baru di luar anggaran yang sudah disetel. Total anggaran ${year} ikut naik sebesar jumlah ini dan tercatat di Log audit.` : `Diambil dari bagian anggaran yang belum dibagi: ${rupiahPlain(free)}.`,
+        REDUCE: `Dikembalikan ke bagian anggaran yang belum dibagi. Paling banyak ${rupiahPlain(w.available)} (saldo tersedia).`,
+        TRANSFER: `Dipindahkan ke Corporate atau Group Wallet lain tanpa mengubah total anggaran. Paling banyak ${rupiahPlain(w.available)} (saldo tersedia).`,
+      }[mode];
   return (
     <Surface>
       <Text weight={700} mb="xs">
         Ubah saldo
       </Text>
-      <SegmentedControl fullWidth value={mode} onChange={setMode} data={Object.entries(BALANCE_MODES).map(([value, label]) => ({ value, label, disabled: value === 'ADD' && !active }))} />
+      <SegmentedControl fullWidth value={mode} onChange={setMode} data={Object.entries(BALANCE_MODES).filter(([value]) => !ew || value !== 'TRANSFER').map(([value, label]) => ({ value, label, disabled: value === 'ADD' && !active }))} />
       <Text size="xs" color="dimmed" mt={6} mb="sm">
         {hint}
         {!active ? ' Wallet nonaktif tidak bisa ditambah saldonya.' : ''}
       </Text>
       <Stack spacing="sm">
+        {mode === 'ADD' && !ew && <Checkbox label={`Anggaran tambahan ${year} (total anggaran ikut naik)`} checked={extra} onChange={(e) => setExtra(e.currentTarget.checked)} />}
         {mode === 'TRANSFER' && (
           <Select
             label="Wallet tujuan"
@@ -324,12 +327,13 @@ function BalanceChange({ w, scope, unallocated }) {
             loading={adjust.isLoading}
             onClick={() =>
               adjust.mutate(
-                { scope, id: w.id, mode, amount: value, toId, note },
+                { scope, id: w.id, mode, amount: value, toId, note, extra: mode === 'ADD' && !ew && extra },
                 {
                   onSuccess: () => {
                     setAmount('');
                     setNote('');
                     setToId(null);
+                    setExtra(false);
                   },
                 },
               )
@@ -348,11 +352,11 @@ function WalletDetail({ id, onClose, scope }) {
   const { data: w } = useLmsWallet(id);
   const { data: budget } = useWalletBudget();
   const setStatus = useSetLmsWalletStatus();
-  const setAdmins = useUpdateLmsWalletAdmins();
   const [type, setType] = useState(null);
-  const [admins, setAdminsDraft] = useState(null);
   const [editOpen, setEditOpen] = useState(false);
-  const canEdit = w && (w.type !== 'CW' || isPusatRole(scope.role));
+  const canEdit = !!w && canManageWallet(scope, w);
+  const ew = w?.type === 'EW';
+  const unallocated = budget?.unallocated ?? 0;
   const txs = useMemo(() => [...(w?.transactions || [])].sort((a, b) => b.at.localeCompare(a.at)).filter((t) => !type || t.type === type), [w, type]);
   return (
     <Drawer opened={!!id} onClose={onClose} position="right" size={760} padding="lg" title={<Text weight={700}>Detail wallet</Text>}>
@@ -376,7 +380,8 @@ function WalletDetail({ id, onClose, scope }) {
                 </Group>
               </Box>
               <Group spacing={6}>
-                {canEdit && (
+                {/* Entitas Wallet tidak punya isian yang bisa diubah: nama otomatis, jenis dan pemilik terkunci. */}
+                {canEdit && !ew && (
                   <Button size="xs" variant="default" leftIcon={<IconPencil size={14} />} onClick={() => setEditOpen(true)}>
                     Ubah wallet
                   </Button>
@@ -404,60 +409,37 @@ function WalletDetail({ id, onClose, scope }) {
               <SimpleGrid cols={2} spacing="sm" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
                 <Box>
                   <Text size="xs" color="dimmed">
-                    Group pemegang
+                    {ew ? 'Entitas pemilik' : 'Group pemegang'}
                   </Text>
                   <Text size="sm" weight={600}>
-                    {w.ownerGroup}
+                    {ew ? w.entityName : w.ownerGroup}
                   </Text>
                 </Box>
                 <Box>
                   <Text size="xs" color="dimmed">
-                    Group pengguna
+                    {ew ? 'Berlaku untuk' : 'Group pengguna'}
                   </Text>
                   <Text size="sm" weight={600}>
-                    {w.userGroups.join(', ')}
+                    {ew ? `Hanya kelas dan pegawai ${w.entityName}` : w.userGroups.join(', ')}
                   </Text>
                 </Box>
               </SimpleGrid>
             </Surface>
             <Surface>
-              <Group position="apart" mb="xs">
-                <Text weight={700}>Admin wallet ({w.admins.length})</Text>
-                {!admins ? (
-                  <Button size="xs" variant="subtle" onClick={() => setAdminsDraft(w.admins)}>
-                    Ubah admin
-                  </Button>
-                ) : (
-                  <Group spacing={6}>
-                    <Button size="xs" variant="default" onClick={() => setAdminsDraft(null)}>
-                      Batal
-                    </Button>
-                    <Button size="xs" loading={setAdmins.isLoading} onClick={() => setAdmins.mutate({ scope, id: w.id, admins }, { onSuccess: () => setAdminsDraft(null) })}>
-                      Simpan
-                    </Button>
-                  </Group>
-                )}
-              </Group>
-              {admins ? (
-                <AdminRows admins={admins} onChange={setAdminsDraft} />
-              ) : (
-                <Stack spacing={4}>
-                  {w.admins.map((a) => (
-                    <Group key={a.nipp} position="apart">
-                      <Text size="sm">{a.name}</Text>
-                      <Badge variant="outline" color="gray" sx={{ textTransform: 'none' }}>
-                        {WALLET_ADMIN_ROLES[a.role]}
-                      </Badge>
-                    </Group>
-                  ))}
-                </Stack>
-              )}
+              <Text weight={700} mb="xs">
+                Admin wallet
+              </Text>
+              <Text size="sm" color="dimmed">
+                Admin wallet diatur di menu Role Management pada modul TMS, bukan di sini.
+              </Text>
             </Surface>
-            {isPusatRole(scope.role) ? (
-              <BalanceChange w={w} scope={scope} unallocated={budget?.unallocated ?? 0} />
+            {canEdit ? (
+              <BalanceChange w={w} scope={scope} unallocated={unallocated} year={budget?.year || ''} />
             ) : (
               <Alert color="blue" radius="md" variant="light">
-                Saldo wallet ini diatur Admin Corpu Pusat dari anggaran tahunan. Hubungi Admin Corpu Pusat bila jatahnya perlu ditambah.
+                {ew
+                  ? `Entitas Wallet ini hanya berlaku untuk ${w.entityName}. Data dan saldonya dikelola Admin Corpu ${w.entityName} atau Admin Corpu Pusat; Anda hanya bisa melihat.`
+                  : 'Saldo wallet ini diatur Admin Corpu Pusat dari anggaran tahunan. Hubungi Admin Corpu Pusat bila jatahnya perlu ditambah.'}
               </Alert>
             )}
             <Surface p={0}>
@@ -538,11 +520,13 @@ function WalletDetail({ id, onClose, scope }) {
               )}
             </Surface>
             {editOpen && <WalletFormDrawer opened initial={w} onClose={() => setEditOpen(false)} scope={scope} />}
-            <Group position="right">
-              <Button variant="default" color={w.status === 'ACTIVE' ? 'red' : 'teal'} loading={setStatus.isLoading} onClick={() => setStatus.mutate({ scope, id: w.id, active: w.status !== 'ACTIVE' })}>
-                {w.status === 'ACTIVE' ? 'Nonaktifkan wallet' : 'Aktifkan kembali'}
-              </Button>
-            </Group>
+            {canEdit && (
+              <Group position="right">
+                <Button variant="default" color={w.status === 'ACTIVE' ? 'red' : 'teal'} loading={setStatus.isLoading} onClick={() => setStatus.mutate({ scope, id: w.id, active: w.status !== 'ACTIVE' })}>
+                  {w.status === 'ACTIVE' ? 'Nonaktifkan wallet' : 'Aktifkan kembali'}
+                </Button>
+              </Group>
+            )}
           </Stack>
         </ScrollArea>
       )}
@@ -571,20 +555,23 @@ function ContainerTab({ scope }) {
           <Button variant="default" leftIcon={<IconDownload size={16} />} onClick={() => eStatement(rows, 'e-statement-wadah-wallet')}>
             Unduh e-statement
           </Button>
-          <Button leftIcon={<IconPlus size={16} />} onClick={() => setCreateOpen(true)}>
-            Buat wallet
-          </Button>
+          {/* Admin Corpu Entitas hanya bisa membuat Entitas Wallet entitasnya; bila sudah ada, tidak ada lagi yang bisa dibuat. */}
+          {(isPusatRole(scope.role) || !data.some((w) => w.type === 'EW' && w.entityId === scope.entityId)) && (
+            <Button leftIcon={<IconPlus size={16} />} onClick={() => setCreateOpen(true)}>
+              Buat wallet
+            </Button>
+          )}
         </Group>
         <ScrollArea>
-          <Table verticalSpacing={12} horizontalSpacing={18} highlightOnHover sx={{ minWidth: 1040 }}>
+          <Table verticalSpacing={12} horizontalSpacing={18} highlightOnHover sx={{ minWidth: 1160 }}>
             <thead>
               <tr>
                 <th>Nama wallet</th>
                 <th>Tipe</th>
                 <th>Pemegang</th>
                 <th>Pengguna</th>
-                <th>Admin</th>
-                <th style={{ textAlign: 'right' }}>Jatah {budget?.year || ''}</th>
+                <th>Tahun</th>
+                <th style={{ textAlign: 'right' }}>Jatah</th>
                 <th style={{ textAlign: 'right' }}>Saldo</th>
                 <th>Status</th>
                 <th />
@@ -604,9 +591,9 @@ function ContainerTab({ scope }) {
                   <td>
                     <TypeBadge type={w.type} />
                   </td>
-                  <td>{w.ownerGroup}</td>
-                  <td>{w.userGroups.length} group</td>
-                  <td>{w.admins.length} admin</td>
+                  <td>{w.type === 'EW' ? w.entityName : w.ownerGroup}</td>
+                  <td>{w.type === 'EW' ? 'Entitas ini saja' : `${w.userGroups.length} group`}</td>
+                  <td>{budget?.year || '-'}</td>
                   <td style={{ textAlign: 'right' }}>
                     <Text size="sm">{rupiahPlain(w.allocated)}</Text>
                     <Text size="xs" color="dimmed">
@@ -672,7 +659,7 @@ function IwPolicyCard({ scope }) {
           <Box>
             <Text weight={700}>Aturan saldo Individual Wallet</Text>
             <Text size="sm" color="dimmed">
-              Saldo berlaku satu tahun (1 Januari – 31 Desember). Pada 1 Januari, sisa saldo tahun sebelumnya hangus dan saldo setiap pegawai direset ke nominal per orang di bawah ini. Top up di tengah tahun ikut hangus di akhir tahun.
+              Saldo berlaku satu tahun (1 Januari – 31 Desember). Pada 1 Januari, sisa saldo tahun sebelumnya hangus dan saldo kembali Rp 0. Saldo baru diisi untuk pegawai penerima saat anggaran tahun itu disetel, biasanya Februari sampai Maret. Top up di tengah tahun ikut hangus di akhir tahun.
             </Text>
           </Box>
         </Group>
@@ -717,7 +704,7 @@ function IwPolicyCard({ scope }) {
           </Text>
           <Text weight={700}>{rupiahPlain(p.initialBalance)}</Text>
           <Text size="xs" color="dimmed">
-            Dipakai lagi pada reset {formatDate(p.resetAt)}, kecuali rencana tahun depan berbeda
+            Tahun berikutnya disetel lagi lewat Setel anggaran
           </Text>
         </Box>
         <Box>
@@ -758,8 +745,7 @@ function IwPolicyCard({ scope }) {
       </Modal>
       <Modal opened={confirm} onClose={() => setConfirm(false)} centered radius="md" title={<Text weight={700}>Simulasikan pergantian tahun?</Text>}>
         <Text size="sm">
-          Khusus prototype. Sistem akan menjalankan pergantian 1 Januari {p.periodYear + 1} sekarang: sisa saldo semua pegawai hangus lalu diisi nominal per orang, sisa saldo Corporate dan Group Wallet ditutup (kecuali yang ditahan untuk kelas terbit), lalu anggaran {p.periodYear + 1} diterapkan
-          {budget?.planned ? ' sesuai rencana yang sudah disimpan' : ' memakai setelan tahun ini karena belum ada rencana'}. Tindakan ini tidak bisa dibatalkan kecuali dengan mengatur ulang data contoh.
+          Khusus prototype. Sistem akan menjalankan pergantian 1 Januari {p.periodYear + 1} sekarang: sisa saldo semua pegawai hangus, dan sisa saldo Corporate, Group, dan Entitas Wallet ditutup (kecuali yang ditahan untuk kelas terbit). Semua saldo kembali Rp 0 sampai anggaran {p.periodYear + 1} disetel. Tindakan ini tidak bisa dibatalkan kecuali dengan mengatur ulang data contoh.
         </Text>
         <Group position="right" mt="lg">
           <Button variant="default" onClick={() => setConfirm(false)}>
@@ -783,6 +769,8 @@ function IndividualTab({ scope }) {
   const [open, setOpen] = useState(false);
   const [balance, setBalance] = useState('');
   const [note, setNote] = useState('');
+  const [extra, setExtra] = useState(false);
+  const { data: budget } = useWalletBudget();
   const pusat = isPusatRole(scope.role);
   const rows = data.filter((p) => !q || `${p.name} ${p.nipp} ${p.org}`.toLowerCase().includes(q.toLowerCase()));
   const allOn = rows.length > 0 && rows.every((r) => picked.includes(r.id));
@@ -860,8 +848,9 @@ function IndividualTab({ scope }) {
           <Stack spacing="sm">
             <NumberInput label="Saldo baru" withAsterisk placeholder="Rp 0" min={0} hideControls parser={digits} formatter={fmt} value={balance === '' ? undefined : Number(balance)} onChange={(v) => setBalance(v ?? '')} />
             <TextInput label="Alasan" withAsterisk placeholder="Mis. tambahan untuk sertifikasi wajib" value={note} onChange={(e) => setNote(e.currentTarget.value)} />
+            <Checkbox label={`Anggaran tambahan ${budget?.year || ''} (total anggaran ikut naik)`} checked={extra} onChange={(e) => setExtra(e.currentTarget.checked)} />
             <Text size="xs" color="dimmed">
-              Menggantikan saldo lama. Tambahan saldo diambil dari bagian anggaran yang belum dibagi; pengurangan dikembalikan ke sana.
+              Menggantikan saldo lama. {extra ? 'Tambahan saldo menaikkan total anggaran tahun ini' : 'Tambahan saldo diambil dari bagian anggaran yang belum dibagi'}; pengurangan dikembalikan ke bagian yang belum dibagi.
             </Text>
           </Stack>
           <Group position="right" mt="lg">
@@ -873,13 +862,14 @@ function IndividualTab({ scope }) {
               disabled={balance === '' || note.trim().length < 5}
               onClick={() =>
                 setBalances.mutate(
-                  { scope, userIds: picked, balance, note },
+                  { scope, userIds: picked, balance, note, extra },
                   {
                     onSuccess: () => {
                       setOpen(false);
                       setPicked([]);
                       setBalance('');
                       setNote('');
+                      setExtra(false);
                     },
                   },
                 )
@@ -896,7 +886,8 @@ function IndividualTab({ scope }) {
 
 const TABS = [
   { value: 'analytics', label: 'Analitik' },
-  { value: 'container', label: 'Wadah Wallet (Corporate & Group)' },
+  { value: 'entity', label: 'Saldo Entitas Wallet' },
+  { value: 'container', label: 'Wadah Wallet (Corporate, Group & Entitas)' },
   { value: 'individual', label: 'Individual Wallet' },
   { value: 'audit', label: 'Log audit' },
 ];
@@ -904,20 +895,28 @@ const TABS = [
 export default function WalletPage() {
   const scope = useScope();
   const [tab, setTab] = useState('analytics');
+  // Detail wallet yang dibuka dari tombol Ubah saldo (kartu ringkasan dan tab Saldo Entitas Wallet).
+  const [entityWallet, setEntityWallet] = useState(null);
+  const create = useCreateLmsWallet();
+  // Entitas yang belum punya Entitas Wallet dibuatkan dulu dengan saldo Rp 0 (catatan user 2026-12-16):
+  // Admin Corpu Pusat dan Superadmin untuk semua entitas, Admin Corpu Entitas untuk entitasnya sendiri.
+  const openEntity = (r) => (r.walletId ? setEntityWallet(r.walletId) : create.mutate({ scope, wallet: { type: 'EW', entityId: r.entityId, initial: 0 } }, { onSuccess: setEntityWallet }));
   return (
     <>
-      <PageHeader title="Manajemen Wallet" subtitle="Anggaran pembelajaran tahunan, saldo Corporate, Group, dan Individual Wallet, serta pemakaiannya" />
-      <BudgetCard scope={scope} />
+      <PageHeader title="Manajemen Wallet" subtitle="Anggaran pembelajaran tahunan, saldo Corporate, Group, Entitas, dan Individual Wallet, serta pemakaiannya" />
+      <BudgetCard scope={scope} onOpen={openEntity} />
+      <WalletDetail id={entityWallet} onClose={() => setEntityWallet(null)} scope={scope} />
       <Box mb="lg">
         <SegmentTabs value={tab} onChange={setTab} items={TABS} />
       </Box>
       {tab === 'analytics' && <WalletAnalytics />}
       {tab === 'container' && <ContainerTab scope={scope} />}
+      {tab === 'entity' && <EntityBudgetCard scope={scope} onOpen={openEntity} />}
       {tab === 'individual' && <IndividualTab scope={scope} />}
       {tab === 'audit' && <WalletAuditLog />}
       {tab === 'container' && (
         <Alert color="blue" radius="md" mt="lg" variant="light">
-          Wallet aktif dipilih sebagai <b>Wallet pembayar</b> saat membuat kelas berbayar Corporate/Group Wallet. Saldonya ditahan sebesar Harga Vendor ketika kelas diterbitkan, lalu dipotong setelah pembayaran disetujui.
+          Wallet aktif dipilih sebagai <b>Wallet pembayar</b> saat membuat kelas berbayar Corporate, Group, atau Entitas Wallet. Group Wallet hanya untuk Group di Kantor Pusat PT Pelabuhan Indonesia (Persero); anak perusahaan memakai Entitas Wallet. Saldonya ditahan sebesar Harga Vendor ketika kelas diterbitkan, lalu dipotong setelah pembayaran disetujui.
         </Alert>
       )}
     </>

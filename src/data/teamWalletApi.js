@@ -4,7 +4,7 @@
 // Prototype belum menghubungkan atasan dengan wallet: admin wallet disimpan
 // sebagai peran + entitas, bukan orang ([[2026-11-18-catatan-user-dan-fase-1]]).
 // Jadi penetapan di bawah adalah DATA CONTOH: atasan contoh dianggap approver GH
-// untuk Group Wallet di entitasnya. Di sistem asli diambil dari daftar admin wallet.
+// untuk Group Wallet di entitasnya. Di sistem asli diambil dari Role Management modul TMS.
 import { loadDb } from './db';
 import { getLmsWallet } from './opsApi';
 import { WALLET_ROLE_TEXT } from './seed';

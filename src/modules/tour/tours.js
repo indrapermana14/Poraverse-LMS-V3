@@ -18,7 +18,7 @@ function buyCoursePath(ctx) {
       c.status === 'PUBLISHED' &&
       !c.archived &&
       !owned.has(c.id) &&
-      (db.classes || []).some((k) => k.courseId === c.id && !k.archived && k.isPublic !== false && !['CW', 'GW'].includes(k.paymentMethod) && Number(k.price) > 0),
+      (db.classes || []).some((k) => k.courseId === c.id && !k.archived && k.isPublic !== false && !['CW', 'GW', 'EW'].includes(k.paymentMethod) && Number(k.price) > 0),
   );
   const fallback = (db.courses || []).find((c) => c.status === 'PUBLISHED' && !c.archived);
   return course || fallback ? `/belajar/kursus/${(course || fallback).id}` : null;
@@ -54,11 +54,11 @@ const BUY = {
   steps: [
     { path: '/belajar', target: { text: 'Jelajah per rumpun jabatan' }, title: 'Pilih dari beranda', body: 'Pilih rumpun jabatan untuk melihat semua kursusnya, atau klik kartu kursus di baris kursus baru dan populer untuk membuka detail.' },
     { path: buyCoursePath, target: { text: 'Pilih batch' }, title: 'Pilih batch', body: 'Pilih jadwal kelas yang cocok. Tanggal, cara belajar, harga, dan sisa kursi terlihat di sini.' },
-    { path: buyCoursePath, target: { text: 'Bayar dengan' }, title: 'Cara bayar', body: 'Kursus berbayar memakai **Individual Wallet** Anda. Kelas yang dibayar perusahaan (Corporate/Group Wallet) tidak memotong saldo Anda.' },
+    { path: buyCoursePath, target: { text: 'Bayar dengan' }, title: 'Cara bayar', body: 'Kursus berbayar memakai **Individual Wallet** Anda. Kelas yang dibayar perusahaan (Corporate, Group, atau Entitas Wallet) tidak memotong saldo Anda.' },
     { path: buyCoursePath, target: { text: 'Daftar dan bayar' }, title: 'Daftar dan bayar', body: 'Klik untuk mendaftar. Ringkasan harga muncul dulu sebelum saldo dipotong. Beberapa kelas perlu persetujuan Admin atau izin atasan.' },
     { path: buyCoursePath, target: { text: 'Ulasan peserta' }, title: 'Ulasan peserta', body: 'Baca pengalaman peserta yang sudah menyelesaikan kelas. Urutkan **Terbaru** atau **Terlama**, atau klik baris bintang untuk menyaring.' },
     { path: buyCoursePath, target: { text: 'Forum kursus' }, title: 'Forum kursus', body: 'Tanya jawab peserta semua batch dengan penyelenggara. Bisa dibaca sebelum mendaftar; menulis setelah Anda terdaftar dan kelas berjalan.' },
-    { path: '/belajar/perkembangan', target: { text: 'Individual Wallet' }, title: 'Saldo dan top up', body: 'Cek saldo wallet di sini. Bila kurang, ajukan **Minta top up** ke Admin Corpu.' },
+    { path: '/belajar/perkembangan', target: { text: 'Individual Wallet' }, title: 'Saldo dan top up', body: 'Cek saldo wallet di sini. Bila kurang, ajukan **Minta top up**. Disetujui DH/GH atau atasan Anda, lalu Admin Corpu.' },
   ],
 };
 
@@ -129,7 +129,7 @@ const ADMIN_APPROVAL = {
     { path: '/crpu/review', target: { text: 'Review', sel: 'button, a' }, title: 'Review pengajuan', body: 'Buka pengajuan, beri catatan per bagian, lalu **Setujui dan terbitkan** atau minta revisi ke Vendor.' },
     { path: '/crpu/persetujuan', target: { text: 'Pendaftaran menunggu persetujuan' }, title: 'Pendaftaran peserta', body: 'Pegawai di luar target kelas yang ingin ikut. Kelas Corporate Wallet diputuskan Admin Corpu Pusat.' },
     { path: '/crpu/persetujuan', target: { text: 'Klaim Learning Hour dan sertifikat' }, title: 'Klaim Learning Hour', body: 'Kursus di luar Portaverse dan sertifikat dari pegawai. Klik **Periksa**, tentukan Learning Hour, kompetensi, tipe, dan sumber pelatihan, lalu **Setujui dan tambahkan LH** atau tolak dengan catatan.' },
-    { path: '/crpu/persetujuan', target: { text: 'Permintaan top up wallet' }, title: 'Top up wallet', body: 'Permintaan tambah saldo Individual Wallet dari peserta.' },
+    { path: '/crpu/persetujuan', target: { text: 'Permintaan top up wallet' }, title: 'Top up wallet', body: 'Permintaan tambah saldo Individual Wallet dari peserta. Tombol keputusan muncul setelah DH/GH atau atasan peserta menyetujui.' },
   ],
 };
 
@@ -149,7 +149,7 @@ const ADMIN_RUN = {
   desc: 'Peserta dan absensi, penilaian tes essay, forum, kalender, dan pengingat.',
   steps: [
     { path: adminCoursePath('peserta'), target: { text: 'Daftar peserta' }, title: 'Peserta kelas', body: 'Di tab **Peserta** detail kursus, pilih kelas lalu lihat status dan progres pesertanya. **Keluarkan** atau **Pindahkan** peserta dari baris tabel; alasan wajib saat mengeluarkan.' },
-    { path: adminCoursePath('peserta'), target: { text: 'Tambah peserta', sel: 'button' }, title: 'Tambah peserta', body: 'Untuk kelas Corporate atau Group Wallet. Cari pegawai lalu centang. Kelas Individual Wallet diikuti lewat pendaftaran sendiri.' },
+    { path: adminCoursePath('peserta'), target: { text: 'Tambah peserta', sel: 'button' }, title: 'Tambah peserta', body: 'Untuk kelas Corporate, Group, atau Entitas Wallet. Cari pegawai lalu centang. Kelas Individual Wallet diikuti lewat pendaftaran sendiri.' },
     { path: adminCoursePath('peserta'), target: { text: 'Absensi' }, title: 'Absensi', body: 'Isi Hadir, Izin, atau Tidak hadir per chapter untuk peserta dan trainer. Chapter yang sudah diselesaikan peserta otomatis dihitung Hadir.' },
     { path: '/crpu/penilaian', target: { prefix: 'Perlu dinilai (', sel: '[role=tab], button' }, title: 'Penilaian Tes', body: 'Jawaban essay dan unggah file yang menunggu nilai. Soal pilihan sudah dinilai otomatis.' },
     { path: '/crpu/penilaian', target: { text: 'Nilai', sel: 'button' }, title: 'Beri nilai', body: 'Isi poin tiap jawaban, pilih **Trainer penilai**, lalu **Simpan nilai**. Peserta langsung diberi tahu nilainya.' },
@@ -215,7 +215,7 @@ const VENDOR_RUN = {
   title: 'Kelas berjalan',
   desc: 'Peserta dan absensi, penilaian tes essay, dan kalender.',
   steps: [
-    { path: '/vendor/kursus', target: { text: 'Peserta dan absensi', sel: 'button' }, title: 'Peserta dan absensi', body: 'Buka daftar peserta kelas: tambah peserta kelas Corporate atau Group Wallet, keluarkan atau pindahkan peserta, dan isi absensi per chapter.' },
+    { path: '/vendor/kursus', target: { text: 'Peserta dan absensi', sel: 'button' }, title: 'Peserta dan absensi', body: 'Buka daftar peserta kelas: tambah peserta kelas Corporate, Group, atau Entitas Wallet, keluarkan atau pindahkan peserta, dan isi absensi per chapter.' },
     { path: '/vendor/penilaian', target: { prefix: 'Perlu dinilai (', sel: '[role=tab], button' }, title: 'Penilaian Tes', body: 'Jawaban essay dan unggah file dari kelas Anda yang menunggu nilai. Soal pilihan sudah dinilai otomatis.' },
     { path: '/vendor/penilaian', target: { text: 'Nilai', sel: 'button' }, title: 'Beri nilai', body: 'Isi poin tiap jawaban, pilih **Trainer penilai**, lalu **Simpan nilai**. Nilai masih bisa diubah dari tab Sudah dinilai.' },
     { path: '/vendor/kalender', target: { text: 'Hari ini', sel: 'button' }, title: 'Kalender', body: 'Jadwal kelas Anda, tutup pendaftaran, tenggat Evaluasi Level 3, dan tanggal kontrak Anda berakhir. Klik tanggal untuk rinciannya.' },

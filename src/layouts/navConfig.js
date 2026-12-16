@@ -29,6 +29,7 @@ import {
   IconLayoutDashboard,
   IconPlugConnected,
   IconWorldShare,
+  IconSpeakerphone,
 } from '@tabler/icons-react';
 
 // Menu sidebar per peran. Item dengan `children` menjadi grup yang bisa dibuka.
@@ -249,7 +250,7 @@ export const ADMIN_NAV = {
     },
     {
       label: 'Wallet',
-      description: 'Corporate, Group, Individual',
+      description: 'Corporate, Group, Entitas, Individual',
       icon: IconWallet,
       to: '/crpu/wallet',
       perm: 'wallet',
@@ -275,6 +276,13 @@ export const ADMIN_NAV = {
       to: '/crpu/persetujuan',
       perm: 'approval',
       badgeKey: 'approvals',
+    },
+    {
+      label: 'Banner Portaverse',
+      description: 'Event, lomba, dan job bidding',
+      icon: IconSpeakerphone,
+      to: '/crpu/banner',
+      perm: 'portal.banner',
     },
     {
       label: 'Bantuan',

@@ -75,7 +75,7 @@ export function attributeColumns({ classes, update, bad, onEdit, vendorId, organ
     {
       h: 'Target wajib kelas',
       w: 210,
-      hint: 'Wajib bila metode pembayaran Corporate Wallet; opsional untuk Individual dan Group Wallet.',
+      hint: 'Wajib bila metode pembayaran Corporate Wallet; opsional untuk Individual, Group, dan Entitas Wallet.',
       cell: (c, i) => <TargetField compact required={c.paymentMethod === 'CW'} value={c.target} onChange={(t) => update(i, { target: t })} error={bad(c, 'target') ? ' ' : null} />,
     },
     { h: 'Deskripsi kelas', w: 130, cell: opener((x) => ({ text: x.description ? 'Terisi' : 'Tambah' })) },
@@ -148,7 +148,7 @@ export function attributeColumns({ classes, update, bad, onEdit, vendorId, organ
     {
       h: 'Harga Vendor (Rp)',
       w: 190,
-      hint: 'Bisa diisi bila metode pembayaran Corporate/Group Wallet (import RAB atau tabel item). Selain itu otomatis dari harga Subcon + margin.',
+      hint: 'Bisa diisi bila metode pembayaran Corporate, Group, atau Entitas Wallet (import RAB atau tabel item). Selain itu otomatis dari harga Subcon + margin.',
       cell: (c, i) => <VendorPriceField compact cls={c} enabled={vendorPriceEditable(c)} onChange={(p) => update(i, p)} />,
     },
     {
@@ -161,7 +161,7 @@ export function attributeColumns({ classes, update, bad, onEdit, vendorId, organ
     },
     { h: 'Akses publik', w: 120, req: true, hint: 'Jika Anda memilih Ya, maka seluruh pekerja dapat mengakses kelas ini.', cell: yesNo('isPublic', 'Akses publik') },
     { h: 'Tingkat kesulitan', w: 160, req: true, cell: sel('difficulty', DIFFICULTIES, 'Pilih tingkat') },
-    { h: 'Persetujuan admin', w: 130, req: true, hint: 'Otomatis dari metode pembayaran: Ya untuk Group Wallet (approver GH/DH lalu Admin Corpu), Tidak untuk Individual dan Corporate Wallet.', cell: yesNo('needApproval', 'Persetujuan admin', () => ({ disabled: true })) },
+    { h: 'Persetujuan admin', w: 130, req: true, hint: 'Otomatis dari metode pembayaran: Ya untuk Group Wallet (Admin Wallet Corpu Pusat lalu Admin Corpu) dan Entitas Wallet (atasan peserta lalu Admin Corpu entitas), Tidak untuk Individual dan Corporate Wallet.', cell: yesNo('needApproval', 'Persetujuan admin', () => ({ disabled: true })) },
     { h: 'Peserta minimum', w: 120, req: true, cell: (c, i) => <NumberInput size="xs" min={1} hideControls placeholder="10" disabled={c.paymentMethod === 'CW' && hasTarget(c)} value={num(c.minParticipants)} onChange={(v) => update(i, { minParticipants: v ?? '' })} error={bad(c, 'minParticipants')} aria-label={`Peserta minimum kelas ${i + 1}`} /> },
     { h: 'Peserta maksimum', w: 120, req: true, cell: (c, i) => <NumberInput size="xs" min={1} hideControls placeholder={c.unlimitedQuota ? 'Tanpa batas' : '40'} disabled={(c.paymentMethod === 'CW' && hasTarget(c)) || c.unlimitedQuota} value={num(c.quota)} onChange={(v) => update(i, { quota: v ?? '' })} error={bad(c, 'quota')} aria-label={`Peserta maksimum kelas ${i + 1}`} /> },
     { h: 'Tanpa batas peserta', w: 130, hint: 'Hanya untuk Individual Wallet. Peserta maksimum tidak dipakai; peserta minimum tetap.', cell: (c, i) => <Checkbox size="xs" label="Tanpa batas" disabled={!unlimitedAllowed(c)} checked={!!c.unlimitedQuota} onChange={(e) => update(i, { unlimitedQuota: e.currentTarget.checked })} aria-label={`Tanpa batas peserta kelas ${i + 1}`} /> },
@@ -247,7 +247,7 @@ export function attributeColumns({ classes, update, bad, onEdit, vendorId, organ
       h: 'Metode pembayaran',
       w: 180,
       req: true,
-      hint: 'Corporate Wallet: Target Wajib Kelas wajib, harga Subcon dan katalog Rp 0. Individual dan Group Wallet: target opsional, harga wajib diisi. Group Wallet: pendaftaran disetujui GH/DH lalu Admin Corpu.',
+      hint: 'Corporate Wallet: Target Wajib Kelas wajib, harga Subcon dan katalog Rp 0. Individual, Group, dan Entitas Wallet: target opsional, harga wajib diisi. Group Wallet (grup di PT Pelabuhan Indonesia) dan Entitas Wallet (anak perusahaan): pendaftaran perlu persetujuan.',
       cell: sel(
         'paymentMethod',
         Object.entries(PAYMENT_METHODS).map(([value, p]) => ({ value, label: p.label })),
@@ -257,9 +257,9 @@ export function attributeColumns({ classes, update, bad, onEdit, vendorId, organ
     {
       h: 'Wallet pembayar',
       w: 220,
-      hint: 'Wajib bila Corporate/Group Wallet. Saldo dipotong sebesar Harga Vendor saat kelas diterbitkan.',
+      hint: 'Wajib bila Corporate, Group, atau Entitas Wallet. Saldo dipotong sebesar Harga Vendor saat kelas diterbitkan.',
       cell: (c, i) =>
-        ['CW', 'GW'].includes(c.paymentMethod) ? (
+        ['CW', 'GW', 'EW'].includes(c.paymentMethod) ? (
           <WalletPicker compact cls={c} onChange={(p) => update(i, p)} error={bad(c, 'walletId')} />
         ) : (
           <Text size="xs" color="dimmed">

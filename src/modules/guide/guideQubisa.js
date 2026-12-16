@@ -5,9 +5,9 @@
 const CLASS_FIELDS = [
   ['Target Wajib Kelas', 'K', 'Pegawai yang wajib mengikuti kelas ini.', 'Wajib bila Corporate Wallet. Jumlahnya tidak boleh melebihi kapasitas Qubisa.', ''],
   ['Akses publik', 'W', 'Ya: semua pegawai bisa mendaftar. Tidak: hanya pegawai target.', '', 'Ya'],
-  ['Persetujuan admin', 'W', 'Ya: Admin Corpu menyetujui pendaftar. Tidak: langsung terdaftar.', 'Bisa dipilih hanya untuk Individual Wallet. Group Wallet selalu Ya, Corporate Wallet selalu Tidak.', 'Tidak'],
-  ['Metode pembayaran', 'W', 'Pilih Individual, Corporate, atau Group Wallet.', '', 'Individual Wallet'],
-  ['Wallet pembayar', 'K', 'Wallet yang menanggung biaya Qubisa.', 'Wajib bila Corporate atau Group Wallet. Saldo tersedia harus cukup untuk harga Qubisa × kuota.', 'Corporate Wallet Pelindo Corpu 2026'],
+  ['Persetujuan admin', 'W', 'Ya: Admin Corpu menyetujui pendaftar. Tidak: langsung terdaftar.', 'Bisa dipilih hanya untuk Individual Wallet. Group dan Entitas Wallet selalu Ya, Corporate Wallet selalu Tidak.', 'Tidak'],
+  ['Metode pembayaran', 'W', 'Pilih Individual, Corporate, Group, atau Entitas Wallet.', '', 'Individual Wallet'],
+  ['Wallet pembayar', 'K', 'Wallet yang menanggung biaya Qubisa.', 'Wajib bila Corporate, Group, atau Entitas Wallet. Saldo tersedia harus cukup untuk harga Qubisa × kuota.', 'Corporate Wallet PT Pelabuhan Indonesia (Persero)'],
   ['Harga katalog', 'W', 'Yang dibayar peserta. Boleh berbeda dari harga Qubisa.', 'Corporate Wallet otomatis Rp 0.', 'Rp 450.000'],
   ['Sertifikat', 'W', 'Sertifikat Portaverse yang terbit bersama sertifikat dari Qubisa.', 'Minimal satu.', 'Sertifikat Kehadiran'],
   ['Rumpun, fungsi, dan kompetensi', 'O', 'Sasaran tambahan dan kompetensi yang dilatih kelas ini.', '', ''],
@@ -54,8 +54,8 @@ const ANALYTICS_SHOT = (path) => ({ title: 'Analitik Katalog Qubisa', path, mark
   ['Keuangan', 'Kelompok grafik', 'Keuangan, peserta dan hasil, kursus dan kelas, atau kondisi katalog. Klik grafik untuk melihat pesertanya.'],
 ] });
 const ANALYTICS_RULES = [
-  ['Penagihan di analitik', 'Yang dibayar Pelindo ke Qubisa. Individual Wallet: harga Qubisa × peserta, sejak mendaftar. Corporate dan Group Wallet: harga Qubisa × kuota, sejak kelas terbit. Pendaftaran batal tidak ditagih.'],
-  ['Pendapatan di analitik', 'Yang dibayar peserta Individual Wallet, ditambah harga katalog peserta Group Wallet. Corporate Wallet Rp 0.'],
+  ['Penagihan di analitik', 'Yang dibayar Pelindo ke Qubisa. Individual Wallet: harga Qubisa × peserta, sejak mendaftar. Corporate, Group, dan Entitas Wallet: harga Qubisa × kuota, sejak kelas terbit. Pendaftaran batal tidak ditagih.'],
+  ['Pendapatan di analitik', 'Yang dibayar peserta Individual Wallet, ditambah harga katalog peserta Group dan Entitas Wallet. Corporate Wallet Rp 0.'],
   ['Selisih minus', 'Biaya Qubisa lebih besar dari pendapatan, misalnya karena ada kelas Corporate Wallet.'],
 ];
 // Tiga langkah pengisian, sama untuk Admin dan Vendor.
@@ -67,7 +67,7 @@ const STEP_SHOTS = (path, pick, last, send) => [
   ] },
   { title: 'Langkah 3: Kelas dan jadwal', path, prep: [pick, 'Kelas dan jadwal'], scroll: 'Akses publik', marks: [
     ['Pilih akses', 'Akses publik', 'Siapa yang boleh mendaftar.'],
-    ['Pilih metode pembayaran', 'Metode pembayaran', 'Siapa yang membayar. Wallet pembayar muncul bila Corporate atau Group Wallet.'],
+    ['Pilih metode pembayaran', 'Metode pembayaran', 'Siapa yang membayar. Wallet pembayar muncul bila Corporate, Group, atau Entitas Wallet.'],
     ['Lanjut', 'Lanjut', 'Ke langkah terakhir. Di sebelahnya tertulis jumlah isian yang masih kurang.'],
   ] },
   { title: `Langkah 4: ${last}`, path, prep: [pick, last], marks: [
@@ -83,7 +83,7 @@ export const A_QUBISA = {
   process: [
     ['Sistem', 'Memperbarui katalog Qubisa', 'Otomatis tiap hari', 'Bisa dipaksa lewat Perbarui sekarang.'],
     ['Admin Corpu', 'Memilih kursus dan mengisi kelas', 'Draft tersimpan otomatis', ''],
-    ['Admin Corpu', 'Klik Terbitkan', 'Kursus tampil ke peserta', 'Tidak perlu review. Biaya Corporate atau Group Wallet ditahan sampai disetujui.'],
+    ['Admin Corpu', 'Klik Terbitkan', 'Kursus tampil ke peserta', 'Tidak perlu review. Biaya Corporate, Group, atau Entitas Wallet ditahan sampai disetujui.'],
     ['Peserta', 'Mendaftar', 'Langsung didaftarkan ke Qubisa', 'Pendaftaran yang ditolak atau dibatalkan dikirim sebagai pembatalan (menunggu integrasi).'],
     ['Sistem', 'Menerima hasil dari Qubisa', 'Sertifikat dan learning hour tercatat', 'Bila tidak masuk, pakai Unggah manual di tab Peserta.'],
   ],
@@ -103,7 +103,8 @@ export const A_QUBISA = {
   rules: [
     ['Metode Individual Wallet', 'Peserta membayar harga katalog dari wallet pribadinya dan langsung terdaftar, kecuali Persetujuan admin dipilih Ya.'],
     ['Metode Corporate Wallet', 'Target Wajib Kelas wajib diisi dan pesertanya terdaftar otomatis. Biaya Qubisa × kuota ditahan, menunggu persetujuan Admin Corpu Pusat.'],
-    ['Metode Group Wallet', 'Biaya Qubisa × kuota ditahan. Pendaftaran disetujui approver GH/DH, lalu Admin Corpu.'],
+    ['Metode Group Wallet', 'Biaya Qubisa × kuota ditahan. Pendaftaran disetujui Admin Wallet Corpu Pusat, lalu Admin Corpu.'],
+    ['Metode Entitas Wallet', 'Biaya Qubisa × kuota ditahan dari wallet anak perusahaan. Hanya pegawai entitas itu; pendaftaran disetujui atasan peserta, lalu Admin Corpu entitas itu.'],
     ['Vendor yang mengajukan', 'Pengajuannya muncul di Antrean Review, bagian Kursus Qubisa dari Vendor. Cukup periksa isian LMS dan kelasnya.'],
     ['Vendor perlu izin', 'Buka Mitra → Vendor, ubah data Vendornya, lalu nyalakan Boleh kelola kursus Qubisa. Tanpa izin, Vendor hanya bisa melihat katalog.'],
     ['Ada kelas Qubisa yang belum dibuka', 'Klik Tambahkan di detail kursus. Data kursus tidak perlu diisi ulang.'],
