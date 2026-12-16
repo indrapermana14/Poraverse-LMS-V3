@@ -375,9 +375,11 @@ export function NotifDrawer({ opened, onClose, notifs, onOpen }) {
       padding={0}
       withCloseButton={false}
       zIndex={300}
-      styles={{ drawer: { display: 'flex', flexDirection: 'column' } }}
+      // Mantine membungkus isi dengan Drawer-body: dialah yang jadi kolom flex, supaya
+      // kepala panel tetap di atas dan hanya daftar pemberitahuan yang digulir.
+      styles={{ drawer: { display: 'flex', flexDirection: 'column' }, body: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } }}
     >
-      <Box p="md" sx={{ borderBottom: '1px solid #E4E8EE' }}>
+      <Box p="md" sx={{ borderBottom: '1px solid #E4E8EE', flexShrink: 0 }}>
         <Group position="apart" noWrap>
           <Box>
             <Text weight={700} size="lg">
@@ -414,7 +416,7 @@ export function NotifDrawer({ opened, onClose, notifs, onOpen }) {
         />
       </Box>
 
-      <Group position="apart" px="md" py={8} noWrap spacing="xs" sx={{ borderBottom: '1px solid #E4E8EE', minHeight: 44 }}>
+      <Group position="apart" px="md" py={8} noWrap spacing="xs" sx={{ borderBottom: '1px solid #E4E8EE', minHeight: 44, flexShrink: 0 }}>
         <Checkbox
           size="xs"
           checked={all}
@@ -440,7 +442,7 @@ export function NotifDrawer({ opened, onClose, notifs, onOpen }) {
         )}
       </Group>
 
-      <Box px="xs" py="xs" sx={{ flex: 1, overflowY: 'auto' }}>
+      <Box px="xs" py="xs" sx={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
         <Stack spacing={2}>
           {list.map((n) => (
             <NotifRow

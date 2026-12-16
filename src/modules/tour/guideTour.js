@@ -26,7 +26,8 @@ export function guideTour(topicId, ctx) {
   const topic = guideFor(role).topics.find((t) => t.id === topicId);
   if (!topic) return null;
   // Gambar yang perlu klik dulu (prep) dilewati: kliknya bisa membuat draft sungguhan.
-  const shots = topic.shots.filter((s) => inArea(role, s.path) && !(s.prep || []).some((p) => p !== 'Lewati'));
+  // Gambar dengan setup memakai data contoh khusus yang belum tentu ada di data pengguna.
+  const shots = topic.shots.filter((s) => inArea(role, s.path) && !s.setup && !(s.prep || []).some((p) => p !== 'Lewati'));
   const steps = shots.flatMap((s) => s.marks.map(([q, title, body]) => ({ path: ownCourse(s.path, ctx), target: { guide: q }, title, body })));
   const start = steps[0]?.path || (inArea(role, topic.path) ? ownCourse(topic.path, ctx) : undefined);
   const flow = topic.flow?.map(([who, what]) => `${who}: ${what}`).join(' → ');

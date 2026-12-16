@@ -437,8 +437,8 @@ function BatchOption({ k, active, mine, onClick, featured }) {
               </Badge>
             )}
             {mine && (
-              <Badge size="sm" color={ENROLLMENT_STATUS[mine.status].color} sx={{ textTransform: 'none' }}>
-                {mine.autoEnrolled ? 'Terdaftar otomatis' : ENROLLMENT_STATUS[mine.status].label}
+              <Badge size="sm" color={enrollmentWaitingStart(mine, k) ? 'cyan' : ENROLLMENT_STATUS[mine.status].color} sx={{ textTransform: 'none' }}>
+                {mine.autoEnrolled ? 'Terdaftar otomatis' : enrollmentWaitingStart(mine, k) ? 'Belum dimulai' : ENROLLMENT_STATUS[mine.status].label}
               </Badge>
             )}
           </Group>

@@ -12,7 +12,8 @@ import { ROLE_LABELS } from '@/data/seed';
 import { isPusatRole } from '@/data/rules';
 import BlobImage from '@/components/BlobImage';
 import { PageHeader, PageLoader, Surface } from '@/components/ui';
-import { Extra, Flow } from './GuidePage';
+import { Extra } from './GuidePage';
+import SwimLane from './SwimLane';
 import { PUSAT_ONLY } from './TutorialPage';
 
 const ACTORS = ['Anda', 'Peserta', 'Atasan', 'Vendor', 'Subcon', 'Admin', 'Superadmin', 'Sistem'];
@@ -195,7 +196,7 @@ function Editor({ row }) {
             <TextInput label="Tautan video" description="Opsional, diawali https://" placeholder="https://" value={c.video} onChange={(e) => set({ video: e.currentTarget.value.trim() })} error={err('video')} />
           </Stack>
         </Part>
-        <Part title="Alur singkat" desc="Siapa melakukan apa, dari awal sampai selesai." error={err('flow')}>
+        <Part title="Diagram alur" desc="Siapa melakukan apa, dari awal sampai selesai. Tampil sebagai diagram dengan satu jalur per pelaku. Bila diubah, diagram artikel memakai alur ini, menggantikan diagram proses bisnis bawaan." error={err('flow')}>
           <Stack spacing="xs">
             {c.flow.map(([who, label], i) => (
               <Group key={i} noWrap spacing="xs" align="flex-end">
@@ -280,7 +281,7 @@ function Editor({ row }) {
         <Text size="lg" color="dimmed" mb="md">
           {c.intro}
         </Text>
-        <Flow steps={c.flow} />
+        <SwimLane steps={(c.flow || []).filter(([who, label]) => who && label).map(([who, label]) => ({ who, label }))} label="Diagram alur" />
         <Extra topic={c} />
         {c.shots.map((s, i) => (
           <Box key={i} mt="lg">

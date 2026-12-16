@@ -50,7 +50,7 @@ const tableSx = {
 const EMPTY = { name: '', pic: '', email: '', phone: '', field: '', entityId: null, vendorId: null, type: null, validFrom: null, validUntil: null, noEnd: false, qubisa: false };
 const toDate = (x) => (x ? dayjs(x).toDate() : null);
 const toIso = (d) => (d ? dayjs(d).format('YYYY-MM-DD') : null);
-// Filter periode: masa berlaku Vendor beririsan dengan periode. Subcon ikut Vendor induknya.
+// Filter periode: masa berlaku mitra beririsan dengan periode. Subcon tanpa masa berlaku (data lama) ikut Vendor induknya.
 const inPeriod = (v, range) => {
   if (!range?.[0] || !range?.[1] || !v) return true;
   if (!v.validFrom) return true;
@@ -516,9 +516,9 @@ export default function Partners({ kind, mode = 'admin' }) {
           />
         )}
         <PeriodPicker
-          aria-label={isVendorKind ? 'Periode masa berlaku' : 'Periode masa berlaku Vendor induk'}
+          aria-label="Periode masa berlaku"
           placeholder="Semua periode"
-          title={isVendorKind ? 'Vendor yang masa berlakunya mencakup periode ini' : 'Subcon yang Vendor induknya berlaku pada periode ini'}
+          title={`${isVendorKind ? 'Vendor' : 'Subcon'} yang masa berlakunya mencakup periode ini`}
           value={range}
           onChange={setRange}
           clearable
@@ -536,7 +536,7 @@ export default function Partners({ kind, mode = 'admin' }) {
         {list.length === 0 ? (
           <EmptyState
             title={range[0] || q || card || type ? `Tidak ada ${isVendorKind ? 'Vendor' : 'Subcon'} yang cocok` : `Belum ada ${isVendorKind ? 'Vendor' : 'Subcon'}`}
-            body={range[0] ? `Coba ubah periode${isVendorKind ? ' masa berlaku' : ''}, kata kunci, atau saringan lain.` : undefined}
+            body={range[0] ? 'Coba ubah periode masa berlaku, kata kunci, atau saringan lain.' : undefined}
           />
         ) : (
           <Table verticalSpacing={12} horizontalSpacing={18} highlightOnHover sx={tableSx}>
