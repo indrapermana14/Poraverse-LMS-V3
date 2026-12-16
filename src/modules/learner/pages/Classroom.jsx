@@ -52,6 +52,7 @@ import {
   certificateStatus,
   classTotalMinutes,
   enrollmentProgress,
+  enrollmentWaitingStart,
   gradedTests,
   needsGrading,
   postTestAttemptsLeft,
@@ -748,6 +749,34 @@ export default function Classroom() {
           <Button mt="lg" variant="default" onClick={() => navigate('/belajar')}>
             Kembali ke beranda
           </Button>
+        </Surface>
+      </Container>
+    );
+  }
+
+  // Ruang belajar terkunci sampai tanggal mulai kelas (keputusan user 2026-12-16).
+  if (enrollmentWaitingStart(enr, cls)) {
+    return (
+      <Container size={720}>
+        <TravelLetterBar enr={enr} />
+        <Surface p="xl" sx={{ textAlign: 'center' }}>
+          <ThemeIcon size={60} radius={60} color="cyan" variant="light" mx="auto">
+            <IconHourglass size={30} />
+          </ThemeIcon>
+          <Text weight={700} size="xl" mt="md">
+            Kelas belum dimulai
+          </Text>
+          <Text color="dimmed" mt={6}>
+            Anda sudah terdaftar di {cls.name}. Ruang belajar, termasuk pre-test, dibuka saat kelas dimulai pada {formatDate(cls.startDate)}.
+          </Text>
+          <Group position="center" mt="lg">
+            <Button variant="default" onClick={() => navigate('/belajar')}>
+              Kembali ke beranda
+            </Button>
+            <Button variant="light" onClick={() => navigate(`/belajar/kursus/${cls.courseId}`)}>
+              Lihat kursus
+            </Button>
+          </Group>
         </Surface>
       </Container>
     );

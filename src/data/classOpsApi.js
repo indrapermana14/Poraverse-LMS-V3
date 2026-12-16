@@ -5,7 +5,8 @@
 // - Wallet: tidak ada aturan baru (BPO belum mengonfirmasi). Semua potongan,
 //   tahanan, dan pengembalian saldo memakai pola yang sudah ada di api.js
 //   (`enroll`, `decideEnrollment`) dan salesClose.js; bagian yang aturannya
-//   belum ada diberi tanda TAFSIRAN di bawah.
+//   belum ada diberi tanda TAFSIRAN di bawah. Keluarkan peserta: Individual
+//   Wallet dikembalikan penuh (keputusan user 2026-12-16).
 // Berkas ini sengaja tidak mengimpor api.js supaya tidak ada impor melingkar.
 import dayjs from 'dayjs';
 import { loadDb, mutate, uid } from './db';
@@ -134,8 +135,8 @@ function refundPreview(db, enr, cls) {
   const paid = personalPaid(db, enr);
   if (COMPANY_PAID.includes(cls.paymentMethod)) return { amount: 0, text: `Peserta tidak membayar. Biaya kelas dari ${methodName(cls)} tidak berubah.` };
   if (!paid) return { amount: 0, text: 'Peserta tidak membayar untuk kelas ini, jadi tidak ada saldo yang dikembalikan.' };
-  if (ended(cls)) return { amount: 0, text: `Kelas sudah selesai: pembayaran ${rupiah(paid)} tidak dikembalikan.` };
-  return { amount: paid, text: `Saldo ${rupiah(paid)} dikembalikan ke Individual Wallet peserta.` };
+  // Keputusan user 2026-12-16: pembayaran Individual Wallet dikembalikan penuh, juga setelah kelas mulai atau lewat tanggalnya.
+  return { amount: paid, text: `Saldo ${rupiah(paid)} dikembalikan penuh ke Individual Wallet peserta.` };
 }
 
 export async function getClassRoster({ scope, classId }) {
@@ -303,9 +304,8 @@ export async function removeParticipant({ scope, by = null, enrollmentId, reason
     if (text.length < MIN_REASON) fail(`Tuliskan alasan mengeluarkan peserta, minimal ${MIN_REASON} huruf.`);
     const at = now();
     const p = personOf(enr.userId);
-    // Pengembalian mengikuti pola yang ada: pembayaran Individual Wallet dikembalikan penuh
-    // (decideEnrollment, salesClose). TAFSIRAN (aturan belum ada): kelas yang sudah selesai
-    // tidak mengembalikan saldo, searah dengan catatan user 2026-12-09 untuk wallet kelas.
+    // Keputusan user 2026-12-16: Individual Wallet dikembalikan penuh; Corporate, Group,
+    // dan Entitas Wallet tidak ada pengembalian (anggarannya akumulasi seluruh rangkaian kursus).
     const refund = refundPreview(db, enr, cls).amount;
     if (refund > 0) refundPersonal(db, enr, cls, course.title, refund, 'Pengembalian, dikeluarkan dari kelas', at);
     Object.assign(enr, { status: 'CANCELLED', cancelledAt: at, cancelReason: `Dikeluarkan dari kelas: ${text}`, removal: { kind: 'REMOVED', reason: text, by, actor: actorTitle(scope), at, refund } });

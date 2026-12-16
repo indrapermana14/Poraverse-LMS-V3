@@ -8,6 +8,7 @@ import { PAYMENT_METHODS } from '@/data/classOptions';
 import { CertDetailModal, claimedMinutes, isClaim } from '@/modules/certificate/CertDialogs';
 import { EmptyState, PageHeader, PageLoader, Surface } from '@/components/ui';
 import { WalletPaymentsTable } from '@/modules/wallet/WalletPayments';
+import { useDecideDecline, useDeclineRequests } from '@/data/enrollCancelHooks';
 
 // Lebar minimum: kolom kelas/peserta tidak terhimpit; sisanya digulir ke samping.
 const tableSx = {
@@ -53,6 +54,111 @@ function RejectModal({ enr, topup, onClose }) {
   );
 }
 
+// Penolakan kursus wajib dari peserta (kelas Individual Wallet, keputusan user 2026-12-16).
+function DeclineSection() {
+  const { data = [] } = useDeclineRequests();
+  const decide = useDecideDecline();
+  const [rejecting, setRejecting] = useState(null);
+  const [reason, setReason] = useState('');
+  const close = () => {
+    setReason('');
+    setRejecting(null);
+  };
+  return (
+    <Box>
+      <Text id="penolakan" weight={700} size="lg" mb={2}>
+        Penolakan kursus wajib
+      </Text>
+      <Text size="sm" color="dimmed" mb="sm">
+        Diajukan peserta sebelum kelas Individual Wallet yang wajib untuknya dimulai. Bila disetujui, pendaftaran dibatalkan dan saldo yang dibayar dikembalikan penuh. Selama menunggu, peserta tetap terdaftar.
+      </Text>
+      <Surface p={0} sx={{ overflowX: 'auto' }}>
+        {data.length === 0 ? (
+          <EmptyState title="Tidak ada penolakan kursus wajib yang menunggu" />
+        ) : (
+          <Table verticalSpacing={14} horizontalSpacing={20} sx={tableSx}>
+            <thead>
+              <tr>
+                <th>Peserta</th>
+                <th>Kursus dan kelas</th>
+                <th>Alasan</th>
+                <th>Saldo dikembalikan</th>
+                <th style={{ width: 200 }} />
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((r) => (
+                <tr key={r.id}>
+                  <td>
+                    <Text size="sm" weight={600}>
+                      {r.user.name}
+                    </Text>
+                    <Text size="xs" color="dimmed">
+                      {r.user.nipp} · {r.entityName} · {formatDateTime(r.at)}
+                    </Text>
+                  </td>
+                  <td>
+                    <Text size="sm">{r.course.title}</Text>
+                    <Text size="xs" color="dimmed">
+                      {r.cls.name} · {formatDateRange(r.cls.startDate, r.cls.endDate, !!r.cls.noEndDate)}
+                    </Text>
+                  </td>
+                  <td>
+                    <Text size="sm" color="dimmed" lineClamp={3}>
+                      {r.reason}
+                    </Text>
+                  </td>
+                  <td>
+                    <Text size="sm" weight={600}>
+                      {r.refund > 0 ? rupiahPlain(r.refund) : 'Tanpa biaya'}
+                    </Text>
+                  </td>
+                  <td>
+                    <Group spacing={8} position="right" noWrap>
+                      <Button size="xs" variant="default" onClick={() => setRejecting(r)}>
+                        Tolak
+                      </Button>
+                      <Button size="xs" loading={decide.isLoading && decide.variables?.id === r.id && decide.variables?.approve} onClick={() => decide.mutate({ id: r.id, approve: true })}>
+                        Setujui
+                      </Button>
+                    </Group>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </Surface>
+      <Modal opened={!!rejecting} onClose={close} centered radius="md" title={<Text weight={700}>Tolak pengajuan penolakan?</Text>}>
+        <Text size="sm" mb="sm">
+          {rejecting?.user.name} · {rejecting?.course.title}
+        </Text>
+        <Text size="sm" color="dimmed" mb="sm">
+          Peserta tetap terdaftar di kelas wajib ini.
+        </Text>
+        <Textarea
+          label="Alasan"
+          description="Minimal 10 huruf. Dikirim sebagai notifikasi ke peserta."
+          withAsterisk
+          autosize
+          minRows={3}
+          placeholder="Mis. kursus ini wajib untuk semua petugas operasional tahun ini"
+          value={reason}
+          onChange={(e) => setReason(e.currentTarget.value)}
+        />
+        <Group position="right" mt="lg">
+          <Button variant="default" onClick={close}>
+            Batal
+          </Button>
+          <Button color="red" loading={decide.isLoading} disabled={reason.trim().length < 10} onClick={() => decide.mutate({ id: rejecting.id, approve: false, reason }, { onSuccess: close })}>
+            Tolak pengajuan
+          </Button>
+        </Group>
+      </Modal>
+    </Box>
+  );
+}
+
 export default function Approvals() {
   const [params, setParams] = useSearchParams();
   // ?sertifikat=<id> dari notifikasi langsung membuka pemeriksaannya.
@@ -71,7 +177,7 @@ export default function Approvals() {
     <>
       <PageHeader
         title="Persetujuan Peserta"
-        subtitle="Pembayaran kelas dari wallet, klaim Learning Hour, pengajuan lama peserta di luar wajib kelas, dan top up wallet"
+        subtitle="Pembayaran kelas dari wallet, klaim Learning Hour, pengajuan lama peserta di luar wajib kelas, penolakan kursus wajib, dan top up wallet"
       />
       <RejectModal enr={rejecting} onClose={() => setRejecting(null)} />
       <RejectModal topup={rejectingTop} onClose={() => setRejectingTop(null)} />
@@ -255,6 +361,8 @@ export default function Approvals() {
             )}
           </Surface>
         </Box>
+
+        <DeclineSection />
 
         <Box>
           <Text id="topup" weight={700} size="lg" mb="sm">

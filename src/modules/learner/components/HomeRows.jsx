@@ -1,12 +1,13 @@
 // Baris beranda peserta bergaya katalog streaming (catatan user 2026-11-18):
 // satu judul, kartu yang bisa digeser, dan "Lihat semua" ke Jelajah.
+import CancelEnrollment from './CancelEnrollment';
 import { Badge, Box, Button, Group, Paper, Stack, Text } from '@mantine/core';
 import { IconCalendar, IconCertificate, IconChevronRight, IconPlayerPlay } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import { LEVELS } from '@/data/seed';
 import { useLearnerCourses, useMyEnrollments } from '@/data/hooks';
-import { ENROLLMENT_STATUS, buildSteps } from '@/data/rules';
-import { formatDateRange } from '@/data/format';
+import { ENROLLMENT_STATUS, buildSteps, enrollmentWaitingStart } from '@/data/rules';
+import { formatDate, formatDateRange } from '@/data/format';
 import { CoverArt } from '@/components/ui';
 import { CourseCard } from './LearnerUI';
 import { QubisaTag } from '@/modules/qubisa/QubisaBits';
@@ -84,16 +85,26 @@ export function MyCourseCard({ enr }) {
   const navigate = useNavigate();
   const st = ENROLLMENT_STATUS[enr.status];
   const certs = (enr.certificates || []).length;
-  const open = enr.status === 'ONGOING' || enr.status === 'COMPLETED';
+  // Sebelum tanggal mulai kelas ruang belajar masih terkunci.
+  const waiting = enrollmentWaitingStart(enr);
+  const open = (enr.status === 'ONGOING' && !waiting) || enr.status === 'COMPLETED';
   // Seperti "lanjutkan" di Coursera: tunjukkan materi berikutnya, tanpa progress bar.
-  const next = enr.status === 'ONGOING' && enr.cls ? buildSteps(enr, enr.cls).find((s) => s.status === 'current') : null;
+  const next = enr.status === 'ONGOING' && !waiting && enr.cls ? buildSteps(enr, enr.cls).find((s) => s.status === 'current') : null;
   return (
-    <Paper sx={{ border: '1px solid #E4E8EE', borderRadius: 16, overflow: 'hidden', display: 'flex', flexDirection: 'column', height: '100%' }}>
+    // Klik kartu membuka detail kursus; tombol di dalamnya menjalankan aksinya sendiri.
+    <Paper
+      role="link"
+      tabIndex={0}
+      aria-label={`Buka detail kursus ${enr.course.title}`}
+      onClick={() => navigate(`/belajar/kursus/${enr.courseId}`)}
+      onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && navigate(`/belajar/kursus/${enr.courseId}`)}
+      sx={{ border: '1px solid #E4E8EE', borderRadius: 16, overflow: 'hidden', display: 'flex', flexDirection: 'column', height: '100%', cursor: 'pointer', transition: 'box-shadow 150ms, border-color 150ms', '&:hover': { borderColor: '#C5D3E3', boxShadow: '0 4px 14px rgba(16, 24, 40, 0.08)' } }}
+    >
       <CoverArt cover={enr.course.cover} image={enr.cls?.images?.[0]?.dataUrl} title={enr.cls?.images?.length ? undefined : enr.course.title} height={110} radius={0} label={enr.course.category} />
       <Stack spacing={6} p="md" sx={{ flex: 1, flexGrow: '1 !important' }}>
         <Group spacing={6}>
-          <Badge size="sm" color={st.color} variant="light" sx={{ textTransform: 'none' }}>
-            {enr.autoEnrolled && enr.status === 'ONGOING' ? 'Terdaftar otomatis' : st.label}
+          <Badge size="sm" color={waiting ? 'cyan' : st.color} variant="light" sx={{ textTransform: 'none' }}>
+            {waiting ? 'Belum dimulai' : enr.autoEnrolled && enr.status === 'ONGOING' ? 'Terdaftar otomatis' : st.label}
           </Badge>
           {enr.assigned && (
             <Badge size="sm" color="orange" variant="light" sx={{ textTransform: 'none' }}>
@@ -125,9 +136,13 @@ export function MyCourseCard({ enr }) {
             </Text>
           </Group>
         )}
-        <Button mt="auto" size="xs" variant={enr.status === 'ONGOING' ? 'filled' : 'default'} disabled={!open} onClick={() => navigate(`/belajar/kelas/${enr.id}`)}>
-          {enr.status === 'COMPLETED' ? 'Lihat hasil' : enr.status === 'ONGOING' ? (next ? 'Lanjutkan' : 'Masuk ruang belajar') : 'Menunggu persetujuan'}
+        <Button mt="auto" size="xs" variant={open && enr.status === 'ONGOING' ? 'filled' : 'default'} disabled={!open} onClick={(e) => { e.stopPropagation(); navigate(`/belajar/kelas/${enr.id}`); }}>
+          {enr.status === 'COMPLETED' ? 'Lihat hasil' : waiting ? `Dibuka ${formatDate(enr.cls.startDate)}` : enr.status === 'ONGOING' ? (next ? 'Lanjutkan' : 'Masuk ruang belajar') : 'Menunggu persetujuan'}
         </Button>
+        {/* Klik di tombol dan dialog pembatalan tidak ikut membuka detail kursus. */}
+        <Box onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} sx={{ display: 'flex', flexDirection: 'column' }}>
+          <CancelEnrollment enr={enr} compact />
+        </Box>
       </Stack>
     </Paper>
   );

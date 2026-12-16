@@ -821,7 +821,8 @@ export default function PortalHome() {
     .filter((e) => !['REJECTED', 'CANCELLED'].includes(e.status) && e.cls?.startDate)
     .flatMap((e) => {
       // Kelas yang sudah bisa dibuka menuju ruang belajar; yang belum, ke halaman kursus.
-      const link = ['ONGOING', 'COMPLETED'].includes(e.status) ? `/belajar/kelas/${e.id}` : `/belajar/kursus/${e.courseId}`;
+      const open = e.status === 'COMPLETED' || (e.status === 'ONGOING' && e.cls.startDate <= dayjs().format('YYYY-MM-DD'));
+      const link = open ? `/belajar/kelas/${e.id}` : `/belajar/kursus/${e.courseId}`;
       return [
         { id: `lrn-s-${e.id}`, date: dayjs(e.cls.startDate).format('YYYY-MM-DD'), title: `Mulai: ${e.course.title}`, type: 'learning', link },
         ...(e.cls.endDate ? [{ id: `lrn-e-${e.id}`, date: dayjs(e.cls.endDate).format('YYYY-MM-DD'), title: `Berakhir: ${e.course.title}`, type: 'learning', link }] : []),
