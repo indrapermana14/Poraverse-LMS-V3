@@ -10,7 +10,7 @@ import { OPEN_STATUS, PRIORITIES, TICKET_CATEGORIES, TICKET_MODULES, TICKET_STAT
 import { formatDateTime } from '@/data/format';
 import { entityName, isPusatRole } from '@/data/rules';
 import { MIN_REASON } from '@/data/notify';
-import { downloadCsv } from '@/components/download';
+import { downloadExcel } from '@/components/download';
 import { EmptyState, InfoRow, PageLoader, Surface } from '@/components/ui';
 import { AttachButton, Conversation, EmailList, FileList, SlaBar, TicketProgress, TicketStatus, slaText } from './TicketBits';
 
@@ -240,7 +240,7 @@ export default function TicketInbox({ onFaq }) {
   const active = Object.values(f).filter(Boolean).length;
   const companies = [...new Set(all.map((t) => t.reporter.entityId))];
   const csv = () =>
-    downloadCsv(
+    downloadExcel(
       ['Nomor', 'Status', 'Kategori', 'Modul', 'Judul', 'Deskripsi', 'Pelapor', 'NIPP/ID', 'Unit/perusahaan', 'Company', 'Prioritas', 'PIC', 'Dibuat', 'Tenggat', 'SLA', 'Selesai', 'Nilai'],
       list.map((t) => [t.no, ticketStatusLabel(t.status), TICKET_CATEGORIES[t.category].label, t.module, t.title, t.desc, t.reporter.name, t.reporter.nipp, t.reporter.org, entityName(t.reporter.entityId), PRIORITIES[t.priority] || '-', t.pic?.name || '-', formatDateTime(t.createdAt), formatDateTime(t.sla.due), OPEN_STATUS.includes(t.status) ? slaText(t) : t.sla.late ? 'Lewat SLA' : 'Sesuai SLA', t.doneAt ? formatDateTime(t.doneAt) : '-', t.rating || '-']),
       'Tiket bantuan LMS',
@@ -267,7 +267,7 @@ export default function TicketInbox({ onFaq }) {
             Dashboard
           </Button>
           <Button variant="default" size="sm" leftIcon={<IconDownload size={16} />} disabled={!list.length} onClick={csv}>
-            Export CSV
+            Unduh Excel
           </Button>
           <Button size="sm" leftIcon={<IconPlus size={16} />} component={Link} to="/crpu/tiket">
             Buat Tiket

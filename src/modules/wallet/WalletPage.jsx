@@ -51,7 +51,7 @@ import { entityById, entityTree, isPusatRole } from '@/data/rules';
 import { defaultWalletName } from '@/data/walletBudget';
 import { formatDate, formatDateTime, rupiahPlain } from '@/data/format';
 import { EmptyState, PageHeader, PageLoader, SegmentTabs, StatCard, Surface } from '@/components/ui';
-import { downloadCsv } from '@/components/download';
+import { downloadExcel } from '@/components/download';
 import { BALANCE_MODES, WALLET_TX_STATUS } from '@/data/opsApi';
 import { WalletPaymentsTable } from './WalletPayments';
 import BudgetCard from './BudgetCard';
@@ -74,7 +74,7 @@ const StatusBadge = ({ status }) => (
 );
 
 function eStatement(wallets, name) {
-  downloadCsv(
+  downloadExcel(
     ['Wallet', 'Jenis', 'Tanggal', 'Transaksi', 'Jumlah (Rp)', 'Kursus', 'Kelas', 'Requester', 'Approver', 'Catatan'],
     wallets.flatMap((w) =>
       w.transactions.map((t) => [w.name, WALLET_TYPES[w.type]?.label, formatDateTime(t.at), WALLET_TX_TYPES[t.type]?.label, WALLET_TX_TYPES[t.type]?.sign * t.amount, t.courseTitle || '-', t.className || '-', t.requester || '-', t.approver || '-', t.note || '-']),
@@ -784,7 +784,7 @@ function IndividualTab({ scope }) {
           <Button
             variant="default"
             leftIcon={<IconDownload size={16} />}
-            onClick={() => downloadCsv(['Nama', 'NIPP', 'Unit kerja', 'Entitas', 'Saldo (Rp)', 'Terpakai tahun ini (Rp)', 'Hangus pada reset terakhir (Rp)'], rows.map((r) => [r.name, r.nipp, r.org, r.entityName, r.balance, r.spent, r.expiredLast]), 'e-statement-individual-wallet')}
+            onClick={() => downloadExcel(['Nama', 'NIPP', 'Unit kerja', 'Entitas', 'Saldo (Rp)', 'Terpakai tahun ini (Rp)', 'Hangus pada reset terakhir (Rp)'], rows.map((r) => [r.name, r.nipp, r.org, r.entityName, r.balance, r.spent, r.expiredLast]), 'e-statement-individual-wallet')}
           >
             Unduh e-statement
           </Button>

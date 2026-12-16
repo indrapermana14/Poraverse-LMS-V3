@@ -1,33 +1,43 @@
-import { csvCell, risky } from '@/data/sheetSafe';
+// Unduh data sebagai berkas Excel (.xlsx) memakai write-excel-file (disetujui
+// 2026-12-15). Semua tombol unduh data memakai berkas ini; unduhan CSV dihapus
+// (catatan user 2026-12-16). Templat impor yang diunggah kembali tetap CSV.
+export const slugify = (t) => String(t || 'data').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'data';
 
-// Unduh data tabel sebagai CSV (pemisah ";" untuk Excel berbahasa Indonesia)
-// atau Excel (.xls berbasis tabel HTML, tanpa library).
-const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-export const slugify = (t) => String(t || 'data').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+const HEAD_STYLE = { fontWeight: 'bold', backgroundColor: '#E8F1FB' };
 
-function save(content, type, name) {
-  const el = document.createElement('a');
-  el.href = URL.createObjectURL(new Blob([content], { type }));
-  el.download = name;
-  document.body.appendChild(el);
-  el.click();
-  el.remove();
-  setTimeout(() => URL.revokeObjectURL(el.href), 1000);
+// Angka tetap angka supaya bisa dijumlah di Excel. Teks (termasuk NIPP dan nomor yang
+// diawali nol) tetap teks; di .xlsx teks tidak pernah dijalankan sebagai rumus.
+const cellOf = (v) => (typeof v === 'number' && Number.isFinite(v) ? { value: v, type: Number } : { value: v === null || v === undefined ? '' : String(v), type: String });
+
+// Nama sheet: maks. 31 huruf, tanpa []:*?/\, dan tidak boleh kembar.
+function sheetName(t, used) {
+  const base = String(t || 'Data').replace(/[[\]:*?/\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 31) || 'Data';
+  let name = base;
+  for (let i = 2; used.has(name.toLowerCase()); i += 1) name = `${base.slice(0, 31 - `(${i})`.length - 1)} (${i})`;
+  used.add(name.toLowerCase());
+  return name;
 }
 
-export function downloadCsv(head, rows, fileName) {
-  const lines = [head.map(csvCell).join(';'), ...rows.map((r) => r.map(csvCell).join(';'))];
-  save(`﻿${lines.join('\r\n')}`, 'text/csv;charset=utf-8', `${slugify(fileName)}.csv`);
+const width = (h, rows, i) => Math.min(50, Math.max(10, String(h).length + 2, ...rows.slice(0, 300).map((r) => String(r[i] ?? '').length + 2)));
+
+// sheets: [{ name, title?, note?, head: string[], rows: any[][] }]. Satu berkas, satu sheet per kumpulan data.
+export async function downloadWorkbook(fileName, sheets) {
+  const { default: writeExcelFile } = await import('write-excel-file/browser');
+  const used = new Set();
+  const list = (sheets.length ? sheets : [{ name: 'Data', head: [], rows: [] }]).map((s) => {
+    const pre = [s.title && [{ value: String(s.title), type: String, fontWeight: 'bold' }], s.note && [{ value: String(s.note), type: String }]].filter(Boolean);
+    if (pre.length) pre.push([null]);
+    return {
+      sheet: sheetName(s.name, used),
+      data: [...pre, s.head.map((h) => ({ value: String(h), type: String, ...HEAD_STYLE })), ...s.rows.map((r) => r.map(cellOf))],
+      columns: s.head.map((h, i) => ({ width: width(h, s.rows, i) })),
+      stickyRowsCount: pre.length + 1,
+    };
+  });
+  await writeExcelFile(list).toFile(`${slugify(fileName)}.xlsx`);
 }
 
-// Angka ditulis lewat x:num supaya Excel berbahasa Indonesia tidak membaca 3.5 sebagai
-// tanggal; deretan angka seperti NIPP tetap teks supaya nol di depan tidak hilang.
-const cell = (c) =>
-  typeof c === 'number' ? `<td x:num="${c}">${String(c).replace('.', ',')}</td>` : `<td${/^\d+$/.test(c) || risky(c) ? ` style="mso-number-format:'\\@'"` : ''}>${esc(c)}</td>`;
-
-export function downloadXls(head, rows, fileName, title) {
-  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body>
-${title ? `<h3>${esc(title)}</h3>` : ''}<table border="1" cellpadding="4"><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr>
-${rows.map((r) => `<tr>${r.map(cell).join('')}</tr>`).join('')}</table></body></html>`;
-  save(html, 'application/vnd.ms-excel;charset=utf-8', `${slugify(fileName)}.xls`);
+// Satu tabel. title (opsional) ditulis di baris pertama, mis. nama laporan dan periodenya.
+export function downloadExcel(head, rows, fileName, title) {
+  return downloadWorkbook(fileName, [{ name: 'Data', title, head, rows }]);
 }

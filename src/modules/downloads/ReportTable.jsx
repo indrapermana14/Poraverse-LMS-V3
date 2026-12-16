@@ -1,5 +1,5 @@
 // Tabel laporan (Fase 3, catatan user no. 15): kolom bisa dipilih, baris bisa
-// dicentang, paginasi, dan unduh Excel/CSV untuk baris terpilih atau semua
+// dicentang, paginasi, dan unduh Excel untuk baris terpilih atau semua
 // hasil filter.
 import { useEffect, useMemo, useState } from 'react';
 import dayjs from 'dayjs';
@@ -30,14 +30,13 @@ export default function ReportTable({ title, columns, rows }) {
   const allOnPage = shown.length > 0 && shown.every((r) => picked.includes(r.id));
   const togglePage = (on) => setPicked((p) => (on ? [...new Set([...p, ...shown.map((r) => r.id)])] : p.filter((id) => !shown.some((r) => r.id === id))));
   const value = (c, r) => (c.value ? c.value(r) : r[c.key]);
-  const download = (format, onlyPicked) =>
+  const download = (onlyPicked) =>
     exportTable({
       // Tanggal lokal (WIB), bukan UTC.
       title: `${title} ${dayjs().format('YYYY-MM-DD')}`,
       // Kolom aksi (tombol) tidak ikut diunduh.
       columns: visible.filter((c) => !c.noExport).map((c) => ({ key: c.key, label: c.label, value: (r) => value(c, r) })),
       rows: onlyPicked ? rows.filter((r) => picked.includes(r.id)) : rows,
-      format,
     });
 
   return (
@@ -70,16 +69,12 @@ export default function ReportTable({ title, columns, rows }) {
             </Menu.Target>
             <Menu.Dropdown>
               <Menu.Label>{picked.length ? `${picked.length} baris dipilih` : 'Belum ada baris dipilih'}</Menu.Label>
-              <Menu.Item disabled={!picked.length} onClick={() => download('xls', true)}>
+              <Menu.Item disabled={!picked.length} onClick={() => download(true)}>
                 Excel · baris dipilih
-              </Menu.Item>
-              <Menu.Item disabled={!picked.length} onClick={() => download('csv', true)}>
-                CSV · baris dipilih
               </Menu.Item>
               <Menu.Divider />
               <Menu.Label>Semua hasil filter ({rows.length})</Menu.Label>
-              <Menu.Item onClick={() => download('xls', false)}>Excel · semua</Menu.Item>
-              <Menu.Item onClick={() => download('csv', false)}>CSV · semua</Menu.Item>
+              <Menu.Item onClick={() => download(false)}>Excel · semua</Menu.Item>
             </Menu.Dropdown>
           </Menu>
         </Group>

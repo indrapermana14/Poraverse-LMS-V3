@@ -1,16 +1,16 @@
 import { Badge, Box, Button, Group, Loader, Menu, Modal, Paper, Progress, SimpleGrid, Stack, Text, ThemeIcon } from '@mantine/core';
 import { showNotification } from '@mantine/notifications';
-import { IconAward, IconChartBar, IconChartPie, IconCircleCheck, IconDownload, IconExternalLink, IconFileSpreadsheet, IconFileTypeCsv, IconFileTypePdf, IconSparkles, IconUsers } from '@tabler/icons-react';
+import { IconAward, IconChartBar, IconChartPie, IconCircleCheck, IconDownload, IconExternalLink, IconFileSpreadsheet, IconFileTypePdf, IconSparkles, IconUsers } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import { useAssessment } from '@/data/hooks';
 import { formatDate } from '@/data/format';
 import { ASSESSMENT_STATUS } from '@/data/assessmentApi';
 import { DistributionBars, DonutChart, analyticsOf, predicate, questionStats } from './AssessmentBits';
-import { exportCsv, exportExcel, exportPdf } from './assessmentExport';
+import { exportAnswers, exportExcel, exportPdf } from './assessmentExport';
 
 const BAR_COLORS = ['pelindo', 'blue', 'cyan', 'indigo', 'teal', 'grape'];
 
-// Tombol unduh: laporan Excel, PDF, atau data mentah CSV.
+// Tombol unduh: laporan Excel, PDF, atau data jawaban (Excel).
 export function DownloadMenu({ a, label = 'Download laporan', variant = 'default', size = 'sm' }) {
   const none = !a?.responses?.length;
   return (
@@ -33,8 +33,8 @@ export function DownloadMenu({ a, label = 'Download laporan', variant = 'default
         >
           Laporan PDF (cetak)
         </Menu.Item>
-        <Menu.Item icon={<IconFileTypeCsv size={16} />} disabled={none} onClick={() => exportCsv(a)}>
-          Data jawaban (.csv)
+        <Menu.Item icon={<IconFileSpreadsheet size={16} />} disabled={none} onClick={() => exportAnswers(a)}>
+          Data jawaban (Excel)
         </Menu.Item>
       </Menu.Dropdown>
     </Menu>

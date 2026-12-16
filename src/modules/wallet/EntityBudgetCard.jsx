@@ -13,7 +13,7 @@ import { WALLET_TX_STATUS, canManageWallet } from '@/data/opsApi';
 import { txYear } from '@/data/walletBudget';
 import { formatDateTime, rupiahPlain } from '@/data/format';
 import { Surface } from '@/components/ui';
-import { downloadCsv } from '@/components/download';
+import { downloadExcel } from '@/components/download';
 import { rpShort } from './walletBits';
 
 const Money = ({ value, color, weight }) => (
@@ -48,7 +48,7 @@ export default function EntityBudgetCard({ scope, onOpen }) {
   // Saringan entitas berlaku untuk tabel dan berkas Unduh laporan.
   const rows = all.filter((r) => !entity || r.entityId === entity);
   const download = () =>
-    downloadCsv(['Tahun anggaran', 'Waktu', 'Entitas', 'Wallet', 'Transaksi', 'Status', 'Saldo masuk (Rp)', 'Saldo keluar (Rp)', 'Kursus', 'Kelas', 'Oleh', 'Catatan'], txRows(wallets.filter((w) => !entity || w.entityId === entity), b.year), `laporan-saldo-entitas-wallet-${b.year}`);
+    downloadExcel(['Tahun anggaran', 'Waktu', 'Entitas', 'Wallet', 'Transaksi', 'Status', 'Saldo masuk (Rp)', 'Saldo keluar (Rp)', 'Kursus', 'Kelas', 'Oleh', 'Catatan'], txRows(wallets.filter((w) => !entity || w.entityId === entity), b.year), `laporan-saldo-entitas-wallet-${b.year}`);
   return (
     <Surface mb="lg" p={0}>
       <Group p="md" pb="xs" position="apart" align="flex-start" noWrap>

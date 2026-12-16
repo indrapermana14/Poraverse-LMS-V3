@@ -39,3 +39,31 @@ export function applyVendorExpiry(db, today = new Date()) {
   return changed;
 }
 
+
+// Masa berlaku Subcon (catatan user 2026-12-16). Subcon hanya Aktif/Nonaktif, jadi
+// yang habis masa berlakunya otomatis Nonaktif; Vendor induk dan Admin diberi tahu.
+export function applySubconExpiry(db, today = new Date()) {
+  let changed = false;
+  (db.subcons || []).forEach((s) => {
+    if (s.status !== 'ACTIVE') return;
+    const left = vendorDaysLeft(s, today);
+    if (left === null || left >= 0) return;
+    s.status = 'INACTIVE';
+    s.statusReason = 'Masa berlaku habis';
+    s.expiredBySystem = true;
+    const v = (db.vendors || []).find((x) => x.id === s.vendorId);
+    const p = (n) => String(n).padStart(2, '0');
+    const at = `${today.getFullYear()}-${p(today.getMonth() + 1)}-${p(today.getDate())}T${p(today.getHours())}:${p(today.getMinutes())}:${p(today.getSeconds())}`;
+    const [y, mo, d] = s.validUntil.split('-');
+    const end = `${Number(d)} ${['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][Number(mo) - 1]} ${y}`;
+    const reason = `Masa berlaku berakhir ${end}. Tugas yang sudah ada tetap berjalan; Subcon bisa dipilih lagi setelah tanggal berakhir diperpanjang.`;
+    const base = { at, state: {}, category: 'MITRA', subject: s.name, reason, from: 'Sistem' };
+    db.notifications = [
+      { ...base, id: `nt-sub-exp-${s.id}-${s.validUntil}`, to: `vendor:${s.vendorId}`, title: 'Subcon dinonaktifkan otomatis, masa berlaku habis', link: '/vendor/subcon' },
+      ...(v ? [{ ...base, id: `nt-sub-exp-adm-${s.id}-${s.validUntil}`, to: `admin:${v.entityId}`, title: 'Subcon dinonaktifkan otomatis, masa berlaku habis', link: '/crpu/subcon' }] : []),
+      ...(db.notifications || []),
+    ];
+    changed = true;
+  });
+  return changed;
+}

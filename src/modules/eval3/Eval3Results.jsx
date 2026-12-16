@@ -6,7 +6,7 @@ import { useClassEval3, useScope, useTrainerClassEval3 } from '@/data/hooks';
 import { EVAL3_STATUS, eval3ScheduleText } from '@/data/eval3Data';
 import { entityName } from '@/data/rules';
 import { formatDate, formatDateTime } from '@/data/format';
-import { downloadXls } from '@/components/download';
+import { downloadExcel } from '@/components/download';
 import SortHead, { sortRows, useSort } from '@/components/SortHead';
 import { EmptyState, PageLoader, StatCard, Surface } from '@/components/ui';
 import Eval3Answers from './Eval3Answers';
@@ -63,7 +63,7 @@ export default function Eval3Results({ classId, trainerId }) {
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   const now = Math.min(page, pages);
   const download = () =>
-    downloadXls(
+    downloadExcel(
       ['Peserta', 'NIPP', 'Company', 'Unit', 'Atasan', 'Tahap', 'Status', 'Dibuka', 'Dinilai', 'Pre-test', 'Post-test', ...data.questions.map((x) => x.text), 'Skor (0-100)', ...(admin ? ['Catatan atasan'] : [])],
       rows.map((r) => [r.person.name, r.person.nipp, entityName(r.person.entityId), r.person.org, r.sample ? 'Contoh' : r.supervisor?.name || 'Belum ada data', r.stage, EVAL3_STATUS[r.status].label, r.openAt || '-', r.at ? r.at.replace('T', ' ') : '-', r.preTest ?? '-', r.postTest ?? '-', ...data.questions.map((x) => excelAnswer(x, r.answers?.[x.id])), r.score ?? '-', ...(admin ? [r.note || '-'] : [])]),
       `Evaluasi Level 3 ${data.name}`,

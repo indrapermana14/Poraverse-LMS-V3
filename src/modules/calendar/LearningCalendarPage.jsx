@@ -109,7 +109,7 @@ function EventRow({ e, today }) {
           )}
         </Box>
         <Button component={Link} to={e.link} size="xs" variant="light" rightIcon={<IconExternalLink size={14} />} sx={{ flexShrink: 0 }}>
-          {e.type === 'CONTRACT' ? 'Buka data Vendor' : e.type === 'EVAL3' ? 'Buka evaluasi' : 'Buka kursus'}
+          {e.type === 'CONTRACT' ? 'Buka data Vendor' : e.type === 'SUBCON_CONTRACT' ? 'Buka data Subcon' : e.type === 'EVAL3' ? 'Buka evaluasi' : 'Buka kursus'}
         </Button>
       </Group>
     </Box>

@@ -10,7 +10,7 @@ import { useWalletAudit, useWalletBudget, useWalletYearBalances } from '@/data/h
 import { AUDIT_KINDS } from '@/data/walletBudget';
 import { formatDateTime, rupiahPlain } from '@/data/format';
 import { EmptyState, PageLoader, Surface } from '@/components/ui';
-import { downloadCsv } from '@/components/download';
+import { downloadExcel } from '@/components/download';
 import PeriodPicker from '@/components/PeriodPicker';
 import { TYPE_META } from './walletBits';
 
@@ -91,7 +91,7 @@ export default function WalletAuditLog() {
     setPage(1);
   };
   const download = () =>
-    downloadCsv(
+    downloadExcel(
       ['Tahun anggaran', 'Waktu', 'Jenis aktivitas', 'Aktivitas', 'Wallet', 'Jenis wallet', 'Entitas', 'Pelaku', 'Jumlah (Rp)', 'Sebelum', 'Sesudah', 'Kursus / kelas', 'Catatan'],
       rows.map((r) => [r.year, formatDateTime(r.at), r.kindLabel, r.action, r.walletName || '-', r.walletTypeLabel, r.entityName, r.actor, typeof r.amount === 'number' ? r.amount : '', r.before ?? '', r.after ?? '', r.detail || '-', r.note || '-']),
       `log-audit-wallet-${year}`,

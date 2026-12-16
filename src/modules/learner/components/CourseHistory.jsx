@@ -5,7 +5,7 @@
 // Catatan user 2026-12-08: sertifikat tampil di baris kursusnya; pelatihan luar LMS
 // dan SAP menjadi baris sendiri. Dashboard: tahun berjalan; tab Sertifikat: semua tahun.
 import { useEffect, useMemo, useState } from 'react';
-import { Badge, Box, Button, Group, Menu, Pagination, Paper, Progress, Select, Stack, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { Badge, Box, Button, Group, Pagination, Paper, Progress, Select, Stack, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { IconDownload, IconSearch } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
@@ -102,7 +102,7 @@ export default function CourseHistory({ enrollments, courses, assignments, certs
     { key: 'completed', label: 'Tanggal selesai', value: (r) => (r.completedAt ? dayjs(r.completedAt).format('DD/MM/YYYY') : '') },
     { key: 'paid', label: 'Biaya (Rp)', value: (r) => r.pricePaid },
   ];
-  const download = (format) => exportTable({ title: `Riwayat kursus ${dayjs().format('YYYY-MM-DD')}`, columns, rows, format });
+  const download = () => exportTable({ title: `Riwayat kursus ${dayjs().format('YYYY-MM-DD')}`, columns, rows });
   const chips = Object.entries(TIMELINE).filter(([k]) => counts[k]);
 
   return (
@@ -116,18 +116,9 @@ export default function CourseHistory({ enrollments, courses, assignments, certs
         </Box>
         <Group spacing="xs">
           {actions}
-        <Menu position="bottom-end" withinPortal>
-          <Menu.Target>
-            <Button size="xs" variant="default" leftIcon={<IconDownload size={14} />}>
-              Unduh
-            </Button>
-          </Menu.Target>
-          <Menu.Dropdown>
-            <Menu.Label>{rows.length} kursus sesuai filter</Menu.Label>
-            <Menu.Item onClick={() => download('xls')}>Excel (.xls)</Menu.Item>
-            <Menu.Item onClick={() => download('csv')}>CSV</Menu.Item>
-          </Menu.Dropdown>
-        </Menu>
+        <Button size="xs" variant="default" leftIcon={<IconDownload size={14} />} disabled={!rows.length} onClick={download} title={`Unduh ${rows.length} kursus sesuai filter sebagai Excel (.xlsx)`}>
+          Unduh Excel
+        </Button>
         </Group>
       </Group>
 

@@ -9,7 +9,7 @@ import { OPEN_STATUS } from '@/data/ticketData';
 import { ROLE_LABELS } from '@/data/seed';
 import { formatDate } from '@/data/format';
 import { isPusatRole } from '@/data/rules';
-import { downloadXls } from '@/components/download';
+import { downloadExcel } from '@/components/download';
 import { EmptyState, PageHeader, PageLoader, SegmentTabs, Surface } from '@/components/ui';
 import TicketInbox from '@/modules/ticket/TicketInbox';
 import { ConfirmModal, HelpStatus, MoveButtons, RowMenu, roleText } from './HelpListBits';
@@ -80,7 +80,7 @@ function FaqList({ edit, setEdit }) {
     return { name, all, rows: all.filter(match) };
   }).filter((g) => g.rows.length);
   const rows = shown.flatMap((g) => g.rows);
-  const xls = () => downloadXls(['Kategori', 'Pertanyaan', 'Jawaban', 'Peran', 'Tutorial terkait', 'Halaman tujuan', 'Status', 'Sumber', 'Terakhir diubah'], rows.map((r) => [r.content.group || '-', r.content.q, r.content.a, roleText(r.content.roles), titleOf(r.content.topic) || '-', r.content.page || '-', HELP_STATUS[r.status].label, r.base ? (r.edited ? 'Bawaan, diubah' : 'Bawaan') : 'Buatan admin', r.updatedAt ? `${formatDate(r.updatedAt)} · ${r.by}` : '-']), 'Tanya jawab LMS', 'Tanya jawab LMS');
+  const xls = () => downloadExcel(['Kategori', 'Pertanyaan', 'Jawaban', 'Peran', 'Tutorial terkait', 'Halaman tujuan', 'Status', 'Sumber', 'Terakhir diubah'], rows.map((r) => [r.content.group || '-', r.content.q, r.content.a, roleText(r.content.roles), titleOf(r.content.topic) || '-', r.content.page || '-', HELP_STATUS[r.status].label, r.base ? (r.edited ? 'Bawaan, diubah' : 'Bawaan') : 'Buatan admin', r.updatedAt ? `${formatDate(r.updatedAt)} · ${r.by}` : '-']), 'Tanya jawab LMS', 'Tanya jawab LMS');
   return (
     <Surface p={0} sx={{ overflow: 'hidden' }}>
       <Group p="md" spacing="sm">

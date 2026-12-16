@@ -174,6 +174,19 @@ export function ensureReminders(db) {
     addStage(`vena-${v.id}-${v.validUntil}`, s, days('contract'), { ...base, to: `admin:${v.entityId}`, link: '/crpu/vendor' });
   });
 
+  // ---- Masa berlaku Subcon (catatan user 2026-12-16) ----
+  (db.subcons || []).filter((x) => x.status === 'ACTIVE').forEach((x) => {
+    const n = vendorDaysLeft(x);
+    const s = stage(n, days('subconContract'));
+    if (!s) return;
+    const v = (db.vendors || []).find((y) => y.id === x.vendorId);
+    const base = { category: 'MITRA', title: `Masa berlaku Subcon berakhir ${inDays(n)}`, subject: `${x.name} · ${v?.name || '-'}`, reason: 'Setelah tanggal berakhir, Subcon otomatis dinonaktifkan sampai masa berlakunya diperpanjang.' };
+    const list = days('subconContract');
+    addStage(`sub-${x.id}-${x.validUntil}`, s, list, { ...base, to: `subcon:${x.id}`, link: '/subcon/profil' });
+    addStage(`subv-${x.id}-${x.validUntil}`, s, list, { ...base, to: `vendor:${x.vendorId}`, link: '/vendor/subcon' });
+    if (v) addStage(`suba-${x.id}-${x.validUntil}`, s, list, { ...base, to: `admin:${v.entityId}`, link: '/crpu/subcon' });
+  });
+
   if (!out.length) return false;
   db.notifications = [...out, ...(db.notifications || [])];
   return true;

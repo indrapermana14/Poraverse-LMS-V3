@@ -1,6 +1,6 @@
 // Laporan (Fase 3, catatan user no. 15): menggantikan Unduhan. Bergaya
 // dashboard SDM: kartu angka, filter langsung, tabel yang bisa dipilih
-// kolom/barisnya, dan unduh Excel/CSV. Tab: Pegawai, Sertifikasi, Rekap
+// kolom/barisnya, dan unduh Excel. Tab: Pegawai, Sertifikasi, Rekap
 // entitas, Laporan lain (laporan Unduhan lama).
 import { useMemo, useState } from 'react';
 import { Alert, Anchor, Avatar, Badge, Box, Button, Group, Select, SimpleGrid, Text, TextInput } from '@mantine/core';

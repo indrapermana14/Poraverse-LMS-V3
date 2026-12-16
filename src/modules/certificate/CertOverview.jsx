@@ -8,7 +8,7 @@ import { IconCalendarDue, IconCertificate, IconChevronRight, IconClockExclamatio
 import dayjs from 'dayjs';
 import { ENTITIES } from '@/data/seed';
 import { CERT_CHANNELS } from '@/data/seedExtra';
-import { csvCell } from '@/data/sheetSafe';
+import { downloadExcel } from '@/components/download';
 import { useCertRecords, useExpiryRecap, useScope } from '@/data/hooks';
 import { formatDate, toDateString } from '@/data/format';
 import { certBreakdown } from '@/data/certAnalytics';
@@ -20,15 +20,9 @@ import { ChannelBadge } from './CertDialogs';
 
 const card = { border: '1px solid #E4E8EE', borderRadius: 16 };
 
-function downloadCsv(rows, name) {
+function downloadRecap(rows, name) {
   const head = ['Nama', 'NIPP', 'Entitas', 'Sertifikat', 'Jenis', 'Nomor', 'Terbit', 'Berakhir', 'Sumber'];
-  const body = rows.map((r) => [r.name, r.nipp, r.entityName, r.title, r.kind, r.number, r.issuedAt, r.expiresAt || 'Seumur hidup', CERT_CHANNELS[r.source]?.label].map(csvCell).join(','));
-  const blob = new Blob([`﻿${[head.map(csvCell).join(','), ...body].join('\n')}`], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `${name}.csv`;
-  a.click();
-  URL.revokeObjectURL(a.href);
+  downloadExcel(head, rows.map((r) => [r.name, r.nipp, r.entityName, r.title, r.kind, r.number, r.issuedAt, r.expiresAt || 'Seumur hidup', CERT_CHANNELS[r.source]?.label]), name);
 }
 
 // Kartu ringkasan yang bisa diklik untuk membuka rincian.
@@ -279,8 +273,8 @@ export default function CertOverview({ onOpen }) {
             <Button variant="default" onClick={() => setRecapOpen(false)}>
               Tutup
             </Button>
-            <Button leftIcon={<IconFileSpreadsheet size={16} />} onClick={() => downloadCsv(recap.data || [], `rekap-kadaluarsa-desember-${decemberYear}`)}>
-              Unduh rekap (CSV)
+            <Button leftIcon={<IconFileSpreadsheet size={16} />} onClick={() => downloadRecap(recap.data || [], `rekap-kadaluarsa-desember-${decemberYear}`)}>
+              Unduh rekap (Excel)
             </Button>
           </Group>
         </Stack>

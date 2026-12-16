@@ -8,7 +8,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useRemindParticipant, useTrainerClass } from '@/data/hooks';
 import { CHAPTER_TYPES } from '@/data/rules';
 import { formatDate, formatDateRange, formatDateTime, formatMinutes, initials } from '@/data/format';
-import { downloadXls } from '@/components/download';
+import { downloadExcel } from '@/components/download';
 import Eval3Results from '@/modules/eval3/Eval3Results';
 import ParticipantManager from '@/modules/classops/ParticipantManager';
 import AttendancePanel, { confirmLeaveAttendance } from '@/modules/classops/AttendancePanel';
@@ -54,7 +54,7 @@ export default function TrainerClassPage() {
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const current = Math.min(page, pages);
   const exportXls = () =>
-    downloadXls(
+    downloadExcel(
       ['Nama', 'NIPP', 'Entitas', 'Progres (%)', 'Pre-test', 'Post-test', 'Status'],
       shown.map((p) => [p.name, p.nipp, p.entityName, p.progress, p.preTest ?? '-', p.postTest ?? '-', STATUS[stepOf(p)]?.label || p.status]),
       `peserta-${course.title}-${cls.name}`,

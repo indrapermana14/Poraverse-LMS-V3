@@ -50,7 +50,7 @@ const reportForms = (path, admin) => [{ title: 'Form: Saringan laporan', shot: {
   ...(admin ? [WALLET_FILTER] : []),
   ['Kolom', 'O', 'Pilih kolom yang tampil.', 'Kolom yang disembunyikan tidak ikut terunduh.', ''],
   ['Baris tercentang', 'O', 'Centang baris tertentu.', 'Pilihan unduh baris terpilih aktif setelah ada yang dicentang.', ''],
-  ['Format unduhan', 'W', 'Excel atau CSV.', 'Tombol Unduh mati bila tidak ada data.', 'Excel'],
+  ['Format unduhan', 'W', 'Excel (.xlsx).', 'Tombol Unduh mati bila tidak ada data.', 'Excel'],
 ] }];
 
 // Status penilaian Evaluasi Level 3 (EVAL3_STATUS dan EVAL3_LATE_DAYS di eval3Data.js).

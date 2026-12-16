@@ -743,7 +743,7 @@ const admin = [...ADMIN, A_QUBISA, {
   intro: 'Tangani pertanyaan, kendala, dan koreksi data. Admin Entitas menangani tiket entitasnya dan turunannya.',
   flow: [['Pegawai', 'Mengirim tiket'], ['Admin', 'Diproses'], ['Admin', 'Menjawab'], ['Admin', 'Selesai'], ['Pegawai', 'Verifikasi']],
   shots: [
-    { title: 'Pertanyaan masuk', path: '/crpu/tanya-jawab?tab=tiket', marks: [['Backlog', 'Status', 'Jumlah tiket per status.'], ['Nomor, NIPP', 'Cari', 'Nomor, NIPP, nama, atau judul.'], ['Diproses', 'Tindakan', 'Ubah status tiket.'], ['Export CSV', 'Unduh', 'Sesuai saringan.']] },
+    { title: 'Pertanyaan masuk', path: '/crpu/tanya-jawab?tab=tiket', marks: [['Backlog', 'Status', 'Jumlah tiket per status.'], ['Nomor, NIPP', 'Cari', 'Nomor, NIPP, nama, atau judul.'], ['Diproses', 'Tindakan', 'Ubah status tiket.'], ['Unduh Excel', 'Unduh', 'Sesuai saringan.']] },
     { title: 'Dashboard Tiket', path: '/crpu/dashboard-tiket', marks: [['Tiket masuk', 'Ringkasan', 'Angka penting tiket.'], ['Variasi tiket', 'Variasi', 'Per modul, kategori, atau status.'], ['7 hari', 'Rentang', '7, 30, atau 90 hari.']] },
   ],
 }];
