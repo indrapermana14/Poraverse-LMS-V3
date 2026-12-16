@@ -83,7 +83,7 @@ export async function getTrainerClass({ scope, trainerId, classId }) {
     eval3: isEval3Class(k) ? { stages: Number(k.evalStages) || 0, period: Number(k.evalPeriod) || 0 } : null,
     wallet: (() => {
       const w = (db.lmsWallets || []).find((x) => x.id === k.walletId);
-      return { method: k.paymentMethod || 'IW', name: w?.name || '', needApproval: ['CW', 'GW'].includes(k.paymentMethod) };
+      return { method: k.paymentMethod || 'IW', name: w?.name || '', needApproval: ['CW', 'GW', 'EW'].includes(k.paymentMethod) };
     })(),
     cls: { id: k.id, name: k.name, method: METHODS[k.method]?.label || '-', startDate: k.startDate, endDate: k.endDate, noEndDate: !!k.noEndDate, location: k.location || '', minutes: classTotalMinutes(k), hasPreTest: !!k.preTest, hasPostTest: !!k.postTest },
     chapters,

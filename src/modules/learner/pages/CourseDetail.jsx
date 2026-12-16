@@ -12,7 +12,6 @@ import {
   Modal,
   NumberInput,
   Paper,
-  Radio,
   Select,
   Stack,
   Text,
@@ -41,6 +40,7 @@ import { RelatedCourses } from '../components/HomeRows';
 import { courseFunctions, courseRumpun } from '@/data/orgData';
 import { useCourse, useEnroll, useMyEnrollments, useRequestTopup, useWallets } from '@/data/hooks';
 import { CERT_TYPES, ENROLLMENT_STATUS, METHODS, approvalEditable, classFull, classTotalMinutes, salesState } from '@/data/rules';
+import { PAYMENT_METHODS, needsEnrollApproval } from '@/data/classOptions';
 import { formatDate, formatDateRange, formatMinutes, rupiah, rupiahPlain } from '@/data/format';
 import ClassBanner from '../components/ClassBanner';
 import CourseReviews from '../components/CourseReviews';
@@ -53,27 +53,21 @@ import { QubisaTag } from '@/modules/qubisa/QubisaBits';
 
 const CHAPTER_ICON = { video: IconPlayerPlay, artikel: IconArticle, dokumen: IconFileText };
 
-function TopupModal({ opened, onClose, wallets, defaultWallet, shortfall }) {
+// Top up hanya untuk Individual Wallet (catatan user 2026-12-16), disetujui dua tahap.
+function TopupModal({ opened, onClose, balance, shortfall }) {
   const req = useRequestTopup();
-  const [wallet, setWallet] = useState(defaultWallet);
   const [amount, setAmount] = useState(shortfall);
   const [note, setNote] = useState('');
   useEffect(() => {
-    setWallet(defaultWallet);
     setAmount(shortfall);
-  }, [defaultWallet, shortfall, opened]);
+  }, [shortfall, opened]);
 
   return (
-    <Modal opened={opened} onClose={onClose} title={<Text weight={700}>Minta top up wallet</Text>} centered>
+    <Modal opened={opened} onClose={onClose} title={<Text weight={700}>Minta top up Individual Wallet</Text>} centered>
       <Stack spacing="md">
         <Text size="sm" color="dimmed">
-          Permintaan dikirim ke Admin CRPU. Setelah disetujui, saldo bertambah dan Anda bisa mendaftar.
+          Saldo sekarang {rupiahPlain(balance)}. Disetujui dua tahap: DH/GH atau atasan Anda, lalu Admin Corpu. Setelah keduanya menyetujui, saldo bertambah dan Anda bisa mendaftar.
         </Text>
-        <Radio.Group label="Wallet" value={wallet} onChange={setWallet} orientation="vertical" spacing="xs">
-          {Object.entries(wallets).map(([key, w]) => (
-            <Radio key={key} value={key} label={`${w.label} · saldo ${rupiahPlain(w.balance)}`} />
-          ))}
-        </Radio.Group>
         <NumberInput
           label="Jumlah"
           min={1}
@@ -91,7 +85,7 @@ function TopupModal({ opened, onClose, wallets, defaultWallet, shortfall }) {
           </Button>
           <Button
             loading={req.isLoading}
-            onClick={() => req.mutate({ wallet, amount, note }, { onSuccess: onClose })}
+            onClick={() => req.mutate({ wallet: 'personal', amount, note }, { onSuccess: onClose })}
           >
             Kirim permintaan
           </Button>
@@ -121,7 +115,7 @@ function EnrollPanel({ course, cls, existing }) {
   const sale = salesState(cls);
   const closed = course.archived || cls.archived || course.frozen || cls.frozen || sale !== 'OPEN';
   const enrolledCount = Number(cls.seatsTaken) || 0;
-  const companyPaid = ['CW', 'GW'].includes(cls.paymentMethod);
+  const companyPaid = ['CW', 'GW', 'EW'].includes(cls.paymentMethod);
   const paid = cls.price > 0 && !companyPaid;
   const w = wallets.data?.wallets || {};
   const balance = w[payWith]?.balance ?? 0;
@@ -182,7 +176,7 @@ function EnrollPanel({ course, cls, existing }) {
       )}
       {cls.assignedToMe && (
         <Badge mt={4} color="orange" variant="light" sx={{ textTransform: 'none' }}>
-          Kelas wajib untuk Anda{companyPaid ? ` · dibayar ${cls.paymentMethod === 'CW' ? 'Corporate Wallet' : 'Group Wallet'}` : ''}
+          Kelas wajib untuk Anda{companyPaid ? ` · dibayar ${PAYMENT_METHODS[cls.paymentMethod]?.label || 'wallet perusahaan'}` : ''}
         </Badge>
       )}
 
@@ -252,7 +246,7 @@ function EnrollPanel({ course, cls, existing }) {
                   <Text size="sm">Saldo kurang {rupiahPlain(cls.price - balance)}.</Text>
                   {pendingTopup ? (
                     <Text size="xs" color="dimmed" mt={4}>
-                      Permintaan top up {rupiahPlain(pendingTopup.amount)} sedang menunggu Admin CRPU.
+                      Permintaan top up {rupiahPlain(pendingTopup.amount)} sedang menunggu {pendingTopup.approval?.label || 'Admin Corpu'}.
                     </Text>
                   ) : (
                     <Button size="xs" variant="white" mt={6} px={0} onClick={() => setTopupOpen(true)}>
@@ -326,15 +320,17 @@ function EnrollPanel({ course, cls, existing }) {
             size="md"
             fullWidth
             mt="lg"
-            disabled={outside || closed || full || !enough}
+            disabled={outside || closed || full || !enough || !!cls.entityOnly}
             loading={enroll.isLoading}
             onClick={paid ? () => setConfirmOpen(true) : doEnroll}
           >
-            {outside ? 'Khusus peserta penugasan' : sale === 'CANCELLED' ? 'Kelas dibatalkan' : closed ? 'Pendaftaran ditutup' : full ? 'Kuota penuh' : cls.paymentMethod === 'GW' ? 'Ajukan pendaftaran' : approvalEditable(cls) && cls.needApproval ? (paid ? 'Ajukan dan bayar' : 'Ajukan pendaftaran') : paid ? 'Daftar dan bayar' : 'Daftar gratis'}
+            {outside ? 'Khusus peserta penugasan' : sale === 'CANCELLED' ? 'Kelas dibatalkan' : closed ? 'Pendaftaran ditutup' : cls.entityOnly ? 'Khusus pegawai entitas lain' : full ? 'Kuota penuh' : needsEnrollApproval(cls.paymentMethod) ? 'Ajukan pendaftaran' : approvalEditable(cls) && cls.needApproval ? (paid ? 'Ajukan dan bayar' : 'Ajukan pendaftaran') : paid ? 'Daftar dan bayar' : 'Daftar gratis'}
           </Button>
-          {cls.paymentMethod === 'GW' && !outside && !closed && (
+          {needsEnrollApproval(cls.paymentMethod) && !outside && !closed && (
             <Text size="xs" color="dimmed" mt={6}>
-              Perlu persetujuan approver GH/DH Group Wallet, lalu Admin Corpu.
+              {cls.entityOnly
+                ? `Kelas ini dibayar Entitas Wallet ${cls.entityOnly}, jadi hanya pegawai entitas itu yang bisa mendaftar.`
+                : `Biaya ditanggung ${cls.payer || PAYMENT_METHODS[cls.paymentMethod]?.label}. Perlu persetujuan ${cls.approvalNote || 'Admin Corpu'}.`}
             </Text>
           )}
           {approvalEditable(cls) && cls.needApproval && !closed && (
@@ -390,8 +386,7 @@ function EnrollPanel({ course, cls, existing }) {
         <TopupModal
           opened={topupOpen}
           onClose={() => setTopupOpen(false)}
-          wallets={w}
-          defaultWallet={payWith}
+          balance={w.personal?.balance ?? 0}
           shortfall={Math.max(0, cls.price - balance)}
         />
       )}
@@ -665,7 +660,7 @@ export default function CourseDetail() {
           )}
           <Divider my="md" />
           <Text size="xs" color="dimmed" px={4}>
-            Pembayaran memakai wallet Portaverse. Saldo kurang bisa diajukan top up ke Admin CRPU dari panel ini.
+            Pembayaran memakai wallet Portaverse. Saldo kurang bisa diajukan top up dari panel ini.
           </Text>
         </Box>
       </Box>

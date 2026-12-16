@@ -100,7 +100,7 @@ export function qubisaClassForm(cat, raw, batch) {
     qubisaPrice: Number(src.price) || 0,
     qubisaCapacity: Number(src.capacity) || 0,
     // Biaya ke Qubisa yang ditahan di wallet: harga Qubisa × kuota (tafsiran).
-    priceVendor: ['CW', 'GW'].includes(x.paymentMethod) ? (Number(src.price) || 0) * (Number(x.quota) || 0) : '',
+    priceVendor: ['CW', 'GW', 'EW'].includes(x.paymentMethod) ? (Number(src.price) || 0) * (Number(x.quota) || 0) : '',
   };
 }
 const classForms = (cat, d, start = 0) => d.classes.map((x, i) => qubisaClassForm(cat, x, start + i + 1)).filter(Boolean);
@@ -184,9 +184,9 @@ function buildClass(x, courseId, batch) {
 
 function precheck(db, classes) {
   const need = {};
-  classes.filter((d) => ['CW', 'GW'].includes(d.paymentMethod)).forEach((d) => {
+  classes.filter((d) => ['CW', 'GW', 'EW'].includes(d.paymentMethod)).forEach((d) => {
     const w = (db.lmsWallets || []).find((x) => x.id === d.walletId);
-    if (!w) fail('Pilih wallet pembayar untuk kelas Corporate/Group Wallet.');
+    if (!w) fail('Pilih wallet pembayar untuk kelas Corporate, Group, atau Entitas Wallet.');
     if (w.status !== 'ACTIVE') fail(`Wallet "${w.name}" nonaktif. Pilih wallet lain.`);
     need[w.id] = (need[w.id] || 0) + (Number(d.priceVendor) || 0);
   });
@@ -493,7 +493,7 @@ export function missingQubisaClass(x) {
   else if (x.paymentMethod === 'CW' && !hasTarget(x)) add('target', 'Target Wajib Kelas (wajib untuk Corporate Wallet)');
   if (x.isPublic !== true && x.isPublic !== false) add('isPublic', 'Akses publik');
   if (!x.paymentMethod) add('paymentMethod', 'Metode pembayaran');
-  if (['CW', 'GW'].includes(x.paymentMethod) && !x.walletId) add('walletId', 'Wallet pembayar');
+  if (['CW', 'GW', 'EW'].includes(x.paymentMethod) && !x.walletId) add('walletId', 'Wallet pembayar');
   if (x.price === '' || x.price === null || x.price === undefined || Number(x.price) < 0) add('price', 'Harga katalog (isi 0 bila gratis)');
   if (!(x.certificates || []).length) add('certificates', 'Jenis sertifikat');
   return out;

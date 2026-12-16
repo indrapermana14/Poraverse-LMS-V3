@@ -268,13 +268,15 @@ export async function getDashboard({ scope, filters = {} } = {}) {
       .flatMap((w) => w.transactions.filter((t) => t.type === 'DEBIT' && txStatus(t) === 'APPROVED' && inP(t.at)).map((t) => ({ ...t, walletType: w.type })));
     const corporate = lmsDebits.filter((t) => t.walletType === 'CW').reduce((s, t) => s + t.amount, 0);
     const group = lmsDebits.filter((t) => t.walletType === 'GW').reduce((s, t) => s + t.amount, 0);
+    const entity = lmsDebits.filter((t) => t.walletType === 'EW').reduce((s, t) => s + t.amount, 0);
     const individual = (db.walletTx || []).filter((t) => t.action === 'reduction' && t.wallet === 'personal' && inP(t.at)).reduce((s, t) => s + t.amount, 0);
-    const total = corporate + group + individual;
+    const total = corporate + group + entity + individual;
     cost = {
       total,
       byWallet: [
         { label: 'Corporate Wallet', value: corporate },
         { label: 'Group Wallet', value: group },
+        { label: 'Entitas Wallet', value: entity },
         { label: 'Individual Wallet', value: individual },
       ],
       perLearner: cur.value.learners ? Math.round(total / cur.value.learners) : null,

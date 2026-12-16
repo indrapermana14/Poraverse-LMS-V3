@@ -669,7 +669,7 @@ export default function DashboardPage({ top = null }) {
                 format={(v) => shortRp(v).replace('Rp ', '')}
                 centerLabel="total biaya"
                 emptyText="Belum ada pembayaran dalam periode."
-                data={data.cost.byWallet.map((w, i) => ({ ...w, color: TYPE_META[['CW', 'GW', 'IW'][i]].color }))}
+                data={data.cost.byWallet.map((w, i) => ({ ...w, color: TYPE_META[['CW', 'GW', 'EW', 'IW'][i]].color }))}
               />
             </Section>
           )}

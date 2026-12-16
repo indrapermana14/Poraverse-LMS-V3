@@ -11,6 +11,10 @@ project: rebuild-lms-v2
 
 - **Sedang dikerjakan:** catatan user setelah demo, 4 fase ([[2026-11-18-catatan-user-dan-fase-1]]). Fase 1–4 selesai (Fase 4: [[2026-11-19-fase-4-master-vendor-dan-subcon]]).
 - **Langkah berikutnya:**
+  - Top up Individual Wallet dua tahap (DH/GH atau atasan, lalu Admin Corpu Pusat atau entitas) selesai dalam 1.33.0 ([[2026-12-16-top-up-iw-dua-tahap]]), **belum di-commit**. Dikonfirmasi user: Admin Corpu Pusat boleh memutuskan top up anak perusahaan. Masih tafsiran: sumber data DH/GH, pegawai tanpa atasan langsung ke Admin Corpu.
+  - Wallet satu per pemilik, anggaran tahun berjalan, penerima IW manual/Excel, saringan tahun di Log audit, dan analitik pemanfaatan IW selesai sebagai 1.33.0 ([[2026-12-15-wallet-satu-per-pemilik-dan-tahun-anggaran]]), **belum di-commit**. Masih tafsiran: daftar Group di Kantor Pusat (data contoh), arti "tidak menyelesaikan kursus", group pengguna Corporate Wallet.
+  - Penerima Individual Wallet dipilih per NIPP selesai sebagai 1.32.0 ([[2026-12-15-penerima-iw-per-nipp]]), **belum di-commit**. Masih tafsiran: pegawai yang tidak dipilih masih bisa di-top up, tanpa notifikasi ke pegawai.
+  - Entitas Wallet dan Group Wallet khusus PT Pelabuhan Indonesia selesai sebagai 1.31.0 ([[2026-12-15-entitas-wallet]]), **belum di-commit**. Konfirmasi tafsiran: EW hanya untuk pegawai entitas pemilik (bukan entitas turunan), admin entitas induk hanya melihat EW turunan, pegawai tanpa data atasan langsung ke admin entitas, IW pegawai anak perusahaan tetap dari anggaran Pusat.
   - Tambah sertifikat tanpa kelas, Sinkronisasi untuk Admin Corpu, dan Sertifikat saya seperti Pengembangan Saya selesai sebagai 1.29.0 ([[2026-12-10-sertifikat-tanpa-kelas-dan-sinkronisasi-admin]]), dirilis ke `main` 2026-12-10. Termasuk Semua Kursus yang memuat pengajuan dan kelas ([[2026-12-10-semua-kursus-memuat-pengajuan]]; draft Vendor disembunyikan, dikonfirmasi user) dan status kursus Materi belum siap ([[2026-12-10-status-materi-belum-siap]]; tetap tampil di katalog, dikonfirmasi user); tanyakan apakah absensi tatap muka dicatat per hari.
   - Analitik Katalog Qubisa selesai sebagai 1.28.0 ([[2026-12-10-analitik-katalog-qubisa]]). Cara hitung penagihan dan pendapatan sudah dikonfirmasi user.
   - Integrasi Qubisa selesai sebagai 1.27.0 ([[2026-12-10-integrasi-qubisa]]). Konfirmasi tafsiran: biaya wallet = harga Qubisa × kuota, cara masuk peserta ke Qubisa, unduh berkas sertifikat.
@@ -32,7 +36,7 @@ project: rebuild-lms-v2
 - **Prototype tayang:** https://poraverse-lms-v3.vercel.app (deploy otomatis dari `main`).
 - **Figma:** file "Portaverse LMS – Redesign UI": fondasi, 11 komponen, layar 01–06. Ikon SVG ada di `design/icons/`. Layar 07–10 tertunda karena batas Figma MCP Starter.
 - **Versi prototype:** lihat `CHANGELOG.md` / menu Riwayat Versi ([[2026-11-30-versioning]]).
-- **Terakhir diperbarui:** 2026-12-10 (tombol Simpan draft dan label Kerjakan sendiri, versi 1.29.2)
+- **Terakhir diperbarui:** 2026-12-16 (top up Individual Wallet dua tahap dan data contoh Log audit, versi 1.33.0)
 
 ## Log
 
@@ -56,6 +60,115 @@ project: rebuild-lms-v2
 - hal yang perlu ditanyakan ke tim/klien
 
 -->
+
+### 2026-12-16 — Top up Individual Wallet dua tahap dan data contoh Log audit (1.33.0)
+
+**Tujuan:** catatan user: top up IW disetujui dua tahap menurut entitas pegawai, dan Log audit punya contoh transaksi beserta siapa yang menyetujui.
+
+**Dikerjakan:**
+- Rute dua tahap `topupApproval` dan migrasi/contoh `ensureTopupApprovals` (`src/data/walletBudget.js`); `requestTopup`, `decideTopup`, `getTeamTopups`, `getApprovals` (`src/data/api.js`); hook `useTeamTopups`, `useDecideTeamTopup` (`src/data/hooks.js`).
+- Tab Top up wallet di Tim Saya (`src/modules/eval3/TeamTopupTab.jsx`, `TeamPage.jsx`); kolom Tahap persetujuan dan alasan penolakan di `src/modules/crpu/pages/Approvals.jsx`; status tahap di `src/modules/learner/components/WalletPanel.jsx`, `CourseDetail.jsx`, `MyGrowth.jsx`.
+- Log audit: pemutus tiap tahap dan baris "Top up disetujui tahap 1" (`topupRequestRows`); data contoh `seedWalletLogSamples` (pembelian kursus IW, top up, pembayaran kelas EW).
+- Panduan, tanya jawab, tur, dan changelog 1.33.0.
+- Kartu ringkasan Dana pembelajaran untuk Admin Corpu Entitas (`EntitySummary` di `src/modules/wallet/BudgetCard.jsx`): Individual Wallet pegawai dalam cakupan + saldo Entitas Wallet; jatah IW cakupan entitas dihitung dari riwayat saldo (`budgetSummary`), catatan user.
+- Admin Corpu Pusat dan Superadmin: tombol Ubah saldo untuk semua entitas; entitas tanpa Entitas Wallet dibuatkan otomatis (saldo Rp 0) lewat `createLmsWallet` saat tombol diklik (`src/modules/wallet/EntityBudgetCard.jsx`), catatan user.
+- Perbaikan dari hal yang belum dicek: tabel pemanfaatan IW tidak lagi melebarkan halaman di mobile (`src/modules/wallet/WalletAnalytics.jsx`); pemberitahuan awal top up ke atasan (`src/data/notifBackfill.js`); Admin Corpu Entitas tanpa Entitas Wallet bisa Ubah saldo (wallet dibuat otomatis, `openEntity` di `WalletPage.jsx`); baris log tahap top up memakai tahun keputusannya.
+- Sudah diuji: tampilan mobile layar baru, pengingat ke atasan, simulasi pergantian tahun 2027 (data dan layar), Ganti saldo pegawai dengan Anggaran tambahan, Unduh format Excel, Unduh laporan dengan saringan, minta top up dari wallet peserta.
+- Daftar Saldo Entitas Wallet dipindah ke tab baru Saldo Entitas Wallet (`TABS` di `src/modules/wallet/WalletPage.jsx`, di sebelah Analitik) dengan saringan Entitas untuk tabel dan Unduh laporan (`src/modules/wallet/EntityBudgetCard.jsx`), catatan user.
+
+**Keputusan:**
+- Pusat: DH/GH lalu Admin Corpu Pusat; anak perusahaan: atasan lalu Admin Corpu entitas; saldo bertambah di tahap akhir; menolak wajib beralasan ([[2026-12-16-top-up-iw-dua-tahap]]).
+
+**Belum selesai / catatan untuk sesi berikutnya:**
+- Dikonfirmasi user: Admin Corpu Pusat boleh memutuskan top up anak perusahaan.
+- Tafsiran: DH/GH memakai data atasan contoh, pegawai tanpa atasan langsung ke Admin Corpu.
+- Belum dicek: tombol Minta top up dari halaman kursus (hanya teksnya yang diubah), berkas Excel besar.
+- Susulan (dicek 2026-12-16): Minta top up dari halaman kursus ternyata masih menawarkan Wallet grup dan menyebut "dikirim ke Admin CRPU"; diperbaiki di `TopupModal` (`src/modules/learner/pages/CourseDetail.jsx`), dan `requestTopup` (`src/data/api.js`) menolak wallet selain Individual Wallet. Lolos tanpa perubahan: simpan saldo di Entitas Wallet yang baru dibuat otomatis (satu wallet, klik ganda ditolak), unggah Excel 50.000 baris (742 KB, terbaca kurang dari 1 detik), berkas rusak, NIPP berupa angka, berkas kosong.
+- Jangan jalankan `prettier --write` di repo ini: tidak ada konfigurasi Prettier, gaya bawaan memformat ulang seluruh berkas.
+- Belum di-commit.
+
+### 2026-12-15 — Entitas Wallet tanpa batas anggaran dan laporan saldo masuk/keluar (1.33.0)
+
+**Tujuan:** koreksi user: admin entitas menambah dan mengurangi saldo Entitas Wallet sendiri tanpa batas, asal ada laporan saldo masuk dan keluar.
+
+**Dikerjakan:**
+- Total anggaran entitas dihapus: `needFree` tidak membatasi EW, `applyEntityBudget`/`saveEntityBudget`/`useSaveEntityBudget` dihapus, `db.entityBudgets` tidak dipakai (`src/data/walletBudget.js`, `src/data/opsApi.js`, `src/data/hooks.js`).
+- Kartu "Saldo Entitas Wallet" menggantikan "Anggaran Entitas Wallet": saldo masuk, keluar, terpakai, sisa per entitas dan "Unduh laporan" (`src/modules/wallet/EntityBudgetCard.jsx`, `entityWalletRows`).
+- Ubah saldo EW: Tambah tanpa batas, Kurangi, tanpa Pindahkan dan tanpa centang Anggaran tambahan (`BalanceChange` di `src/modules/wallet/WalletPage.jsx`).
+- Tabel saldo per tahun di Log audit memisahkan Saldo masuk dan Saldo keluar (`walletYearRows`, `src/modules/wallet/WalletAuditLog.jsx`).
+- Panduan, Tanya Jawab, changelog 1.33.0. Keputusan: [[2026-12-15-entitas-wallet-tanpa-batas-anggaran]].
+
+**Dicek:** data (tambah Rp 900 jt tanpa batas, kurangi, kurangi melebihi saldo ditolak, entitas lain dan Corporate Wallet ditolak, sisa laporan = saldo wallet untuk semua wallet), layar Admin Corpu Entitas (kartu, isi CSV, Ubah saldo) dan Admin Corpu Pusat (kartu, Log audit), `npm run build`.
+
+**Lanjutan 2026-12-16:** tombol Buat wallet disembunyikan untuk Admin Corpu Entitas yang sudah punya EW; tombol Ubah wallet dihilangkan dari EW; tombol "Ubah saldo" di kartu Saldo Entitas Wallet (`EntityBudgetCard.jsx`, `WalletPage.jsx`); Log audit memuat pengajuan top up IW (`topupRequestRows`) beserta pemutusnya (`decidedBy`), dan data contoh log untuk PT Pelindo Multi Terminal (`seedWalletLogSamples` di `src/data/walletBudget.js`). Dicek di data dan layar Admin Corpu Pusat/Entitas.
+
+**Belum dicek:** tampilan mobile; pergantian tahun setelah perubahan ini.
+
+### 2026-12-15 — Wallet satu per pemilik, anggaran tahun berjalan, analitik pemanfaatan IW (1.33.0)
+
+**Tujuan:** enam catatan user atas Manajemen Wallet setelah 1.32.0.
+
+**Dikerjakan:**
+- Lanjutan (catatan user berikutnya, masuk 1.33.0): centang "Anggaran tambahan" di Ubah saldo dan Ganti saldo pegawai menaikkan total anggaran tahun berjalan (`raiseBudgetTotal` di `src/data/walletBudget.js`, `adjustLmsWalletBalance` dan `setIndividualBalances` di `src/data/opsApi.js`, `BalanceChange` dan `IndividualTab` di `src/modules/wallet/WalletPage.jsx`); kolom Tahun di tabel Wadah Wallet. Dicek: data (Pusat, Entitas, penolakan lintas cakupan) dan layar Admin Corpu Entitas.
+- Group Wallet hanya Group di Kantor Pusat: `HO_GROUPS` (`src/data/classOptions.js`), `gwRecipients` dan migrasi di `ensureEntityWallets` (`src/data/walletBudget.js`), `walletProblems` (`src/data/opsApi.js`), `WalletFormDrawer` (`src/modules/wallet/WalletPage.jsx`).
+- Nama wallet otomatis tanpa tahun dan satu wallet per pemilik: `defaultWalletName`, `createLmsWallet`, `updateLmsWallet`; data contoh di `src/data/seedExtra.js` (CW 2025 dilebur ke riwayat wallet yang sama).
+- Setel anggaran tanpa pilihan tahun, pergantian tahun mengosongkan saldo: `BudgetDrawer` (`src/modules/wallet/BudgetCard.jsx`), `applyBudgetInput`, `rolloverBudget`, `rolloverIw` (`src/data/iwPolicy.js`).
+- Penerima IW manual atau unggah Excel: komponen baru `src/modules/wallet/IwRecipientPicker.jsx`; `parseNippList` menerima baris Excel.
+- Saringan tahun dan saldo per tahun di Log audit: `walletYearRows`, `getWalletYearBalances`, `useWalletYearBalances`, `src/modules/wallet/WalletAuditLog.jsx`.
+- Analitik pemanfaatan IW: `iwParticipation`, `IwUsage` di `src/modules/wallet/WalletAnalytics.jsx`.
+- Panduan dan Tanya Jawab (`src/modules/guide/`), `src/data/changelog.js` 1.33.0.
+
+**Keputusan:**
+- Lihat [[2026-12-15-wallet-satu-per-pemilik-dan-tahun-anggaran]]. Dependensi baru disetujui user: read-excel-file 9.3.28 dan write-excel-file 4.1.17.
+
+**Sudah dicek** (origin terpisah, data baru dan data lama hasil migrasi): nama dan group hasil migrasi; wallet kedua untuk pemilik yang sama ditolak; form Buat wallet (nama otomatis, peringatan ganda); Setel anggaran tanpa pilihan tahun; combo box (mouse dan papan ketik), hapus baris, unggah .xlsx dengan NIPP tidak dikenal; terapkan anggaran (saldo pegawai yang dilepas ditarik); saringan tahun Log audit (2025, 2026, 2027); simulasi pergantian tahun (semua saldo 0) lalu setel anggaran 2027; analitik IW sebagai Pusat dan Admin Corpu Entitas; `npm run build`.
+
+**Belum selesai / catatan untuk sesi berikutnya:**
+- Belum dicek: tombol "Unduh format Excel" (berkasnya dibuat lewat library yang sama dan terbaca kembali, tetapi tombolnya tidak diklik), tampilan mobile, berkas Excel berisi ribuan baris.
+- Data contoh belum punya pegawai "membeli, semua selesai" di analitik IW.
+- Tanyakan sumber daftar Group di Kantor Pusat dan arti "tidak menyelesaikan kursus".
+
+### 2026-12-15 — Penerima Individual Wallet dipilih per NIPP (versi 1.32.0)
+
+**Tujuan:** catatan user: "Jumlah pegawai" di Setel anggaran diganti pilihan NIPP penerima IW, ditambah unggah daftar NIPP.
+
+**Dikerjakan:**
+- Isian "Pegawai penerima Individual Wallet" (pilihan ganda + "Pilih semua pegawai" + "Unggah daftar NIPP") menggantikan angka jumlah pegawai (`src/modules/wallet/BudgetCard.jsx`).
+- `iwRecipients` di anggaran tahunan, `iwRecipientIds`, `parseNippList`, `shiftIwRecipients` (`src/data/walletBudget.js`); `rolloverIw` hanya mengisi saldo penerima (`src/data/iwPolicy.js`); analitik menghitung penerima saja (`src/data/opsApi.js`).
+- Panduan, tanya jawab, changelog 1.32.0.
+
+**Keputusan:**
+- Lihat [[2026-12-15-penerima-iw-per-nipp]]. Perubahan penerima di tahun berjalan berlaku langsung (saldo diberi atau ditarik), dikonfirmasi user.
+
+**Diperiksa (tab terpisah):** `npm run build` lolos; form Setel anggaran sebagai Admin Corpu Pusat, unggah CSV (3 dipakai, 1 tidak ditemukan), dialog konfirmasi, terapkan; lewat fungsi data: keluarkan lalu masukkan lagi pegawai, daftar kosong ditolak, rencana tahun depan dan simulasi pergantian tahun.
+
+**Belum selesai / catatan untuk sesi berikutnya:**
+- Konfirmasi tafsiran di catatan keputusan. Belum dicek: tampilan ponsel, daftar pegawai berjumlah ribuan.
+- Semua perubahan 1.31.0 dan 1.32.0 **belum di-commit**.
+
+### 2026-12-15 — Entitas Wallet dan Group Wallet khusus PT Pelabuhan Indonesia (versi 1.31.0)
+
+**Tujuan:** catatan user: GW hanya untuk grup di PT Pelabuhan Indonesia (HO); tambah Entitas Wallet (EW) yang anggarannya dikelola admin entitas sendiri, Admin Corpu Pusat tetap bisa mengelola.
+
+**Dikerjakan:**
+- Jenis wallet `EW` dan anggaran entitas `db.entityBudgets`; migrasi GW anak perusahaan → EW (`ensureEntityWallets`, `applyEntityBudget`, `entityBudgetRows` di `src/data/walletBudget.js`; contoh `wl5`, `wl6` di `src/data/seedExtra.js`).
+- Hak kelola per wallet `canManageWallet`, saldo dari anggaran yang menaungi (`needFree`), larangan pindah saldo lintas anggaran, `saveEntityBudget`, langkah persetujuan pembayaran `ENTITY` (`src/data/opsApi.js`).
+- Rute pendaftaran dipindah ke `src/data/enrollRoute.js`: GW = Admin Wallet Corpu Pusat → Admin Corpu; EW = atasan peserta (`SUPERIOR`) → Admin Corpu entitas pemilik (`ENTITY`). `enroll`, `decideEnrollment`, `getApprovals`, `getTeamEnrollments` (`src/data/api.js`); Kelola peserta (`src/data/classOpsApi.js`).
+- Layar: form Buat wallet 3 jenis dan detail wallet (`src/modules/wallet/WalletPage.jsx`), kartu Anggaran Entitas Wallet (`EntityBudgetCard.jsx`), `BudgetCard.jsx` hanya untuk Pusat, tab Pendaftaran kelas di Tim Saya (`src/modules/eval3/TeamEnrollTab.jsx`, `TeamPage.jsx`), Persetujuan (`src/modules/crpu/pages/Approvals.jsx`), detail kursus peserta (`CourseDetail.jsx`), form kelas (`ClassAttributeInputs.jsx`, `ClassEditor.jsx`, `attributeColumns.jsx`).
+- Koreksi user di hari yang sama: nama EW dibuat sistem `EW-[kode entitas]-[tahun]` (`ewDefaultName`), dan admin wallet semua jenis (CW, GW, EW) tidak lagi diisi di LMS karena diatur di Role Management modul TMS; isian, kolom Admin, dan `updateLmsWalletAdmins` dihapus (`WalletPage.jsx`, `opsApi.js`).
+- Koreksi user berikutnya: nama Corporate Wallet juga dibuat sistem, `CW-[tahun]`; `ewDefaultName` menjadi `defaultWalletName(type, entityId, year, taken)`. CW kedua di tahun yang sama `CW-2026-2`; Group Wallet yang diubah menjadi Corporate Wallet diberi nama baru.
+- Kelas contoh `k79-ew` (`EW-SPMT-2026`) dengan dua pendaftaran menunggu; `d1` diberi atasan contoh (`src/data/eval3Data.js`). `personById` mencari juga di direktori pegawai (`src/data/api.js`).
+- Panduan, tanya jawab, tur, dan changelog 1.31.0.
+
+**Keputusan:**
+- Lihat [[2026-12-15-entitas-wallet]] (jawaban user: anggaran entitas sendiri; aturan kelas sama dengan GW; EW dibuat manual dan hanya berlaku untuk entitasnya; penyetuju atasan peserta dan admin entitas).
+
+**Diperiksa (tab terpisah, data baru):** `npm run build` lolos; Admin Corpu Pusat (kartu anggaran, Anggaran Entitas Wallet, Buat wallet EW, Setel anggaran entitas); Admin Corpu Entitas (hanya EW entitasnya, detail dan Ubah saldo, Persetujuan, form Ubah/Tambah kelas dengan EW); Atasan (Tim Saya → Pendaftaran kelas); Peserta HO (kelas EW terkunci). Aturan izin, batas anggaran, pembayaran `ENTITY`, dan rute atasan → admin diuji lewat pemanggilan fungsi data di browser.
+
+**Belum selesai / catatan untuk sesi berikutnya:**
+- Belum diperiksa lewat klik: Vendor/Subcon memilih EW di pengajuan, impor CSV kelas dengan EW, kelas Qubisa EW, pergantian tahun anggaran entitas, Kelola peserta (tambah/pindah) di kelas EW, tampilan mobile.
+- Konfirmasi tafsiran di catatan keputusan.
+- `docs/` belum punya catatan keputusan untuk anggaran wallet 2026-12-07 dan versi 1.30.0.
 
 ### 2026-12-10 — Simpan draft dan label Kerjakan sendiri (versi 1.29.2)
 

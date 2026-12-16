@@ -4,7 +4,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActionIcon,
-  Alert,
   Avatar,
   Badge,
   Box,
@@ -55,12 +54,16 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { setRole } from '@/app/sessionSlice';
 import { learner } from '@/data/learner';
-import { useAchievements, useMyEnrollments, useWallets } from '@/data/hooks';
+import { useAchievements, useMyEnrollments, usePortalBanners, useWallets } from '@/data/hooks';
 import { formatLH, initials, rupiah } from '@/data/format';
 import { EMPLOYEES } from '@/data/seed';
 import BatikPattern from '@/components/BatikPattern';
 import PortaverseLogo from '@/components/PortaverseLogo';
 import AgendaForm from './AgendaForm';
+import { ModuleArt } from './art';
+import BannerCarousel from './banner/BannerCarousel';
+import CommunitySection from './CommunitySection';
+import { communityAgenda, socialOf } from './communityData';
 import { MODULES } from './modules';
 import { NotifCard, NotifDrawer, usePortalNotifs } from './PortalNotifications';
 
@@ -212,8 +215,37 @@ function ShipCard() {
   );
 }
 
+// Pengikut, mengikuti, dan jumlah komunitas di kartu profil hero.
+function SocialStats({ social, onOpen }) {
+  const items = [
+    { label: 'Pengikut', value: social.followers },
+    { label: 'Mengikuti', value: social.following },
+    { label: 'CoP', value: social.cop, hint: 'Community of Practice yang Anda ikuti' },
+    { label: 'CoI', value: social.coi, hint: 'Community of Interest yang Anda ikuti' },
+  ];
+  return (
+    <UnstyledButton
+      onClick={onOpen}
+      aria-label="Buka profil sosial di Portaverse Knowledge"
+      sx={{ '@media (max-width: 600px)': { display: 'none' }, maxWidth: 460, display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', borderRadius: 14, border: '1px solid rgba(255,255,255,0.18)', background: 'rgba(255,255,255,0.06)', color: '#fff', overflow: 'hidden', transition: 'background 140ms', '&:hover, &:focus-visible': { background: 'rgba(255,255,255,0.14)' } }}
+    >
+      {items.map((it, i) => (
+        <Tooltip key={it.label} label={it.hint || `${it.label} di Portaverse Knowledge`} withinPortal>
+          <Box py={8} px={10} sx={{ textAlign: 'center', borderLeft: i ? '1px solid rgba(255,255,255,0.14)' : 'none' }}>
+            <Text weight={800} size="lg" sx={{ lineHeight: 1.1 }}>
+              {it.value.toLocaleString('id-ID')}
+            </Text>
+            <Text size="xs" sx={{ opacity: 0.8 }}>
+              {it.label}
+            </Text>
+          </Box>
+        </Tooltip>
+      ))}
+    </UnstyledButton>
+  );
+}
+
 function ModuleCard({ m, onOpen, dim }) {
-  const Icon = m.icon;
   return (
     <UnstyledButton
       onClick={() => onOpen(m.key)}
@@ -224,7 +256,7 @@ function ModuleCard({ m, onOpen, dim }) {
         border: '1px solid #E4E8EE',
         borderRadius: 18,
         padding: '22px 14px 18px',
-        '@media (max-width: 600px)': { padding: '16px 6px 12px', gap: 8, '& .portal-icon': { width: 48, height: 48, borderRadius: 14 } },
+        '@media (max-width: 600px)': { padding: '16px 6px 12px', gap: 8, '& .portal-icon': { width: 52, height: 52, borderRadius: 14 }, '& .portal-icon svg': { width: 40, height: 40 } },
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -237,25 +269,24 @@ function ModuleCard({ m, onOpen, dim }) {
           borderColor: m.color,
           boxShadow: `0 14px 28px -12px ${m.color}66`,
         },
-        '&:hover .portal-icon, &:focus-visible .portal-icon': { background: m.color, color: '#fff', transform: 'scale(1.06)' },
+        '&:hover .portal-icon, &:focus-visible .portal-icon': { boxShadow: `inset 0 0 0 2px ${m.tint}`, transform: 'scale(1.06) rotate(-3deg)' },
         '&:hover .portal-go, &:focus-visible .portal-go': { opacity: 1, transform: 'translateX(0)' },
       }}
     >
       <Box
         className="portal-icon"
         sx={{
-          width: 64,
-          height: 64,
-          borderRadius: 18,
+          width: 72,
+          height: 72,
+          borderRadius: 20,
           background: m.bg,
-          color: m.color,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           transition: 'all 160ms ease',
         }}
       >
-        <Icon size={32} stroke={1.6} />
+        <ModuleArt m={m} size={54} />
       </Box>
       <Box>
         <Text weight={800} size={20} sx={{ letterSpacing: 0.3, lineHeight: 1.1 }}>
@@ -353,15 +384,10 @@ function loadAgenda() {
 }
 
 // Satu sumber agenda untuk kalender mingguan (bagian atas) dan bulanan (bagian Agenda).
-function useAgenda(learningAgenda) {
+function useAgenda(learningAgenda, social) {
   const [own, setOwn] = useState(loadAgenda);
-  const sample = useMemo(() => {
-    const today = dayjs();
-    return [
-      { date: today.add(3, 'day').format('YYYY-MM-DD'), title: 'Town hall Regional 2', type: 'komunitas' },
-      { date: today.add(9, 'day').format('YYYY-MM-DD'), title: 'Sharing session K3 pelabuhan', type: 'komunitas' },
-    ];
-  }, []);
+  // Agenda komunitas dari CoP dan CoI yang diikuti (data contoh KMS).
+  const sample = useMemo(() => communityAgenda(social), [social]);
   const store = (next) => {
     setOwn(next);
     localStorage.setItem(AGENDA_KEY, JSON.stringify(next));
@@ -758,7 +784,6 @@ export default function PortalHome() {
   const role = useSelector((s) => s.session.role);
   const [query, setQuery] = useState('');
   const [missing, setMissing] = useState(null);
-  const [notice, setNotice] = useState(true);
   const [notifOpen, setNotifOpen] = useState(false);
   const modulesRef = useRef(null);
   const phone = useMediaQuery(PHONE);
@@ -769,6 +794,8 @@ export default function PortalHome() {
   }, [role, dispatch]);
 
   const user = learner();
+  const social = useMemo(() => socialOf(user.id), [user.id]);
+  const banners = usePortalBanners();
   const enr = useMyEnrollments();
   const ach = useAchievements();
   const wallets = useWallets();
@@ -776,12 +803,13 @@ export default function PortalHome() {
   const q = query.trim().toLowerCase();
   const matches = MODULES.filter((m) => !q || m.code.toLowerCase().includes(q) || m.name.toLowerCase().includes(q));
 
-  const open = (key) => {
+  // target: apa yang dibuka di modul itu (mis. "komunitas K3 Pelabuhan"), untuk teks dialog.
+  const open = (key, target) => {
     const m = MODULES.find((x) => x.key === key);
     if (m.to) {
       dispatch(setRole(['peserta', 'atasan'].includes(role) ? role : 'peserta'));
       navigate(m.to);
-    } else setMissing(m);
+    } else setMissing({ ...m, target });
   };
 
   const onSearch = () => {
@@ -799,7 +827,7 @@ export default function PortalHome() {
         ...(e.cls.endDate ? [{ id: `lrn-e-${e.id}`, date: dayjs(e.cls.endDate).format('YYYY-MM-DD'), title: `Berakhir: ${e.course.title}`, type: 'learning', link }] : []),
       ];
     });
-  const agenda = useAgenda(learningAgenda);
+  const agenda = useAgenda(learningAgenda, social);
   const notifs = usePortalNotifs();
   // Buka pemberitahuan: LMS ke halamannya; modul lain belum ada di prototype.
   const goLearn = (link) => {
@@ -864,6 +892,8 @@ export default function PortalHome() {
                     </Text>
                   </Box>
                 </Group>
+                {/* Profil sosial Portaverse Knowledge (data contoh KMS). */}
+                <SocialStats social={social} onOpen={() => open('kms', 'profil sosial Anda')} />
               </Stack>
               {/* Ilustrasi kapal dinonaktifkan sementara; hapus komentar untuk menampilkannya lagi. */}
               {/* <ShipCard /> */}
@@ -903,10 +933,11 @@ export default function PortalHome() {
           </SimpleGrid>
         </Paper>
 
-        {notice && (
-        <Alert icon={<IconInfoCircle size={18} />} color="pelindo" radius="md" mt="lg" variant="light" withCloseButton closeButtonLabel="Tutup pengumuman" onClose={() => setNotice(false)}>
-          Mohon maaf atas ketidaknyamanannya. Fitur Learning Hours sedang dalam tahap perbaikan.
-        </Alert>
+        {/* Banner event, lomba, dan job bidding dari Kelola Banner (Superadmin dan Admin Corpu Pusat). */}
+        {banners.data?.length > 0 && (
+          <Box mt="lg">
+            <BannerCarousel banners={banners.data} />
+          </Box>
         )}
 
         {/* Statistik dan Agenda berdampingan dengan tinggi sama; bertumpuk di layar sempit */}
@@ -950,6 +981,8 @@ export default function PortalHome() {
           <AgendaCard agenda={agenda} selfNipp={user.nipp} onOpen={goLearn} />
         </Box>
         </SimpleGrid>
+
+        <CommunitySection social={social} onOpen={(c) => open('kms', `komunitas ${c.name}`)} />
       </Container>
 
       <Footer />
@@ -959,14 +992,14 @@ export default function PortalHome() {
       <Modal opened={!!missing} onClose={() => setMissing(null)} centered radius="lg" withCloseButton={false} size={420}>
         {missing && (
           <Stack align="center" spacing="sm" py="sm" sx={{ textAlign: 'center' }}>
-            <Box sx={{ width: 64, height: 64, borderRadius: 18, background: missing.bg, color: missing.color, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <missing.icon size={32} stroke={1.6} />
+            <Box sx={{ width: 80, height: 80, borderRadius: 22, background: missing.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <ModuleArt m={missing} size={60} />
             </Box>
             <Text weight={700} size="lg">
               {missing.code} — {missing.name}
             </Text>
             <Text size="sm" color="dimmed">
-              Di Portaverse, kartu ini langsung membuka modul {missing.code}. Prototype ini baru berisi modul Learning (LMS).
+              {missing.target ? `Di Portaverse, ${missing.target} dibuka di modul ${missing.code}.` : `Di Portaverse, kartu ini langsung membuka modul ${missing.code}.`} Prototype ini baru berisi modul Learning (LMS).
             </Text>
             <Group mt="sm">
               <Button variant="default" onClick={() => setMissing(null)}>
@@ -974,12 +1007,13 @@ export default function PortalHome() {
               </Button>
               <Button
                 rightIcon={<IconArrowRight size={16} />}
+                sx={{ background: missing.color, '&:hover': { background: missing.color, filter: 'brightness(0.92)' } }}
                 onClick={() => {
                   setMissing(null);
-                  open('lms');
+                  showNotification({ color: 'gray', title: `Modul ${missing.code} belum ada di prototype`, message: `Di Portaverse, tombol ini membuka ${missing.target || `modul ${missing.code}`}.` });
                 }}
               >
-                Buka LMS
+                Buka {missing.code}
               </Button>
             </Group>
           </Stack>

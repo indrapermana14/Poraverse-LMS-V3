@@ -36,7 +36,7 @@ const PESERTA = [
         ['Menampilkan', 'Daftar kursus', 'Klik salah satu kartu kursus untuk membuka rinciannya.'],
       ] },
       { title: 'Langkah 2: Baca rincian dan daftar', path: '/belajar/kursus/c78', marks: [
-        ['Wallet pribadi', 'Saldo Anda', 'Kelas berbayar dipotong dari Individual Wallet. Pastikan saldonya cukup.'],
+        ['Individual Wallet', 'Saldo Anda', 'Kelas berbayar dipotong dari Individual Wallet. Pastikan saldonya cukup.'],
         ['Daftar dan bayar', 'Daftar dan bayar', 'Klik, lalu periksa harga dan sisa saldo di jendela konfirmasi. Anda langsung terdaftar setelah Ya, bayar.'],
         ['Pilih batch', 'Pilih batch', 'Bila ada beberapa jadwal, pilih yang paling cocok.'],
       ] },
@@ -120,7 +120,7 @@ const PESERTA = [
   {
     id: 'p-wallet', title: 'Individual Wallet dan top up', path: '/belajar/perkembangan#individual-wallet', match: '/belajar/perkembangan',
     intro: 'Individual Wallet adalah saldo Anda untuk membeli kursus. Saldo berlaku sampai akhir tahun.',
-    flow: [['Anda', 'Cek saldo'], ['Anda', 'Minta top up bila kurang'], ['Admin', 'Memutuskan'], ['Sistem', 'Saldo bertambah']],
+    flow: [['Anda', 'Cek saldo'], ['Anda', 'Minta top up bila kurang'], ['DH/GH atau atasan', 'Menyetujui tahap 1'], ['Admin', 'Memutuskan tahap 2'], ['Sistem', 'Saldo bertambah']],
     shots: [
       { title: 'Pengembangan Saya', path: '/belajar/perkembangan', marks: [
         ['Jam belajar tahun ini', 'Jam belajar', 'Dari kursus dan sertifikat yang disetujui.'],
@@ -128,7 +128,7 @@ const PESERTA = [
         ['Perlu perhatian', 'Perlu perhatian', 'Hal yang perlu segera Anda kerjakan.'],
       ] },
       { title: 'Minta top up', path: '/belajar/perkembangan', scroll: 'Minta top up', marks: [
-        ['Minta top up', 'Minta top up', 'Isi jumlah dan keperluan, lalu kirim. Admin akan memutuskan.'],
+        ['Minta top up', 'Minta top up', 'Isi jumlah dan keperluan, lalu kirim. Disetujui DH/GH atau atasan Anda, lalu Admin Corpu.'],
       ] },
     ],
     tips: ['Saldo yang tidak terpakai hangus di akhir tahun. Anda diingatkan sebelumnya.'],
@@ -174,7 +174,7 @@ const VENDOR = [
         ['Kirim ke Admin Corpu', 'Kirim', 'Setelah dikirim, tunggu keputusan Admin.'],
       ] },
     ],
-    table: ['Pilihan pembayaran kelas', [['Individual Wallet (IW)', 'Dibayar peserta sendiri. Langsung terdaftar selama saldo cukup.'], ['Corporate Wallet (CW)', 'Ditanggung PT Pelabuhan Indonesia. Wajib mengisi Target Wajib Kelas.'], ['Group Wallet (GW)', 'Ditanggung anak perusahaan atau Regional. Wajib mengisi Target Wajib Kelas.']]],
+    table: ['Pilihan pembayaran kelas', [['Individual Wallet (IW)', 'Dibayar peserta sendiri. Langsung terdaftar selama saldo cukup.'], ['Corporate Wallet (CW)', 'Ditanggung PT Pelabuhan Indonesia. Wajib mengisi Target Wajib Kelas.'], ['Group Wallet (GW)', 'Ditanggung Group di Kantor Pusat PT Pelabuhan Indonesia. Peserta mendaftar sendiri dan menunggu persetujuan.'], ['Entitas Wallet (EW)', 'Ditanggung satu anak perusahaan dan hanya untuk pegawainya. Disetujui atasan peserta, lalu Admin Corpu entitas itu.']]],
     tips: ['Vendor tidak bisa mengubah kelas yang sudah terbit. Periksa baik-baik sebelum mengirim; bila perlu diubah setelah terbit, hubungi Admin Corpu.', 'Centang Berlaku selamanya bila kelas tidak punya tanggal selesai.', 'Di langkah Materi, chapter dan soal bisa diimpor dari berkas CSV. Lihat artikel Memeriksa dan menyusun materi.'],
   },
   {
@@ -258,13 +258,13 @@ const VENDOR = [
   },
   {
     id: 'v-peserta', title: 'Peserta dan absensi kelas', path: '/vendor/kursus',
-    intro: 'Dari Kursus Saya, buka Peserta dan absensi untuk melihat siapa saja di kelas, menambah peserta kelas Corporate atau Group Wallet, mengeluarkan atau memindahkan peserta, dan mengisi absensi per chapter.',
+    intro: 'Dari Kursus Saya, buka Peserta dan absensi untuk melihat siapa saja di kelas, menambah peserta kelas Corporate, Group, atau Entitas Wallet, mengeluarkan atau memindahkan peserta, dan mengisi absensi per chapter.',
     flow: [['Vendor', 'Kursus Saya, Peserta dan absensi'], ['Vendor', 'Tambah, keluarkan, atau pindahkan peserta'], ['Vendor', 'Isi absensi per chapter'], ['Sistem', 'Peserta diberi tahu dan perubahan tercatat']],
     shots: [
       { title: 'Langkah 1: Buka kelas', path: '/vendor/kursus', marks: [['Peserta dan absensi', 'Peserta dan absensi', 'Ada di setiap kursus terbit. Membuka daftar peserta kelas.']] },
       { title: 'Langkah 2: Daftar peserta', path: '/vendor/kursus', prep: ['Peserta dan absensi'], marks: [
         ['Daftar peserta', 'Tampilan', 'Pindah antara Daftar peserta dan Absensi.'],
-        ['Tambah peserta', 'Tambah peserta', 'Hanya untuk kelas Corporate Wallet atau Group Wallet yang belum selesai.'],
+        ['Tambah peserta', 'Tambah peserta', 'Hanya untuk kelas Corporate, Group, atau Entitas Wallet yang belum selesai.'],
         ['Pindahkan', 'Pindahkan', 'Centang beberapa peserta, lalu pindahkan sekaligus ke kelas lain di kursus yang sama.'],
         ['Keluarkan', 'Keluarkan', 'Mengeluarkan satu peserta dari kelas. Alasan wajib diisi.'],
       ] },
@@ -542,13 +542,13 @@ const ADMIN = [
   },
   {
     id: 'a-peserta', title: 'Peserta dan absensi kelas', path: '/crpu/kursus/c43?tab=peserta',
-    intro: 'Di tab Peserta pada detail kursus, pilih kelas lalu kelola pesertanya: tambah peserta kelas Corporate atau Group Wallet, keluarkan, atau pindahkan ke kelas lain di kursus yang sama. Absensi per chapter diisi di tampilan Absensi.',
+    intro: 'Di tab Peserta pada detail kursus, pilih kelas lalu kelola pesertanya: tambah peserta kelas Corporate, Group, atau Entitas Wallet, keluarkan, atau pindahkan ke kelas lain di kursus yang sama. Absensi per chapter diisi di tampilan Absensi.',
     flow: [['Admin', 'Detail kursus, tab Peserta'], ['Admin', 'Pilih kelas'], ['Admin', 'Tambah, keluarkan, atau pindahkan'], ['Admin', 'Isi absensi per chapter'], ['Sistem', 'Peserta diberi tahu, tercatat di Riwayat']],
     shots: [
       { title: 'Langkah 1: Daftar peserta', path: '/crpu/kursus/c43?tab=peserta', marks: [
         ['Kelas', 'Pilih kelas', 'Daftar dan absensi mengikuti kelas yang dipilih.'],
         ['Daftar peserta', 'Tampilan', 'Pindah antara Daftar peserta dan Absensi.'],
-        ['Tambah peserta', 'Tambah peserta', 'Hanya untuk kelas Corporate Wallet atau Group Wallet yang belum selesai, tidak Freeze, dan tidak dibatalkan.'],
+        ['Tambah peserta', 'Tambah peserta', 'Hanya untuk kelas Corporate, Group, atau Entitas Wallet yang belum selesai, tidak Freeze, dan tidak dibatalkan. Kelas Entitas Wallet hanya untuk pegawai entitas pemilik wallet.'],
         ['Pilih Dewi', 'Centang', 'Centang beberapa peserta, lalu klik Pindahkan di atas tabel untuk memindahkan sekaligus.'],
         ['Keluarkan', 'Keluarkan', 'Mengeluarkan satu peserta. Alasan wajib diisi.'],
       ] },
@@ -636,13 +636,13 @@ const ADMIN = [
   },
   {
     id: 'a-wallet', title: 'Mengelola wallet', path: '/crpu/wallet',
-    intro: 'Anggaran pembelajaran disetel setahun sekali, lalu dibagi ke Individual, Corporate, dan Group Wallet. Corporate dan Group Wallet membayar kelas wajib; Individual Wallet milik pegawai.',
+    intro: 'Anggaran pembelajaran disetel setahun sekali, lalu dibagi ke Individual, Corporate, dan Group Wallet. Group Wallet hanya untuk grup di PT Pelabuhan Indonesia; anak perusahaan memakai Entitas Wallet yang tidak dibatasi anggaran Pusat: Admin Corpu entitasnya menambah dan mengurangi saldo kapan saja di tahun berjalan (Admin Corpu Pusat juga bisa), dan saldo masuk serta keluarnya terangkum di tab Saldo Entitas Wallet.',
     flow: [['Admin Pusat', 'Setel anggaran tahunan'], ['Sistem', 'Membagi ke semua wallet'], ['Vendor / Admin', 'Pilih wallet di kelas'], ['Sistem', 'Saldo ditahan saat terbit'], ['Approver', 'Menyetujui'], ['Sistem', 'Saldo dipotong']],
     shots: [
       { title: 'Anggaran dan analitik', path: '/crpu/wallet', marks: [['Setel anggaran', 'Setel anggaran', 'Total anggaran setahun dan pembagiannya. Hanya Admin Pusat.'], ['Belum dibagi', 'Belum dibagi', 'Bagian anggaran yang masih bisa ditambahkan ke wallet.'], ['Analitik', 'Analitik', 'Pemakaian per bulan, jenis wallet, kategori kursus, entitas, dan group.'], ['Log audit', 'Log audit', 'Setiap pemakaian dan perubahan data wallet, lengkap dengan pelakunya.']] },
       { title: 'Wadah Wallet', path: '/crpu/wallet', prep: ['Wadah Wallet'], marks: [['Wadah Wallet', 'Jenis wallet', 'Corporate/Group atau Individual.'], ['Buat wallet', 'Buat wallet', 'Corporate hanya oleh Admin Pusat.'], ['Detail', 'Detail', 'Jatah, saldo, riwayat, dan Ubah saldo.'], ['Unduh e-statement', 'E-statement', 'Unduh riwayat transaksi.']] },
     ],
-    table: ['Siapa yang menanggung', [['Corporate Wallet', 'PT Pelabuhan Indonesia (Persero).'], ['Group Wallet', 'Anak perusahaan atau Regional pemilik wallet.'], ['Individual Wallet', 'Pegawai sendiri.']]],
+    table: ['Siapa yang menanggung', [['Corporate Wallet', 'PT Pelabuhan Indonesia (Persero).'], ['Group Wallet', 'Group di Kantor Pusat PT Pelabuhan Indonesia pemilik wallet.'], ['Entitas Wallet', 'Anak perusahaan pemilik wallet, hanya untuk pegawainya.'], ['Individual Wallet', 'Pegawai sendiri.']]],
   },
   {
     id: 'a-sertifikat', title: 'Sertifikat dan penandatangan', path: '/crpu/sertifikat', match: '/crpu/tanda-tangan',

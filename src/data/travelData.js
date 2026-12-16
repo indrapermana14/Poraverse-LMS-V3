@@ -16,7 +16,7 @@ export const personOf = (id) => RESPONDENT_DIRECTORY.find((p) => p.id === id) ||
 export const cityOf = (person, db) => db?.cityFixes?.[person?.id]?.city || CITY_OF_ORG[person?.org] || null;
 
 // Hanya kelas offline yang ditanggung perusahaan (CW/GW) dan kotanya berbeda.
-export const travelNeeded = (cls, person, db) => isOffline(cls?.method) && !!cls.city && ['CW', 'GW'].includes(cls.paymentMethod) && cityOf(person, db) !== cls.city;
+export const travelNeeded = (cls, person, db) => isOffline(cls?.method) && !!cls.city && ['CW', 'GW', 'EW'].includes(cls.paymentMethod) && cityOf(person, db) !== cls.city;
 
 export const TRAVEL_STATUS = {
   WAITING: { label: 'Menunggu izin', color: 'yellow' },

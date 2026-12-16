@@ -42,7 +42,7 @@ const GRADING = (topic, page) => [
   ['Apakah saya diberi tahu saat ada jawaban baru?', 'Tidak lewat lonceng. Pantau kartu Perlu dinilai dan Paling lama menunggu di halaman Penilaian Tes.', topic, page],
 ];
 const PEOPLE = (topic) => [
-  ['Bagaimana menambah peserta ke kelas?', 'Buka daftar peserta kelas, klik Tambah peserta, cari dan centang pegawai, lalu Tambahkan peserta. Hanya untuk kelas Corporate Wallet atau Group Wallet.', topic, ''],
+  ['Bagaimana menambah peserta ke kelas?', 'Buka daftar peserta kelas, klik Tambah peserta, cari dan centang pegawai, lalu Tambahkan peserta. Hanya untuk kelas Corporate, Group, atau Entitas Wallet. Kelas Entitas Wallet hanya untuk pegawai entitas pemilik wallet.', topic, ''],
   ['Kenapa Tambah peserta tidak bisa diklik?', 'Kelas memakai Individual Wallet (peserta mendaftar sendiri), sudah selesai, sedang Freeze, atau dibatalkan. Alasannya tertulis di dekat tombol.', topic, ''],
   ['Bagaimana mengeluarkan peserta?', 'Klik Keluarkan di baris peserta dan tulis alasan minimal 10 huruf. Peserta yang sudah menyelesaikan kelas tidak bisa dikeluarkan.', topic, ''],
   ['Bagaimana memindahkan peserta ke kelas lain?', 'Centang pesertanya, klik Pindahkan, pilih kelas tujuan di kursus yang sama, lalu centang pernyataan bahwa progres dimulai dari awal.', topic, ''],
@@ -68,9 +68,9 @@ const TRAINER = [
 ];
 const CLASS_FORM = [
   ['Isian apa saja yang wajib saat membuat kursus?', 'Nama, dasar pembuatan, tujuan, hasil yang diharapkan (minimal satu), deskripsi, outline, dan rumpun jabatan, ditambah isian kelas dan materi. Daftar lengkapnya ada di Panduan.', 'f-kursus', ''],
-  ['Apa beda Individual, Corporate, dan Group Wallet?', 'Individual dibayar peserta sendiri. Corporate ditanggung PT Pelabuhan Indonesia (Persero). Group ditanggung anak perusahaan atau Regional dan pendaftarannya disetujui GH/DH lalu Admin Corpu. Hanya Corporate yang wajib mengisi Target Wajib Kelas.', 'f-kelas', ''],
+  ['Apa beda Individual, Corporate, Group, dan Entitas Wallet?', 'Individual dibayar peserta sendiri. Corporate ditanggung PT Pelabuhan Indonesia (Persero). Group ditanggung Group di Kantor Pusat PT Pelabuhan Indonesia dan pendaftarannya disetujui Admin Wallet Corpu Pusat lalu Admin Corpu. Entitas ditanggung satu anak perusahaan, hanya untuk pegawainya, dan pendaftarannya disetujui atasan peserta lalu Admin Corpu entitas itu. Hanya Corporate yang wajib mengisi Target Wajib Kelas.', 'f-kelas', ''],
   ['Kenapa harga katalog terkunci Rp 0?', 'Kelas punya Target Wajib Kelas. Biayanya ditanggung wallet perusahaan, jadi peserta tidak membayar.', 'f-kelas', ''],
-  ['Kenapa harga Subcon dan katalog terkunci Rp 0?', 'Kelas memakai Corporate Wallet (kelas penugasan yang tidak dijual). Pilih Individual atau Group Wallet bila kelas dijual.', 'f-kelas', ''],
+  ['Kenapa harga Subcon dan katalog terkunci Rp 0?', 'Kelas memakai Corporate Wallet (kelas penugasan yang tidak dijual). Pilih Individual, Group, atau Entitas Wallet bila kelas dijual.', 'f-kelas', ''],
   ['Berapa peserta minimum dan maksimum?', 'Minimum tidak boleh lebih besar dari maksimum. Kelas dengan Target Wajib Kelas (kelas penugasan): keduanya otomatis sama dengan jumlah peserta wajib.', 'f-kelas', ''],
   ['Apa arti Akses publik?', 'Ya: semua pegawai melihat kelas. Tidak: hanya peserta wajib yang melihat.', 'f-kelas', ''],
   ['Kapan lokasi atau tautan wajib diisi?', 'Saat metode Tatap muka atau Online tatap maya. Untuk Belajar mandiri dan Hybrid isian itu terkunci.', 'f-kelas', ''],
@@ -86,7 +86,7 @@ const FAQ = {
     { name: 'Kursus dan pendaftaran', items: [
       ['Bagaimana cara mendaftar kursus?', 'Buka Jelajah, pilih kursus, pilih batch, lalu klik tombol daftar di kanan halaman.', 'p-daftar', '/belajar/jelajah'],
       ['Kenapa saya sudah terdaftar tanpa mendaftar?', 'Anda termasuk Target Wajib Kelas. Peserta wajib terdaftar otomatis saat kelas terbit dan tidak membayar.', 'p-daftar', ''],
-      ['Kenapa pendaftaran saya menunggu persetujuan?', 'Kelas dibayar Group Wallet. Pendaftaran disetujui dua tahap: approver GH/DH pemilik wallet, lalu Admin Corpu.', 'p-daftar', ''],
+      ['Kenapa pendaftaran saya menunggu persetujuan?', 'Kelas dibayar Group Wallet atau Entitas Wallet. Group Wallet: disetujui Admin Wallet Corpu Pusat, lalu Admin Corpu. Entitas Wallet: disetujui atasan Anda, lalu Admin Corpu entitas pemilik wallet.', 'p-daftar', ''],
       ['Apakah membayar sendiri perlu persetujuan?', 'Tidak. Kelas Individual Wallet langsung terdaftar selama saldo cukup dan kuota masih ada.', 'p-daftar', ''],
       ['Apakah saldo langsung terpotong saat klik Daftar dan bayar?', 'Tidak. Muncul konfirmasi harga dan sisa saldo dulu. Saldo dipotong setelah Anda klik Ya, bayar.', 'p-daftar', ''],
       ['Pendaftaran saya ditolak, apa yang terjadi?', 'Alasannya masuk ke notifikasi, kursi dan uang dikembalikan, dan Anda boleh mendaftar lagi.', 'p-daftar', ''],
@@ -138,7 +138,7 @@ const FAQ = {
     ] },
     { name: 'Wallet', items: [
       ['Apa itu Individual Wallet?', 'Saldo pribadi untuk membayar kursus. Saldo awal diisi setiap tahun oleh perusahaan.', 'p-wallet', '/belajar/perkembangan#individual-wallet'],
-      ['Bagaimana menambah saldo?', 'Klik Minta top up, isi jumlah dan keperluan. Saldo bertambah setelah Admin menyetujui.', 'p-wallet', '/belajar/perkembangan#individual-wallet'],
+      ['Bagaimana menambah saldo?', 'Klik Minta top up, isi jumlah dan keperluan. Persetujuannya dua tahap. Pegawai PT Pelabuhan Indonesia: DH/GH, lalu Admin Corpu Pusat. Pegawai anak perusahaan: atasan, lalu Admin Corpu entitas. Saldo bertambah setelah keduanya menyetujui.', 'p-wallet', '/belajar/perkembangan#individual-wallet'],
       ['Apakah saldo bisa hangus?', 'Ya. Sisa saldo hangus di akhir tahun, termasuk dari top up. Anda diingatkan mulai dua bulan sebelumnya.', 'p-wallet', ''],
     ] },
     { name: 'Akun dan role', items: [
@@ -226,6 +226,12 @@ const FAQ = {
       ['Apakah bawahan melihat jawaban dan catatan saya?', 'Tidak. Bawahan hanya melihat rata-rata. Catatan dibaca Admin Corpu.', 't-nilai', ''],
       ['Kenapa bawahan saya tidak ada di daftar?', 'Belum mengikuti kelas Level 3, atau data atasannya belum tercatat di TMS.', 't-nilai', ''],
     ] },
+    { name: 'Pendaftaran kelas bawahan', items: [
+      ['Kenapa ada tab Top up wallet di Tim Saya?', 'Bawahan Anda mengajukan top up Individual Wallet. Anda menyetujui atau menolak lebih dulu (alasan wajib bila menolak), lalu Admin Corpu Pusat atau Admin Corpu entitas memberi keputusan akhir. Saldo baru bertambah setelah keputusan akhir.', 't-nilai', '/tim?tab=topup'],
+      ['Kenapa ada tab Pendaftaran kelas di Tim Saya?', 'Bawahan Anda mendaftar ke kelas yang dibayar Entitas Wallet. Anda menyetujui atau menolak lebih dulu, lalu Admin Corpu entitas pemilik wallet memberi keputusan akhir.', 't-nilai', '/tim?tab=pendaftaran'],
+      ['Apakah bawahan saya membayar kelas itu?', 'Tidak. Biaya kelas ditanggung Entitas Wallet anak perusahaannya.', 't-nilai', '/tim?tab=pendaftaran'],
+      ['Apa yang terjadi bila saya menolak?', 'Pendaftaran dibatalkan, kursi dilepas, dan bawahan menerima alasan yang Anda tulis (minimal 10 huruf).', 't-nilai', '/tim?tab=pendaftaran'],
+    ] },
     { name: 'Group Wallet', items: [
       ['Kenapa ada kartu Group Wallet di Tim Saya?', 'Anda ditetapkan sebagai admin atau approver Group Wallet. Kartu menampilkan saldo, dana ditahan, dana tersedia, dan riwayat transaksi.', 't-wallet', '/tim'],
       ['Apa arti dana ditahan?', 'Harga Vendor kelas terbit yang masih menunggu persetujuan pembayaran. Dipotong bila disetujui, dilepas bila ditolak.', 't-wallet', '/tim'],
@@ -267,7 +273,7 @@ const FAQ = {
       ['Apa yang terjadi saat saya klik Setujui dan terbitkan?', 'Kelas langsung tampil, peserta wajib terdaftar otomatis, dan saldo wallet pembayar ditahan.', 'a-review', ''],
       ['Kenapa kursus gagal diterbitkan?', 'Saldo tersedia wallet kurang dari Harga Vendor, atau wallet pembayarnya nonaktif.', 'a-review', ''],
       ['Apa beda Minta revisi dan Tolak?', 'Revisi mengembalikan ke Vendor untuk diperbaiki, wajib satu catatan. Tolak menutup pengajuan, wajib alasan minimal 10 huruf.', 'a-review', ''],
-      ['Siapa yang menyetujui pembayaran kelas?', 'Corporate Wallet dan Group Wallet Kantor Pusat: Admin Corpu Pusat. Group Wallet anak usaha: cukup satu approver, GH atau DH.', 'a-setuju', '/crpu/persetujuan'],
+      ['Siapa yang menyetujui pembayaran kelas?', 'Corporate Wallet dan Group Wallet: Admin Corpu Pusat. Entitas Wallet: Admin Corpu entitas pemilik wallet, atau Admin Corpu Pusat.', 'a-setuju', '/crpu/persetujuan'],
       ['Pembayaran wallet ditolak, bagaimana pesertanya?', 'Peserta wajib tetap terdaftar dan tidak membayar. Ganti wallet di detail kursus.', 'a-setuju', '/crpu/kursus'],
       ['Pendaftaran mana yang perlu saya setujui?', 'Pembayaran kelas dari wallet, Klaim Learning Hour dan sertifikat, dan top up. Kelas penugasan tidak menerima peserta di luar target; yang tersisa hanya pengajuan lama. Individual Wallet langsung terdaftar.', 'a-setuju', '/crpu/persetujuan'],
       ['Bolehkah mengoreksi LH klaim pegawai?', 'Boleh. Ubah menitnya saat meninjau, 1 sampai 30.000 menit.', 'a-setuju', '/crpu/persetujuan'],
@@ -337,10 +343,11 @@ const FAQ = {
       ['Apa itu saldo ditahan?', 'Harga Vendor kelas terbit yang menunggu persetujuan approver. Dipotong bila disetujui, dilepas bila ditolak.', 'a-wallet', '/crpu/wallet'],
       ['Kenapa jenis wallet tidak bisa diubah?', 'Wallet sudah pernah dipakai membayar kelas.', 'a-wallet', ''],
       ['Siapa yang mengatur saldo awal pegawai?', 'Admin Corpu Pusat atau Superadmin, lewat Setel anggaran atau Ubah nominal per orang. Perubahannya berlaku langsung untuk semua pegawai.', 'a-wallet', '/crpu/wallet'],
-      ['Bagaimana anggaran pembelajaran dibagi?', 'Individual Wallet dihitung lebih dulu (nominal per orang kali jumlah pegawai). Sisanya dibagi ke Corporate dan Group Wallet, bawaannya 50% dan 50%. Bagian Group Wallet dibagi rata ke semua group dan anak perusahaan, dan bisa dikoreksi.', 'a-wallet', '/crpu/wallet'],
-      ['Bagaimana menambah atau mengurangi saldo wallet?', 'Buka Detail wallet, lalu pakai Ubah saldo: Tambah, Kurangi, atau Pindahkan ke wallet lain. Hanya Admin Corpu Pusat, dan alasannya wajib diisi.', 'a-wallet', '/crpu/wallet'],
+      ['Bagaimana anggaran pembelajaran dibagi?', 'Individual Wallet dihitung lebih dulu (nominal per orang kali jumlah pegawai penerima yang dipilih di Setel anggaran). Sisanya dibagi ke Corporate dan Group Wallet, bawaannya 50% dan 50%. Bagian Group Wallet dibagi rata ke semua Group di Kantor Pusat PT Pelabuhan Indonesia, dan bisa dikoreksi. Anak perusahaan tidak ikut dibagi: Entitas Wallet tidak dibatasi anggaran, saldonya ditambah dan dikurangi Admin Corpu entitasnya sendiri. Anggaran selalu untuk tahun berjalan: di awal tahun semua saldo wallet kembali Rp 0, lalu disetel lagi setelah SK anggaran pembelajaran turun (biasanya Februari sampai Maret). Saldo dan catatan tahun sebelumnya tetap bisa dilihat di Log audit lewat saringan Tahun anggaran.', 'a-wallet', '/crpu/wallet'],
+      ['Di mana laporan saldo masuk dan keluar Entitas Wallet?', 'Di tab Saldo Entitas Wallet pada Manajemen Wallet: saldo masuk, saldo keluar, terpakai untuk kelas, dan sisa per anak perusahaan untuk tahun berjalan. Klik Unduh laporan untuk rincian tiap transaksi. Tahun sebelumnya ada di tab Log audit dengan saringan Tahun anggaran.', 'a-wallet', '/crpu/wallet'],
+      ['Bagaimana menambah atau mengurangi saldo wallet?', 'Buka Detail wallet, lalu pakai Ubah saldo: Tambah, Kurangi, atau Pindahkan ke wallet lain. Corporate dan Group Wallet (Admin Corpu Pusat): Tambah mengambil dari anggaran yang belum dibagi; bila ada anggaran tambahan di tahun berjalan, centang Anggaran tambahan supaya total anggaran tahun itu ikut naik. Entitas Wallet (Admin Corpu entitasnya atau Pusat): Tambah dan Kurangi kapan saja di tahun berjalan tanpa batas anggaran. Alasan wajib diisi.', 'a-wallet', '/crpu/wallet'],
       ['Kenapa saldo wallet tidak bisa ditambah?', 'Tambahan diambil dari bagian anggaran yang belum dibagi. Bila sudah habis, naikkan total anggaran lewat Setel anggaran atau kurangi saldo wallet lain.', 'a-wallet', '/crpu/wallet'],
-      ['Apa yang terjadi dengan sisa saldo di akhir tahun?', 'Sisa saldo Corporate, Group, dan Individual Wallet tidak dibawa ke tahun berikutnya. Saldo yang sedang ditahan untuk kelas terbit tetap ada.', 'a-wallet', '/crpu/wallet'],
+      ['Apa yang terjadi dengan sisa saldo di akhir tahun?', 'Sisa saldo Corporate, Group, Entitas, dan Individual Wallet tidak dibawa ke tahun berikutnya. Saldo yang sedang ditahan untuk kelas terbit tetap ada.', 'a-wallet', '/crpu/wallet'],
       ['Di mana melihat siapa yang mengubah saldo?', 'Di tab Log audit. Setiap pemakaian dan perubahan tercatat dengan waktu, pelaku, saldo sebelum dan sesudah, serta alasannya. Log tidak bisa diubah.', 'a-wallet', '/crpu/wallet'],
     ] },
     { name: 'Sertifikat dan penandatangan', items: [

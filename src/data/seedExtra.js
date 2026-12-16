@@ -460,13 +460,14 @@ export function defaultDesign({ orientation = 'LANDSCAPE', size = 'A4', category
 
 // ---------- Manajemen Wallet (wadah Corporate/Group) ----------
 // Mengikuti modul Wallet LMS lama: wadah wallet punya pemegang, group pengguna,
-// admin (Admin Wallet, approver GH/DH), saldo, dan riwayat transaksi.
+// saldo, dan riwayat transaksi. Admin wallet diatur di Role Management modul TMS.
 
 export const WALLET_TYPES = {
   CW: { label: 'Corporate Wallet', short: 'Corporate', color: 'pelindo' },
   GW: { label: 'Group Wallet', short: 'Group', color: 'grape' },
+  // Entitas Wallet: anggaran anak perusahaan, dikelola Admin Corpu entitasnya (2026-12-15).
+  EW: { label: 'Entitas Wallet', short: 'Entitas', color: 'cyan' },
 };
-export const WALLET_ADMIN_ROLES = { ADMIN: 'Admin Wallet', GH: 'Approver Admin Wallet GH', DH: 'Approver Admin Wallet DH' };
 export const WALLET_TX_TYPES = {
   INITIAL: { label: 'Saldo awal', sign: 1, color: 'gray' },
   ALLOC: { label: 'Alokasi anggaran', sign: 1, color: 'pelindo' },
@@ -485,68 +486,75 @@ export function buildLmsWallets() {
   return [
     {
       id: 'wl1',
-      name: 'Corporate Wallet Pelindo Corpu 2026',
+      name: 'Corporate Wallet PT Pelabuhan Indonesia (Persero)',
       type: 'CW',
       entityId: 'e0',
       ownerGroup: 'Kantor Pusat',
       userGroups: ['Kantor Pusat', 'Regional 1 Belawan', 'Regional 2 Tanjung Priok', 'Regional 3 Tanjung Perak', 'Regional 4 Makassar'],
-      admins: [
-        { name: 'PT Pelabuhan Indonesia (Persero)', nipp: 'ADMIN-e0', entityId: 'e0', role: 'ADMIN' },
-        { name: 'PT Pelabuhan Indonesia (Persero)', nipp: 'DH-e0', entityId: 'e0', role: 'DH' },
-      ],
       status: 'ACTIVE',
-      createdAt: '2026-01-05T09:00:00',
+      createdAt: '2025-01-06T09:00:00',
       balance: 482500000,
       transactions: [
-        tx('wt1', '2026-01-05T09:00:00', 'INITIAL', 500000000, { note: 'Anggaran pengembangan SDM 2026', approver: 'Approver DH · PT Pelabuhan Indonesia (Persero)' }),
+        // Tahun anggaran 2025: sisa ditutup di akhir tahun, lalu 2026 disetel lagi.
+        tx('wt7', '2025-01-06T09:00:00', 'INITIAL', 400000000, { note: 'Anggaran pengembangan SDM 2025' }),
+        tx('wt7b', '2025-07-14T10:00:00', 'DEBIT', 150000000, { courseTitle: 'Kepemimpinan Lini Pertama', className: 'Batch Agustus 2025', approver: 'Admin Corpu Pusat · PT Pelabuhan Indonesia (Persero)' }),
+        tx('wt7c', '2025-12-31T23:59:00', 'CLOSE', 250000000, { note: 'Sisa 2025 ditutup', requester: 'Sistem' }),
+        tx('wt1', '2026-01-05T09:00:00', 'ALLOC', 500000000, { note: 'Anggaran pengembangan SDM 2026', approver: 'Approver DH · PT Pelabuhan Indonesia (Persero)' }),
         tx('wt2', '2026-08-12T10:20:00', 'DEBIT', 12500000, { courseTitle: 'Kepemimpinan Lini Pertama', className: 'Batch Oktober', requester: 'Admin Corpu Pusat · PT Pelabuhan Indonesia (Persero)', approver: 'Approver DH · PT Pelabuhan Indonesia (Persero)' }),
         tx('wt3', '2026-10-02T14:05:00', 'DEBIT', 5000000, { courseTitle: 'Dasar Keselamatan Kerja Pelabuhan', className: 'Kelas mandiri', requester: 'Admin Corpu Pusat · PT Pelabuhan Indonesia (Persero)', approver: 'Approver DH · PT Pelabuhan Indonesia (Persero)' }),
       ],
     },
     {
       id: 'wl2',
-      name: 'Group Wallet Regional 2 Tanjung Priok',
+      name: 'Wallet Group Keuangan Korporat',
       type: 'GW',
       entityId: 'e0',
-      ownerGroup: 'Regional 2 Tanjung Priok',
-      userGroups: ['Regional 2 Tanjung Priok'],
-      admins: [
-        { name: 'PT Pelabuhan Indonesia (Persero)', nipp: 'ADMIN-e0', entityId: 'e0', role: 'ADMIN' },
-        { name: 'PT Pelabuhan Indonesia (Persero)', nipp: 'GH-e0', entityId: 'e0', role: 'GH' },
-      ],
+      ownerGroup: 'Keuangan Korporat',
+      userGroups: ['Keuangan Korporat'],
       status: 'ACTIVE',
       createdAt: '2026-02-10T08:30:00',
       balance: 36000000,
       transactions: [
-        tx('wt4', '2026-02-10T08:30:00', 'INITIAL', 40000000, { note: 'Alokasi pelatihan Regional 2', approver: 'Approver GH · PT Pelabuhan Indonesia (Persero)' }),
+        tx('wt4', '2026-02-10T08:30:00', 'INITIAL', 40000000, { note: 'Alokasi pelatihan Group Keuangan Korporat', approver: 'Approver GH · PT Pelabuhan Indonesia (Persero)' }),
         tx('wt5', '2026-09-20T11:00:00', 'DEBIT', 4000000, { courseTitle: 'Komunikasi Radio Operasional', className: 'Kelas tatap muka — Jakarta', requester: 'Admin Corpu Pusat · PT Pelabuhan Indonesia (Persero)', approver: 'Approver GH · PT Pelabuhan Indonesia (Persero)' }),
       ],
     },
     {
       id: 'wl3',
-      name: 'Group Wallet Regional 3 Tanjung Perak',
+      name: 'Wallet Group Operasi dan Komersial',
       type: 'GW',
-      entityId: 'e1',
-      ownerGroup: 'Regional 3 Tanjung Perak',
-      userGroups: ['Regional 3 Tanjung Perak'],
-      admins: [{ name: 'PT Pelabuhan Indonesia (Persero)', nipp: 'ADMIN-e0', entityId: 'e0', role: 'ADMIN' }],
+      entityId: 'e0',
+      ownerGroup: 'Operasi dan Komersial',
+      userGroups: ['Operasi dan Komersial'],
       status: 'ACTIVE',
       createdAt: '2026-03-01T08:00:00',
       balance: 2500000,
       transactions: [tx('wt6', '2026-03-01T08:00:00', 'INITIAL', 2500000, { note: 'Sisa anggaran triwulan I' })],
     },
+    // Entitas Wallet: anggaran anak perusahaan, hanya untuk entitas pemiliknya.
     {
-      id: 'wl4',
-      name: 'Corporate Wallet 2025 (ditutup)',
-      type: 'CW',
-      entityId: 'e0',
-      ownerGroup: 'Kantor Pusat',
-      userGroups: ['Kantor Pusat'],
-      admins: [{ name: 'PT Pelabuhan Indonesia (Persero)', nipp: 'ADMIN-e0', entityId: 'e0', role: 'ADMIN' }],
-      status: 'INACTIVE',
-      createdAt: '2025-01-03T08:00:00',
-      balance: 0,
-      transactions: [tx('wt7', '2025-01-03T08:00:00', 'INITIAL', 0, { note: 'Tahun anggaran 2025 ditutup' })],
+      id: 'wl5',
+      name: 'Wallet Entitas PT Pelindo Multi Terminal',
+      type: 'EW',
+      entityId: 'e1',
+      ownerGroup: 'PT Pelindo Multi Terminal',
+      userGroups: ['PT Pelindo Multi Terminal'],
+      status: 'ACTIVE',
+      createdAt: '2026-01-12T09:00:00',
+      balance: 180000000,
+      transactions: [tx('wt8', '2026-01-12T09:00:00', 'INITIAL', 180000000, { note: 'Anggaran pelatihan SPMT 2026', requester: 'Admin Corpu Entitas · PT Pelindo Multi Terminal' })],
+    },
+    {
+      id: 'wl6',
+      name: 'Wallet Entitas PT Pelindo Terminal Petikemas',
+      type: 'EW',
+      entityId: 'e2',
+      ownerGroup: 'PT Pelindo Terminal Petikemas',
+      userGroups: ['PT Pelindo Terminal Petikemas'],
+      status: 'ACTIVE',
+      createdAt: '2026-01-15T09:00:00',
+      balance: 120000000,
+      transactions: [tx('wt9', '2026-01-15T09:00:00', 'INITIAL', 120000000, { note: 'Anggaran pelatihan SPTP 2026', requester: 'Admin Corpu Entitas · PT Pelindo Terminal Petikemas' })],
     },
   ];
 }

@@ -26,6 +26,7 @@ export const TYPE_META = {
   IW: { label: 'Individual Wallet', short: 'IW', color: '#F2A93B', badge: 'yellow' },
   CW: { label: 'Corporate Wallet', short: 'CW', color: '#0B5FA5', badge: 'pelindo' },
   GW: { label: 'Group Wallet', short: 'GW', color: '#9C36B5', badge: 'grape' },
+  EW: { label: 'Entitas Wallet', short: 'EW', color: '#0C8599', badge: 'cyan' },
 };
 
 export const TypeBadge = ({ type }) => (

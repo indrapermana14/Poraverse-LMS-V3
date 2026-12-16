@@ -11,7 +11,7 @@ import { useTeamGroupWallets } from '@/data/teamWalletHooks';
 
 const PAGE = 5;
 const card = { border: '1px solid #E4E8EE', borderRadius: 16 };
-const SAMPLE_NOTE = 'Prototype: penetapan admin wallet adalah data contoh.';
+const SAMPLE_NOTE = 'Prototype: penetapan admin wallet adalah data contoh; aslinya diatur di Role Management modul TMS.';
 
 function Figure({ label, value, hint, color = '#101828', icon }) {
   return (
@@ -246,7 +246,7 @@ export default function GroupWalletCard() {
         </>
       )}
       <Text size="xs" color="dimmed" mt="md">
-        Persetujuan pembayaran kelas dari Group Wallet saat ini diputuskan Admin Corpu di menu Persetujuan, atas nama approver GH atau DH. Dari sini Anda hanya memantau saldo dan riwayatnya. {SAMPLE_NOTE}
+        Persetujuan pembayaran kelas dari Group Wallet diputuskan Admin Wallet Corpu Pusat di menu Persetujuan. Dari sini Anda hanya memantau saldo dan riwayatnya. {SAMPLE_NOTE}
       </Text>
     </Paper>
   );

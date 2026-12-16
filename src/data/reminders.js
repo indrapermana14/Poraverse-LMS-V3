@@ -142,7 +142,7 @@ export function ensureReminders(db) {
     add(`enr-${e.id}`, { category: 'KURSUS', to: `admin:${course(e.courseId)?.entityId}`, title: `Pendaftaran menunggu persetujuan ${since(e.enrolledAt)} hari`, subject: course(e.courseId)?.title, link: '/crpu/persetujuan#pendaftaran' }),
   );
   (db.topups || []).filter((t) => t.status === 'PENDING' && waited(since(t.at))).forEach((t) =>
-    add(`top-${t.id}`, { category: 'WALLET', to: `admin:${t.entityId || 'e0'}`, title: `Top up menunggu keputusan ${since(t.at)} hari`, subject: `${t.userName} · Rp ${Number(t.amount).toLocaleString('id-ID')}`, link: '/crpu/persetujuan#topup' }),
+    add(`top-${t.id}`, { category: 'WALLET', to: t.approval?.bossId || `admin:${t.entityId || 'e0'}`, title: `Top up menunggu keputusan ${since(t.at)} hari`, subject: `${t.userName} · Rp ${Number(t.amount).toLocaleString('id-ID')}`, link: t.approval?.bossId ? '/tim?tab=topup' : '/crpu/persetujuan#topup' }),
   );
   (db.certRecords || []).filter((r) => r.verification === 'PENDING' && r.submittedAt && waited(since(r.submittedAt))).forEach((r) =>
     add(`cv-${r.id}`, { category: 'SERTIFIKAT', to: `admin:${r.entityId}`, title: `Sertifikat menunggu persetujuan ${since(r.submittedAt)} hari`, subject: `${r.name} · ${r.title}`, link: `/crpu/persetujuan?sertifikat=${r.id}` }),

@@ -81,7 +81,7 @@ export async function getClassTravel({ scope, id }) {
   const local = db.enrollments
     .filter((e) => e.classId === id && ['ONGOING', 'COMPLETED'].includes(e.status) && !asked.has(e.userId))
     .map((e) => ({ id: e.id, person: personOf(e.userId), from: cityOf(personOf(e.userId), db) }));
-  return clone({ ba: k.travelBA || null, started: !!k.startDate && k.startDate < dayjs().format('YYYY-MM-DD'), name: k.name, city: k.city || null, location: k.location, offline: OFFLINE_METHODS.includes(k.method), companyPaid: ['CW', 'GW'].includes(k.paymentMethod), startDate: k.startDate, endDate: k.endDate, noEndDate: !!k.noEndDate, rows, local });
+  return clone({ ba: k.travelBA || null, started: !!k.startDate && k.startDate < dayjs().format('YYYY-MM-DD'), name: k.name, city: k.city || null, location: k.location, offline: OFFLINE_METHODS.includes(k.method), companyPaid: ['CW', 'GW', 'EW'].includes(k.paymentMethod), startDate: k.startDate, endDate: k.endDate, noEndDate: !!k.noEndDate, rows, local });
 }
 
 const scopedRows = (db, scope, ids) => {

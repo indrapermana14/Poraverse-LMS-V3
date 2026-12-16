@@ -26,7 +26,7 @@ function realRegistration(e, k) {
   const p = byId[e.userId];
   const cancelled = CANCELLED.includes(e.status) || String(e.qubisa?.status || '').startsWith('CANCEL');
   const pending = e.status === 'PENDING_APPROVAL';
-  const paid = k.paymentMethod === 'GW' ? (pending ? 0 : Number(k.price) || 0) : k.paymentMethod === 'IW' ? Number(e.pricePaid) || 0 : 0;
+  const paid = ['GW', 'EW'].includes(k.paymentMethod) ? (pending ? 0 : Number(k.price) || 0) : k.paymentMethod === 'IW' ? Number(e.pricePaid) || 0 : 0;
   const done = !cancelled && e.status === 'COMPLETED';
   return {
     id: e.id,
@@ -88,7 +88,7 @@ export async function getQubisaAnalytics({ scope }) {
 // ---------- Hitungan (murni) ----------
 
 const sum = (list, f) => list.reduce((s, x) => s + f(x), 0);
-const COMPANY = ['CW', 'GW'];
+const COMPANY = ['CW', 'GW', 'EW'];
 
 // Semua angka untuk satu rentang tanggal.
 function slice(classes, regs, from, to) {

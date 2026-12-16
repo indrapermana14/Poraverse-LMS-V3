@@ -195,6 +195,18 @@ const useAsActor = (fn, opts) => {
 export const useSaveShortVideo = () => useAsActor(api.saveShortVideo, { success: (r) => (r === 'PUBLISHED' ? 'Video diterbitkan' : 'Video disimpan') });
 export const useSetShortVideoActive = () => useAsActor(api.setShortVideoActive, { success: (_, v) => (v.active ? 'Video diaktifkan lagi' : 'Video dinonaktifkan') });
 export const usePinShortVideo = () => useAsActor(api.pinShortVideo, { success: (_, v) => (v.pinned ? 'Video disematkan di depan' : 'Sematan dilepas') });
+// Banner Beranda Portaverse.
+export const usePortalBanners = () => {
+  const user = useCurrentUser();
+  return useQuery(k('portalBanners', user?.id), () => api.getPortalBanners({ user }), { enabled: !!user });
+};
+export const useBannerAdmin = () => {
+  const scope = useScope();
+  return useQuery(k('bannerAdmin', scope.role), () => api.getBannerAdmin({ scope }));
+};
+export const useSaveBanner = () => useAsActor(api.saveBanner, { success: (r) => ({ PUBLISHED: 'Banner diterbitkan', SAVED: 'Perubahan banner disimpan' }[r] || 'Banner disimpan sebagai draft') });
+export const useSetBannerActive = () => useAsActor(api.setBannerActive, { success: (_, v) => (v.active ? 'Banner diaktifkan lagi' : 'Banner dinonaktifkan') });
+export const useMoveBanner = () => useAsActor(api.moveBanner, { silent: false });
 // Dashboard LMS: filter ikut kunci query supaya hasil per kombinasi filter tersimpan.
 export const useDashboard = (filters) => {
   const scope = useScope();
@@ -260,7 +272,7 @@ export const useExitSubmission = () =>
 export const useReviewDecision = () => useUserMutation(api.reviewDecision);
 export const useEnroll = () => useApiMutation(api.enroll, { refetchOnError: true });
 export const useRequestTopup = () =>
-  useApiMutation(api.requestTopup, { success: 'Permintaan top up terkirim ke Admin CRPU' });
+  useApiMutation(api.requestTopup, { success: (t) => `Permintaan top up terkirim ke ${t.approval?.label || 'Admin Corpu'}` });
 export const useSubmitPreTest = () => useApiMutation(api.submitPreTest);
 export const useCompleteChapter = () => useApiMutation(api.completeChapter);
 export const useSubmitPostTest = () => useApiMutation(api.submitPostTest);
@@ -271,8 +283,21 @@ export const useDecideEnrollment = () =>
   });
 export const useDecideTopup = () =>
   useApiMutation(api.decideTopup, {
-    success: (_, v) => (v.approve ? 'Top up disetujui; saldo bertambah' : 'Top up ditolak'),
+    refetchOnError: true,
+    success: (r) => ({ NEXT: 'Disetujui, diteruskan ke Admin Corpu', APPROVED: 'Top up disetujui; saldo bertambah' }[r] || 'Top up ditolak. Pegawai sudah diberi tahu beserta alasannya.'),
   });
+// Tim Saya → Top up wallet: DH/GH atau atasan memutuskan tahap pertama top up Individual Wallet.
+export const useTeamTopups = () => {
+  const user = useCurrentUser();
+  return useQuery(k('teamTopups', user?.id), () => api.getTeamTopups({ userId: user?.id }), { enabled: !!user });
+};
+export const useDecideTeamTopup = () => {
+  const user = useCurrentUser();
+  return useApiMutation((v) => api.decideTopup({ userId: user?.id, ...v }), {
+    refetchOnError: true,
+    success: (r) => ({ NEXT: 'Disetujui, diteruskan ke Admin Corpu', APPROVED: 'Top up disetujui; saldo bertambah' }[r] || 'Top up ditolak. Bawahan Anda sudah diberi tahu beserta alasannya.'),
+  });
+};
 export const useResetData = () => useApiMutation(api.resetData, { success: 'Data contoh dipulihkan' });
 
 // ---------- Materi kelas dan trainer ----------
@@ -472,10 +497,14 @@ export const useWalletBudget = () => {
   return useQuery(k('walletBudget', scope.role), () => api.getWalletBudget({ scope }));
 };
 export const useSaveWalletBudget = () =>
-  useApiMutation(api.saveWalletBudget, { success: (r) => (r.status === 'PLANNED' ? `Rencana anggaran ${r.year} disimpan` : `Anggaran ${r.year} diterapkan`) });
+  useApiMutation(api.saveWalletBudget, { success: (r) => `Anggaran ${r.year} diterapkan` });
 export const useWalletAudit = () => {
   const scope = useScope();
   return useQuery(k('walletAudit', scope.role), () => api.getWalletAudit({ scope }));
+};
+export const useWalletYearBalances = (year) => {
+  const scope = useScope();
+  return useQuery(k('walletYearBalances', scope.role, year), () => api.getWalletYearBalances({ scope, year }), { enabled: !!year });
 };
 export const useWalletAnalytics = () => {
   const scope = useScope();
@@ -483,7 +512,6 @@ export const useWalletAnalytics = () => {
 };
 export const useSetLmsWalletStatus = () =>
   useApiMutation(api.setLmsWalletStatus, { success: (_, v) => (v.active ? 'Wallet diaktifkan' : 'Wallet dinonaktifkan') });
-export const useUpdateLmsWalletAdmins = () => useApiMutation(api.updateLmsWalletAdmins, { success: 'Admin wallet diperbarui' });
 export const useSetIndividualBalances = () => useApiMutation(api.setIndividualBalances, { success: (n) => `Saldo ${n} pegawai diperbarui` });
 export const useIwPolicy = () => useQuery(k('iwPolicy'), () => api.getIwPolicy());
 export const useSetIwInitialBalance = () => useApiMutation(api.setIwInitialBalance, { success: 'Nominal per orang diperbarui untuk semua pegawai' });
@@ -551,6 +579,18 @@ export const useTeamRoleRequests = () => {
 export const useDecideTeamRoleRequest = () => {
   const user = useCurrentUser();
   return useApiMutation((v) => api.decideRoleRequest({ scope: { role: user?.role }, userId: user?.id, ...v }), { refetchOnError: true, success: (r) => (r === 'NEXT' ? 'Disetujui, diteruskan ke Superadmin' : 'Permintaan ditolak') });
+};
+// Tim Saya → Pendaftaran kelas: atasan memutuskan tahap pertama pendaftaran kelas Entitas Wallet.
+export const useTeamEnrollments = () => {
+  const user = useCurrentUser();
+  return useQuery(k('teamEnrollments', user?.id), () => api.getTeamEnrollments({ userId: user?.id }), { enabled: !!user });
+};
+export const useDecideTeamEnrollment = () => {
+  const user = useCurrentUser();
+  return useApiMutation((v) => api.decideEnrollment({ userId: user?.id, by: user?.name, ...v }), {
+    refetchOnError: true,
+    success: (r, v) => (r === 'NEXT' ? 'Disetujui, diteruskan ke Admin Corpu entitas' : v.approve ? 'Pendaftaran disetujui' : 'Pendaftaran ditolak. Bawahan Anda sudah diberi tahu beserta alasannya.'),
+  });
 };
 export const useMyRoleAccess = (userId) => useQuery(k('myRoleAccess', userId), () => api.getMyRoleAccess({ userId }), { enabled: !!userId });
 export const useRequestRole = () => useApiMutation(api.requestRole, { success: 'Permintaan role dikirim ke atasan' });

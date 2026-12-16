@@ -7,15 +7,20 @@ import dayjs from 'dayjs';
 import { notify } from './notify';
 import { loadDb, mutate, uid } from './db';
 import { PEOPLE, USERS, WALLET_ROLE_TEXT } from './seed';
-import { RESPONDENT_DIRECTORY, WALLET_ADMIN_ROLES, WALLET_TX_TYPES, WALLET_TYPES } from './seedExtra';
+import { RESPONDENT_DIRECTORY, WALLET_TX_TYPES, WALLET_TYPES } from './seedExtra';
 import { CERT_TYPES, METHODS, entityName, inScope, isPusatRole } from './rules';
+import { HO_GROUPS } from './classOptions';
 import { iwPolicyView } from './iwPolicy';
 import {
   addIwExtra,
   applyBudgetInput,
+  raiseBudgetTotal,
   budgetContext,
   budgetSummary,
   budgetYear,
+  entityWalletRows,
+  defaultWalletName,
+  iwRecipientIds,
   iwUsedOf,
   logAudit,
   rolloverBudget,
@@ -24,6 +29,8 @@ import {
   walletAbsorption,
   walletAllocated,
   walletAuditRows,
+  iwParticipation,
+  walletYearRows,
   walletAvailable,
   walletHeld,
   walletUsageRecords,
@@ -44,7 +51,7 @@ const isAdmin = (scope) => scope?.kind === 'admin';
 const actorName = (scope) => (scope?.kind === 'vendor' ? USERS.vendor?.name : USERS[scope?.role]?.name) || 'Admin Corpu';
 // Wallet tidak menampilkan nama orang (catatan user 2026-11-18): pelaku = peran + entitas.
 export const ADMIN_TITLE = { superadmin: 'Superadmin', crpu: 'Admin Corpu Pusat', entitas: 'Admin Corpu Entitas' };
-const walletActor = (scope) => `${ADMIN_TITLE[scope?.role] || 'Admin Corpu'} · ${entityName(scope?.entityId || 'e0')}`;
+export const walletActor = (scope) => `${ADMIN_TITLE[scope?.role] || 'Admin Corpu'} · ${entityName(scope?.entityId || 'e0')}`;
 export const walletAdminLabel = (a) => `${WALLET_ROLE_TEXT[a.role] || a.role} · ${a.name}`;
 
 // ======================================================================
@@ -64,31 +71,45 @@ export const WALLET_TX_STATUS = {
 // - Corporate Wallet: disetujui Admin Corpu Pusat saja (tanpa GH/DH).
 // - Group Wallet Kantor Pusat (entitas PT Pelabuhan Indonesia): langsung Admin Wallet
 //   Corpu Pusat, tanpa GH/DH (MOM rapat 2026-12-01).
-// - Group Wallet anak usaha: cukup salah satu approver (GH atau DH); tanpa approver → Admin Wallet.
+// - Group Wallet lama milik anak usaha (sebelum 2026-12-15): cukup salah satu approver
+//   (GH atau DH); tanpa approver → Admin Wallet. Sekarang semua Group Wallet milik Pusat.
+// - Entitas Wallet (keputusan user 2026-12-15): Admin Corpu entitas pemilik wallet;
+//   Admin Corpu Pusat juga bisa memutuskan.
 const HO_ENTITY_ID = 'e0';
 export const isHoGroupWallet = (w) => w?.type === 'GW' && w.entityId === HO_ENTITY_ID;
 // Langkah yang hanya bisa diputuskan Admin Corpu Pusat.
 export const PUSAT_STEPS = ['CORPU', 'HO'];
 export function approvalSteps(w) {
   if (w.type === 'CW') return ['CORPU'];
+  if (w.type === 'EW') return ['ENTITY'];
   if (isHoGroupWallet(w)) return ['HO'];
   const has = (r) => (w.admins || []).some((a) => a.role === r);
   return has('GH') || has('DH') ? ['ANY'] : ['ADMIN'];
 }
-const STEP_LABEL = { GH: 'Approver GH', DH: 'Approver DH', ANY: 'Approver GH atau DH', ADMIN: 'Admin Wallet', CORPU: 'Admin Corpu Pusat', HO: 'Admin Wallet Corpu Pusat' };
+const STEP_LABEL = { GH: 'Approver GH', DH: 'Approver DH', ANY: 'Approver GH atau DH', ADMIN: 'Admin Wallet', CORPU: 'Admin Corpu Pusat', HO: 'Admin Wallet Corpu Pusat', ENTITY: 'Admin Corpu Entitas' };
 const stepPeople = (w, step) =>
   PUSAT_STEPS.includes(step)
     ? [{ name: `${STEP_LABEL[step]} · ${entityName('e0')}`, role: step }]
-    : (w.admins || []).filter((a) => (step === 'ANY' ? ['GH', 'DH'].includes(a.role) : a.role === step)).map((a) => ({ ...a, name: walletAdminLabel(a) }));
+    : step === 'ENTITY'
+      ? [{ name: `Admin Corpu Entitas · ${entityName(w.entityId)}`, role: step }]
+      : (w.admins || []).filter((a) => (step === 'ANY' ? ['GH', 'DH'].includes(a.role) : a.role === step)).map((a) => ({ ...a, name: walletAdminLabel(a) }));
+// Siapa yang boleh mengelola wallet (data, admin, status, saldo):
+// - Corporate dan Group Wallet (anggaran Pusat): Admin Corpu Pusat.
+// - Entitas Wallet: Admin Corpu entitas pemilik wallet itu sendiri, atau Admin Corpu Pusat.
+//   Admin entitas induk hanya melihat Entitas Wallet turunannya.
+export const canManageWallet = (scope, w) => isAdmin(scope) && (isPusatRole(scope.role) || (w?.type === 'EW' && w.entityId === scope.entityId));
+const manageError = (w) => (w.type === 'EW' ? `Entitas Wallet ini hanya bisa dikelola Admin Corpu ${entityName(w.entityId)} atau Admin Corpu Pusat.` : 'Corporate dan Group Wallet hanya bisa dikelola Admin Corpu Pusat.');
 // Siapa yang dikabari pembayaran kelas menunggu: CW → Admin Corpu Pusat; GW →
 // admin pemilik wallet, dengan nama approver GH/DH yang harus memutuskan.
 // Prototype: GH/DH bukan akun login, Admin memutuskan atas namanya.
 export function paymentNotice(w, step = approvalSteps(w)[0]) {
+  if (step === 'ENTITY') return { to: `admin:${w.entityId}`, approvers: `Admin Corpu ${entityName(w.entityId)}` };
   const names = [...PUSAT_STEPS, 'ADMIN'].includes(step) ? [] : stepPeople(w, step).map((a) => a.name);
   return { to: PUSAT_STEPS.includes(step) ? 'admin:e0' : `admin:${w.entityId}`, approvers: names.length ? `${STEP_LABEL[step]}: ${names.join(', ')}` : STEP_LABEL[step] };
 }
 // Langkah Corpu Pusat hanya bisa diputuskan oleh Admin Corpu Pusat (bukan Entitas).
-const canDecideStep = (scope, step) => isAdmin(scope) && (!PUSAT_STEPS.includes(step) || isPusatRole(scope.role));
+// Langkah Entitas Wallet: Admin Corpu entitas pemilik wallet atau Admin Corpu Pusat.
+const canDecideStep = (scope, step, w) => isAdmin(scope) && (step === 'ENTITY' ? canManageWallet(scope, w) : !PUSAT_STEPS.includes(step) || isPusatRole(scope.role));
 function nextStep(w, t) {
   const steps = t.steps || approvalSteps(w);
   return steps[(t.approvals || []).length] || null;
@@ -153,31 +174,39 @@ export async function walletSummary({ scope } = {}) {
   return {
     corporate: sum(wallets.filter((w) => w.type === 'CW' && w.status === 'ACTIVE')),
     group: sum(wallets.filter((w) => w.type === 'GW' && w.status === 'ACTIVE')),
+    entity: sum(wallets.filter((w) => w.type === 'EW' && w.status === 'ACTIVE')),
     individual: sum(people),
     containers: wallets.filter((w) => w.status === 'ACTIVE').length,
   };
 }
 
-// Corporate Wallet selalu milik entitas induk: PT Pelabuhan Indonesia (Persero).
+// Corporate dan Group Wallet selalu milik entitas induk, PT Pelabuhan Indonesia
+// (Persero); Group Wallet dipegang salah satu Group di Kantor Pusat.
+// Entitas Wallet milik satu anak perusahaan dan hanya berlaku untuk entitas itu.
 export const CORPORATE_ENTITY_ID = 'e0';
-export const walletEntityId = (w, fallback) => (w.type === 'CW' ? CORPORATE_ENTITY_ID : w.entityId || fallback);
+export const walletEntityId = (w, fallback) => (w.type === 'EW' ? w.entityId || fallback : CORPORATE_ENTITY_ID);
 
 // editing: saat mengubah wallet, saldo awal tidak diisi ulang (dikelola lewat top up).
 export function walletProblems(w, editing = false) {
   const e = {};
-  if (!String(w.name || '').trim()) e.name = 'Nama wallet tidak boleh kosong';
+  // Nama wallet dibuat sistem dan admin wallet diatur di Role Management TMS, jadi keduanya tidak diisi di sini.
   if (!WALLET_TYPES[w.type]) e.type = 'Pilih jenis wallet';
-  if (!w.ownerGroup) e.ownerGroup = 'Harus memilih satu group pemegang wallet';
-  if (!(w.userGroups || []).length) e.userGroups = 'Harus memilih minimal satu group pengguna wallet';
+  if (w.type === 'EW') {
+    if (!w.entityId || w.entityId === CORPORATE_ENTITY_ID) e.entityId = 'Pilih anak perusahaan pemilik wallet';
+  } else {
+    if (!w.ownerGroup) e.ownerGroup = 'Harus memilih satu group pemegang wallet';
+    // Group Wallet hanya untuk Group di Kantor Pusat (catatan user 2026-12-15).
+    else if (w.type === 'GW' && !editing && !HO_GROUPS.some((g) => g.value === w.ownerGroup)) e.ownerGroup = 'Group Wallet hanya untuk Group di Kantor Pusat PT Pelabuhan Indonesia (Persero). Untuk anak perusahaan, buat Entitas Wallet.';
+    if (!(w.userGroups || []).length) e.userGroups = 'Harus memilih minimal satu group pengguna wallet';
+  }
   if (!editing && (w.initial === '' || w.initial === null || w.initial === undefined || Number(w.initial) < 0)) e.initial = 'Saldo awal tidak boleh kosong';
-  if (!(w.admins || []).some((a) => a.role === 'ADMIN')) e.admins = 'Harus memilih minimal satu Admin Wallet';
-  else if ((w.admins || []).some((a) => !a.entityId)) e.admins = 'Pilih entitas untuk setiap admin wallet';
   return e;
 }
 
 const rpText = (v) => `Rp ${Number(v || 0).toLocaleString('id-ID')}`;
 const auditOf = (w) => ({ walletId: w.id, walletName: w.name, walletType: w.type, entityId: w.entityId });
-// Saldo wallet hanya diatur Admin Corpu Pusat (anggaran pusat, catatan user 2026-12-07).
+// Saldo Corporate, Group, dan Individual Wallet hanya diatur Admin Corpu Pusat
+// (anggaran pusat, catatan user 2026-12-07).
 const needPusat = (scope, what) => {
   if (!isPusatRole(scope?.role)) fail(`${what} hanya bisa dilakukan Admin Corpu Pusat.`);
 };
@@ -186,40 +215,50 @@ const needUnallocated = (db, amount) => {
   const left = unallocatedNow(db);
   if (Number(amount) > left) fail(`Bagian anggaran yang belum dibagi tinggal ${rpText(Math.max(0, left))}. Naikkan total anggaran lewat Setel anggaran, atau kurangi saldo wallet lain lebih dulu.`);
 };
+// Tambahan saldo Corporate/Group Wallet diambil dari anggaran Pusat yang belum
+// dibagi. Entitas Wallet tidak dibatasi (catatan user 2026-12-15): Admin Corpu
+// entitas menambah saldonya kapan saja, tercatat sebagai saldo masuk.
+const needFree = (db, w, amount) => (w.type === 'EW' ? null : needUnallocated(db, amount));
 
 export async function createLmsWallet({ scope, wallet }) {
   await wait();
   if (!isAdmin(scope)) fail('Hanya Admin Corpu yang bisa membuat wallet.');
-  if (wallet.type === 'CW' && !isPusatRole(scope.role)) fail('Corporate Wallet hanya bisa dibuat Admin Corpu Pusat.');
-  // Admin Corpu Entitas membuat wallet tanpa saldo; saldonya diisi Admin Corpu Pusat.
-  const initial = isPusatRole(scope.role) ? Number(wallet.initial) || 0 : 0;
-  const problems = walletProblems({ ...wallet, initial });
+  const pusat = isPusatRole(scope.role);
+  const ew = wallet.type === 'EW';
+  if (!ew && !pusat) fail('Corporate dan Group Wallet hanya bisa dibuat Admin Corpu Pusat.');
+  // Entitas Wallet dibuat Admin Corpu entitas itu sendiri (untuk entitasnya), atau
+  // Admin Corpu Pusat untuk entitas yang dipilih.
+  const entityId = ew ? (pusat ? wallet.entityId : scope.entityId) : CORPORATE_ENTITY_ID;
+  const owner = ew ? entityName(entityId) : wallet.ownerGroup;
+  const initial = Number(wallet.initial) || 0;
+  const problems = walletProblems({ ...wallet, entityId, initial });
   if (Object.keys(problems).length) fail(Object.values(problems)[0]);
   return mutate((db) => {
     db.lmsWallets = db.lmsWallets || [];
-    if (db.lmsWallets.some((w) => w.name.trim().toLowerCase() === wallet.name.trim().toLowerCase())) fail('Nama wallet sudah dipakai.');
-    if (initial > 0) needUnallocated(db, initial);
+    // Nama dibuat sistem dan tiap pemilik hanya punya satu wallet (catatan user 2026-12-15).
+    const name = defaultWalletName(wallet.type, entityId, owner);
+    if (db.lmsWallets.some((w) => w.name === name)) fail(`${name} sudah ada. Tiap pemilik hanya punya satu wallet.`);
+    if (initial > 0) needFree(db, { type: wallet.type, entityId }, initial);
     const at = now();
     const w = {
       id: uid('wl'),
-      name: wallet.name.trim(),
+      name,
       type: wallet.type,
-      entityId: walletEntityId(wallet, scope.entityId),
-      ownerGroup: wallet.ownerGroup,
-      userGroups: wallet.userGroups,
-      admins: wallet.admins,
+      entityId,
+      ownerGroup: owner,
+      userGroups: ew ? [owner] : wallet.userGroups,
       status: 'ACTIVE',
       createdAt: at,
       balance: initial,
       transactions: [{ id: uid('wt'), at, year: budgetYear(db), type: 'INITIAL', amount: initial, note: wallet.note || '', courseTitle: '', className: '', requester: walletActor(scope), approver: '' }],
     };
     db.lmsWallets.push(w);
-    logAudit(db, { ...auditOf(w), at, actor: walletActor(scope), kind: 'DATA', action: 'Wallet dibuat', note: `Pemegang ${w.ownerGroup} · ${w.admins.length} admin` });
+    logAudit(db, { ...auditOf(w), at, actor: walletActor(scope), kind: 'DATA', action: 'Wallet dibuat', note: `Pemegang ${w.ownerGroup}` });
     return w.id;
   });
 }
 
-// Ubah data wallet (nama, jenis, entitas, group, admin). Saldo diatur lewat Ubah saldo.
+// Ubah data wallet (nama, jenis, entitas, group). Saldo diatur lewat Ubah saldo.
 export async function updateLmsWallet({ scope, id, wallet }) {
   await wait();
   if (!isAdmin(scope)) fail('Hanya Admin Corpu yang bisa mengubah wallet.');
@@ -228,16 +267,21 @@ export async function updateLmsWallet({ scope, id, wallet }) {
   return mutate((db) => {
     const w = (db.lmsWallets || []).find((x) => x.id === id);
     if (!w) fail('Wallet tidak ditemukan.');
-    if ((w.type === 'CW' || wallet.type === 'CW') && !isPusatRole(scope.role)) fail('Corporate Wallet hanya bisa diubah Admin Corpu Pusat.');
-    if (db.lmsWallets.some((x) => x.id !== id && x.name.trim().toLowerCase() === wallet.name.trim().toLowerCase())) fail('Nama wallet sudah dipakai.');
+    if (!canManageWallet(scope, w)) fail(manageError(w));
+    // Entitas Wallet memakai anggaran entitas, jadi tidak bisa bertukar jenis dengan Corporate/Group Wallet.
+    if (wallet.type !== w.type && (w.type === 'EW' || wallet.type === 'EW')) fail('Entitas Wallet tidak bisa diubah menjadi jenis lain, begitu juga sebaliknya.');
     if (wallet.type !== w.type && w.transactions.some((t) => t.type === 'DEBIT')) fail('Jenis wallet tidak bisa diubah karena sudah dipakai membayar kelas.');
+    const ew = w.type === 'EW';
+    // Nama mengikuti jenis dan pemiliknya; tiap pemilik hanya punya satu wallet.
+    const sameOwner = wallet.type === w.type && (ew || wallet.ownerGroup === w.ownerGroup);
+    const name = sameOwner ? w.name : defaultWalletName(wallet.type, w.entityId, wallet.ownerGroup);
+    if (db.lmsWallets.some((x) => x.id !== id && x.name === name)) fail(`${name} sudah ada. Tiap pemilik hanya punya satu wallet.`);
     const next = {
-      name: wallet.name.trim(),
+      name,
       type: wallet.type,
-      entityId: walletEntityId(wallet, w.entityId),
-      ownerGroup: wallet.ownerGroup,
-      userGroups: wallet.userGroups,
-      admins: wallet.admins,
+      entityId: ew ? w.entityId : CORPORATE_ENTITY_ID,
+      ownerGroup: ew ? w.ownerGroup : wallet.ownerGroup,
+      userGroups: ew ? w.userGroups : wallet.userGroups,
     };
     const show = (x) => ({
       Nama: x.name,
@@ -245,7 +289,6 @@ export async function updateLmsWallet({ scope, id, wallet }) {
       Entitas: entityName(x.entityId),
       'Group pemegang': x.ownerGroup,
       'Group pengguna': (x.userGroups || []).join(', '),
-      Admin: (x.admins || []).map(walletAdminLabel).join(', '),
     });
     const [before, after] = [show(w), show(next)];
     const changedKeys = Object.keys(after).filter((k) => before[k] !== after[k]);
@@ -259,9 +302,8 @@ export async function updateLmsWallet({ scope, id, wallet }) {
 // dibagi), kurangi (kembali ke bagian yang belum dibagi), atau pindahkan ke
 // wallet lain. Saldo yang ditahan untuk kelas terbit tidak bisa dikurangi.
 export const BALANCE_MODES = { ADD: 'Tambah', REDUCE: 'Kurangi', TRANSFER: 'Pindahkan' };
-export async function adjustLmsWalletBalance({ scope, id, mode, amount, toId, note }) {
+export async function adjustLmsWalletBalance({ scope, id, mode, amount, toId, note, extra }) {
   await wait();
-  needPusat(scope, 'Mengubah saldo wallet');
   const value = Number(amount);
   if (!BALANCE_MODES[mode]) fail('Pilih jenis perubahan saldo.');
   if (!(value > 0)) fail('Isi jumlah lebih dari Rp 0.');
@@ -269,6 +311,7 @@ export async function adjustLmsWalletBalance({ scope, id, mode, amount, toId, no
   return mutate((db) => {
     const w = (db.lmsWallets || []).find((x) => x.id === id);
     if (!w) fail('Wallet tidak ditemukan.');
+    if (!canManageWallet(scope, w)) fail(manageError(w));
     const year = budgetYear(db);
     const at = now();
     const tx = (wallet, type, extra = {}) => {
@@ -278,8 +321,11 @@ export async function adjustLmsWalletBalance({ scope, id, mode, amount, toId, no
     const tell = (wallet, title) => notify(db, { category: 'WALLET', to: `admin:${wallet.entityId}`, title, subject: `${wallet.name} · ${rpText(value)}`, reason: note.trim(), from: walletActor(scope), link: '/crpu/wallet' });
     if (mode === 'ADD') {
       if (w.status !== 'ACTIVE') fail('Wallet nonaktif tidak bisa ditambah saldonya.');
-      needUnallocated(db, value);
-      tx(w, 'TOPUP');
+      // extra = anggaran tambahan: total anggaran tahun berjalan ikut naik.
+      const raise = extra && w.type !== 'EW';
+      if (raise) raiseBudgetTotal(db, value, { at, actor: walletActor(scope), note: note.trim() });
+      else needFree(db, w, value);
+      tx(w, 'TOPUP', raise ? { note: `Anggaran tambahan · ${note.trim()}` } : {});
       tell(w, 'Saldo wallet ditambahkan');
       return w.balance;
     }
@@ -292,6 +338,8 @@ export async function adjustLmsWalletBalance({ scope, id, mode, amount, toId, no
     const to = (db.lmsWallets || []).find((x) => x.id === toId);
     if (!to || to.id === w.id) fail('Pilih wallet tujuan.');
     if (to.status !== 'ACTIVE') fail('Wallet tujuan nonaktif.');
+    // Pindahan tidak boleh menyeberang anggaran: Pusat (Corporate/Group) atau satu entitas.
+    if (w.type === 'EW' ? to.type !== 'EW' || to.entityId !== w.entityId : to.type === 'EW') fail(w.type === 'EW' ? 'Saldo Entitas Wallet hanya bisa dipindahkan ke Entitas Wallet lain milik entitas yang sama.' : 'Saldo Corporate dan Group Wallet tidak bisa dipindahkan ke Entitas Wallet.');
     tx(w, 'TRANSFER_OUT', { note: `Ke ${to.name} · ${note.trim()}` });
     tx(to, 'TRANSFER_IN', { note: `Dari ${w.name} · ${note.trim()}` });
     tell(w, 'Saldo wallet dipindahkan keluar');
@@ -306,7 +354,7 @@ export async function setLmsWalletStatus({ scope, id, active }) {
   return mutate((db) => {
     const w = (db.lmsWallets || []).find((x) => x.id === id);
     if (!w) fail('Wallet tidak ditemukan.');
-    if (w.type === 'CW' && !isPusatRole(scope.role)) fail('Corporate Wallet hanya bisa diubah Admin Corpu Pusat.');
+    if (!canManageWallet(scope, w)) fail(manageError(w));
     const before = w.status;
     w.status = active ? 'ACTIVE' : 'INACTIVE';
     logAudit(db, { ...auditOf(w), actor: walletActor(scope), kind: 'DATA', action: active ? 'Wallet diaktifkan' : 'Wallet dinonaktifkan', before: before === 'ACTIVE' ? 'Aktif' : 'Nonaktif', after: active ? 'Aktif' : 'Nonaktif' });
@@ -315,25 +363,9 @@ export async function setLmsWalletStatus({ scope, id, active }) {
   });
 }
 
-export async function updateLmsWalletAdmins({ scope, id, admins }) {
-  await wait();
-  if (!isAdmin(scope)) fail('Hanya Admin Corpu yang bisa mengubah admin wallet.');
-  if (!(admins || []).some((a) => a.role === 'ADMIN')) fail('Harus ada minimal satu Admin Wallet.');
-  return mutate((db) => {
-    const w = (db.lmsWallets || []).find((x) => x.id === id);
-    if (!w) fail('Wallet tidak ditemukan.');
-    if (w.type === 'CW' && !isPusatRole(scope.role)) fail('Corporate Wallet hanya bisa diubah Admin Corpu Pusat.');
-    const before = (w.admins || []).map(walletAdminLabel).join(', ');
-    w.admins = admins;
-    const after = admins.map(walletAdminLabel).join(', ');
-    if (before !== after) logAudit(db, { ...auditOf(w), actor: walletActor(scope), kind: 'DATA', action: 'Admin wallet diubah', before, after });
-    return true;
-  });
-}
-
 // Ganti saldo Individual Wallet beberapa pegawai sekaligus. Selisihnya
 // mengambil dari (atau kembali ke) bagian anggaran yang belum dibagi.
-export async function setIndividualBalances({ scope, userIds, balance, note }) {
+export async function setIndividualBalances({ scope, userIds, balance, note, extra }) {
   await wait();
   needPusat(scope, 'Mengubah saldo pegawai');
   if (!(userIds || []).length) fail('Pilih minimal satu pegawai.');
@@ -344,10 +376,11 @@ export async function setIndividualBalances({ scope, userIds, balance, note }) {
     db.walletTx = db.walletTx || [];
     const diffs = userIds.map((id) => [id, Number(balance) - (db.wallets[id]?.personal?.balance || 0)]);
     const totalDiff = diffs.reduce((s, [, d]) => s + d, 0);
-    if (totalDiff > 0) needUnallocated(db, totalDiff);
+    if (totalDiff > 0 && extra) raiseBudgetTotal(db, totalDiff, { at: now(), actor: walletActor(scope), note: note.trim() });
+    else if (totalDiff > 0) needUnallocated(db, totalDiff);
     diffs.forEach(([id, diff]) => {
       db.wallets[id] = db.wallets[id] || {};
-      db.wallets[id].personal = { label: 'Wallet pribadi', ...(db.wallets[id].personal || {}), balance: Number(balance) };
+      db.wallets[id].personal = { label: 'Individual Wallet', ...(db.wallets[id].personal || {}), balance: Number(balance) };
       // Penyesuaian dicatat supaya riwayat dan saldo berjalan tetap cocok.
       if (diff) db.walletTx.push({ id: uid('wt'), userId: id, wallet: 'personal', action: diff > 0 ? 'addition' : 'reduction', amount: Math.abs(diff), at: now(), year: budgetYear(db), note: `Penyesuaian saldo oleh Admin Corpu Pusat · ${note.trim()}`, by: walletActor(scope) });
       if (diff) notify(db, { category: 'WALLET', to: id, title: 'Saldo Individual Wallet disesuaikan', subject: `Saldo sekarang ${rpText(balance)}`, reason: note.trim(), from: 'Admin Corpu Pusat', link: '/belajar/perkembangan#individual-wallet' });
@@ -401,7 +434,9 @@ export async function getWalletBudget({ scope } = {}) {
   await wait(80);
   const db = loadDb();
   const pusat = isPusatRole(scope?.role);
-  return clone({ ...budgetSummary(db, isAdmin(scope) ? scope : null), canEdit: pusat, form: pusat ? budgetContext(db) : null });
+  // Saldo masuk dan keluar Entitas Wallet per anak perusahaan dalam cakupan.
+  const entities = isAdmin(scope) ? entityWalletRows(db, scope) : [];
+  return clone({ ...budgetSummary(db, isAdmin(scope) ? scope : null), canEdit: pusat, form: pusat ? budgetContext(db) : null, entities });
 }
 
 export async function saveWalletBudget({ scope, input }) {
@@ -419,23 +454,30 @@ export async function getWalletAudit({ scope } = {}) {
   return clone(walletAuditRows(loadDb(), isAdmin(scope) ? scope : null));
 }
 
+// Jatah, pemakaian, dan sisa tiap wallet pada satu tahun anggaran.
+export async function getWalletYearBalances({ scope, year } = {}) {
+  await wait(60);
+  return clone(walletYearRows(loadDb(), year, isAdmin(scope) ? scope : null));
+}
+
 export async function getWalletAnalytics({ scope } = {}) {
   await wait(80);
   const db = loadDb();
   const s = isAdmin(scope) ? scope : null;
-  // Jumlah pegawai per entitas, untuk menghitung jatah Individual Wallet pada saringan entitas.
+  // Jumlah pegawai penerima per entitas, untuk menghitung jatah Individual Wallet pada saringan entitas.
   const staff = {};
-  PEOPLE_ALL.filter((p) => !s || inScope(s, p.entityId)).forEach((p) => {
+  const recipients = iwRecipientIds(db);
+  PEOPLE_ALL.filter((p) => recipients.includes(p.id) && (!s || inScope(s, p.entityId))).forEach((p) => {
     staff[p.entityId] = (staff[p.entityId] || 0) + 1;
   });
-  return clone({ year: budgetYear(db), budget: budgetSummary(db, s), records: walletUsageRecords(db, s), wallets: walletAbsorption(db, s), staff });
+  return clone({ year: budgetYear(db), budget: budgetSummary(db, s), records: walletUsageRecords(db, s), wallets: walletAbsorption(db, s), staff, iw: iwParticipation(db, s) });
 }
 
 // Dipakai saat kelas terbit (atau wallet pembayar diganti): buat permintaan
 // pembayaran sebesar Harga Vendor yang MENAHAN saldo sampai approver menyetujui.
 // Melempar error bila wallet tidak aktif atau saldo tersedia kurang.
 export function chargeClassWallet(db, cls, courseTitle, actor) {
-  if (!['CW', 'GW'].includes(cls.paymentMethod)) return null;
+  if (!['CW', 'GW', 'EW'].includes(cls.paymentMethod)) return null;
   const w = (db.lmsWallets || []).find((x) => x.id === cls.walletId);
   if (!w) fail(`Pilih wallet pembayar untuk kelas ${cls.name || ''}.`.replace(' .', '.'));
   if (w.status !== 'ACTIVE') fail(`Wallet "${w.name}" nonaktif.`);
@@ -533,7 +575,7 @@ export async function getWalletPayments({ scope } = {}) {
             step,
             stepLabel: STEP_LABEL[step],
             approvers: stepPeople(w, step).map((a) => a.name),
-            canDecide: canDecideStep(scope, step),
+            canDecide: canDecideStep(scope, step, w),
             progress: `${(t.approvals || []).length + 1} dari ${(t.steps || approvalSteps(w)).length}`,
           });
         }),
@@ -552,9 +594,10 @@ export async function decideWalletPayment({ scope, walletId, txId, approve, appr
     const t = w?.transactions.find((x) => x.id === txId);
     if (!t || txStatus(t) !== 'PENDING') fail('Permintaan ini sudah diputuskan.');
     const step = nextStep(w, t);
-    if (!canDecideStep(scope, step)) fail('Pembayaran dari Corporate Wallet hanya bisa diputuskan Admin Corpu Pusat.');
+    if (!canDecideStep(scope, step, w)) fail(step === 'ENTITY' ? `Pembayaran dari Entitas Wallet ini diputuskan Admin Corpu ${entityName(w.entityId)} atau Admin Corpu Pusat.` : 'Pembayaran dari Corporate Wallet hanya bisa diputuskan Admin Corpu Pusat.');
     const people = stepPeople(w, step);
-    const who = people.find((p) => p.name === approverName) || people[0] || { name: walletActor(scope), role: 'ADMIN' };
+    // Entitas Wallet: dicatat atas nama admin yang memutuskan (entitas itu sendiri atau Pusat).
+    const who = step === 'ENTITY' ? { name: walletActor(scope), role: step } : people.find((p) => p.name === approverName) || people[0] || { name: walletActor(scope), role: 'ADMIN' };
     const at = now();
     t.approvals = [...(t.approvals || []), { step, name: who.name, role: who.role, decision: approve ? 'APPROVED' : 'REJECTED', note: note || '', at }];
     const cls = (db.classes || []).find((k) => k.id === t.classId);
@@ -586,7 +629,7 @@ export const WALLET_PAYMENT_STATUS = {
   REJECTED: { label: 'Pembayaran ditolak', color: 'red' },
 };
 
-export { WALLET_ADMIN_ROLES, WALLET_TX_TYPES };
+export { WALLET_TX_TYPES };
 
 // ======================================================================
 // Penandatangan sertifikat
@@ -948,7 +991,7 @@ export function buildReport(db, scope, reportId, { from, to, entityId, nipps } =
         head: ['Kursus', 'Kelas', 'Batch', 'Metode', 'Tanggal mulai', 'Tanggal selesai', 'Kuota', 'Peserta', 'Lulus/selesai', 'Learning Hours', 'Metode pembayaran'],
         rows: classes.map((k) => {
           const p = ps(k);
-          return [courseOf(k)?.title, k.name, k.batch || 1, METHODS[k.method]?.label || '-', fmtDate(k.startDate), k.noEndDate ? 'Selamanya' : fmtDate(k.endDate), k.quota, p.length, p.filter((x) => x.status === 'COMPLETED').length, Math.round(p.reduce((s, x) => s + x.learningHours, 0) * 10) / 10, { IW: 'Individual Wallet', CW: 'Corporate Wallet', GW: 'Group Wallet' }[k.paymentMethod] || 'Individual Wallet'];
+          return [courseOf(k)?.title, k.name, k.batch || 1, METHODS[k.method]?.label || '-', fmtDate(k.startDate), k.noEndDate ? 'Selamanya' : fmtDate(k.endDate), k.quota, p.length, p.filter((x) => x.status === 'COMPLETED').length, Math.round(p.reduce((s, x) => s + x.learningHours, 0) * 10) / 10, { IW: 'Individual Wallet', CW: 'Corporate Wallet', GW: 'Group Wallet', EW: 'Entitas Wallet' }[k.paymentMethod] || 'Individual Wallet'];
         }),
       };
     case 'participants':

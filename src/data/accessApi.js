@@ -86,6 +86,8 @@ export const FEATURES = [
   { key: 'help.content', group: 'Operasional', label: 'Kelola tutorial dan tanya jawab', def: { view: ['superadmin', 'crpu'], create: ['superadmin', 'crpu'], edit: ['superadmin', 'crpu'] } },
   // Video singkat (catatan user 2026-12-09): Admin Corpu mengelola, Vendor dan peserta mengirim.
   { key: 'shortvideo', group: 'Operasional', label: 'Video singkat', def: { view: ALL.filter((r) => r !== 'subcon'), create: ALL.filter((r) => r !== 'subcon'), edit: ['superadmin', ...ADM, 'vendor'], approve: ['superadmin', ...ADM] } },
+  // Banner Beranda Portaverse (catatan user 2026-12-15): Superadmin dan Corpu Pusat mengelola, Corpu Entitas melihat.
+  { key: 'portal.banner', group: 'Operasional', label: 'Banner Beranda Portaverse', def: { view: ['superadmin', ...ADM], create: ['superadmin', 'crpu'], edit: ['superadmin', 'crpu'] } },
   // Kalender Pembelajaran; pengingat diatur Corpu Pusat dan Superadmin.
   { key: 'calendar', group: 'Operasional', label: 'Kalender Pembelajaran dan pengingat', def: { view: ['superadmin', ...ADM, 'vendor'], edit: ['superadmin', 'crpu'] } },
   { key: 'analytics', group: 'Data', label: 'Learning Analytics', def: { view: ['superadmin', ...ADM, 'vendor'] } },
@@ -234,6 +236,15 @@ export function ensureAccess() {
         const acts = defaultAccess(m.type)[f];
         if (acts && !m.access[f]) m.access[f] = acts;
       }));
+    });
+  // Master Role yang dibuat sebelum Banner Beranda Portaverse mendapat izin bawaannya sekali.
+  if (db.masterRoles && !db.sampleFlags?.bannerPerms)
+    mutate((d) => {
+      d.sampleFlags = { ...(d.sampleFlags || {}), bannerPerms: true };
+      d.masterRoles.forEach((m) => {
+        const acts = defaultAccess(m.type)['portal.banner'];
+        if (acts && !m.access['portal.banner']) m.access['portal.banner'] = acts;
+      });
     });
   // Data lama belum punya contoh atasan.
   const supervisor = db.users?.[0]?.roleIds && !db.users.some((u) => u.id === 'u-atasan');

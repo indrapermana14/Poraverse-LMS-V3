@@ -9,7 +9,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import MembersTab from '@/modules/travel/MembersTab';
 import TravelTab from '@/modules/travel/TravelTab';
 import { STACKED } from '@/modules/travel/stacked';
-import { useTeamEval3, useTeamRoleRequests, useTeamTravel } from '@/data/hooks';
+import { useTeamEnrollments, useTeamTopups, useTeamEval3, useTeamRoleRequests, useTeamTravel } from '@/data/hooks';
 import { EVAL3_STATUS } from '@/data/eval3Data';
 import { formatDate, formatDateTime } from '@/data/format';
 import SortHead, { sortRows, useSort } from '@/components/SortHead';
@@ -17,6 +17,8 @@ import { EmptyState, PageHeader, PageLoader, SegmentTabs, StatCard, Surface } fr
 import Eval3Answers from './Eval3Answers';
 import TeamDashboard from './TeamDashboard';
 import TeamRoleTab from './TeamRoleTab';
+import TeamEnrollTab from './TeamEnrollTab';
+import TeamTopupTab from './TeamTopupTab';
 
 const ORDER = { LATE: 0, OPEN: 1, UPCOMING: 2, WAITING: 3, DONE: 4 };
 const CARDS = [
@@ -177,13 +179,15 @@ function EvalTab() {
 
 // Catatan user 2026-12-03: tab SPPD dan Permintaan role disembunyikan dulu.
 const HIDDEN = ['sppd', 'role'];
-const TABS = ['dashboard', 'evaluasi', 'sppd', 'role', 'bawahan'].filter((t) => !HIDDEN.includes(t));
+const TABS = ['dashboard', 'evaluasi', 'pendaftaran', 'topup', 'sppd', 'role', 'bawahan'].filter((t) => !HIDDEN.includes(t));
 
 export default function TeamPage() {
   const [params, setParams] = useSearchParams();
   const evals = useTeamEval3();
   const trips = useTeamTravel();
   const roles = useTeamRoleRequests();
+  const enrolls = useTeamEnrollments();
+  const topups = useTeamTopups();
   const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'dashboard';
   const setTab = (v) => setParams(v === 'dashboard' ? {} : { tab: v }, { replace: true });
   const todo = (evals.data || []).filter((r) => ['OPEN', 'LATE'].includes(r.status)).length;
@@ -199,6 +203,8 @@ export default function TeamPage() {
           items={[
             { value: 'dashboard', label: 'Dashboard' },
             { value: 'evaluasi', label: 'Evaluasi Level 3', count: todo || undefined },
+            { value: 'pendaftaran', label: 'Pendaftaran kelas', count: (enrolls.data || []).length || undefined },
+            { value: 'topup', label: 'Top up wallet', count: (topups.data || []).length || undefined },
             { value: 'sppd', label: 'SPPD', count: waiting || undefined },
             { value: 'role', label: 'Permintaan role', count: roleWaiting || undefined },
             { value: 'bawahan', label: 'Bawahan' },
@@ -207,6 +213,8 @@ export default function TeamPage() {
       </Box>
       {tab === 'dashboard' && <TeamDashboard onTab={setTab} />}
       {tab === 'evaluasi' && <EvalTab />}
+      {tab === 'pendaftaran' && <TeamEnrollTab />}
+      {tab === 'topup' && <TeamTopupTab />}
       {tab === 'sppd' && <TravelTab />}
       {tab === 'role' && <TeamRoleTab />}
       {tab === 'bawahan' && <MembersTab onTab={setTab} showTravel={TABS.includes('sppd')} />}

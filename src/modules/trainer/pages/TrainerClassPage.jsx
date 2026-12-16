@@ -397,7 +397,7 @@ const REMINDERS = [
   ['Kerjakan post-test', (p, title) => `Halo ${p.name}, jangan lupa mengerjakan post-test ${title} supaya nilai akhir dan sertifikat Anda bisa diterbitkan.`],
   ['Isi evaluasi', (p, title) => `Halo ${p.name}, terima kasih sudah mengikuti ${title}. Mohon isi evaluasi kelas untuk membantu kami memperbaiki pelatihan.`],
 ];
-const WALLET = { IW: 'Individual Wallet', CW: 'Corporate Wallet', GW: 'Group Wallet' };
+const WALLET = { IW: 'Individual Wallet', CW: 'Corporate Wallet', GW: 'Group Wallet', EW: 'Entitas Wallet' };
 
 function StepDot({ done, current }) {
   return (

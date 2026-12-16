@@ -3,6 +3,72 @@
 Dibuat otomatis dari `src/data/changelog.js` (`npm run changelog`); jangan diubah manual.
 Nomor versi: MINOR naik untuk fitur atau perubahan alur, PATCH naik untuk perbaikan kecil.
 
+## 1.33.0 — 15 Desember 2026
+
+**Wallet satu per pemilik, anggaran tahun berjalan, dan analitik pemanfaatan Individual Wallet**
+
+### Baru
+
+- Log audit punya saringan Tahun anggaran (bawaan tahun berjalan) dan tabel saldo tiap wallet pada tahun itu: jatah, terpakai, dan sisa. Catatan dan sisa saldo tahun sebelumnya tetap bisa dilihat.
+- Analitik wallet menampilkan pemanfaatan Individual Wallet: pegawai yang membeli kursus tetapi belum menyelesaikannya dan pegawai yang belum memakai saldonya, dengan grafik donat, sebaran per entitas, daftar pegawai, dan Unduh data.
+- Tambah saldo dari anggaran tambahan di tahun berjalan: di Ubah saldo (Detail wallet) dan Ganti saldo pegawai ada pilihan Anggaran tambahan. Saldo bertambah dan total anggaran tahun itu ikut naik, tanpa membuka Setel anggaran. Untuk Corporate, Group, dan Individual Wallet oleh Admin Corpu Pusat.
+- Laporan saldo masuk dan keluar: kartu Saldo Entitas Wallet menampilkan saldo masuk, saldo keluar, terpakai untuk kelas, dan sisa per anak perusahaan, dengan Unduh laporan berisi rincian tiap transaksi. Tabel saldo per tahun di Log audit kini memisahkan Saldo masuk dan Saldo keluar untuk semua wallet.
+- Admin Corpu Entitas punya kartu ringkasan Dana pembelajaran di atas Manajemen Wallet, seperti kartu Anggaran pembelajaran milik Pusat: jatah Individual Wallet pegawainya, saldo Entitas Wallet, terpakai, ditahan, sisa saldo, dan tombol Ubah saldo.
+- Log audit mencatat pengajuan top up Individual Wallet: saat diajukan (menunggu, disetujui, atau ditolak) dan saat ditolak, dengan jenis aktivitas Pengajuan. Sebelumnya hanya top up yang disetujui yang tampil.
+- Log audit menampilkan siapa yang menyetujui atau menolak top up, dan alasan penolakannya. Data contoh ditambah untuk PT Pelindo Multi Terminal: pembelian kursus dari Individual Wallet, pengajuan top up yang disetujui, ditolak, dan menunggu, serta pembayaran kelas dari Entitas Wallet.
+
+### Perubahan
+
+- Nama semua wallet dibuat otomatis, tanpa tahun: Corporate Wallet PT Pelabuhan Indonesia (Persero), Wallet Group [nama group], Wallet Entitas [nama entitas], dan Individual Wallet. Tiap pemilik hanya punya satu wallet; yang membedakan anggarannya adalah tahun anggaran. Wallet yang sudah ada ikut berganti nama.
+- Group Wallet hanya untuk Group di Kantor Pusat PT Pelabuhan Indonesia. Pembagian Group Wallet di Setel anggaran kini berisi daftar Group itu, bukan Regional.
+- Setel anggaran selalu untuk tahun berjalan; pilihan tahun dan rencana tahun depan dihapus. Di awal tahun semua saldo wallet kembali Rp 0 dan disetel lagi setelah SK anggaran pembelajaran turun.
+- Penerima Individual Wallet dipilih dengan dua cara: Pilih manual lewat kotak pilihan yang menampilkan NIPP, nama, dan entitas; atau Unggah Excel dengan tombol Unduh format Excel. Hasil unggahan tampil sebagai pratinjau yang masih bisa dihapus atau ditambah.
+- Entitas Wallet tidak lagi dibatasi total anggaran entitas. Admin Corpu Entitas menambah dan mengurangi saldo Entitas Wallet entitasnya kapan saja di tahun berjalan; Setel anggaran entitas dihapus.
+- Tabel Wadah Wallet punya kolom Tahun di sebelah Jatah.
+- Admin Corpu Entitas yang entitasnya belum punya Entitas Wallet juga bisa langsung klik Ubah saldo; wallet-nya dibuatkan otomatis dengan saldo Rp 0.
+- Admin Corpu Pusat dan Superadmin bisa klik Ubah saldo untuk semua entitas di tab Saldo Entitas Wallet. Entitas yang belum punya Entitas Wallet dibuatkan otomatis dengan saldo Rp 0, lalu form Tambah dan Kurangi saldo langsung terbuka.
+- Daftar Saldo Entitas Wallet pindah dari bagian atas halaman Manajemen Wallet ke tab baru Saldo Entitas Wallet, di sebelah tab Analitik. Tab ini punya saringan Entitas yang berlaku untuk tabel dan berkas Unduh laporan.
+- Kartu Saldo Entitas Wallet punya tombol Ubah saldo per anak perusahaan yang langsung membuka form Tambah dan Kurangi saldo. Tombol Ubah wallet dihilangkan dari Entitas Wallet karena tidak ada isian yang bisa diubah.
+- Top up Individual Wallet disetujui dua tahap. Pegawai PT Pelabuhan Indonesia: DH/GH, lalu Admin Corpu Pusat. Pegawai anak perusahaan dan turunannya: atasan, lalu Admin Corpu entitas. DH/GH dan atasan memutuskan di Tim Saya, tab Top up wallet. Menolak wajib diberi alasan, dan saldo baru bertambah setelah tahap akhir.
+
+### Perbaikan
+
+- Tombol Buat wallet tidak lagi tampil untuk Admin Corpu Entitas yang entitasnya sudah punya Entitas Wallet, karena tiap entitas hanya punya satu wallet dan form-nya selalu menolak.
+- Di layar HP, tab Analitik pada Manajemen Wallet tidak lagi melebar ke samping karena tabel pemanfaatan Individual Wallet; tabelnya kini digeser di dalam kartunya.
+- Pemberitahuan pengajuan top up yang masih di tahap pertama dikirim ke DH/GH atau atasan, bukan ke Admin Corpu.
+- Minta top up dari halaman kursus kini hanya untuk Individual Wallet (pilihan Wallet grup dihapus) dan menjelaskan dua tahap persetujuannya.
+
+## 1.32.0 — 15 Desember 2026
+
+**Penerima Individual Wallet dipilih per NIPP**
+
+### Baru
+
+- Unggah daftar NIPP: berkas CSV atau TXT berisi satu NIPP per baris. Isi berkas menggantikan pilihan, dan NIPP yang tidak dikenali ditampilkan.
+
+### Perubahan
+
+- Di Setel anggaran, isian Jumlah pegawai diganti Pegawai penerima Individual Wallet. Admin Corpu Pusat memilih NIPP pegawai yang menerima saldo; jumlah orang dihitung dari pilihan itu.
+- Hanya pegawai terpilih yang menerima saldo Individual Wallet. Bila daftar diubah di tahun berjalan, pegawai yang baru dipilih langsung menerima saldo dan sisa saldo pegawai yang tidak lagi dipilih ditarik.
+
+## 1.31.0 — 15 Desember 2026
+
+**Entitas Wallet untuk anak perusahaan**
+
+### Baru
+
+- Entitas Wallet: wallet milik satu anak perusahaan. Dibuat Admin Corpu entitas itu sendiri atau Admin Corpu Pusat, dan hanya berlaku untuk entitas pemiliknya: menjadi wallet pembayar kelas entitas itu, dan hanya pegawainya yang bisa mendaftar. Namanya dibuat otomatis, EW-[kode entitas]-[tahun].
+- Anggaran Entitas Wallet di Manajemen Wallet. Setiap anak perusahaan menyetel total anggaran tahunannya sendiri, terpisah dari anggaran pembelajaran Pusat. Admin Corpu Entitas menyetel anggaran, membuat wallet, serta menambah, mengurangi, dan memindahkan saldo Entitas Wallet entitasnya. Admin Corpu Pusat bisa melakukan semuanya untuk semua entitas.
+- Kelas bisa memakai metode pembayaran Entitas Wallet. Aturan isiannya sama dengan Group Wallet: Target Wajib Kelas tidak wajib, harga wajib diisi, dan peserta mendaftar sendiri lalu menunggu persetujuan.
+- Pendaftaran ke kelas Entitas Wallet disetujui dua tahap: atasan peserta di Tim Saya, tab Pendaftaran kelas, lalu Admin Corpu entitas pemilik wallet di menu Persetujuan. Pegawai yang belum punya data atasan langsung ke Admin Corpu entitas.
+
+### Perubahan
+
+- Nama Corporate Wallet juga dibuat otomatis, CW-[tahun]. Corporate Wallet yang sudah ada ikut berganti nama, misalnya menjadi CW-2026. Nama Group Wallet tetap diketik sendiri.
+- Admin wallet tidak lagi diisi di Manajemen Wallet. Untuk semua jenis wallet (Corporate, Group, dan Entitas), admin wallet diatur di menu Role Management pada modul TMS.
+- Group Wallet kini hanya untuk grup di PT Pelabuhan Indonesia (Persero): Kantor Pusat dan Regional. Group Wallet lama milik anak perusahaan otomatis menjadi Entitas Wallet, dan bagian Group Wallet di anggaran Pusat tidak lagi dibagi ke anak perusahaan.
+- Pembayaran kelas dari Entitas Wallet diputuskan Admin Corpu entitas pemilik wallet atau Admin Corpu Pusat. Pembayaran dari Corporate dan Group Wallet tetap diputuskan Admin Corpu Pusat.
+
 ## 1.30.0 — 14 Desember 2026
 
 **Bagian Corporate Wallet dalam persen atau rupiah**

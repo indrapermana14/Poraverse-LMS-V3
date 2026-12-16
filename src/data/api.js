@@ -12,8 +12,9 @@ import { autoEnrollTargets } from './targets';
 import { formatDateRange } from './format';
 import { METHODS, SUBMISSION_STATES, approvalEditable, classContentReady, classDisplayName, courseContentReady, displayState, offCatalog } from './rules';
 import { courseFunctions, courseRumpun } from './orgData';
-import { addIwExtra, budgetYear } from './walletBudget';
-import { ADMIN_TITLE, CORPORATE_ENTITY_ID, PUSAT_STEPS, approvalSteps, cancelClassWalletRequest, chargeClassWallet, refundClassWallet, paymentNotice, txStatus, walletAvailable } from './opsApi';
+import { addIwExtra, budgetYear, topupApproval } from './walletBudget';
+import { ADMIN_TITLE, CORPORATE_ENTITY_ID, PUSAT_STEPS, walletActor, cancelClassWalletRequest, chargeClassWallet, refundClassWallet, txStatus, walletAvailable } from './opsApi';
+import { enrollApproval, enrollApprovalText, enrollRoute, entityWalletBlock, withoutTo } from './enrollRoute';
 import {
   STATUS,
   isVendorRequest,
@@ -61,7 +62,8 @@ const actorLabel = (role) =>
 export function personById(id) {
   const u = [USERS.peserta, USERS.atasan].find((x) => x.id === id);
   if (u) return { ...u };
-  return PEOPLE.find((x) => x.id === id) || { id, name: 'Peserta', nipp: '-', org: '-' };
+  // Pegawai contoh yang hanya ada di direktori (mis. d1, d4) tetap tampil dengan namanya.
+  return PEOPLE.find((x) => x.id === id) || RESPONDENT_DIRECTORY.find((x) => x.id === id && x.role === 'peserta') || { id, name: 'Peserta', nipp: '-', org: '-' };
 }
 
 const vendorOf = (db, id) => db.vendors.find((v) => v.id === id) || null;
@@ -135,12 +137,13 @@ function courseWithClasses(db, course, { includeArchived = false } = {}) {
 // Kelas tanpa akses publik hanya terlihat oleh pegawai yang termasuk Target
 // Wajib Kelas. Kelas lama (isPublic belum diisi) dianggap terbuka.
 const learnerPerson = (userId = learner().id) => RESPONDENT_DIRECTORY.find((p) => p.id === userId) || { id: userId };
-// Penanggung biaya kelas: CW = perusahaan induk, GW = anak perusahaan/Regional pemilik wallet.
+// Penanggung biaya kelas: CW = perusahaan induk, GW = grup pemilik wallet di
+// perusahaan induk (Kantor Pusat/Regional), EW = anak perusahaan pemilik wallet.
 function payerOf(db, k) {
-  if (!['CW', 'GW'].includes(k.paymentMethod)) return null;
+  if (!['CW', 'GW', 'EW'].includes(k.paymentMethod)) return null;
   if (k.paymentMethod === 'CW') return entityName(CORPORATE_ENTITY_ID);
   const w = (db.lmsWallets || []).find((x) => x.id === k.walletId);
-  if (!w) return 'Group Wallet';
+  if (!w) return k.paymentMethod === 'EW' ? 'Entitas Wallet' : 'Group Wallet';
   return w.entityId === CORPORATE_ENTITY_ID ? w.ownerGroup : entityName(w.entityId);
 }
 // Sisa kursi untuk peserta di luar wajib kelas; kursi peserta wajib tidak boleh terpakai.
@@ -152,30 +155,17 @@ function outsideSeats(db, k) {
   return Math.max(0, (Number(k.quota) || 0) - target - used);
 }
 const classOpenTo = (k, person) => k.isPublic !== false || isTargeted(k, person);
-// Persetujuan pendaftaran hanya untuk Group Wallet, dua tahap (catatan user
-// 2026-12-03): approver GH/DH pemilik wallet (tanpa approver → Admin Wallet;
-// GW Kantor Pusat → Admin Wallet Corpu Pusat), lalu Admin Corpu entitas kursus.
-// CW = kursus penugasan (peserta wajib terdaftar otomatis); IW tanpa persetujuan.
-function enrollRoute(db, k, step) {
-  if (step === 'COURSE') {
-    const entityId = courseEntity(db, k.courseId);
-    return { step, label: `Admin Corpu ${entityName(entityId)}`, entityId, to: `admin:${entityId}` };
-  }
-  const w = (db.lmsWallets || []).find((x) => x.id === k.walletId) || { type: 'GW', entityId: null, admins: [] };
-  const notice = paymentNotice(w, step);
-  const pusat = PUSAT_STEPS.includes(step);
-  const entityId = pusat ? CORPORATE_ENTITY_ID : w.entityId || courseEntity(db, k.courseId);
-  return { step, label: notice.approvers, entityId, to: pusat ? notice.to : `admin:${entityId}` };
+// Rute persetujuan pendaftaran (Group Wallet, Entitas Wallet, kelas Qubisa) ada di enrollRoute.js.
+// Admin memutuskan tahap miliknya saja: tahap atasan menunggu atasan peserta; tahap
+// Entitas Wallet milik Admin Corpu entitas pemilik wallet (atau Pusat).
+function adminCanDecide(scope, approval) {
+  if (scope?.kind !== 'admin') return true;
+  const step = approval?.step;
+  if (step === 'SUPERIOR') return false;
+  if (PUSAT_STEPS.includes(step)) return isPusatRole(scope.role);
+  if (step === 'ENTITY') return isPusatRole(scope.role) || scope.entityId === approval.entityId;
+  return true;
 }
-function enrollApproval(db, k) {
-  // Kelas Qubisa Individual Wallet yang pengelolanya memilih Persetujuan admin = Ya.
-  if (approvalEditable(k) && k.needApproval) return { ...enrollRoute(db, k, 'COURSE'), steps: ['COURSE'], approvals: [] };
-  if (k.paymentMethod !== 'GW') return null;
-  const w = (db.lmsWallets || []).find((x) => x.id === k.walletId) || { type: 'GW', entityId: null, admins: [] };
-  const steps = [approvalSteps(w)[0], 'COURSE'];
-  return { ...enrollRoute(db, k, steps[0]), steps, approvals: [] };
-}
-const withoutTo = ({ to, ...a }) => a;
 function learnerCourse(db, course, person) {
   const full = courseWithClasses(db, course);
   return {
@@ -183,7 +173,8 @@ function learnerCourse(db, course, person) {
     classes: full.classes
       // Kelas Freeze hanya terlihat oleh peserta yang sudah terdaftar di kelas itu.
       .filter((k) => (!k.frozen || db.enrollments.some((e) => e.classId === k.id && e.userId === person?.id && !['REJECTED', 'CANCELLED'].includes(e.status))) && classOpenTo(k, person))
-      .map((k) => ({ ...k, assignedToMe: isTargeted(k, person), payer: payerOf(db, k), outsideSeats: outsideSeats(db, k) })),
+      // approvalNote: siapa yang menyetujui pendaftaran; entityOnly: kelas Entitas Wallet milik entitas lain.
+      .map((k) => ({ ...k, assignedToMe: isTargeted(k, person), payer: payerOf(db, k), outsideSeats: outsideSeats(db, k), approvalNote: enrollApprovalText(db, k, person?.id), entityOnly: entityWalletBlock(db, k, person) })),
   };
 }
 
@@ -588,10 +579,10 @@ function toClass(db, draft, courseId, actor, autoName = '') {
 function precheckWallets(db, sub) {
   const need = {};
   sub.classes
-    .filter((d) => ['CW', 'GW'].includes(d.paymentMethod))
+    .filter((d) => ['CW', 'GW', 'EW'].includes(d.paymentMethod))
     .forEach((d) => {
       const w = (db.lmsWallets || []).find((x) => x.id === d.walletId);
-      if (!w) fail('Pilih wallet pembayar untuk kelas berbayar Corporate/Group Wallet.');
+      if (!w) fail('Pilih wallet pembayar untuk kelas berbayar Corporate, Group, atau Entitas Wallet.');
       if (w.status !== 'ACTIVE') fail(`Wallet "${w.name}" nonaktif. Pilih wallet lain.`);
       need[w.id] = (need[w.id] || 0) + (Number(d.priceVendor) || 0);
     });
@@ -771,11 +762,12 @@ export async function getAdminStats({ scope } = {}) {
     byStatus,
     publishedCourses: courseIds.size,
     activeClasses: classes.length,
+    // Yang masih di tahap atasan peserta belum menjadi pekerjaan Admin.
     pendingParticipants: db.enrollments.filter(
-      (e) => e.status === 'PENDING_APPROVAL' && (!admin || inScope(scope, courseEntity(db, e.courseId))),
+      (e) => e.status === 'PENDING_APPROVAL' && e.approval?.step !== 'SUPERIOR' && (!admin || inScope(scope, e.approval?.entityId || courseEntity(db, e.courseId))),
     ).length,
     pendingCertificates: admin ? pendingCertificates(db, scope).length : 0,
-    pendingTopups: db.topups.filter((t) => t.status === 'PENDING' && (!admin || inScope(scope, personById(t.userId).entityId))).length,
+    pendingTopups: db.topups.filter((t) => t.status === 'PENDING' && !t.approval?.bossId && (!admin || inScope(scope, personById(t.userId).entityId))).length,
     pendingTrainers: db.trainers.filter((t) => t.status === 'PENDING' && trainerVisible(db, t, scope)).length,
     pendingWalletPayments: (db.lmsWallets || [])
       .filter((w) => !admin || inScope(scope, w.entityId))
@@ -1012,7 +1004,7 @@ export async function sendDraftAsRequest({ scope, id }) {
     // Tagihan mengikuti entitas peminta (MOM rapat 2026-12-01): wallet CW/GW
     // harus milik entitas Admin yang meminta; Target Wajib Kelas boleh lintas entitas.
     classes.forEach((c) => {
-      if (!['CW', 'GW'].includes(c.paymentMethod)) return;
+      if (!['CW', 'GW', 'EW'].includes(c.paymentMethod)) return;
       const w = (db.lmsWallets || []).find((x) => x.id === c.walletId);
       if (!w || w.entityId !== scope.entityId) fail(`Wallet pembayar harus milik entitas Anda (${entityName(scope.entityId)}), karena tagihan permintaan mengikuti peminta.`);
       c.payerEntityId = w.entityId;
@@ -1177,10 +1169,13 @@ export async function enroll({ classId, payWith, userId = learner().id }) {
     if (sale === 'CLOSED') fail('Penjualan kelas ini sudah ditutup.');
     if (classFull(cls)) fail('Kuota kelas sudah penuh.');
     if (!classOpenTo(cls, person)) fail('Kelas ini hanya untuk pegawai yang termasuk Target Wajib Kelas.');
-    // Corporate/Group Wallet menanggung semua peserta, termasuk di luar wajib kelas.
-    const companyPaid = ['CW', 'GW'].includes(cls.paymentMethod);
-    // Group Wallet: menunggu persetujuan GH/DH lalu Admin Corpu.
-    const route = enrollApproval(db, cls);
+    // Entitas Wallet hanya berlaku untuk entitas pemiliknya (keputusan user 2026-12-15).
+    const ownerEntity = entityWalletBlock(db, cls, person);
+    if (ownerEntity) fail(`Kelas ini dibayar Entitas Wallet ${ownerEntity}, jadi hanya untuk pegawai entitas itu.`);
+    // Corporate/Group/Entitas Wallet menanggung semua peserta, termasuk di luar wajib kelas.
+    const companyPaid = ['CW', 'GW', 'EW'].includes(cls.paymentMethod);
+    // Group Wallet: penyetuju wallet lalu Admin Corpu. Entitas Wallet: atasan peserta lalu Admin Corpu entitas.
+    const route = enrollApproval(db, cls, userId);
     const outside = !!route;
     if (cls.price > 0 && !companyPaid) {
       const wallet = db.wallets[userId]?.[payWith];
@@ -1230,7 +1225,7 @@ export async function enroll({ classId, payWith, userId = learner().id }) {
     // Peserta wajib yang mendaftar lagi setelah ditolak atasan: izin diminta ulang.
     if (!outside && requestTravel(db, enrollment, cls)) return clone(enrollment);
     if (outside) {
-      notify(db, { category: 'KURSUS', to: route?.to || `admin:${course?.entityId}`, title: 'Pendaftaran menunggu persetujuan', subject: `${person.name || ''} · ${title}${route ? ` · ${route.label}` : ''}`, link: '/crpu/persetujuan#pendaftaran' });
+      notify(db, { category: 'KURSUS', to: route?.to || `admin:${course?.entityId}`, title: route?.bossId ? 'Bawahan mengajukan pendaftaran kelas' : 'Pendaftaran menunggu persetujuan', subject: `${person.name || ''} · ${title}${route ? ` · ${route.label}` : ''}`, link: route?.bossId ? '/tim?tab=pendaftaran' : '/crpu/persetujuan#pendaftaran' });
     }
     else notify(db, { category: 'KURSUS', to: userId, title: enrollment.pricePaid ? 'Pembelian kursus berhasil' : 'Pendaftaran kursus berhasil', subject: title, link: `/belajar/kelas/${enrollment.id}` });
     return clone(enrollment);
@@ -1241,6 +1236,7 @@ export async function requestTopup({ wallet, amount, note, userId = learner().id
   await wait();
   return mutate((db) => {
     if (!amount || amount <= 0) fail('Isi jumlah top up.');
+    if (wallet !== 'personal') fail('Top up hanya bisa diajukan untuk Individual Wallet.');
     const t = {
       id: uid('t'),
       userId,
@@ -1252,9 +1248,12 @@ export async function requestTopup({ wallet, amount, note, userId = learner().id
       note: note || '',
       status: 'PENDING',
       at: now(),
+      year: budgetYear(db),
+      // Dua tahap: DH/GH atau atasan, lalu Admin Corpu Pusat atau entitas.
+      approval: topupApproval(personById(userId)),
     };
     db.topups.push(t);
-    notify(db, { category: 'WALLET', to: `admin:${t.entityId}`, title: 'Permintaan top up', subject: `${t.userName} · Rp ${Number(amount).toLocaleString('id-ID')}`, link: '/crpu/persetujuan#topup' });
+    notify(db, { category: 'WALLET', to: t.approval.bossId || `admin:${t.entityId}`, title: 'Permintaan top up', subject: `${t.userName} · Rp ${Number(amount).toLocaleString('id-ID')}`, link: t.approval.bossId ? '/tim?tab=topup' : '/crpu/persetujuan#topup' });
     return clone(t);
   });
 }
@@ -1457,28 +1456,62 @@ export async function getApprovals({ scope } = {}) {
       .filter((e) => e.status === 'PENDING_APPROVAL' && (!admin || inScope(scope, e.approval?.entityId || courseEntity(db, e.courseId))))
       .map((e) => {
         const full = enrichEnrollment(db, e);
-        return { ...full, user: personById(e.userId), payer: full.cls && payerOf(db, full.cls), outsideTarget: !e.assigned && targetCount(full.cls?.target) > 0, approval: e.approval || null };
+        return { ...full, user: personById(e.userId), payer: full.cls && payerOf(db, full.cls), outsideTarget: !e.assigned && targetCount(full.cls?.target) > 0, approval: e.approval || null, canDecide: adminCanDecide(scope, e.approval) };
       }),
-    topups: db.topups.filter((t) => t.status === 'PENDING' && (!admin || inScope(scope, personById(t.userId).entityId))),
+    // Admin melihat seluruh antrean; tombol keputusan hanya saat sudah sampai tahap Admin Corpu.
+    topups: db.topups.filter((t) => t.status === 'PENDING' && (!admin || inScope(scope, personById(t.userId).entityId))).map((t) => ({ ...t, canDecide: !t.approval?.bossId, entityName: entityName(t.entityId) })),
     trainers: db.trainers.filter((t) => t.status === 'PENDING' && trainerVisible(db, t, scope)),
     certificates: pendingCertificates(db, scope).map((r) => ({ ...r, entityName: entityName(r.entityId) })),
   });
 }
 
-export async function decideEnrollment({ id, approve, reason = '', by = null, scope = null }) {
+// Pendaftaran bawahan yang menunggu keputusan atasan (Tim Saya → Pendaftaran kelas).
+export async function getTeamEnrollments({ userId }) {
+  await wait(60);
+  const db = loadDb();
+  return clone(
+    db.enrollments
+      .filter((e) => e.status === 'PENDING_APPROVAL' && e.approval?.step === 'SUPERIOR' && e.approval.bossId === userId)
+      .map((e) => {
+        const full = enrichEnrollment(db, e);
+        const cls = full.cls || {};
+        const steps = e.approval.steps || [];
+        return {
+          id: e.id,
+          enrolledAt: e.enrolledAt,
+          person: personById(e.userId),
+          courseTitle: full.course?.title || '',
+          className: cls.name || '',
+          period: formatDateRange(cls.startDate, cls.endDate, !!cls.noEndDate),
+          method: METHODS[cls.method]?.label || '',
+          payer: payerOf(db, cls),
+          addedBy: e.addedBy?.actor || '',
+          next: steps[1] ? enrollRoute(db, cls, steps[1], e.userId).label : '',
+        };
+      })
+      .sort((a, b) => a.enrolledAt.localeCompare(b.enrolledAt)),
+  );
+}
+
+// userId: atasan yang memutuskan tahap "Atasan peserta" dari Tim Saya.
+export async function decideEnrollment({ id, approve, reason = '', by = null, scope = null, userId = null }) {
   await wait();
   return mutate((db) => {
     const enr = db.enrollments.find((e) => e.id === id);
     if (!enr || enr.status !== 'PENDING_APPROVAL') fail('Pendaftaran tidak menunggu persetujuan.');
     if (PUSAT_STEPS.includes(enr.approval?.step) && scope?.kind === 'admin' && !isPusatRole(scope.role)) fail(`Pendaftaran kelas ${enr.approval.step === 'HO' ? 'Group Wallet Kantor Pusat' : 'Corporate Wallet'} hanya bisa diputuskan Admin Corpu Pusat.`);
+    if (enr.approval?.step === 'SUPERIOR') {
+      if (!userId || userId !== enr.approval.bossId) fail(`Tahap ini menunggu keputusan ${enr.approval.label}.`);
+      by = personById(userId).name || by;
+    } else if (!adminCanDecide(scope, enr.approval)) fail(`Pendaftaran kelas Entitas Wallet ini diputuskan ${enr.approval.label} atau Admin Corpu Pusat.`);
     // GH/DH bukan akun login di prototype; Admin memutuskan atas nama approver.
     if (enr.approval && ['ANY', 'GH', 'DH'].includes(enr.approval.step)) by = `${by || 'Admin'} atas nama ${enr.approval.label}`;
     const cls = db.classes.find((k) => k.id === enr.classId);
     const steps = enr.approval?.steps || [];
     const idx = steps.indexOf(enr.approval?.step);
     if (approve && idx >= 0 && idx < steps.length - 1) {
-      // Tahap berikutnya (GW: GH/DH → Admin Corpu).
-      const next = enrollRoute(db, cls, steps[idx + 1]);
+      // Tahap berikutnya (GW: penyetuju wallet → Admin Corpu; EW: atasan → Admin Corpu entitas).
+      const next = enrollRoute(db, cls, steps[idx + 1], enr.userId);
       enr.approval = { ...enr.approval, ...withoutTo(next), approvals: [...(enr.approval.approvals || []), { step: enr.approval.step, label: enr.approval.label, by: by || 'Admin', at: now() }] };
       const course = db.courses.find((c) => c.id === enr.courseId);
       notify(db, { category: 'KURSUS', to: next.to, title: 'Pendaftaran menunggu persetujuan', subject: `${personById(enr.userId).name || ''} · ${course?.title || ''} · ${next.label}`, link: '/crpu/persetujuan#pendaftaran' });
@@ -1511,22 +1544,52 @@ export async function decideEnrollment({ id, approve, reason = '', by = null, sc
   });
 }
 
-export async function decideTopup({ id, approve }) {
+// Top up bawahan yang menunggu keputusan DH/GH atau atasan (Tim Saya → Top up wallet).
+export async function getTeamTopups({ userId }) {
+  await wait(60);
+  const db = loadDb();
+  return clone(
+    db.topups
+      .filter((t) => t.status === 'PENDING' && t.approval?.bossId === userId)
+      .map((t) => ({ ...t, person: personById(t.userId), balance: db.wallets[t.userId]?.[t.wallet]?.balance || 0, next: t.approval.steps[t.approval.steps.findIndex((s) => s.step === t.approval.step) + 1]?.label || '' }))
+      .sort((x, y) => x.at.localeCompare(y.at)),
+  );
+}
+
+// Top up Individual Wallet dua tahap (catatan user 2026-12-16), rutenya di topupApproval.
+// userId: DH/GH atau atasan yang memutuskan dari Tim Saya; scope: Admin Corpu di tahap akhir.
+// Pemutus tiap tahap dicatat supaya Log audit menampilkan siapa saja yang menyetujui atau menolak.
+export async function decideTopup({ id, approve, scope = null, userId = null, reason = '' }) {
   await wait();
   return mutate((db) => {
     const t = db.topups.find((x) => x.id === id);
     if (!t || t.status !== 'PENDING') fail('Permintaan top up tidak ditemukan.');
-    t.status = approve ? 'APPROVED' : 'REJECTED';
-    t.decidedAt = now();
-    notify(db, { category: 'WALLET', to: t.userId, title: approve ? 'Top up disetujui' : 'Top up ditolak', subject: `${t.walletLabel} · Rp ${Number(t.amount).toLocaleString('id-ID')}`, from: 'Admin Corpu', link: '/belajar/perkembangan#individual-wallet' });
-    if (approve) {
-      db.wallets[t.userId][t.wallet].balance += t.amount;
-      if (!db.walletTx) db.walletTx = [];
-      db.walletTx.push({ id: uid('wt'), userId: t.userId, wallet: t.wallet, action: 'addition', amount: t.amount, at: now(), year: budgetYear(db), note: 'Top up disetujui Admin Corpu', topupId: t.id });
-      // Top up yang disetujui menambah jatah Individual Wallet pada anggaran tahun berjalan.
-      if (t.wallet === 'personal') addIwExtra(db, t.amount);
+    const a = t.approval || { step: 'ADMIN', label: 'Admin Corpu', bossId: null, steps: [], approvals: [] };
+    if (a.bossId ? userId !== a.bossId : scope?.kind !== 'admin' || !inScope(scope, t.entityId || CORPORATE_ENTITY_ID)) fail(`Pengajuan top up ini menunggu keputusan ${a.label}.`);
+    const who = a.bossId ? a.label : walletActor(scope);
+    const amount = `Rp ${Number(t.amount).toLocaleString('id-ID')}`;
+    const at = now();
+    if (!approve) {
+      if (reason.trim().length < MIN_REASON) fail('Tuliskan alasan penolakan, minimal 10 huruf.');
+      Object.assign(t, { status: 'REJECTED', decidedAt: at, decidedBy: who, rejectNote: reason.trim() });
+      notify(db, { category: 'WALLET', to: t.userId, title: 'Top up ditolak', subject: `${t.walletLabel} · ${amount}`, reason: t.rejectNote, from: who, link: '/belajar/perkembangan#individual-wallet' });
+      return 'REJECTED';
     }
-    return t.status;
+    const approvals = [...(a.approvals || []), { step: a.step, by: who, at }];
+    const next = a.steps[a.steps.findIndex((s) => s.step === a.step) + 1];
+    if (next) {
+      t.approval = { ...a, ...next, approvals };
+      notify(db, { category: 'WALLET', to: `admin:${t.entityId}`, title: 'Permintaan top up', subject: `${t.userName} · ${amount} · disetujui ${who}`, link: '/crpu/persetujuan#topup' });
+      return 'NEXT';
+    }
+    Object.assign(t, { status: 'APPROVED', decidedAt: at, decidedBy: who, ...(t.approval ? { approval: { ...a, approvals } } : {}) });
+    notify(db, { category: 'WALLET', to: t.userId, title: 'Top up disetujui', subject: `${t.walletLabel} · ${amount}`, from: who, link: '/belajar/perkembangan#individual-wallet' });
+    db.wallets[t.userId][t.wallet].balance += t.amount;
+    if (!db.walletTx) db.walletTx = [];
+    db.walletTx.push({ id: uid('wt'), userId: t.userId, wallet: t.wallet, action: 'addition', amount: t.amount, at, year: budgetYear(db), note: 'Top up disetujui', topupId: t.id, by: who });
+    // Top up yang disetujui menambah jatah Individual Wallet pada anggaran tahun berjalan.
+    if (t.wallet === 'personal') addIwExtra(db, t.amount);
+    return 'APPROVED';
   });
 }
 
@@ -2250,7 +2313,7 @@ export async function updateClass({ id, patch, by = null, scope = null }) {
           if (db.enrollments.some((e) => e.classId === k.id && !['REJECTED', 'CANCELLED'].includes(e.status))) fail('Metode pembayaran tidak bisa diganti karena kelas ini sudah punya peserta.');
         }
         if (next.paymentMethod === 'CW' && !hasTarget(next)) fail('Corporate Wallet wajib mengisi Target Wajib Kelas.');
-        if (['CW', 'GW'].includes(next.paymentMethod)) {
+        if (['CW', 'GW', 'EW'].includes(next.paymentMethod)) {
           const w = (db.lmsWallets || []).find((x) => x.id === next.walletId);
           if (!w) fail('Pilih wallet pembayar.');
           if (w.status !== 'ACTIVE') fail(`Wallet "${w.name}" nonaktif.`);
@@ -2270,7 +2333,7 @@ export async function updateClass({ id, patch, by = null, scope = null }) {
     if (holdChanged || (patch.walletId && k.walletPayment?.status === 'REJECTED')) {
       refunded = refundClassWallet(db, k, course?.title || '', by || 'Admin Corpu');
       cancelClassWalletRequest(db, k, 'Admin Corpu');
-      if (['CW', 'GW'].includes(k.paymentMethod)) chargeClassWallet(db, k, course?.title || '', 'Admin Corpu');
+      if (['CW', 'GW', 'EW'].includes(k.paymentMethod)) chargeClassWallet(db, k, course?.title || '', 'Admin Corpu');
       else k.walletPayment = null;
     }
     const fields = [...new Set(changed.map((f) => FIELD_NAMES[f] || 'atribut kelas'))].join(', ');
@@ -2504,3 +2567,4 @@ export * from './curationApi';
 export * from './competencyApi';
 export * from './contactApi';
 export * from './qubisaApi';
+export * from './bannerApi';

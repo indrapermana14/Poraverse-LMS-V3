@@ -25,9 +25,16 @@ const KINDS = [
   { value: 'REQUEST', label: 'Permintaan top up' },
 ];
 const TOPUP_STATUS = {
-  PENDING: { label: 'Menunggu Admin Corpu', color: 'yellow' },
+  PENDING: { label: 'Menunggu persetujuan', color: 'yellow' },
   APPROVED: { label: 'Disetujui', color: 'teal' },
   REJECTED: { label: 'Ditolak', color: 'red' },
+};
+
+// Sedang menunggu siapa, atau ditolak siapa dan alasannya.
+const topupProgress = (t) => {
+  if (t.status === 'REJECTED') return `Ditolak ${t.decidedBy || 'Admin Corpu'}${t.rejectNote ? `: ${t.rejectNote}` : ''}`;
+  const a = t.approval;
+  return a?.steps.length > 1 ? `Tahap ${a.approvals.length + 1} dari ${a.steps.length}, menunggu ${a.label}` : `Menunggu ${a?.label || 'Admin Corpu'}`;
 };
 
 const PAGE = 10;
@@ -70,7 +77,7 @@ function TopupModal({ opened, onClose }) {
       />
       <Textarea label="Keperluan" placeholder="Mis. untuk kursus yang akan diikuti" mt="sm" value={note} onChange={(e) => setNote(e.currentTarget.value)} />
       <Text size="xs" color="dimmed" mt="xs">
-        Permintaan diputuskan Admin Corpu. Saldo bertambah setelah disetujui.
+        Disetujui dua tahap: DH/GH atau atasan Anda, lalu Admin Corpu. Saldo bertambah setelah keduanya menyetujui.
       </Text>
       <Group position="right" mt="md">
         <Button variant="default" onClick={onClose}>
@@ -104,7 +111,7 @@ export default function WalletPanel() {
       });
     const requests = (data.topups || [])
       .filter((t) => t.wallet === 'personal' && t.status !== 'APPROVED')
-      .map((t) => ({ id: t.id, kind: 'REQUEST', at: t.at, amount: t.amount, note: t.note, status: t.status }));
+      .map((t) => ({ id: t.id, kind: 'REQUEST', at: t.at, amount: t.amount, status: t.status, note: [t.note, topupProgress(t)].filter(Boolean).join(' · ') }));
     return [...ledger, ...requests].sort((a, b) => b.at.localeCompare(a.at));
   }, [data]);
 

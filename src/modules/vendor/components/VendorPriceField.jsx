@@ -176,7 +176,7 @@ export default function VendorPriceField({ cls, onChange, enabled, compact = fal
       {!compact && (
         <Text size="xs" color="dimmed" mt={4}>
           {enabled
-            ? 'Diisi lewat import RAB atau tabel item (Corporate/Group Wallet).'
+            ? 'Diisi lewat import RAB atau tabel item (Corporate, Group, atau Entitas Wallet).'
             : rab
               ? 'Diisi lewat RAB. Pilih "Pakai otomatis" untuk kembali ke harga Subcon + margin.'
               : 'Otomatis dari harga Subcon + margin, atau isi lewat RAB (import atau tabel item).'}
