@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  ActionIcon,
   Alert,
   Badge,
   Box,
   Button,
+  Checkbox,
   Drawer,
   Group,
   Modal,
@@ -19,32 +21,47 @@ import {
   Timeline,
   UnstyledButton,
   Switch,
+  Tooltip,
 } from '@mantine/core';
 import { DatePicker } from '@mantine/dates';
 import dayjs from 'dayjs';
-import { IconBriefcase, IconId, IconPlus, IconSearch } from '@tabler/icons-react';
+import { IconBriefcase, IconEye, IconId, IconPencil, IconPlus, IconSearch, IconToggleRight } from '@tabler/icons-react';
 import { usePartners, useSavePartner, useScope, useSetPartnerStatus, useSubconPortfolio } from '@/data/hooks';
 import { PortfolioView } from '@/modules/subcon/pages/SubconPortfolio';
 import { PARTNER_STATUS, VENDOR_SOON_DAYS, VENDOR_STATUS_EFFECT, VENDOR_TYPE, entityTree, vendorDaysLeft } from '@/data/rules';
 import { formatDate, formatDateTime } from '@/data/format';
 import { EmptyState, InfoRow, PageHeader, PageLoader, SectionLabel, Surface } from '@/components/ui';
 import EntityFilter, { matchesEntity } from '@/components/EntityFilter';
+import PeriodPicker from '@/components/PeriodPicker';
 
 // Lebar minimum supaya kolom tidak terhimpit; pembungkus menggulir ke samping.
 const tableSx = {
-  minWidth: 880,
+  minWidth: 960,
   '& thead tr th': { background: '#F8FAFC', color: '#344054', fontWeight: 600, borderBottom: '1px solid #E4E8EE' },
   '& tbody tr': { cursor: 'pointer' },
+  // Kolom angka cukup sempit (tema memberi semua sel minimal 130 px).
+  '& td.num': { minWidth: '72px !important' },
+  // Kolom Aksi menempel di kanan supaya tetap terlihat saat tabel digulir ke samping.
+  '& th.aksi, & td.aksi': { position: 'sticky', right: 0, minWidth: '0 !important', width: 1, whiteSpace: 'nowrap', boxShadow: '-6px 0 8px -8px rgba(16,24,40,0.35)' },
+  '& td.aksi': { background: '#fff' },
+  '& tbody tr:hover td.aksi': { background: '#F8F9FA' },
 };
 
-const EMPTY = { name: '', pic: '', email: '', phone: '', field: '', entityId: null, vendorId: null, type: null, validFrom: null, validUntil: null, qubisa: false };
+const EMPTY = { name: '', pic: '', email: '', phone: '', field: '', entityId: null, vendorId: null, type: null, validFrom: null, validUntil: null, noEnd: false, qubisa: false };
 const toDate = (x) => (x ? dayjs(x).toDate() : null);
 const toIso = (d) => (d ? dayjs(d).format('YYYY-MM-DD') : null);
+// Filter periode: masa berlaku Vendor beririsan dengan periode. Subcon ikut Vendor induknya.
+const inPeriod = (v, range) => {
+  if (!range?.[0] || !range?.[1] || !v) return true;
+  if (!v.validFrom) return true;
+  // Tanpa tanggal berakhir = berlaku selamanya sejak tanggal mulai.
+  return v.validFrom <= toIso(range[1]) && (!v.validUntil || v.validUntil >= toIso(range[0]));
+};
 
 // Teks masa berlaku: tanggal berakhir + sisa hari.
 function Validity({ v, compact }) {
   const left = vendorDaysLeft(v);
-  if (left === null) return <Text size="sm">-</Text>;
+  if (left === null) return <Text size="sm">{!v.validFrom ? '-' : compact ? 'Selamanya' : `${formatDate(v.validFrom)} – selamanya`}</Text>;
   const tone = left < 0 ? 'red' : left <= VENDOR_SOON_DAYS ? 'orange' : 'dimmed';
   const hint = left < 0 ? 'Habis' : left === 0 ? 'Berakhir hari ini' : left <= VENDOR_SOON_DAYS ? `Tinggal ${left} hari` : null;
   return (
@@ -87,14 +104,19 @@ function StatusModal({ vendor, onClose }) {
   const setStatus = useSetPartnerStatus();
   const [to, setTo] = useState(null);
   const [reason, setReason] = useState('');
+  const [until, setUntil] = useState(null);
   useEffect(() => {
     setTo(null);
     setReason('');
+    setUntil(null);
   }, [vendor?.id]);
   if (!vendor) return null;
   const expired = vendorDaysLeft(vendor) < 0;
   const needReason = to && to !== 'ACTIVE';
-  const ok = to && to !== vendor.status && (!needReason || reason.trim().length >= 5) && !(to === 'ACTIVE' && expired);
+  // Vendor yang masa berlakunya habis bisa diaktifkan lagi sekaligus diperpanjang di sini.
+  const needUntil = to === 'ACTIVE' && expired;
+  const today = dayjs().startOf('day').toDate();
+  const ok = to && to !== vendor.status && (!needReason || reason.trim().length >= 5) && (!needUntil || !!until);
   return (
     <Modal opened={!!vendor} onClose={onClose} centered size={520} zIndex={310} title={<Text weight={700}>Ubah status {vendor.name}</Text>}>
       <Stack spacing="md">
@@ -106,7 +128,7 @@ function StatusModal({ vendor, onClose }) {
             <Radio
               key={k}
               value={k}
-              disabled={k === vendor.status || (k === 'ACTIVE' && expired)}
+              disabled={k === vendor.status}
               label={
                 <Box>
                   <Text size="sm" weight={600}>
@@ -115,14 +137,28 @@ function StatusModal({ vendor, onClose }) {
                   </Text>
                   <Text size="xs" color="dimmed">
                     {VENDOR_STATUS_EFFECT[k]}
+                    {k === 'ACTIVE' && expired ? ' Masa berlaku sudah habis, jadi perlu diperpanjang.' : ''}
                   </Text>
                 </Box>
               }
             />
           ))}
         </Radio.Group>
-        {expired && (
-          <Alert color="orange">Masa berlaku sudah habis. Untuk mengaktifkan kembali, perpanjang tanggal berakhir lewat tombol Ubah data; status akan kembali Aktif.</Alert>
+        {expired && to !== 'ACTIVE' && (
+          <Alert color="orange">Masa berlaku berakhir {formatDate(vendor.validUntil)}. Pilih Aktif untuk memperpanjang dan mengaktifkan kembali.</Alert>
+        )}
+        {needUntil && (
+          <DatePicker
+            label="Berlaku sampai"
+            description={`Masa berlaku lama: ${formatDate(vendor.validFrom)} – ${formatDate(vendor.validUntil)}. Isi tanggal berakhir kontrak yang baru.`}
+            withAsterisk
+            locale="id"
+            inputFormat="D MMM YYYY"
+            minDate={today}
+            value={until}
+            onChange={setUntil}
+            zIndex={400}
+          />
         )}
         {needReason && (
           <Textarea
@@ -143,13 +179,80 @@ function StatusModal({ vendor, onClose }) {
             color={to === 'INACTIVE' ? 'red' : to === 'FREEZE' ? 'yellow' : 'teal'}
             disabled={!ok}
             loading={setStatus.isLoading}
-            onClick={() => setStatus.mutate({ kind: 'vendor', id: vendor.id, status: to, reason, scope }, { onSuccess: onClose })}
+            onClick={() => setStatus.mutate({ kind: 'vendor', id: vendor.id, status: to, reason, validUntil: needUntil ? toIso(until) : null, scope }, { onSuccess: onClose })}
           >
-            Simpan status
+            {needUntil ? 'Perpanjang dan aktifkan' : 'Simpan status'}
           </Button>
         </Group>
       </Stack>
     </Modal>
+  );
+}
+
+// Subcon hanya Aktif atau Nonaktif; perubahan dikonfirmasi dulu. Subcon yang masa
+// berlakunya habis diaktifkan kembali sekaligus diperpanjang di sini.
+function SubconStatusModal({ subcon, onClose }) {
+  const setStatus = useSetPartnerStatus();
+  const [until, setUntil] = useState(null);
+  useEffect(() => setUntil(null), [subcon?.id]);
+  if (!subcon) return null;
+  const active = subcon.status === 'ACTIVE';
+  const needUntil = !active && vendorDaysLeft(subcon) < 0;
+  return (
+    <Modal opened onClose={onClose} centered size={480} zIndex={310} title={<Text weight={700}>{active ? 'Nonaktifkan' : 'Aktifkan kembali'} {subcon.name}?</Text>}>
+      <Stack spacing="md">
+        <Text size="sm">
+          {active
+            ? 'Subcon nonaktif tidak muncul di pilihan penyusun materi dan tidak bisa membuat pengajuan baru. Tugas yang sudah ada tetap berjalan.'
+            : 'Subcon bisa dipilih lagi sebagai penyusun materi dan bisa membuat pengajuan baru.'}
+        </Text>
+        {needUntil && (
+          <DatePicker
+            label="Berlaku sampai"
+            description={`Masa berlaku berakhir ${formatDate(subcon.validUntil)}. Isi tanggal berakhir kontrak yang baru.`}
+            withAsterisk
+            locale="id"
+            inputFormat="D MMM YYYY"
+            minDate={dayjs().startOf('day').toDate()}
+            value={until}
+            onChange={setUntil}
+            zIndex={400}
+          />
+        )}
+      </Stack>
+      <Group position="right" mt="lg">
+        <Button variant="default" onClick={onClose}>
+          Batal
+        </Button>
+        <Button
+          color={active ? 'red' : 'teal'}
+          disabled={needUntil && !until}
+          loading={setStatus.isLoading}
+          onClick={() => setStatus.mutate({ kind: 'subcon', id: subcon.id, active: !active, validUntil: needUntil ? toIso(until) : null }, { onSuccess: onClose })}
+        >
+          {active ? 'Nonaktifkan' : needUntil ? 'Perpanjang dan aktifkan' : 'Aktifkan kembali'}
+        </Button>
+      </Group>
+    </Modal>
+  );
+}
+
+// Tombol ikon di kolom Aksi; klik tidak ikut membuka detail baris.
+function RowAction({ label, color, onClick, children }) {
+  return (
+    <Tooltip label={label} withinPortal>
+      <ActionIcon
+        variant="subtle"
+        color={color}
+        aria-label={label}
+        onClick={(e) => {
+          e.stopPropagation();
+          onClick();
+        }}
+      >
+        {children}
+      </ActionIcon>
+    </Tooltip>
   );
 }
 
@@ -159,7 +262,7 @@ function PartnerForm({ kind, opened, onClose, initial, vendors, fixedVendorId })
   const [v, setV] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   useEffect(() => {
-    setV(initial ? { ...EMPTY, ...initial } : { ...EMPTY, entityId: scope.entityId || null, vendorId: fixedVendorId || null });
+    setV(initial ? { ...EMPTY, ...initial, noEnd: !!initial.validFrom && !initial.validUntil } : { ...EMPTY, entityId: scope.entityId || null, vendorId: fixedVendorId || null });
     setErrors({});
   }, [initial, opened, scope.entityId, fixedVendorId]);
   const set = (f) => (e) => {
@@ -172,20 +275,74 @@ function PartnerForm({ kind, opened, onClose, initial, vendors, fixedVendorId })
     if (!v.name.trim()) err.name = 'Nama wajib diisi';
     if (kind === 'vendor' && !v.entityId) err.entityId = 'Pilih entitas';
     if (kind === 'vendor' && !v.type) err.type = 'Pilih tipe Vendor';
-    if (kind === 'vendor' && !v.validFrom) err.validFrom = 'Isi tanggal mulai';
-    if (kind === 'vendor' && !v.validUntil) err.validUntil = 'Isi tanggal berakhir';
-    if (kind === 'vendor' && v.validFrom && v.validUntil && v.validUntil < v.validFrom) err.validUntil = 'Harus sesudah tanggal mulai';
+    if (!v.validFrom) err.validFrom = 'Isi tanggal mulai';
+    if (!v.noEnd && !v.validUntil) err.validUntil = 'Isi tanggal berakhir atau pilih berlaku selamanya';
+    if (!v.noEnd && v.validFrom && v.validUntil && v.validUntil < v.validFrom) err.validUntil = 'Harus sesudah tanggal mulai';
     if (kind === 'subcon' && !fixedVendorId && !v.vendorId) err.vendorId = 'Pilih Vendor induk';
     if (v.email.trim() && !/^\S+@\S+\.\S+$/.test(v.email.trim())) err.email = 'Format email belum benar';
     setErrors(err);
     if (Object.keys(err).length) return;
     const data =
       kind === 'vendor'
-        ? { name: v.name, pic: v.pic, email: v.email, phone: v.phone, field: v.field, entityId: v.entityId, type: v.type, validFrom: v.validFrom, validUntil: v.validUntil, qubisa: !!v.qubisa }
-        : { name: v.name, pic: v.pic, email: v.email, field: v.field, vendorId: fixedVendorId || v.vendorId };
+        ? { name: v.name, pic: v.pic, email: v.email, phone: v.phone, field: v.field, entityId: v.entityId, type: v.type, validFrom: v.validFrom, validUntil: v.noEnd ? null : v.validUntil, noEnd: !!v.noEnd, qubisa: !!v.qubisa }
+        : { name: v.name, pic: v.pic, email: v.email, field: v.field, vendorId: fixedVendorId || v.vendorId, validFrom: v.validFrom, validUntil: v.noEnd ? null : v.validUntil, noEnd: !!v.noEnd };
     save.mutate({ kind, id: initial?.id, data, scope }, { onSuccess: onClose });
   };
   const label = kind === 'vendor' ? 'Vendor' : 'Subcon';
+  // Masa berlaku dipakai Vendor dan Subcon (Subcon sejak catatan user 2026-12-16).
+  const validityFields = (
+            <Box>
+              <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
+                <DatePicker
+                  label="Berlaku mulai"
+                  withAsterisk
+                  locale="id"
+                  inputFormat="D MMM YYYY"
+                  value={toDate(v.validFrom)}
+                  error={errors.validFrom}
+                  zIndex={400}
+                  onChange={(d) => {
+                    setV((y) => ({ ...y, validFrom: toIso(d) }));
+                    setErrors((y) => ({ ...y, validFrom: null }));
+                  }}
+                />
+                <DatePicker
+                  label="Berlaku sampai"
+                  withAsterisk={!v.noEnd}
+                  locale="id"
+                  inputFormat="D MMM YYYY"
+                  minDate={toDate(v.validFrom) || undefined}
+                  value={v.noEnd ? null : toDate(v.validUntil)}
+                  placeholder={v.noEnd ? 'Berlaku selamanya' : undefined}
+                  disabled={v.noEnd}
+                  error={errors.validUntil}
+                  zIndex={400}
+                  onChange={(d) => {
+                    setV((y) => ({ ...y, validUntil: toIso(d) }));
+                    setErrors((y) => ({ ...y, validUntil: null }));
+                  }}
+                />
+              </SimpleGrid>
+              <Checkbox
+                mt="sm"
+                label="Berlaku selamanya (tanpa tanggal berakhir)"
+                checked={!!v.noEnd}
+                onChange={(e) => {
+                  const on = e.currentTarget.checked;
+                  setV((y) => ({ ...y, noEnd: on }));
+                  setErrors((y) => ({ ...y, validUntil: null }));
+                }}
+              />
+              <Text size="xs" color="dimmed" mt={6}>
+                {v.noEnd
+                  ? `${label} tidak pernah ${kind === 'vendor' ? 'dibekukan' : 'dinonaktifkan'} otomatis. Status tetap bisa diubah lewat Ubah status.`
+                  : kind === 'vendor'
+                    ? 'Isi dari tanggal kontrak. Setelah tanggal berakhir, Vendor otomatis dibekukan (Freeze).'
+                    : 'Isi dari tanggal kontrak dengan Vendor induk. Setelah tanggal berakhir, Subcon otomatis dinonaktifkan.'}
+                {initial?.frozenBySystem || initial?.expiredBySystem ? ` ${v.noEnd ? 'Memilih berlaku selamanya' : 'Memperpanjang tanggal'} akan mengaktifkan ${label} kembali.` : ''}
+              </Text>
+            </Box>
+  );
   return (
     <Modal opened={opened} onClose={onClose} centered size={560} zIndex={300} title={<Text weight={700}>{initial ? `Ubah ${label}` : `Tambah ${label}`}</Text>}>
       <Stack spacing="md">
@@ -217,41 +374,7 @@ function PartnerForm({ kind, opened, onClose, initial, vendors, fixedVendorId })
                 setErrors((y) => ({ ...y, type: null }));
               }}
             />
-            <Box>
-              <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
-                <DatePicker
-                  label="Berlaku mulai"
-                  withAsterisk
-                  locale="id"
-                  inputFormat="D MMM YYYY"
-                  value={toDate(v.validFrom)}
-                  error={errors.validFrom}
-                  zIndex={400}
-                  onChange={(d) => {
-                    setV((y) => ({ ...y, validFrom: toIso(d) }));
-                    setErrors((y) => ({ ...y, validFrom: null }));
-                  }}
-                />
-                <DatePicker
-                  label="Berlaku sampai"
-                  withAsterisk
-                  locale="id"
-                  inputFormat="D MMM YYYY"
-                  minDate={toDate(v.validFrom) || undefined}
-                  value={toDate(v.validUntil)}
-                  error={errors.validUntil}
-                  zIndex={400}
-                  onChange={(d) => {
-                    setV((y) => ({ ...y, validUntil: toIso(d) }));
-                    setErrors((y) => ({ ...y, validUntil: null }));
-                  }}
-                />
-              </SimpleGrid>
-              <Text size="xs" color="dimmed" mt={4}>
-                Isi dari tanggal kontrak. Setelah tanggal berakhir, Vendor otomatis dibekukan (Freeze).
-                {initial?.status === 'FREEZE' && initial?.frozenBySystem ? ' Memperpanjang tanggal akan mengaktifkan Vendor kembali.' : ''}
-              </Text>
-            </Box>
+            {validityFields}
             <Switch
               label="Boleh kelola kursus Qubisa"
               description="Vendor bisa memilih kursus dari Katalog Qubisa dan mengajukannya ke Admin Corpu."
@@ -279,6 +402,7 @@ function PartnerForm({ kind, opened, onClose, initial, vendors, fixedVendorId })
             />
           )
         )}
+        {kind !== 'vendor' && validityFields}
         <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
           <TextInput label="PIC" value={v.pic} onChange={set('pic')} />
           <TextInput label="Email" placeholder="nama@contoh.id" value={v.email} onChange={set('email')} error={errors.email} />
@@ -304,25 +428,29 @@ export default function Partners({ kind, mode = 'admin' }) {
   const scope = useScope();
   const navigate = useNavigate();
   const { data, isLoading } = usePartners();
-  const setStatus = useSetPartnerStatus();
   const [entity, setEntity] = useState('all');
   const [q, setQ] = useState('');
   const [form, setForm] = useState(null); // {initial}
   const [detail, setDetail] = useState(null);
   const [statusOf, setStatusOf] = useState(null);
+  const [subconStatusOf, setSubconStatusOf] = useState(null);
   const [portfolio, setPortfolio] = useState(null);
   const [card, setCard] = useState(null);
   const [type, setType] = useState(null);
+  const [range, setRange] = useState([null, null]);
   if (isLoading) return <PageLoader />;
 
   const isVendorKind = kind === 'vendor';
   const ownVendorId = mode === 'vendor' ? scope.vendorId : null;
   const ownVendor = data.vendors.find((v) => v.id === ownVendorId);
+  const vendorById = Object.fromEntries(data.vendors.map((v) => [v.id, v]));
+  const periodOk = (x) => inPeriod(isVendorKind || x.validFrom ? x : vendorById[x.vendorId], range);
   const list = (isVendorKind ? data.vendors : data.subcons)
     .filter((x) => matchesEntity(entity, x.entityId))
+    .filter(periodOk)
     .filter((x) => !q || `${x.name} ${x.pic} ${x.vendorName || ''}`.toLowerCase().includes(q.toLowerCase()))
     .filter((x) => !isVendorKind || ((!card || STATUS_CARDS.find((c) => c.key === card).match(x)) && (!type || x.type === type)));
-  const scopedVendors = data.vendors.filter((x) => matchesEntity(entity, x.entityId));
+  const scopedVendors = data.vendors.filter((x) => matchesEntity(entity, x.entityId) && inPeriod(x, range));
   const current = detail && (isVendorKind ? data.vendors : data.subcons).find((x) => x.id === detail);
   const vendorSubcons = current && isVendorKind ? data.subcons.filter((s) => s.vendorId === current.id) : [];
   const title = isVendorKind ? 'Vendor' : mode === 'vendor' ? 'Subcon Saya' : 'Subcon';
@@ -387,6 +515,15 @@ export default function Partners({ kind, mode = 'admin' }) {
             sx={{ width: 160, maxWidth: '100%' }}
           />
         )}
+        <PeriodPicker
+          aria-label={isVendorKind ? 'Periode masa berlaku' : 'Periode masa berlaku Vendor induk'}
+          placeholder="Semua periode"
+          title={isVendorKind ? 'Vendor yang masa berlakunya mencakup periode ini' : 'Subcon yang Vendor induknya berlaku pada periode ini'}
+          value={range}
+          onChange={setRange}
+          clearable
+          sx={{ width: 250, '@media (max-width: 576px)': { width: '100%' } }}
+        />
         <TextInput
           icon={<IconSearch size={16} />}
           placeholder="Cari nama atau PIC"
@@ -397,7 +534,10 @@ export default function Partners({ kind, mode = 'admin' }) {
       </Group>
       <Surface p={0} sx={{ overflowX: 'auto' }}>
         {list.length === 0 ? (
-          <EmptyState title={`Belum ada ${isVendorKind ? 'Vendor' : 'Subcon'}`} />
+          <EmptyState
+            title={range[0] || q || card || type ? `Tidak ada ${isVendorKind ? 'Vendor' : 'Subcon'} yang cocok` : `Belum ada ${isVendorKind ? 'Vendor' : 'Subcon'}`}
+            body={range[0] ? `Coba ubah periode${isVendorKind ? ' masa berlaku' : ''}, kata kunci, atau saringan lain.` : undefined}
+          />
         ) : (
           <Table verticalSpacing={12} horizontalSpacing={18} highlightOnHover sx={tableSx}>
             <thead>
@@ -405,7 +545,7 @@ export default function Partners({ kind, mode = 'admin' }) {
                 <th>Nama</th>
                 {isVendorKind && <th>Tipe</th>}
                 {isVendorKind ? <th>Entitas</th> : mode === 'admin' && <th>Vendor induk</th>}
-                {isVendorKind && <th>Masa berlaku</th>}
+                <th>Masa berlaku</th>
                 <th>PIC</th>
                 {isVendorKind ? (
                   <>
@@ -420,6 +560,7 @@ export default function Partners({ kind, mode = 'admin' }) {
                   </>
                 )}
                 <th>Status</th>
+                <th className="aksi">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -443,9 +584,6 @@ export default function Partners({ kind, mode = 'admin' }) {
                       <td>
                         <Text size="sm">{x.entityName}</Text>
                       </td>
-                      <td>
-                        <Validity v={x} compact />
-                      </td>
                     </>
                   ) : (
                     mode === 'admin' && (
@@ -458,29 +596,45 @@ export default function Partners({ kind, mode = 'admin' }) {
                     )
                   )}
                   <td>
+                    <Validity v={x} compact />
+                  </td>
+                  <td>
                     <Text size="sm">{x.pic || '-'}</Text>
                   </td>
                   {isVendorKind ? (
                     <>
-                      <td>{x.courseCount}</td>
-                      <td>{x.activeSubmissions}</td>
-                      <td>{x.subconCount}</td>
+                      <td className="num">{x.courseCount}</td>
+                      <td className="num">{x.activeSubmissions}</td>
+                      <td className="num">{x.subconCount}</td>
                     </>
                   ) : (
                     <>
-                      <td>{x.classCount}</td>
-                      <td>{x.pendingCount}</td>
+                      <td className="num">{x.classCount}</td>
+                      <td className="num">{x.pendingCount}</td>
                     </>
                   )}
                   <td>
                     <Badge color={PARTNER_STATUS[x.status].color} variant="light" sx={{ textTransform: 'none' }}>
                       {PARTNER_STATUS[x.status].label}
                     </Badge>
-                    {isVendorKind && x.status !== 'ACTIVE' && x.statusReason && (
+                    {x.status !== 'ACTIVE' && x.statusReason && (
                       <Text size="xs" color="dimmed" lineClamp={1} mt={2}>
                         {x.statusReason}
                       </Text>
                     )}
+                  </td>
+                  <td className="aksi">
+                    <Group spacing={2} noWrap>
+                      <RowAction label={`Detail ${x.name}`} onClick={() => setDetail(x.id)}>
+                        <IconEye size={18} />
+                      </RowAction>
+                      <RowAction label={`Ubah data ${x.name}`} onClick={() => setForm({ initial: x })}>
+                        <IconPencil size={18} />
+                      </RowAction>
+                      <RowAction label={`Ubah status ${x.name}`} color={x.status === 'ACTIVE' ? 'red' : 'teal'} onClick={() => (isVendorKind ? setStatusOf(x) : setSubconStatusOf(x))}>
+                        <IconToggleRight size={18} />
+                      </RowAction>
+                    </Group>
                   </td>
                 </tr>
               ))}
@@ -526,7 +680,12 @@ export default function Partners({ kind, mode = 'admin' }) {
                   </InfoRow>
                 </>
               ) : (
-                <InfoRow label="Vendor induk">{current.vendorName}</InfoRow>
+                <>
+                  <InfoRow label="Vendor induk">{current.vendorName}</InfoRow>
+                  <InfoRow label="Masa berlaku">
+                    <Validity v={current} />
+                  </InfoRow>
+                </>
               )}
               <InfoRow label="PIC">{current.pic || '-'}</InfoRow>
               <InfoRow label="Email">{current.email || '-'}</InfoRow>
@@ -605,12 +764,7 @@ export default function Partners({ kind, mode = 'admin' }) {
               {isVendorKind ? (
                 <Button onClick={() => setStatusOf(current)}>Ubah status</Button>
               ) : (
-              <Button
-                variant="default"
-                color={current.status === 'ACTIVE' ? 'red' : 'teal'}
-                loading={setStatus.isLoading}
-                onClick={() => setStatus.mutate({ kind, id: current.id, active: current.status !== 'ACTIVE' })}
-              >
+              <Button variant="default" color={current.status === 'ACTIVE' ? 'red' : 'teal'} onClick={() => setSubconStatusOf(current)}>
                 {current.status === 'ACTIVE' ? 'Nonaktifkan' : 'Aktifkan kembali'}
               </Button>
               )}
@@ -619,6 +773,7 @@ export default function Partners({ kind, mode = 'admin' }) {
         )}
       </Drawer>
       <StatusModal vendor={statusOf} onClose={() => setStatusOf(null)} />
+      <SubconStatusModal subcon={subconStatusOf} onClose={() => setSubconStatusOf(null)} />
       {portfolio && <PortfolioDrawer subconId={portfolio} mode={scope.kind === 'vendor' ? 'vendor' : 'admin'} onClose={() => setPortfolio(null)} />}
     </>
   );

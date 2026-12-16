@@ -6,7 +6,7 @@ import { IconDownload, IconFileText, IconPlane, IconSearch, IconSend } from '@ta
 import { useClassTravel, useFixCity, useIssueLetters, useReturnLetters, useSaveTravelBA, useScope, useSubmitLetters } from '@/data/hooks';
 import { CITIES, TRAVEL_COST, TRAVEL_STATUS } from '@/data/travelData';
 import { formatDate, formatDateRange, toDate, toDateString } from '@/data/format';
-import { downloadXls } from '@/components/download';
+import { downloadExcel } from '@/components/download';
 import SortHead, { sortRows, useSort } from '@/components/SortHead';
 import { MIN_REASON } from '@/data/notify';
 import { SendModal, TripModal } from './TripModals';
@@ -200,7 +200,7 @@ export default function ClassTravel({ classId }) {
   const noBoss = data.rows.filter((r) => r.status === 'WAITING' && !r.supervisor).length;
   const statusOf = (s) => TRAVEL_STATUS[s] || LOCAL;
   const download = () =>
-    downloadXls(
+    downloadExcel(
       ['Peserta', 'NIPP', 'Unit', 'Kota kantor', 'Kota kelas', 'Atasan', 'Status', 'Diputuskan', 'Alasan', 'Nomor surat', 'Berangkat', 'Kembali', 'Transportasi dan hotel', 'Pelindo Travel'],
       list.map((r) => [r.person.name, r.person.nipp, r.person.org, r.from || 'Belum diketahui', data.city || '-', r.supervisor?.name || '-', statusOf(r.status).label, r.decidedAt ? formatDate(r.decidedAt) : '-', r.reason || '-', r.letter?.number || '-', r.letter ? formatDate(r.letter.depart) : '-', r.letter ? formatDate(r.letter.back) : '-', r.letter ? tripText(r.trip) : '-', r.sent ? 'Menunggu integrasi' : '-']),
       `Perjalanan dinas ${data.name}`,

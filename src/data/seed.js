@@ -20,7 +20,7 @@ import { seedTravel, seedVendorTravel } from './travelData';
 import { ensureVersions, snapshotIfChanged } from './templateVersions';
 import { ensureIwPolicy } from './iwPolicy';
 import { applyBudgetRollover, ensureEntityWallets, ensureWalletBudget, ensureTopupApprovals, seedEntityWalletClass, seedWalletLogSamples } from './walletBudget';
-import { applyVendorExpiry } from './vendorMaster';
+import { applySubconExpiry, applyVendorExpiry } from './vendorMaster';
 import { applySalesClose, seedSalesSample } from './salesClose';
 import { COMPETENCIES, LEGACY_CATEGORY, LEGACY_COMPETENCY, LEGACY_JOB_FAMILY, LEGACY_JOB_FUNCTION, ORGANIZERS, RUMPUN_NAMES, functionsOf } from './orgData';
 // Data contoh prototype. Semua nama orang dan perusahaan fiktif.
@@ -2114,8 +2114,10 @@ export function upgradeDb(db) {
   if (applyBudgetRollover(db)) changed = true;
   // Master Vendor: tipe, masa berlaku, status, riwayat (Fase 4).
   if (seedVendorMaster(db)) changed = true;
+  if (seedSubconMaster(db)) changed = true;
   if (normalizeCuration(db)) changed = true;
   if (applyVendorExpiry(db)) changed = true;
+  if (applySubconExpiry(db)) changed = true;
   if (seedVendorSelfTask(db)) changed = true;
   // Penutupan penjualan kelas: batal otomatis bila peserta kurang (MOM rapat 2026-12-01).
   // Setelah seedVendorSelfTask supaya semua kelas contoh mendapat tanggal tutup.
@@ -2246,6 +2248,24 @@ const VENDOR_MASTER = {
   v2: { type: 'INTERNAL', validFrom: '2025-11-12', validUntil: '2026-12-10' },
   v3: { type: 'EXTERNAL', validFrom: '2026-03-05', validUntil: '2026-10-31' },
 };
+
+// Masa berlaku Subcon (catatan user 2026-12-16): data contoh mulai dari tanggal terdaftar.
+const SUBCON_MASTER = {
+  s1: { validFrom: '2025-10-01', validUntil: '2027-09-30' },
+  s2: { validFrom: '2025-10-15', validUntil: null, noEnd: true },
+  s3: { validFrom: '2025-11-20', validUntil: '2027-01-10' },
+};
+
+function seedSubconMaster(db) {
+  db.sampleFlags = db.sampleFlags || {};
+  if (db.sampleFlags.subconMaster) return false;
+  (db.subcons || []).forEach((s) => {
+    if (s.validFrom) return;
+    Object.assign(s, SUBCON_MASTER[s.id] || { validFrom: (s.addedAt || '2026-01-01').slice(0, 10), validUntil: '2027-12-31' });
+  });
+  db.sampleFlags.subconMaster = true;
+  return true;
+}
 
 function seedVendorMaster(db) {
   db.sampleFlags = db.sampleFlags || {};

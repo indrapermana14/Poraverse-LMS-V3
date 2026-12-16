@@ -1,7 +1,8 @@
-// Unduh data assessment: CSV (data mentah), Excel (.xls berbasis tabel HTML,
-// terbuka di Excel tanpa library), dan PDF lewat dialog cetak browser.
+// Unduh data assessment: data jawaban (Excel .xlsx), laporan Excel (.xls berbasis
+// tabel HTML), dan PDF lewat dialog cetak browser.
 import { formatDate, formatDateTime } from '@/data/format';
-import { csvCell, textStyle } from '@/data/sheetSafe';
+import { textStyle } from '@/data/sheetSafe';
+import { downloadExcel } from '@/components/download';
 import { OTHER, plainText } from '@/data/assessmentApi';
 import { analyticsOf, predicate, questionStats } from './AssessmentBits';
 
@@ -42,9 +43,8 @@ function download(content, type, name) {
   URL.revokeObjectURL(el.href);
 }
 
-export function exportCsv(a) {
-  const lines = [responseHead(a).map(csvCell).join(','), ...responseRows(a).map((row) => row.map(csvCell).join(','))];
-  download(`﻿${lines.join('\n')}`, 'text/csv;charset=utf-8', `${slug(a.title)}-data.csv`);
+export function exportAnswers(a) {
+  return downloadExcel(responseHead(a), responseRows(a), `${slug(a.title)}-data`, a.title);
 }
 
 function summaryTables(a) {

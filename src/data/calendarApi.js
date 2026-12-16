@@ -21,6 +21,7 @@ export const CALENDAR_TYPES = {
   SALES: { label: 'Tutup pendaftaran', color: '#E8590C', soft: '#FFF1E6' },
   EVAL3: { label: 'Tenggat Evaluasi Level 3', color: '#7048E8', soft: '#F0EBFD' },
   CONTRACT: { label: 'Kontrak Vendor berakhir', color: '#E03131', soft: '#FDECEC' },
+  SUBCON_CONTRACT: { label: 'Kontrak Subcon berakhir', color: '#C2255C', soft: '#FCE8F0' },
 };
 export const CALENDAR_UPCOMING_DAYS = 14;
 const ORDER = Object.keys(CALENDAR_TYPES);
@@ -129,6 +130,31 @@ export async function getLearningCalendar({ scope } = {}) {
         note: v.status === 'FREEZE' ? 'Vendor sedang Freeze' : 'Setelah tanggal ini Vendor otomatis Freeze sampai kontrak diperpanjang',
       }),
     );
+
+  // Masa berlaku Subcon: Admin melihat Subcon milik Vendor dalam cakupannya, Vendor melihat Subcon miliknya.
+  (db.subcons || [])
+    .filter((x) => x.validUntil && x.status !== 'INACTIVE')
+    .forEach((x) => {
+      const v = (db.vendors || []).find((y) => y.id === x.vendorId);
+      if (!v || (admin ? !inScope(scope, v.entityId) : x.vendorId !== scope.vendorId)) return;
+      events.push({
+        id: `subcon-contract-${x.id}`,
+        type: 'SUBCON_CONTRACT',
+        date: x.validUntil,
+        courseTitle: x.name,
+        className: '',
+        entityId: v.entityId,
+        entityName: entityName(v.entityId),
+        vendorId: v.id,
+        vendorName: v.name,
+        organizer: v.name,
+        method: '',
+        methodLabel: '',
+        frozen: false,
+        link: admin ? '/crpu/subcon' : '/vendor/subcon',
+        note: 'Setelah tanggal ini Subcon otomatis nonaktif sampai kontrak diperpanjang',
+      });
+    });
 
   events.sort((a, b) => a.date.localeCompare(b.date) || ORDER.indexOf(a.type) - ORDER.indexOf(b.type) || (a.time || '').localeCompare(b.time || '') || a.courseTitle.localeCompare(b.courseTitle));
   const uniq = (list) => [...new Map(list.map((x) => [x.value, x])).values()].sort((a, b) => a.label.localeCompare(b.label));

@@ -30,7 +30,7 @@ import PeriodPicker from '@/components/PeriodPicker';
 import CertificateStage, { sampleVars } from './certRender';
 import { CertDetailModal, ChannelBadge, DownloadCertButton, RecordStatusBadge, SyncModal, lastSyncText, verificationInfo } from './CertDialogs';
 import { CertificateMenu, UploadCertificateModal } from './CertUpload';
-import { downloadXls } from '@/components/download';
+import { downloadExcel } from '@/components/download';
 import { employeeProfile } from '@/data/dashboardApi';
 import { CERT_RECORD_STATUS } from '@/data/rules';
 
@@ -59,7 +59,7 @@ const EXPORT_COLUMNS = [
 
 function downloadList(list, keys) {
   const cols = EXPORT_COLUMNS.filter((c) => keys.includes(c.key));
-  downloadXls(
+  downloadExcel(
     ['No', ...cols.map((c) => c.label)],
     list.map((r, i) => {
       const p = employeeProfile(r.nipp);

@@ -102,6 +102,16 @@ export const REMINDER_DEFS = [
     prefix: 'H-',
     defaults: [30, 7],
   },
+  {
+    key: 'subconContract',
+    group: 'Mitra',
+    label: 'Masa berlaku Subcon berakhir',
+    hint: 'Diingatkan sekian hari sebelum tanggal berakhir kontrak Subcon. Setelah tanggal itu Subcon otomatis dinonaktifkan.',
+    recipients: 'Subcon yang bersangkutan, Vendor induknya, dan Admin Corpu entitas Vendor',
+    kind: 'stages',
+    prefix: 'H-',
+    defaults: [30, 7],
+  },
 ];
 
 export const defaultReminderItems = () => Object.fromEntries(REMINDER_DEFS.map((d) => [d.key, { on: true, days: [...d.defaults] }]));

@@ -1063,7 +1063,7 @@ export function buildReport(db, scope, reportId, { from, to, entityId, nipps } =
 }
 
 // Menyusun data laporan dan mencatat riwayat unduhan.
-export async function runDownload({ scope, reportId, filters = {}, format = 'csv' }) {
+export async function runDownload({ scope, reportId, filters = {}, format = 'xlsx' }) {
   await wait(250);
   let result;
   await mutate((db) => {

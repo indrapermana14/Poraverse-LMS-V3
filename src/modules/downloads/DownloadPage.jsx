@@ -11,7 +11,7 @@ import { RESPONDENT_DIRECTORY } from '@/data/seedExtra';
 import { entityTree } from '@/data/rules';
 import { formatDateTime, yearRange } from '@/data/format';
 import { EmptyState, PageHeader, PageLoader, SectionLabel, Surface } from '@/components/ui';
-import { downloadCsv, downloadXls } from '@/components/download';
+import { downloadExcel } from '@/components/download';
 
 const ICONS = { book: IconBook2, school: IconSchool, users: IconUsers, star: IconStar, list: IconListDetails, clock: IconClock, certificate: IconCertificate, wallet: IconWallet };
 const PEOPLE = RESPONDENT_DIRECTORY.filter((p) => p.role === 'peserta');
@@ -22,7 +22,6 @@ function FilterModal({ report, onClose, scope }) {
   const [entityId, setEntityId] = useState(null);
   const [who, setWho] = useState('all');
   const [nipps, setNipps] = useState([]);
-  const [format, setFormat] = useState('xls');
   const has = (f) => report.filters.includes(f);
   const entities = scope.kind === 'admin' ? entityTree(scope.entityId).map((e) => ({ value: e.id, label: `${'— '.repeat(e.depth)}${e.name}` })) : [];
   const submit = () => {
@@ -33,12 +32,11 @@ function FilterModal({ report, onClose, scope }) {
       nipps: who === 'some' ? nipps : [],
     };
     run.mutate(
-      { scope, reportId: report.id, filters, format },
+      { scope, reportId: report.id, filters, format: 'xlsx' },
       {
         onSuccess: (res) => {
           const name = `${report.label} ${filters.from || ''} ${filters.to || ''}`;
-          if (format === 'csv') downloadCsv(res.head, res.rows, name);
-          else downloadXls(res.head, res.rows, name, `${report.label}${filters.from ? ` (${filters.from} s.d. ${filters.to})` : ''}`);
+          downloadExcel(res.head, res.rows, name, `${report.label}${filters.from ? ` (${filters.from} s.d. ${filters.to})` : ''}`);
           onClose(res.rows.length);
         },
       },
@@ -81,19 +79,9 @@ function FilterModal({ report, onClose, scope }) {
             )}
           </Box>
         )}
-        <Box>
-          <Text size="sm" weight={500} mb={6}>
-            Format
-          </Text>
-          <SegmentedControl
-            value={format}
-            onChange={setFormat}
-            data={[
-              { value: 'xls', label: 'Excel (.xls)' },
-              { value: 'csv', label: 'CSV' },
-            ]}
-          />
-        </Box>
+        <Text size="xs" color="dimmed">
+          Data diunduh sebagai berkas Excel (.xlsx).
+        </Text>
       </Stack>
       <Group position="right" mt="lg">
         <Button variant="default" onClick={() => onClose()}>

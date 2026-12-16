@@ -5,7 +5,7 @@ import { Badge, Button, Group, ScrollArea, Select, SimpleGrid, Table, Text, Text
 import { IconDownload, IconSearch } from '@tabler/icons-react';
 import { ROLE_GROUPS, roleType } from '@/data/accessApi';
 import { ENTITIES } from '@/data/seed';
-import { downloadCsv } from '@/components/download';
+import { downloadExcel } from '@/components/download';
 import { EmptyState, Surface } from '@/components/ui';
 import { DonutChart } from '@/modules/assessment/AssessmentBits';
 import { SectionTitle, StatusPill, UserCell } from './shared';
@@ -36,7 +36,7 @@ export default function DashboardTab({ data }) {
     [active, q, group],
   );
   const report = () =>
-    downloadCsv(
+    downloadExcel(
       ['Nama', 'NIPP', 'Email', 'Tipe user', 'Entitas', 'Role', 'Tipe role', 'Status'],
       rows.map((u) => [u.name, u.nipp, u.email, u.kind === 'EXTERNAL' ? 'External' : 'Internal', u.entityName, u.roles.map((r) => r.name).join('; '), u.roles.map((r) => r.typeLabel).join('; '), 'Active']),
       'laporan-user-role',

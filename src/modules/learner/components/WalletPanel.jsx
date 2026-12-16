@@ -136,7 +136,7 @@ export default function WalletPanel() {
     { key: 'status', label: 'Status', value: (r) => (r.kind === 'REQUEST' ? TOPUP_STATUS[r.status]?.label : 'Selesai') },
     { key: 'balance', label: 'Saldo setelah (Rp)', value: (r) => r.balanceAfter ?? '' },
   ];
-  const download = (format) => exportTable({ title: `Riwayat Individual Wallet ${dayjs().format('YYYY-MM-DD')}`, columns, rows: shown, format });
+  const download = () => exportTable({ title: `Riwayat Individual Wallet ${dayjs().format('YYYY-MM-DD')}`, columns, rows: shown });
 
   return (
     <Paper p="lg" sx={card} id="individual-wallet">
@@ -166,18 +166,9 @@ export default function WalletPanel() {
           <Button variant="light" leftIcon={<IconPlus size={16} />} onClick={() => setTopupOpen(true)}>
             Minta top up
           </Button>
-          <Menu position="bottom-end" withinPortal>
-            <Menu.Target>
-              <Button variant="default" leftIcon={<IconDownload size={16} />}>
-                Unduh riwayat
-              </Button>
-            </Menu.Target>
-            <Menu.Dropdown>
-              <Menu.Label>{shown.length} baris sesuai filter</Menu.Label>
-              <Menu.Item onClick={() => download('xls')}>Excel (.xls)</Menu.Item>
-              <Menu.Item onClick={() => download('csv')}>CSV</Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
+          <Button variant="default" leftIcon={<IconDownload size={16} />} disabled={!shown.length} onClick={download} title={`Unduh ${shown.length} baris sesuai filter sebagai Excel (.xlsx)`}>
+            Unduh riwayat
+          </Button>
         </Group>
       </Group>
 

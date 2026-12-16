@@ -1,9 +1,9 @@
 // Tombol "Unduh data" untuk halaman dashboard dan analitik (catatan user 2026-12-08):
-// pengguna mencentang data yang ingin diunduh, memilih Excel atau CSV, lalu mendapat
-// satu berkas berisi tabel tiap data yang dipilih. Isi berkas mengikuti filter halaman.
+// pengguna mencentang data yang ingin diunduh, lalu mendapat satu berkas Excel (.xlsx)
+// dengan satu sheet per data yang dipilih. Isi berkas mengikuti filter halaman.
 import { useState } from 'react';
 import dayjs from 'dayjs';
-import { Box, Button, Checkbox, Group, Popover, ScrollArea, SegmentedControl, Stack, Text } from '@mantine/core';
+import { Box, Button, Checkbox, Group, Popover, ScrollArea, Stack, Text } from '@mantine/core';
 import { IconDownload } from '@tabler/icons-react';
 import { exportSheets } from '@/data/exportTable';
 
@@ -12,7 +12,6 @@ import { exportSheets } from '@/data/exportTable';
 export default function DataDownload({ title, note, datasets, label = 'Unduh data', size = 'sm', variant = 'default', position = 'bottom-end' }) {
   const [opened, setOpened] = useState(false);
   const [off, setOff] = useState([]);
-  const [format, setFormat] = useState('xls');
   const filled = datasets.filter((d) => d.rows.length > 0);
   const picked = filled.filter((d) => !off.includes(d.key));
   const toggle = (key) => setOff((x) => (x.includes(key) ? x.filter((k) => k !== key) : [...x, key]));
@@ -22,7 +21,6 @@ export default function DataDownload({ title, note, datasets, label = 'Unduh dat
       title: `${title} ${dayjs().format('YYYY-MM-DD')}`,
       note,
       sheets: picked.map((d) => ({ title: d.label, columns: d.columns, rows: d.rows })),
-      format,
     });
     setOpened(false);
   };
@@ -73,17 +71,9 @@ export default function DataDownload({ title, note, datasets, label = 'Unduh dat
               ))}
             </Stack>
           </ScrollArea.Autosize>
-          <SegmentedControl
-            size="xs"
-            fullWidth
-            aria-label="Format berkas"
-            value={format}
-            onChange={setFormat}
-            data={[
-              { value: 'xls', label: 'Excel (.xls)' },
-              { value: 'csv', label: 'CSV' },
-            ]}
-          />
+          <Text size="xs" color="dimmed">
+            Berkas Excel (.xlsx), satu sheet untuk tiap data.
+          </Text>
           <Button size="sm" leftIcon={<IconDownload size={16} />} disabled={!picked.length} onClick={download}>
             {picked.length ? `Unduh ${picked.length} data` : 'Pilih minimal satu data'}
           </Button>

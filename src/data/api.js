@@ -9,7 +9,7 @@ import { TARGET_GROUPS, TARGET_POSITIONS, hasTarget, isTargeted, labelOf, target
 import { MIN_REASON, getNotifications as readNotifications, notify } from './notify';
 import { ensureReminders } from './reminders';
 import { autoEnrollTargets } from './targets';
-import { formatDateRange } from './format';
+import { formatDate, formatDateRange } from './format';
 import { METHODS, SUBMISSION_STATES, approvalEditable, classContentReady, classDisplayName, courseContentReady, displayState, offCatalog } from './rules';
 import { courseFunctions, courseRumpun } from './orgData';
 import { addIwExtra, budgetYear, topupApproval } from './walletBudget';
@@ -2483,8 +2483,11 @@ export async function savePartner({ kind, id, data, scope }) {
     const list = kind === 'vendor' ? db.vendors : db.subcons;
     if (!data.name?.trim()) fail('Nama wajib diisi.');
     if (kind === 'vendor' && !data.entityId) fail('Pilih entitas tempat Vendor terdaftar.');
-    if (kind === 'vendor' && (!data.type || !data.validFrom || !data.validUntil)) fail(VENDOR_FIELDS_MSG);
-    if (kind === 'vendor' && data.validUntil < data.validFrom) fail('Tanggal berakhir harus sesudah tanggal mulai.');
+    // Berlaku selamanya (catatan user 2026-12-16): tanpa tanggal berakhir, tidak pernah Freeze otomatis.
+    if (kind === 'vendor' && (!data.type || !data.validFrom || (!data.validUntil && !data.noEnd))) fail(VENDOR_FIELDS_MSG);
+    if (kind === 'subcon' && (!data.validFrom || (!data.validUntil && !data.noEnd))) fail('Lengkapi masa berlaku Subcon.');
+    if (data.noEnd) data = { ...data, validUntil: null };
+    if (data.validUntil && data.validFrom && data.validUntil < data.validFrom) fail('Tanggal berakhir harus sesudah tanggal mulai.');
     if (kind === 'subcon' && !data.vendorId) fail('Pilih Vendor induk.');
     if (kind === 'subcon' && !id && scope?.kind === 'vendor') assertVendorCanStartNew(vendorOf(db, data.vendorId), 'menambah Subcon');
     const by = scope?.role ? ADMIN_TITLE[scope.role] || 'Vendor' : 'Admin Corpu';
@@ -2494,9 +2497,15 @@ export async function savePartner({ kind, id, data, scope }) {
       Object.assign(item, data);
       if (kind === 'vendor' || scope?.kind !== 'vendor') notify(db, { category: 'MITRA', to: kind === 'vendor' ? `vendor:${item.id}` : `vendor:${item.vendorId}`, title: kind === 'vendor' ? 'Data Vendor Anda diperbarui' : 'Data Subcon diperbarui Admin', subject: item.name, from: by, link: kind === 'vendor' ? '/vendor' : '/vendor/subcon' });
       // Masa berlaku diperpanjang: Freeze otomatis dari sistem dibuka kembali.
-      if (kind === 'vendor' && item.status === 'FREEZE' && item.frozenBySystem && vendorDaysLeft(item) >= 0) {
+      if (kind === 'vendor' && item.status === 'FREEZE' && item.frozenBySystem && (!item.validUntil || vendorDaysLeft(item) >= 0)) {
         pushVendorStatus(item, 'ACTIVE', by, 'Masa berlaku diperpanjang');
         item.frozenBySystem = false;
+      }
+      // Subcon yang nonaktif karena masa berlaku habis aktif lagi setelah diperpanjang.
+      if (kind === 'subcon' && item.status === 'INACTIVE' && item.expiredBySystem && (!item.validUntil || vendorDaysLeft(item) >= 0)) {
+        item.status = 'ACTIVE';
+        item.statusReason = '';
+        item.expiredBySystem = false;
       }
       return clone(item);
     }
@@ -2510,21 +2519,38 @@ export async function savePartner({ kind, id, data, scope }) {
 }
 
 // Vendor: status ACTIVE | FREEZE | INACTIVE dengan alasan. Subcon: aktif/nonaktif.
-export async function setPartnerStatus({ kind, id, active, status, reason = '', scope }) {
+// validUntil: perpanjangan masa berlaku saat Vendor yang sudah habis diaktifkan kembali.
+export async function setPartnerStatus({ kind, id, active, status, reason = '', validUntil = null, scope }) {
   await wait();
   return mutate((db) => {
     const item = (kind === 'vendor' ? db.vendors : db.subcons).find((x) => x.id === id);
     if (!item) fail('Data tidak ditemukan.');
     if (kind !== 'vendor') {
+      if (active && validUntil) {
+        if (validUntil < (item.validFrom || '')) fail('Tanggal berakhir harus sesudah tanggal mulai.');
+        if (vendorDaysLeft({ validUntil }) < 0) fail('Tanggal berakhir baru belum boleh lewat dari hari ini.');
+        item.validUntil = validUntil;
+        item.noEnd = false;
+      }
+      if (active && vendorDaysLeft(item) < 0) fail('Masa berlaku Subcon sudah habis. Isi tanggal berakhir yang baru.');
       item.status = active ? 'ACTIVE' : 'INACTIVE';
+      item.statusReason = '';
+      item.expiredBySystem = false;
       notify(db, { category: 'MITRA', to: `subcon:${item.id}`, title: active ? 'Akun Subcon diaktifkan' : 'Akun Subcon dinonaktifkan', subject: item.name, link: '/subcon' });
       return item.status;
     }
     const to = status || (active ? 'ACTIVE' : 'INACTIVE');
     if (to === item.status) fail('Status Vendor tidak berubah.');
     if (to !== 'ACTIVE' && reason.trim().length < 5) fail('Tuliskan alasan perubahan status, minimal 5 huruf.');
-    if (to === 'ACTIVE' && vendorDaysLeft(item) < 0) fail('Masa berlaku Vendor sudah habis. Perpanjang tanggal berakhir lewat Ubah data.');
-    pushVendorStatus(item, to, ADMIN_TITLE[scope?.role] || 'Admin Corpu', reason.trim() || 'Diaktifkan kembali');
+    let note = reason.trim() || 'Diaktifkan kembali';
+    if (to === 'ACTIVE' && validUntil) {
+      if (validUntil < (item.validFrom || '')) fail('Tanggal berakhir harus sesudah tanggal mulai.');
+      if (vendorDaysLeft({ validUntil }) < 0) fail('Tanggal berakhir baru belum boleh lewat dari hari ini.');
+      item.validUntil = validUntil;
+      note = `${note}; masa berlaku diperpanjang sampai ${formatDate(validUntil)}`;
+    }
+    if (to === 'ACTIVE' && vendorDaysLeft(item) < 0) fail('Masa berlaku Vendor sudah habis. Isi tanggal berakhir yang baru.');
+    pushVendorStatus(item, to, ADMIN_TITLE[scope?.role] || 'Admin Corpu', note);
     item.frozenBySystem = false;
     notify(db, { category: 'MITRA', to: `vendor:${item.id}`, title: `Status Vendor menjadi ${{ ACTIVE: 'Aktif', FREEZE: 'Freeze', INACTIVE: 'Nonaktif' }[to]}`, subject: item.name, reason: to === 'ACTIVE' ? '' : reason.trim(), from: ADMIN_TITLE[scope?.role] || 'Admin Corpu', link: '/vendor' });
     return item.status;

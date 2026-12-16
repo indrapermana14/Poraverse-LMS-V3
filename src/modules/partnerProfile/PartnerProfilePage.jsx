@@ -4,7 +4,7 @@
 // Pemilik mengubah profil lewat satu form; penilai mengisi evaluasi; lainnya melihat.
 import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Alert, Badge, Box, Button, Drawer, Group, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core';
+import { Alert, Badge, Box, Button, Group, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core';
 import {
   IconArrowLeft,
   IconBook2,
@@ -34,25 +34,40 @@ const coverIndex = (id) => [...String(id || '')].reduce((n, ch) => n + ch.charCo
 const count = (n) => new Intl.NumberFormat('id-ID').format(n || 0);
 
 function validityText(partner) {
-  if (!partner.validUntil) return null;
+  if (!partner.validUntil) return partner.validFrom ? { range: `${formatDate(partner.validFrom)} – selamanya`, hint: null } : null;
   const left = vendorDaysLeft(partner);
   const hint = left < 0 ? 'sudah habis' : left === 0 ? 'berakhir hari ini' : left <= VENDOR_SOON_DAYS ? `tinggal ${left} hari` : null;
   return { range: `${formatDate(partner.validFrom)} – ${formatDate(partner.validUntil)}`, hint, color: left < 0 ? 'red' : 'orange' };
 }
 
-function PortfolioDrawer({ subconId, mode, onClose }) {
+// Tab Portofolio di profil Subcon: kursus terbit dan kelas yang materinya disusun Subcon.
+// Pengajuan kursus atau kelas baru tetap dikelola Subcon di menu Portofolio.
+function PortfolioTab({ subconId, own }) {
+  const navigate = useNavigate();
   const { data, isLoading, error } = useSubconPortfolio(subconId);
-  const [tab, setTab] = useState('kursus');
+  if (isLoading) return <PageLoader />;
+  if (error) return <Surface><EmptyState title="Portofolio tidak tersedia" body={error.userMessage || 'Muat ulang halaman.'} /></Surface>;
+  const classes = data.courses.reduce((n, c) => n + c.classes.length, 0);
   return (
-    <Drawer opened onClose={onClose} position="right" size="min(1040px, 100vw)" padding="lg" title={<Text weight={700}>Portofolio {data?.subcon.name || ''}</Text>} styles={{ drawer: { overflowY: 'auto' } }}>
-      {isLoading ? <PageLoader /> : error ? <Text color="red">{error.userMessage}</Text> : <PortfolioView data={data} mode={mode} tab={tab} onTab={setTab} />}
-    </Drawer>
+    <>
+      <Group position="apart" mb="md">
+        <Text size="sm" color="dimmed" sx={{ flex: '1 1 320px' }}>
+          {data.courses.length} kursus terbit · {classes} kelas yang materinya disusun {own ? 'Anda' : data.subcon.name}.
+        </Text>
+        {own && (
+          <Button variant="default" leftIcon={<IconBriefcase size={16} />} onClick={() => navigate('/subcon/portofolio')}>
+            Kelola portofolio dan pengajuan
+          </Button>
+        )}
+      </Group>
+      <PortfolioView data={data} mode="view" tab="kursus" onTab={() => {}} />
+    </>
   );
 }
 
 function Header({ kind, data, actions }) {
   const { partner, profile } = data;
-  const validity = kind === 'vendor' ? validityText(partner) : null;
+  const validity = validityText(partner);
   const subline = kind === 'vendor' ? `Vendor · terdaftar di ${partner.entityName}` : `Subcon dari ${partner.vendorName}`;
   return (
     <Surface p={0} sx={{ overflow: 'hidden' }} mb="lg">
@@ -116,9 +131,9 @@ function Header({ kind, data, actions }) {
   );
 }
 
-function ProfileTab({ kind, data, onEdit, onPortfolio }) {
+function ProfileTab({ kind, data, onEdit }) {
   const { partner, profile, can } = data;
-  const validity = kind === 'vendor' ? validityText(partner) : null;
+  const validity = validityText(partner);
   const website = profile.website ? (/^https?:\/\//i.test(profile.website) ? profile.website : `https://${profile.website}`) : null;
   const empty = (text) => (
     <Text size="sm" color="dimmed">
@@ -190,7 +205,10 @@ function ProfileTab({ kind, data, onEdit, onPortfolio }) {
               <InfoRow label="Masa berlaku">{validity ? validity.range : '-'}</InfoRow>
             </>
           ) : (
-            <InfoRow label="Vendor induk">{partner.vendorName}</InfoRow>
+            <>
+              <InfoRow label="Vendor induk">{partner.vendorName}</InfoRow>
+              <InfoRow label="Masa berlaku">{validity ? validity.range : '-'}</InfoRow>
+            </>
           )}
           <InfoRow label="Bidang">{partner.field || '-'}</InfoRow>
           <InfoRow label="Terdaftar sejak">{formatDate(partner.addedAt)}</InfoRow>
@@ -204,11 +222,6 @@ function ProfileTab({ kind, data, onEdit, onPortfolio }) {
               '-'
             )}
           </InfoRow>
-          {kind === 'subcon' && (
-            <Button mt="sm" variant="light" leftIcon={<IconBriefcase size={16} />} onClick={onPortfolio}>
-              Lihat portofolio
-            </Button>
-          )}
         </Surface>
       </Stack>
     </SimpleGrid>
@@ -330,7 +343,6 @@ export default function PartnerProfilePage({ kind }) {
   const { data, isLoading, error } = usePartnerProfile(kind, id);
   const [editing, setEditing] = useState(false);
   const [evaluating, setEvaluating] = useState(null); // { period }
-  const [portfolio, setPortfolio] = useState(false);
 
   const label = kind === 'vendor' ? 'Vendor' : 'Subcon';
   const base = BASE[scope.kind] || '';
@@ -359,11 +371,11 @@ export default function PartnerProfilePage({ kind }) {
     { value: 'galeri', label: 'Galeri', count: data.gallery.length || undefined },
     { value: 'dokumen', label: 'Dokumen', count: data.documents.length || undefined },
     kind === 'vendor' ? { value: 'subcon', label: 'Subcon', count: data.subcons.length || undefined } : { value: 'trainer', label: 'Trainer', count: data.trainers.length || undefined },
+    kind === 'subcon' && { value: 'portofolio', label: 'Portofolio' },
     can.seeEvaluations && { value: 'evaluasi', label: 'Evaluasi', count: evaluation.total || undefined },
   ].filter(Boolean);
   const tab = tabs.some((t) => t.value === search.get('tab')) ? search.get('tab') : 'profil';
   const setTab = (value) => setSearch(value === 'profil' ? {} : { tab: value }, { replace: true });
-  const openPortfolio = () => (can.edit ? navigate('/subcon/portofolio') : setPortfolio(true));
 
   const actions = (
     <>
@@ -424,16 +436,16 @@ export default function PartnerProfilePage({ kind }) {
         <SegmentTabs value={tab} onChange={setTab} items={tabs} />
       </Box>
 
-      {tab === 'profil' && <ProfileTab kind={kind} data={data} onEdit={() => setEditing(true)} onPortfolio={openPortfolio} />}
+      {tab === 'profil' && <ProfileTab kind={kind} data={data} onEdit={() => setEditing(true)} />}
       {tab === 'galeri' && <GalleryPanel kind={kind} data={data} />}
       {tab === 'dokumen' && <DocumentsPanel kind={kind} data={data} />}
       {tab === 'subcon' && <SubconsTab data={data} base={base} />}
       {tab === 'trainer' && <TrainersTab data={data} base={base} />}
+      {tab === 'portofolio' && <PortfolioTab subconId={partner.id} own={scope.kind === 'subcon'} />}
       {tab === 'evaluasi' && <EvaluationPanel kind={kind} data={data} onEvaluate={(period) => setEvaluating({ period })} />}
 
       {can.edit && <ProfileForm opened={editing} onClose={() => setEditing(false)} kind={kind} data={data} />}
       {can.evaluate && <EvaluationForm opened={!!evaluating} onClose={() => setEvaluating(null)} kind={kind} data={data} initialPeriod={evaluating?.period} />}
-      {portfolio && <PortfolioDrawer subconId={partner.id} mode={scope.kind === 'vendor' ? 'vendor' : 'admin'} onClose={() => setPortfolio(false)} />}
     </>
   );
 }

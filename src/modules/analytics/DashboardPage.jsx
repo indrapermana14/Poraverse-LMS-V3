@@ -680,7 +680,7 @@ export default function DashboardPage({ top = null }) {
             <Box>
               <SectionLabel>Data rinci</SectionLabel>
               <Text size="xs" color="dimmed" mt={-6}>
-                Mengikuti filter di atas. Pilih kolom, centang baris, lalu unduh Excel/CSV.
+                Mengikuti filter di atas. Pilih kolom, centang baris, lalu unduh Excel.
               </Text>
             </Box>
             <SegmentTabs
