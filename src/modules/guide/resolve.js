@@ -24,7 +24,8 @@ export function guideFor(role) {
     .map((t) => {
       const c = tutorials[t.id]?.live;
       if (!c) return t;
-      return { ...t, title: c.title, intro: c.intro, path: c.path, flow: c.flow, tips: c.tips.length ? c.tips : undefined, steps: c.steps, video: c.video, shots: t.shots.map((s, i) => (c.shots[i] ? { ...s, title: c.shots[i].title, marks: s.marks.map((m, j) => c.shots[i].marks[j] || m) } : s)) };
+      // flowEdited: alur diubah di Kelola Tutorial, jadi diagram memakai alur itu, bukan proses bisnis bawaan.
+      return { ...t, title: c.title, intro: c.intro, path: c.path, flow: c.flow, flowEdited: JSON.stringify(c.flow) !== JSON.stringify(t.flow), tips: c.tips.length ? c.tips : undefined, steps: c.steps, video: c.video, shots: t.shots.map((s, i) => (c.shots[i] ? { ...s, title: c.shots[i].title, marks: s.marks.map((m, j) => c.shots[i].marks[j] || m) } : s)) };
     });
   const own = Object.values(tutorials).filter((r) => r.custom && r.live && !r.hidden && r.live.roles.includes(role)).map((r) => ({ id: r.id, shots: [], ...r.live, tips: r.live.tips.length ? r.live.tips : undefined }));
   const all = [...topics, ...own];

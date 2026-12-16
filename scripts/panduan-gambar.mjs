@@ -55,6 +55,8 @@ for (const [role, g] of Object.entries(GUIDES)) {
     seen.add(t.id);
     for (const [i, s] of t.shots.entries()) {
       await c.run(`localStorage.setItem('lms-proto-role', '${role}')`);
+      // setup: keadaan khusus yang tidak ada di data contoh, hanya di profil Chrome sementara ini.
+      if (s.setup) await c.run(`(() => { const raw = localStorage.getItem('lms-proto-v4'); const d = JSON.parse(raw); ${s.setup}; sessionStorage.setItem('panduan-asli', raw); localStorage.setItem('lms-proto-v4', JSON.stringify(d)); })()`);
       await c.goto(BASE + s.path, 3000);
       await c.run(page);
       for (const q of s.prep || []) {
@@ -68,6 +70,8 @@ for (const [role, g] of Object.entries(GUIDES)) {
       const missing = await c.run(`window.__mark(${JSON.stringify(s.marks)})`);
       await sleep(150);
       writeFileSync(new URL(`${t.id}-${i + 1}.jpg`, OUT), await c.shot());
+      // Kembalikan data contoh supaya gambar berikutnya memakai data asli.
+      if (s.setup) await c.run(`localStorage.setItem('lms-proto-v4', sessionStorage.getItem('panduan-asli'))`);
       console.log(`${t.id}-${i + 1}`, missing.length ? `BELUM DITEMUKAN: ${missing.join('; ')}` : 'ok');
     }
     // Gambar form di kamus isian: sebatas dialognya bila ada.

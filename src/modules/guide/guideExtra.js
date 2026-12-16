@@ -31,6 +31,9 @@ const subconForm = (path, admin) => ({ title: 'Form: Subcon', shot: { path, prep
   ['Vendor induk', admin ? 'W' : 'A', 'Vendor yang membawahi Subcon.', admin ? 'Status Vendor ikut berlaku untuk Subcon di bawahnya.' : 'Otomatis Vendor Anda.', ''],
   ['PIC dan bidang', 'O', 'Kontak Subcon.', '', ''],
   ['Email', 'O', 'Email kontak.', 'Format harus benar bila diisi.', 'nama@contoh.id'],
+  ['Berlaku mulai', 'W', 'Awal kontrak Subcon.', '', ''],
+  ['Berlaku sampai', 'K', 'Akhir kontrak Subcon.', 'Wajib kecuali Berlaku selamanya dicentang. Tidak boleh sebelum mulai. Lewat tanggal ini Subcon otomatis Nonaktif.', ''],
+  ['Berlaku selamanya', 'O', 'Kontrak tanpa tanggal berakhir.', 'Dicentang: Berlaku sampai dikosongkan dan Subcon tidak pernah dinonaktifkan otomatis.', ''],
 ] });
 const LEARN = { title: 'Validasi saat belajar', rows: [
   ['Pre-test', 'Belum dikerjakan', 'Kerjakan pre-test terlebih dulu.'],
@@ -182,7 +185,7 @@ const GRADING = (who) => ({
   faq: [['Siapa yang menilai essay dan unggah file?', 'Vendor penyelenggara atau Admin Corpu, di menu Penilaian Tes. Nama trainer penilai dipilih saat menyimpan nilai.'], ['Bisakah nilai diubah setelah disimpan?', 'Bisa, dari tab Sudah dinilai. Peserta diberi tahu dan perubahan tercatat.'], ['Kenapa trainer yang saya cari tidak ada?', 'Hanya trainer kelas itu yang bisa dipilih. Bila kelas belum punya trainer, pilih Dinilai langsung oleh saya.']],
 });
 
-const REMOVE_RULE = ['Keluarkan peserta', 'Alasan wajib, minimal 10 huruf; dikirim ke peserta dan tercatat di Riwayat kursus. Kelas Individual Wallet yang belum selesai: pembayaran dikembalikan penuh ke Individual Wallet. Kelas yang sudah selesai: saldo tidak dikembalikan.'];
+const REMOVE_RULE = ['Keluarkan peserta', 'Alasan wajib, minimal 10 huruf; dikirim ke peserta dan tercatat di Riwayat kursus. Kelas Individual Wallet: pembayaran dikembalikan penuh ke Individual Wallet, juga bila kelas sudah berjalan atau selesai. Kelas Corporate, Group, dan Entitas Wallet: tidak ada pengembalian saldo, karena anggarannya dihitung untuk seluruh rangkaian kursus.'];
 const MOVE_RULE = ['Pindahkan peserta', 'Hanya ke kelas lain di kursus yang sama dengan metode pembayaran yang sama. Progres belajar dimulai dari awal: chapter, nilai tes, dan absensi tidak ikut pindah. Kelas Individual Wallet: pembayaran lama dikembalikan, harga kelas tujuan dipotong; peserta yang saldonya kurang tetap di kelas asal.'];
 const PEOPLE = (who, path) => ({
   process: [
@@ -226,7 +229,8 @@ const PEOPLE = (who, path) => ({
   rules: [
     ['Tambah peserta', 'Hanya kelas Corporate, Group, atau Entitas Wallet yang belum selesai, tidak Freeze, dan tidak dibatalkan. Kelas Entitas Wallet hanya untuk pegawai entitas pemilik wallet. Kelas Individual Wallet: peserta mendaftar sendiri dari katalog.'],
     REMOVE_RULE, MOVE_RULE,
-    ['Aturan saldo wallet', 'Aturan pengembalian dan pemotongan saldo di atas masih menunggu keputusan BPO.'],
+    ['Peserta membatalkan sendiri', 'Hanya kelas Individual Wallet, sebelum kelas mulai. Peserta yang mendaftar sendiri langsung batal; peserta wajib mengajukan penolakan ke Admin Corpu (menu Persetujuan). Saldo kembali penuh.'],
+    ['Aturan saldo pindah kelas', 'Pengembalian dan pemotongan saldo saat memindahkan peserta masih menunggu keputusan BPO.'],
     ['Absensi', 'Tidak memengaruhi kelulusan atau sertifikat. Perubahan yang belum disimpan tetap ada saat pindah halaman, chapter, atau tampilan, sampai Anda klik Simpan absensi atau Batalkan.'],
     ['Siapa yang bisa mengubah', 'Admin Corpu dalam cakupannya dan Vendor penyelenggara. Subcon hanya melihat.'],
   ],
@@ -343,7 +347,7 @@ export const EXTRA = {
     checks: [{ title: 'Validasi minat', rows: [['Rumpun', 'Tidak ada yang dipilih dan tidak dilewati', 'Pilih minimal satu rumpun, atau klik Lewati.'], ['Rumpun', 'Lebih dari lima', 'Pilih paling banyak 5 rumpun.']] }],
   },
   'p-daftar': {
-    forms: [{ title: 'Konfirmasi pembayaran', shot: { path: '/belajar/kursus/c31', setup: "d.wallets['u-peserta'].personal.balance = 5000000", prep: ['Daftar dan bayar'] }, fields: [['Dibayar dari, saldo, harga, sisa saldo', 'A', 'Periksa sebelum membayar.', 'Hanya kursus Individual Wallet berbayar. Saldo dipotong setelah klik Ya, bayar.', '']] }],
+    forms: [{ title: 'Konfirmasi pembayaran', shot: { path: '/belajar/kursus/c31', setup: "d.wallets['u-peserta'].personal.balance = 5000000", prep: ['Daftar dan bayar'] }, fields: [['Dibayar dari, saldo, harga, sisa saldo', 'A', 'Periksa sebelum membayar.', 'Hanya kursus Individual Wallet berbayar. Saldo dipotong setelah klik Ya, bayar.', '']] }, { title: 'Isian: Batalkan pendaftaran', fields: [['Alasan', 'O', 'Kenapa Anda batal ikut.', 'Boleh kosong. Dibaca penyelenggara. Saldo Individual Wallet langsung dikembalikan penuh.', 'Jadwal bentrok dengan tugas kantor']] }, { title: 'Isian: Ajukan penolakan kursus wajib', fields: [['Alasan penolakan', 'W', 'Kenapa Anda menolak kelas wajib ini.', 'Minimal 10 huruf. Dibaca Admin Corpu saat memutuskan.', 'Materi ini sudah saya ikuti tahun lalu']] }],
     checks: [{ title: 'Validasi saat mendaftar', rows: [
       ['Kelas', 'Kelas atau kursus diarsipkan', 'Kelas ini sudah tidak dibuka.'],
       ['Kelas', 'Kelas atau kursus sedang Freeze', 'Pendaftaran kelas ini sedang ditutup sementara.'],
@@ -352,6 +356,11 @@ export const EXTRA = {
       ['Kelas penugasan', 'Anda bukan peserta wajib', 'Kelas ini khusus peserta penugasan (Target Wajib Kelas), jadi tidak bisa dibeli atau diikuti pegawai lain.'],
       ['Akses publik', 'Tidak publik dan Anda bukan peserta wajib', 'Kelas ini hanya untuk pegawai yang termasuk Target Wajib Kelas.'],
       ['Pembayaran', 'Saldo Individual Wallet kurang', 'Saldo wallet tidak cukup.'],
+    ] }, { title: 'Validasi saat membatalkan atau menolak', rows: [
+      ['Batalkan pendaftaran', 'Kelas sudah mulai', 'Kelas sudah dimulai. Hubungi Admin Corpu atau Vendor penyelenggara bila perlu membatalkan.'],
+      ['Batalkan pendaftaran', 'Kelas wajib untuk Anda', 'Kelas ini wajib untuk Anda. Ajukan penolakan ke Admin Corpu.'],
+      ['Ajukan penolakan', 'Alasan kurang dari 10 huruf', 'Tuliskan alasan penolakan, minimal 10 huruf.'],
+      ['Ajukan penolakan', 'Masih ada pengajuan yang menunggu', 'Pengajuan penolakan Anda masih menunggu keputusan Admin Corpu.'],
     ] }],
   },
   'p-belajar': { shotForms: { path: '/belajar/kelas/e1', setup: "const e = d.enrollments.find((x) => x.id === 'e1'); const k = d.classes.find((x) => x.id === e.classId); Object.assign(e.progress, { preTest: { score: 80 }, chapters: Object.fromEntries(k.chapters.map((c) => [c.id, '2026-11-20'])), postTest: { score: 90, passed: true, attempts: 1 }, evaluation: null })", clip: 'Kirim penilaian' }, checks: [LEARN] },
@@ -392,7 +401,7 @@ export const EXTRA = {
   },
   'v-materi': { forms: [...materialParts.forms, ...CONTENT_TOOLS.forms.map((f, i) => ({ ...f, shot: { topic: 's-materi', n: `isian-${i + 3}` } }))], rules: CONTENT_TOOLS.rules, checks: [{ title: 'Validasi materi', rows: [...MATERIAL_ROWS, ['Konfirmasi', 'Masih ada bagian belum lengkap', 'Masih ada … isian materi yang belum lengkap.'], ['Konfirmasi', 'Belum dikirim Subcon atau sudah siap', 'Materi ini tidak sedang menunggu konfirmasi.'], ['Ubah materi', 'Materi sudah siap', 'Materi kelas ini sedang tidak bisa diubah.'], ['Video', 'Berkas asli lebih dari 2 GB', 'Ukuran video … Berkas asli maksimal 2 GB.']] }, ...CONTENT_TOOLS.checks] },
   's-materi': { forms: [...materialParts.forms, ...CONTENT_TOOLS.forms], rules: CONTENT_TOOLS.rules, checks: [{ title: 'Validasi materi', rows: [...MATERIAL_ROWS, ['Kirim ke Vendor', 'Masih ada bagian belum lengkap', 'Masih ada … isian materi yang belum lengkap.'], ['Ubah materi', 'Sudah dikirim', 'Materi kelas ini sedang tidak bisa diubah.'], ['Video', 'Berkas asli lebih dari 2 GB', 'Ukuran video … Berkas asli maksimal 2 GB.']] }, ...CONTENT_TOOLS.checks] },
-  'v-mitra': { forms: [subconForm('/vendor/subcon'), ...trainerForms('/vendor/trainer', 't4')], checks: [{ title: 'Validasi Subcon', rows: [['Nama', 'Kosong', 'Nama wajib diisi.'], ['Email', 'Formatnya salah', 'Pesan format email di bawah isian'], ['Tambah', 'Status Vendor bukan Aktif', 'Tombol Tambah Subcon tidak bisa diklik']] }, TRAINER_CHECKS] },
+  'v-mitra': { forms: [subconForm('/vendor/subcon'), ...trainerForms('/vendor/trainer', 't4')], checks: [{ title: 'Validasi Subcon', rows: [['Nama', 'Kosong', 'Nama wajib diisi.'], ['Email', 'Formatnya salah', 'Pesan format email di bawah isian'], ['Masa berlaku', 'Mulai kosong, atau sampai kosong tanpa Berlaku selamanya', 'Lengkapi masa berlaku Subcon.'], ['Masa berlaku', 'Sampai sebelum mulai', 'Tanggal berakhir harus sesudah tanggal mulai.'], ['Status Aktif', 'Masa berlaku habis dan tanggal berakhir baru belum diisi', 'Masa berlaku Subcon sudah habis. Isi tanggal berakhir yang baru.'], ['Tambah', 'Status Vendor bukan Aktif', 'Tombol Tambah Subcon tidak bisa diklik']] }, TRAINER_CHECKS] },
   's-trainer': { forms: trainerForms('/subcon/trainer', 't4'), checks: [TRAINER_CHECKS] },
   'v-laporan': { forms: reportForms('/vendor/laporan'), checks: [{ title: 'Validasi unduhan', rows: [['Unduh', 'Tidak ada data', 'Tombol Unduh tidak bisa diklik'], ['Unduh baris terpilih', 'Tidak ada baris dicentang', 'Pilihannya tidak bisa diklik']] }] },
   'a-laporan': { forms: reportForms('/crpu/laporan', true), checks: [{ title: 'Validasi unduhan', rows: [['Unduh', 'Tidak ada data', 'Tombol Unduh tidak bisa diklik'], ['Unduh baris terpilih', 'Tidak ada baris dicentang', 'Pilihannya tidak bisa diklik'], ['Unduh laporan', 'Individu tertentu, tetapi pegawai kosong', 'Pilih minimal satu pegawai']] }] },
@@ -425,6 +434,7 @@ export const EXTRA = {
         ['Catatan untuk pegawai', 'K', 'Alasan atau masukan.', 'Wajib minimal 10 huruf bila ditolak. Pegawai bisa memperbaiki lalu kirim ulang.', ''],
       ] },
       { title: 'Form: Tolak pendaftaran', shot: { path: '/crpu/persetujuan', prep: ['Tolak', 'Tolak'] }, fields: [['Alasan penolakan', 'W', 'Kenapa ditolak.', 'Minimal 10 huruf, dikirim ke peserta. Kursi dan uang dikembalikan.', '']] },
+      { title: 'Form: Tolak pengajuan penolakan kursus wajib', fields: [['Alasan', 'W', 'Kenapa peserta tetap harus ikut.', 'Minimal 10 huruf, dikirim ke peserta. Peserta tetap terdaftar dan boleh mengajukan lagi sebelum kelas mulai.', 'Kursus ini wajib untuk semua petugas operasional tahun ini']] },
       { title: 'Form: Pembayaran kelas dari wallet', shot: { path: '/crpu/persetujuan', prep: ['Tolak'], setup: "d.lmsWallets.find((w) => w.id === 'wl2').transactions.push({ ...d.lmsWallets.find((w) => w.id === 'wl2').transactions[1], id: 'contoh', status: 'PENDING', steps: ['HO'], approvals: [], approver: '' })" }, fields: [['Diputuskan oleh', 'W', 'Pilih approver.', 'Corporate Wallet dan Group Wallet Kantor Pusat: Admin Corpu Pusat. Group Wallet anak usaha: satu GH atau DH.', ''], ['Alasan penolakan', 'K', 'Kenapa ditolak.', 'Wajib bila ditolak. Saldo yang ditahan dilepas; peserta wajib tetap terdaftar.', '']] },
       { title: 'Form: Top up', shot: { path: '/crpu/persetujuan', scroll: 'Permintaan top up wallet' }, fields: [['Setujui atau Tolak', 'W', 'Klik tombolnya.', 'Tombol muncul setelah DH/GH atau atasan pegawai menyetujui (lihat kolom Tahap persetujuan). Tolak wajib diberi alasan, minimal 10 huruf. Saldo bertambah setelah disetujui.', '']] },
     ],
@@ -436,12 +446,12 @@ export const EXTRA = {
   },
   'a-mitra': {
     forms: [
-      { title: 'Form: Vendor', shot: { path: '/crpu/vendor', prep: ['Tambah Vendor'] }, fields: [['Nama Vendor', 'W', 'Nama perusahaan.', '', 'PT Mitra Latih Nusantara'], ['Terdaftar di entitas', 'W', 'Entitas pengelola.', 'Admin entitas ini dan di atasnya bisa mengatur.', ''], ['Tipe Vendor', 'W', 'Internal atau Eksternal.', '', ''], ['Berlaku mulai', 'W', 'Awal kontrak.', '', ''], ['Berlaku sampai', 'W', 'Akhir kontrak.', 'Tidak boleh sebelum mulai. Lewat tanggal ini otomatis Freeze.', ''], ['PIC, telepon, bidang', 'O', 'Kontak.', '', ''], ['Email', 'O', 'Email kontak.', 'Format harus benar bila diisi.', '']] },
-      { title: 'Form: Ubah status Vendor', shot: { path: '/crpu/vendor', prep: ["js:document.querySelector('tbody tr').click()", 'Ubah status', 'Freeze'] }, fields: [['Status baru', 'W', 'Aktif, Freeze, atau Nonaktif.', 'Harus beda dari status sekarang. Aktif tidak bisa dipilih bila masa berlaku habis. Berlaku juga untuk Subcon di bawahnya.', ''], ['Alasan', 'K', 'Kenapa diubah.', 'Wajib minimal 5 huruf untuk Freeze dan Nonaktif; dibaca Vendor.', '']] },
+      { title: 'Form: Vendor', shot: { path: '/crpu/vendor', prep: ['Tambah Vendor'] }, fields: [['Nama Vendor', 'W', 'Nama perusahaan.', '', 'PT Mitra Latih Nusantara'], ['Terdaftar di entitas', 'W', 'Entitas pengelola.', 'Admin entitas ini dan di atasnya bisa mengatur.', ''], ['Tipe Vendor', 'W', 'Internal atau Eksternal.', '', ''], ['Berlaku mulai', 'W', 'Awal kontrak.', '', ''], ['Berlaku sampai', 'K', 'Akhir kontrak.', 'Wajib kecuali Berlaku selamanya dicentang. Tidak boleh sebelum mulai. Lewat tanggal ini otomatis Freeze.', ''], ['Berlaku selamanya', 'O', 'Kontrak tanpa tanggal berakhir.', 'Dicentang: Berlaku sampai dikosongkan dan Vendor tidak pernah Freeze otomatis.', ''], ['PIC, telepon, bidang', 'O', 'Kontak.', '', ''], ['Email', 'O', 'Email kontak.', 'Format harus benar bila diisi.', '']] },
+      { title: 'Form: Ubah status Vendor', shot: { path: '/crpu/vendor', prep: ["js:document.querySelector('tbody tr').click()", 'Ubah status', 'Freeze'] }, fields: [['Status baru', 'W', 'Aktif, Freeze, atau Nonaktif.', 'Harus beda dari status sekarang. Berlaku juga untuk Subcon di bawahnya.', ''], ['Berlaku sampai', 'K', 'Tanggal berakhir yang baru.', 'Muncul dan wajib saat memilih Aktif untuk Vendor yang masa berlakunya habis. Minimal hari ini. Tombol menjadi Perpanjang dan aktifkan.', ''], ['Alasan', 'K', 'Kenapa diubah.', 'Wajib minimal 5 huruf untuk Freeze dan Nonaktif; dibaca Vendor.', '']] },
       subconForm('/crpu/subcon', true),
       ...trainerForms('/crpu/trainer', 't4'),
     ],
-    checks: [{ title: 'Validasi Vendor dan Subcon', rows: [['Nama', 'Kosong', 'Nama wajib diisi.'], ['Entitas', 'Vendor tanpa entitas', 'Pilih entitas tempat Vendor terdaftar.'], ['Tipe dan masa berlaku', 'Salah satunya kosong', 'Pesan di bawah isian yang kosong'], ['Masa berlaku', 'Sampai sebelum mulai', 'Tanggal berakhir harus sesudah tanggal mulai.'], ['Vendor induk', 'Subcon tanpa Vendor', 'Pilih Vendor induk.'], ['Status', 'Alasan kurang dari 5 huruf', 'Minimal 5 huruf'], ['Status Aktif', 'Masa berlaku habis', 'Masa berlaku Vendor sudah habis. Perpanjang tanggal berakhir lewat Ubah data.']] }, TRAINER_CHECKS],
+    checks: [{ title: 'Validasi Vendor dan Subcon', rows: [['Nama', 'Kosong', 'Nama wajib diisi.'], ['Entitas', 'Vendor tanpa entitas', 'Pilih entitas tempat Vendor terdaftar.'], ['Tipe dan masa berlaku', 'Salah satunya kosong', 'Pesan di bawah isian yang kosong'], ['Masa berlaku', 'Sampai sebelum mulai', 'Tanggal berakhir harus sesudah tanggal mulai.'], ['Vendor induk', 'Subcon tanpa Vendor', 'Pilih Vendor induk.'], ['Status', 'Alasan kurang dari 5 huruf', 'Minimal 5 huruf'], ['Masa berlaku Subcon', 'Mulai kosong, atau sampai kosong tanpa Berlaku selamanya', 'Lengkapi masa berlaku Subcon.'], ['Status Aktif', 'Masa berlaku habis dan tanggal berakhir baru belum diisi', 'Masa berlaku Vendor sudah habis. Isi tanggal berakhir yang baru. (Subcon: Masa berlaku Subcon sudah habis. Isi tanggal berakhir yang baru.)']] }, TRAINER_CHECKS],
   },
   'a-wallet': {
     forms: [

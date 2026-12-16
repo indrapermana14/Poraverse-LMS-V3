@@ -11,6 +11,8 @@ import { useCurrentUser } from '@/data/hooks';
 import BlobImage from '@/components/BlobImage';
 import { GUIDES } from './guideContent';
 import { guideFor } from './resolve';
+import SwimLane, { actorColor, articleSteps, usesProcess } from './SwimLane';
+import { MODULE_FLOWS, moduleSteps } from './guideModules';
 
 const ICONS = { mulai: IconRocket, kursus: IconSchool, pengajuan: IconFilePlus, kelola: IconSettings, berjalan: IconCalendarEvent, review: IconChecklist, eval3: IconReportAnalytics, sppd: IconUsers, materi: IconBook2, mitra: IconUsers, sertifikat: IconCertificate, wallet: IconWallet, laporan: IconReportAnalytics, akses: IconKey, isian: IconForms, bantuan: IconBulb };
 const HEADER = 68;
@@ -21,10 +23,6 @@ const H2 = ({ children }) => (
     {children}
   </Text>
 );
-
-// Warna pelaku sama di semua diagram supaya mudah dikenali.
-const ACTOR = { Anda: '#0B5FA5', Peserta: '#0B5FA5', Pegawai: '#0B5FA5', Atasan: '#5F3DC4', Vendor: '#7048E8', Subcon: '#1098AD', Admin: '#E8590C', 'Admin Corpu': '#E8590C', Superadmin: '#C2255C', Sistem: '#2B8A3E' };
-const actorColor = (a) => ACTOR[a] || ACTOR[a.split(' / ')[0]] || '#495057';
 
 export function Flow({ steps }) {
   return (
@@ -320,6 +318,30 @@ function Nav({ groups, topic, href, onPick }) {
   );
 }
 
+// Diagram alur per modul di halaman depan: pilih modul, klik kotak untuk membuka artikelnya.
+function ModuleDiagrams({ groups, topics, href }) {
+  const list = groups.filter((g) => MODULE_FLOWS[g.key]);
+  const [key, setKey] = useState(list[0]?.key);
+  const g = list.find((x) => x.key === key) || list[0];
+  if (!g) return null;
+  return (
+    <Box>
+      <H2>Diagram alur per modul</H2>
+      <Group spacing={8} mb="sm">
+        {list.map((x) => (
+          <Button key={x.key} size="xs" radius="xl" variant={x.key === g.key ? 'filled' : 'default'} onClick={() => setKey(x.key)} aria-pressed={x.key === g.key}>
+            {x.name}
+          </Button>
+        ))}
+      </Group>
+      <Text size="sm" color="dimmed" mb="sm">
+        {MODULE_FLOWS[g.key].intro} Klik kotak untuk membuka artikelnya.
+      </Text>
+      <SwimLane steps={moduleSteps(g.key, topics, href)} label={`Diagram modul ${g.name}`} />
+    </Box>
+  );
+}
+
 function Home({ guide, groups, href }) {
   return (
     <>
@@ -336,8 +358,7 @@ function Home({ guide, groups, href }) {
         <SearchBox guide={guide} href={href} big />
       </Box>
       <Box sx={{ maxWidth: 1120, margin: '0 auto', padding: '40px 24px 64px', '@media (max-width: 600px)': { padding: '28px 16px 48px' } }}>
-        <H2>Alur utama</H2>
-        <Flow steps={(guide.topics.find((t) => t.flow?.length) || { flow: [] }).flow} />
+        <ModuleDiagrams groups={groups} topics={guide.topics} href={href} />
         <Box mt={40}>
           <H2>Pilih kategori</H2>
           <SimpleGrid cols={3} spacing="lg" breakpoints={[{ maxWidth: 'md', cols: 2 }, { maxWidth: 'xs', cols: 1 }]}>
@@ -373,7 +394,8 @@ function Article({ role, topic, topics, group, related, prev, next, href }) {
   const [zoom, setZoom] = useState(null);
   const [show, setShow] = useState('all');
   const [current, setCurrent] = useState('alur');
-  const toc = [['alur', 'Alur singkat'], ...(topic.video ? [['video', 'Video']] : []), ...(topic.steps?.length ? [['langkah', 'Langkah-langkah']] : []), ...(topic.process ? [['proses', 'Proses bisnis']] : []), ...topic.shots.map((s, i) => [slug(i), s.title]), ...(topic.checks && topic.forms ? [['wajib', 'Daftar isian wajib']] : []), ...(topic.forms || []).map((x, i) => [`isian-${i + 1}`, x.title]), ...(topic.rules ? [['aturan', 'Aturan dan kondisi']] : []), ...(topic.checks || []).map((x, i) => [`validasi-${i + 1}`, x.title]), ...(topic.table ? [['arti', topic.table[0]]] : []), ...(topic.errors ? [['kesalahan', 'Pesan kesalahan dan solusinya']] : []), ...(topic.faq ? [['tanya', 'Tanya jawab']] : []), ...(topic.tips ? [['tips', 'Tips']] : [])];
+  const mod = MODULE_FLOWS[group.key];
+  const toc = [['alur', 'Diagram alur'], ...(mod ? [['modul', `Diagram modul ${group.name}`]] : []), ...(topic.video ? [['video', 'Video']] : []), ...(topic.steps?.length ? [['langkah', 'Langkah-langkah']] : []), ...(topic.process ? [['proses', 'Proses bisnis']] : []), ...topic.shots.map((s, i) => [slug(i), s.title]), ...(topic.checks && topic.forms ? [['wajib', 'Daftar isian wajib']] : []), ...(topic.forms || []).map((x, i) => [`isian-${i + 1}`, x.title]), ...(topic.rules ? [['aturan', 'Aturan dan kondisi']] : []), ...(topic.checks || []).map((x, i) => [`validasi-${i + 1}`, x.title]), ...(topic.table ? [['arti', topic.table[0]]] : []), ...(topic.errors ? [['kesalahan', 'Pesan kesalahan dan solusinya']] : []), ...(topic.faq ? [['tanya', 'Tanya jawab']] : []), ...(topic.tips ? [['tips', 'Tips']] : [])];
   // Tandai bagian yang sedang dibaca di "Di halaman ini".
   useEffect(() => {
     const ids = toc.map(([id]) => id);
@@ -404,9 +426,22 @@ function Article({ role, topic, topics, group, related, prev, next, href }) {
           Coba langsung di aplikasi
         </Button>
         <Box component="section" id="alur" sx={SECTION}>
-          <H2>Alur singkat</H2>
-          <Flow steps={topic.flow} />
+          <H2>Diagram alur</H2>
+          <Text size="sm" color="dimmed" mb="sm">
+            Satu jalur untuk setiap pelaku. Ikuti panah dari kiri ke kanan; kotak bergaris putus-putus adalah cabang atau pengecualian.
+            {usesProcess(topic) ? ' Nomor kotak sama dengan nomor di Proses bisnis.' : ''}
+          </Text>
+          <SwimLane steps={articleSteps(topic)} label={`Diagram alur ${topic.title}`} />
         </Box>
+        {mod && (
+          <Box component="section" id="modul" sx={SECTION}>
+            <H2>Diagram modul {group.name}</H2>
+            <Text size="sm" color="dimmed" mb="sm">
+              {mod.intro} Kotak bertanda Artikel ini adalah posisi artikel ini; klik kotak lain untuk membuka artikelnya.
+            </Text>
+            <SwimLane steps={moduleSteps(group.key, topics, href, topic.id)} label={`Diagram modul ${group.name}`} />
+          </Box>
+        )}
         <Extra topic={topic} onZoom={setZoom} />
         {topic.process && (
           <Box component="section" id="proses" sx={SECTION}>
