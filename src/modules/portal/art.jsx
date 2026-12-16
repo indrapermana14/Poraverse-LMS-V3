@@ -78,16 +78,32 @@ function Ims({ c, t }) {
   );
 }
 
-function Cms({ c, t }) {
+// Budaya: dua tangan menjaga tiga orang (kebersamaan dan saling peduli), hati
+// kecil sebagai nilai bersama.
+function CmsHand({ c }) {
   return (
     <>
-      <path d="M32 54S8 41 8 25c0-7 5-12 12-12 5 0 9 3 12 7 3-4 7-7 12-7 7 0 12 5 12 12 0 16-24 29-24 29z" fill={c} />
-      <path d="M17 22c0-3 2-5 5-5" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" opacity=".8" />
-      <circle cx="24" cy="32" r="4" fill={t} />
-      <circle cx="40" cy="32" r="4" fill={t} />
-      <path d="M17 45c1-5 4-7 7-7s6 2 7 7M33 45c1-5 4-7 7-7s6 2 7 7" fill={t} />
-      <circle cx="52" cy="10" r="4" fill={SUN} />
-      <circle cx="10" cy="52" r="2.5" fill={SUN} />
+      <path d="M16 52C10 47 6 42 6 36V25a3 3 0 0 1 6 0v9c0 2 1 3 2 3 4-1 8 1 11 4l5 5c1 1 1 3 1 6z" fill={c} />
+      <path d="M15 40.5 20 45" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity=".75" />
+      <rect x="14" y="52" width="17" height="6" rx="2" fill={INK} opacity=".88" />
+    </>
+  );
+}
+
+function Cms({ c }) {
+  return (
+    <>
+      <circle cx="19.5" cy="27" r="4.2" fill={c} opacity=".45" />
+      <path d="M12.5 42c0-5 3.1-8 7-8s7 3 7 8z" fill={c} opacity=".45" />
+      <circle cx="44.5" cy="27" r="4.2" fill={c} opacity=".45" />
+      <path d="M37.5 42c0-5 3.1-8 7-8s7 3 7 8z" fill={c} opacity=".45" />
+      <circle cx="32" cy="22.5" r="5.5" fill={INK} />
+      <path d="M23 41c0-6 4-10.5 9-10.5s9 4.5 9 10.5z" fill={INK} />
+      <path d="M32 14s-5.2-3.1-5.2-6.4c0-1.6 1.2-2.8 2.7-2.8 1.1 0 1.9.5 2.5 1.4.6-.9 1.4-1.4 2.5-1.4 1.5 0 2.7 1.2 2.7 2.8 0 3.3-5.2 6.4-5.2 6.4z" fill={SUN} />
+      <CmsHand c={c} />
+      <g transform="matrix(-1 0 0 1 64 0)">
+        <CmsHand c={c} />
+      </g>
     </>
   );
 }
