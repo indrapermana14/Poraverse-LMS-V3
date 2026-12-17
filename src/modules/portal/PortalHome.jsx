@@ -60,7 +60,7 @@ import { EMPLOYEES } from '@/data/seed';
 import BatikPattern from '@/components/BatikPattern';
 import PortaverseLogo from '@/components/PortaverseLogo';
 import AgendaForm from './AgendaForm';
-import { ModuleArt } from './art';
+import { DEEP, ModuleArt } from './art';
 import BannerCarousel from './banner/BannerCarousel';
 import CommunitySection from './CommunitySection';
 import { communityAgenda, socialOf } from './communityData';
@@ -257,7 +257,7 @@ function ModuleCard({ m, onOpen, dim }) {
         border: '1px solid #E4E8EE',
         borderRadius: 18,
         padding: '22px 14px 18px',
-        '@media (max-width: 600px)': { padding: '16px 6px 12px', gap: 8, '& .portal-icon': { width: 52, height: 52, borderRadius: 14 }, '& .portal-icon svg': { width: 40, height: 40 } },
+        '@media (max-width: 600px)': { padding: '16px 6px 12px', gap: 8, '& .portal-icon': { width: 52, height: 52 }, '& .portal-icon svg': { width: 46, height: 46 } },
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -267,10 +267,10 @@ function ModuleCard({ m, onOpen, dim }) {
         transition: 'transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease, opacity 160ms ease',
         '&:hover, &:focus-visible': {
           transform: 'translateY(-4px)',
-          borderColor: m.color,
-          boxShadow: `0 14px 28px -12px ${m.color}66`,
+          borderColor: DEEP,
+          boxShadow: `0 14px 28px -12px ${DEEP}66`,
         },
-        '&:hover .portal-icon, &:focus-visible .portal-icon': { boxShadow: `inset 0 0 0 2px ${m.tint}`, transform: 'scale(1.06) rotate(-3deg)' },
+        '&:hover .portal-icon, &:focus-visible .portal-icon': { transform: 'scale(1.08) rotate(-3deg)' },
         '&:hover .portal-go, &:focus-visible .portal-go': { opacity: 1, transform: 'translateX(0)' },
       }}
     >
@@ -279,15 +279,13 @@ function ModuleCard({ m, onOpen, dim }) {
         sx={{
           width: 72,
           height: 72,
-          borderRadius: 20,
-          background: m.bg,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           transition: 'all 160ms ease',
         }}
       >
-        <ModuleArt m={m} size={54} />
+        <ModuleArt m={m} size={66} />
       </Box>
       <Box>
         <Text weight={800} size={20} sx={{ letterSpacing: 0.3, lineHeight: 1.1 }}>
@@ -299,7 +297,7 @@ function ModuleCard({ m, onOpen, dim }) {
       </Box>
       <Box
         className="portal-go"
-        sx={{ position: 'absolute', top: 12, right: 12, color: m.color, opacity: 0, transform: 'translateX(-4px)', transition: 'all 160ms ease' }}
+        sx={{ position: 'absolute', top: 12, right: 12, color: DEEP, opacity: 0, transform: 'translateX(-4px)', transition: 'all 160ms ease' }}
       >
         <IconArrowRight size={18} />
       </Box>

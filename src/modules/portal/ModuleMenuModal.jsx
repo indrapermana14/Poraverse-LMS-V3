@@ -3,7 +3,7 @@
 import { Badge, Box, Button, Group, Modal, SimpleGrid, Stack, Text, UnstyledButton } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { IconArrowRight } from '@tabler/icons-react';
-import { ModuleArt } from './art';
+import { DEEP, ModuleArt } from './art';
 import { menusFor } from './moduleMenus';
 
 function MenuCard({ it, color, onClick }) {
@@ -73,9 +73,7 @@ export default function ModuleMenuModal({ m, role, onClose, onGo, onMissing }) {
       {m && (
         <Stack spacing="lg">
           <Stack align="center" spacing="sm" sx={{ textAlign: 'center' }}>
-            <Box sx={{ width: 80, height: 80, borderRadius: 22, background: m.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <ModuleArt m={m} size={60} />
-            </Box>
+            <ModuleArt m={m} size={72} />
             <Text weight={700} size="lg">
               {m.code} — {m.name}
             </Text>
@@ -89,7 +87,7 @@ export default function ModuleMenuModal({ m, role, onClose, onGo, onMissing }) {
             <Box sx={{ maxHeight: '52vh', overflowY: 'auto', overscrollBehavior: 'contain', padding: 2, margin: -2 }}>
               <SimpleGrid cols={2} spacing="sm" breakpoints={[{ maxWidth: 680, cols: 1 }]}>
                 {menus.map((it) => (
-                  <MenuCard key={it.title} it={it} color={m.color} onClick={() => go(it)} />
+                  <MenuCard key={it.title} it={it} color={DEEP} onClick={() => go(it)} />
                 ))}
               </SimpleGrid>
             </Box>
@@ -99,7 +97,7 @@ export default function ModuleMenuModal({ m, role, onClose, onGo, onMissing }) {
             <Button variant="default" onClick={onClose}>
               Tutup
             </Button>
-            <Button rightIcon={<IconArrowRight size={16} />} sx={{ background: m.color, '&:hover': { background: m.color, filter: 'brightness(0.92)' } }} onClick={enter}>
+            <Button rightIcon={<IconArrowRight size={16} />} sx={{ background: DEEP, '&:hover': { background: DEEP, filter: 'brightness(0.92)' } }} onClick={enter}>
               Buka {m.code}
             </Button>
           </Group>
