@@ -3,21 +3,28 @@
 // mengikuti warna modul, dan tanpa library tambahan.
 
 // ---------- Kartu modul (viewBox 64 × 64) ----------
-// c = warna utama modul, t = warna muda modul. Aksen kuning dipakai bersama.
 const SUN = '#FDB022';
 const INK = '#101828';
+
+// Gaya ikon modul (catatan user 2026-12-17): dua warna biru Portaverse, tanpa ubin
+// berwarna. c = biru tua, t = biru muda.
+export const DEEP = '#0F6CBD';
+const SOFT = '#A9CCEB';
+
+// Bintang lima sudut berpusat di (cx, cy).
+const star = (cx, cy, R, r) =>
+  Array.from({ length: 10 }, (_, i) => {
+    const a = (Math.PI / 5) * i - Math.PI / 2;
+    const d = i % 2 ? r : R;
+    return `${i ? 'L' : 'M'}${(cx + d * Math.cos(a)).toFixed(2)} ${(cy + d * Math.sin(a)).toFixed(2)}`;
+  }).join('') + 'z';
 
 function Lms({ c, t }) {
   return (
     <>
-      <path d="M8 40c8-3 16-3 24 1 8-4 16-4 24-1v14c-8-3-16-3-24 1-8-4-16-4-24-1z" fill={t} />
-      <path d="M8 40c8-3 16-3 24 1v14c-8-4-16-4-24-1z" fill={c} opacity=".85" />
-      <path d="M32 41c8-4 16-4 24-1v14c-8-3-16-3-24 1z" fill={c} />
-      <path d="M32 41v14" stroke="#fff" strokeWidth="1.5" opacity=".7" />
-      <path d="M32 10 6 21l26 11 26-11z" fill={INK} />
-      <path d="M17 26v8c0 3 7 6 15 6s15-3 15-6v-8l-15 6z" fill={INK} opacity=".88" />
-      <path d="M54 22v11" stroke={SUN} strokeWidth="2.5" strokeLinecap="round" />
-      <circle cx="54" cy="35" r="3" fill={SUN} />
+      <path d="M17 30v13c0 5 7 9 15 9s15-4 15-9V30l-15 7z" fill={t} />
+      <path d="M32 11 5 23l27 12 27-12z" fill={c} />
+      <path d="M14 27c-3 1-4 3-4 6v9" fill="none" stroke={c} strokeWidth="3.5" strokeLinecap="round" />
     </>
   );
 }
@@ -25,15 +32,11 @@ function Lms({ c, t }) {
 function Kms({ c, t }) {
   return (
     <>
-      <rect x="6" y="14" width="34" height="26" rx="8" fill={c} />
-      <path d="M14 40v9l9-9z" fill={c} />
-      <rect x="13" y="22" width="20" height="3" rx="1.5" fill="#fff" />
-      <rect x="13" y="29" width="13" height="3" rx="1.5" fill="#fff" opacity=".75" />
-      <rect x="26" y="26" width="32" height="24" rx="8" fill={t} stroke={c} strokeWidth="2" />
-      <path d="M50 50v8l-8-8z" fill={t} stroke={c} strokeWidth="2" strokeLinejoin="round" />
-      <circle cx="35" cy="38" r="2.6" fill={c} />
-      <circle cx="42" cy="38" r="2.6" fill={c} />
-      <circle cx="49" cy="38" r="2.6" fill={SUN} />
+      <path d="M7 17c8-2 16-1 23 3v32c-7-4-15-5-23-3z" fill={t} />
+      <path d="M34 20c7-4 15-5 23-3v32c-8-2-16-1-23 3z" fill={c} />
+      <path d="M13 28l11 2M13 37l11 2" stroke={c} strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M40 37l11-2M40 45l11-2" stroke={t} strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M43 10h9v18l-4.5-3.5L43 28z" fill={c} stroke="#fff" strokeWidth="2" strokeLinejoin="round" />
     </>
   );
 }
@@ -41,11 +44,9 @@ function Kms({ c, t }) {
 function Tms({ c, t }) {
   return (
     <>
-      <path d="M6 54h14V44h12V34h12V24h14v30z" fill={t} />
-      <path d="M6 54h14V44h12V34h12V24h14" fill="none" stroke={c} strokeWidth="2.5" strokeLinejoin="round" />
-      <circle cx="26" cy="17" r="7" fill={c} />
-      <path d="M14 38c0-7 5-12 12-12s12 5 12 12z" fill={c} />
-      <path d="m51 6 2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill={SUN} />
+      <circle cx="23" cy="22" r="10" fill={c} />
+      <ellipse cx="23" cy="47" rx="15" ry="8.5" fill={t} />
+      <path d={star(47, 21, 10, 4.4)} fill={c} strokeLinejoin="round" />
     </>
   );
 }
@@ -53,14 +54,9 @@ function Tms({ c, t }) {
 function Pms({ c, t }) {
   return (
     <>
-      <circle cx="28" cy="34" r="22" fill={t} />
-      <circle cx="28" cy="34" r="15" fill="#fff" stroke={c} strokeWidth="3" />
-      <circle cx="28" cy="34" r="8" fill={c} />
-      <circle cx="28" cy="34" r="3" fill="#fff" />
-      <path d="M28 34 52 10" stroke={INK} strokeWidth="3" strokeLinecap="round" />
-      <path d="m46 8 8-2-2 8-5 1z" fill={SUN} />
-      <rect x="46" y="40" width="5" height="16" rx="2" fill={c} opacity=".55" />
-      <rect x="54" y="32" width="5" height="24" rx="2" fill={c} />
+      <rect x="7" y="7" width="50" height="50" rx="13" fill={t} />
+      <path d="M17 41l9-9 7 6 13-13" fill="none" stroke={c} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M38 25h9v9" fill="none" stroke={c} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
     </>
   );
 }
@@ -68,41 +64,38 @@ function Pms({ c, t }) {
 function Ims({ c, t }) {
   return (
     <>
-      <path d="M32 6v5M12 14l4 4M52 14l-4 4M6 32h5M53 32h5" stroke={SUN} strokeWidth="3" strokeLinecap="round" />
-      <path d="M32 14c-10 0-17 7-17 16 0 6 3 10 7 13 2 2 3 4 3 6h14c0-2 1-4 3-6 4-3 7-7 7-13 0-9-7-16-17-16z" fill={c} />
-      <path d="M25 22c-3 2-4 5-4 8" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" opacity=".8" />
-      <rect x="24" y="50" width="16" height="5" rx="2" fill={INK} opacity=".85" />
-      <rect x="26" y="56" width="12" height="4" rx="2" fill={INK} opacity=".6" />
-      <circle cx="32" cy="32" r="5" fill={t} />
+      <path d="M32 5C21 5 13 13 13 23c0 7 4 12 8 15 2 2 3 4 3 7h16c0-3 1-5 3-7 4-3 8-8 8-15 0-10-8-18-19-18z" fill={t} />
+      <path d="M35 13 25 28h7l-3 11 11-16h-7z" fill={c} />
+      <rect x="25" y="50" width="14" height="5" rx="2.5" fill={c} />
     </>
   );
 }
 
 // Budaya: dua tangan menjaga tiga orang (kebersamaan dan saling peduli), hati
 // kecil sebagai nilai bersama.
-function CmsHand({ c }) {
+function CmsHand({ c, t }) {
   return (
     <>
-      <path d="M16 52C10 47 6 42 6 36V25a3 3 0 0 1 6 0v9c0 2 1 3 2 3 4-1 8 1 11 4l5 5c1 1 1 3 1 6z" fill={c} />
-      <path d="M15 40.5 20 45" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity=".75" />
-      <rect x="14" y="52" width="17" height="6" rx="2" fill={INK} opacity=".88" />
+      <path d="M16 52C10 47 6 42 6 36V25a3 3 0 0 1 6 0v9c0 2 1 3 2 3 4-1 8 1 11 4l5 5c1 1 1 3 1 6z" fill={t} />
+      <path d="M15 40.5 20 45" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity=".85" />
+      <rect x="14" y="52" width="17" height="6" rx="2" fill={c} />
     </>
   );
 }
 
-function Cms({ c }) {
+function Cms({ c, t }) {
   return (
     <>
-      <circle cx="19.5" cy="27" r="4.2" fill={c} opacity=".45" />
-      <path d="M12.5 42c0-5 3.1-8 7-8s7 3 7 8z" fill={c} opacity=".45" />
-      <circle cx="44.5" cy="27" r="4.2" fill={c} opacity=".45" />
-      <path d="M37.5 42c0-5 3.1-8 7-8s7 3 7 8z" fill={c} opacity=".45" />
-      <circle cx="32" cy="22.5" r="5.5" fill={INK} />
-      <path d="M23 41c0-6 4-10.5 9-10.5s9 4.5 9 10.5z" fill={INK} />
-      <path d="M32 14s-5.2-3.1-5.2-6.4c0-1.6 1.2-2.8 2.7-2.8 1.1 0 1.9.5 2.5 1.4.6-.9 1.4-1.4 2.5-1.4 1.5 0 2.7 1.2 2.7 2.8 0 3.3-5.2 6.4-5.2 6.4z" fill={SUN} />
-      <CmsHand c={c} />
+      <circle cx="19.5" cy="27" r="4.2" fill={c} opacity=".5" />
+      <path d="M12.5 42c0-5 3.1-8 7-8s7 3 7 8z" fill={c} opacity=".5" />
+      <circle cx="44.5" cy="27" r="4.2" fill={c} opacity=".5" />
+      <path d="M37.5 42c0-5 3.1-8 7-8s7 3 7 8z" fill={c} opacity=".5" />
+      <circle cx="32" cy="22.5" r="5.5" fill={c} />
+      <path d="M23 41c0-6 4-10.5 9-10.5s9 4.5 9 10.5z" fill={c} />
+      <path d="M32 14s-5.2-3.1-5.2-6.4c0-1.6 1.2-2.8 2.7-2.8 1.1 0 1.9.5 2.5 1.4.6-.9 1.4-1.4 2.5-1.4 1.5 0 2.7 1.2 2.7 2.8 0 3.3-5.2 6.4-5.2 6.4z" fill={c} />
+      <CmsHand c={c} t={t} />
       <g transform="matrix(-1 0 0 1 64 0)">
-        <CmsHand c={c} />
+        <CmsHand c={c} t={t} />
       </g>
     </>
   );
@@ -111,15 +104,12 @@ function Cms({ c }) {
 function Em({ c, t }) {
   return (
     <>
-      <rect x="6" y="12" width="44" height="40" rx="8" fill={t} stroke={c} strokeWidth="2.5" />
-      <rect x="20" y="8" width="16" height="8" rx="3" fill={c} />
-      <circle cx="20" cy="28" r="6" fill={c} />
-      <path d="M11 44c0-5 4-8 9-8s9 3 9 8z" fill={c} />
-      <rect x="32" y="25" width="12" height="3" rx="1.5" fill={c} />
-      <rect x="32" y="32" width="9" height="3" rx="1.5" fill={c} opacity=".6" />
-      <circle cx="50" cy="48" r="10" fill={INK} />
-      <circle cx="50" cy="48" r="3.5" fill={SUN} />
-      <path d="M50 37v3M50 56v3M39 48h3M58 48h3M42.2 40.2l2.1 2.1M55.7 53.7l2.1 2.1M42.2 55.8l2.1-2.1M55.7 42.3l2.1-2.1" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
+      <rect x="5" y="11" width="54" height="42" rx="11" fill={t} />
+      <circle cx="21" cy="26" r="6.5" fill={c} />
+      <path d="M10 44c0-6 5-9.5 11-9.5S32 38 32 44z" fill={c} />
+      <rect x="37" y="23" width="14" height="4.2" rx="2.1" fill={c} />
+      <rect x="37" y="30.5" width="14" height="4.2" rx="2.1" fill={c} />
+      <rect x="37" y="38" width="10" height="4.2" rx="2.1" fill={c} />
     </>
   );
 }
@@ -131,7 +121,7 @@ export function ModuleArt({ m, size = 44 }) {
   if (!Art) return null;
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden focusable="false">
-      <Art c={m.color} t={m.tint || m.bg} />
+      <Art c={DEEP} t={SOFT} />
     </svg>
   );
 }
