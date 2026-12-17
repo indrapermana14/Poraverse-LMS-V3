@@ -65,6 +65,7 @@ import BannerCarousel from './banner/BannerCarousel';
 import CommunitySection from './CommunitySection';
 import { communityAgenda, socialOf } from './communityData';
 import { MODULES } from './modules';
+import ModuleMenuModal from './ModuleMenuModal';
 import { NotifCard, NotifDrawer, usePortalNotifs } from './PortalNotifications';
 
 dayjs.locale('id');
@@ -804,13 +805,8 @@ export default function PortalHome() {
   const matches = MODULES.filter((m) => !q || m.code.toLowerCase().includes(q) || m.name.toLowerCase().includes(q));
 
   // target: apa yang dibuka di modul itu (mis. "komunitas K3 Pelabuhan"), untuk teks dialog.
-  const open = (key, target) => {
-    const m = MODULES.find((x) => x.key === key);
-    if (m.to) {
-      dispatch(setRole(['peserta', 'atasan'].includes(role) ? role : 'peserta'));
-      navigate(m.to);
-    } else setMissing({ ...m, target });
-  };
+  // Semua kartu modul, termasuk LMS, membuka dialog menu modul itu.
+  const open = (key, target) => setMissing({ ...MODULES.find((x) => x.key === key), target });
 
   const onSearch = () => {
     modulesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -990,36 +986,13 @@ export default function PortalHome() {
 
       <NotifDrawer opened={notifOpen} onClose={() => setNotifOpen(false)} notifs={notifs} onOpen={openNotif} />
 
-      <Modal opened={!!missing} onClose={() => setMissing(null)} centered radius="lg" withCloseButton={false} size={420}>
-        {missing && (
-          <Stack align="center" spacing="sm" py="sm" sx={{ textAlign: 'center' }}>
-            <Box sx={{ width: 80, height: 80, borderRadius: 22, background: missing.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <ModuleArt m={missing} size={60} />
-            </Box>
-            <Text weight={700} size="lg">
-              {missing.code} — {missing.name}
-            </Text>
-            <Text size="sm" color="dimmed">
-              {missing.target ? `Di Portaverse, ${missing.target} dibuka di modul ${missing.code}.` : `Di Portaverse, kartu ini langsung membuka modul ${missing.code}.`} Prototype ini baru berisi modul Learning (LMS).
-            </Text>
-            <Group mt="sm">
-              <Button variant="default" onClick={() => setMissing(null)}>
-                Tutup
-              </Button>
-              <Button
-                rightIcon={<IconArrowRight size={16} />}
-                sx={{ background: missing.color, '&:hover': { background: missing.color, filter: 'brightness(0.92)' } }}
-                onClick={() => {
-                  setMissing(null);
-                  showNotification({ color: 'gray', title: `Modul ${missing.code} belum ada di prototype`, message: `Di Portaverse, tombol ini membuka ${missing.target || `modul ${missing.code}`}.` });
-                }}
-              >
-                Buka {missing.code}
-              </Button>
-            </Group>
-          </Stack>
-        )}
-      </Modal>
+      <ModuleMenuModal
+        m={missing}
+        role={role}
+        onClose={() => setMissing(null)}
+        onGo={goLearn}
+        onMissing={(what) => showNotification({ color: 'gray', title: `Modul ${missing.code} belum ada di prototype`, message: `Di Portaverse, tombol ini membuka ${what}.` })}
+      />
     </Box>
   );
 }
