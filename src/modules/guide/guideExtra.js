@@ -193,7 +193,7 @@ const PEOPLE = (who, path) => ({
     [who, 'Tambah peserta: cari pegawai, centang, Tambahkan peserta', 'Corporate Wallet: langsung terdaftar tanpa bayar. Group dan Entitas Wallet: mengikuti alur persetujuan pendaftarannya', 'Kelas tatap muka di luar kota kantor: menunggu izin atasan lebih dulu'],
     [who, 'Keluarkan peserta dengan alasan', 'Peserta keluar dari kelas dan diberi tahu', 'Peserta yang sudah selesai kelas tidak bisa dikeluarkan'],
     [who, 'Centang peserta, Pindahkan, pilih kelas tujuan, centang persetujuan', 'Peserta pindah dan diberi tahu', 'Kelas tujuan yang tidak memenuhi syarat tidak bisa dipilih; alasannya tertulis'],
-    [who, 'Absensi: pilih chapter, isi Hadir/Izin/Tidak hadir, Simpan absensi', 'Absensi tersimpan; bisa diunduh', 'Chapter yang sudah diselesaikan peserta otomatis Hadir'],
+    [who, 'Absensi: isi Hadir/Tidak hadir di kolom tiap chapter, Simpan absensi', 'Absensi tersimpan; bisa diunduh', 'Chapter yang sudah diselesaikan peserta otomatis Hadir'],
   ],
   forms: [
     { title: 'Form: Tambah peserta', shot: { path, prep: ['Tambah peserta'] }, fields: [
@@ -209,9 +209,9 @@ const PEOPLE = (who, path) => ({
     ] },
     { title: 'Isian: Absensi per chapter', fields: [
       ['Peserta / Trainer', 'W', 'Pilih absensi peserta atau trainer.', '', ''],
-      ['Chapter', 'W', 'Pilih chapter.', 'Absensi diisi per chapter.', '1. Mengenal area kerja'],
-      ['Kehadiran', 'W', 'Hadir, Izin, atau Tidak hadir.', 'Kosong = belum diisi. Chapter yang selesai dihitung Hadir (otomatis); isian manual lebih diutamakan.', 'Hadir'],
-      ['Keterangan', 'O', 'Catatan singkat.', 'Maksimal 200 karakter.', 'Sakit, ada surat dokter'],
+      ['Chapter', 'O', 'Semua chapter atau satu chapter.', 'Awalnya Semua chapter.', 'Semua chapter'],
+      ['Kehadiran', 'W', 'Hadir atau Tidak hadir.', 'Kosong = belum diisi. Chapter yang selesai dihitung Hadir (otomatis); isian manual lebih diutamakan.', 'Hadir'],
+      ['Keterangan', 'O', 'Catatan singkat, misalnya alasan tidak hadir.', 'Diisi di tampilan satu chapter. Maksimal 200 karakter.', 'Sakit, ada surat dokter'],
     ] },
   ],
   checks: [{ title: 'Validasi peserta dan absensi', rows: [

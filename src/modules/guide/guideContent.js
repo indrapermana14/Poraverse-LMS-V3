@@ -287,9 +287,11 @@ const VENDOR = [
       ] },
       { title: 'Langkah 3: Absensi', path: '/vendor/kursus', prep: ['Peserta dan absensi', 'Absensi'], marks: [
         ['Peserta (', 'Peserta atau trainer', 'Absensi peserta dan absensi trainer diisi terpisah.'],
+        ['Chapter', 'Semua chapter', 'Awalnya semua chapter tampil. Pilih satu chapter bila hanya ingin melihat chapter itu.'],
         ['Unduh absensi', 'Unduh absensi', 'Rekap absensi kelas sebagai berkas.'],
-        ['Tandai semua yang belum diisi', 'Tandai semua', 'Mengisi Hadir untuk semua yang belum diisi di chapter ini.'],
-        ['Hadir', 'Hadir, Izin, Tidak hadir', 'Pilih satu per orang, lalu tulis keterangan bila perlu.'],
+        ['Tandai semua yang belum diisi', 'Tandai semua', 'Mengisi Hadir untuk semua yang belum diisi di chapter yang tampil.'],
+        ['Hadir', 'Kehadiran per chapter', 'Satu baris per orang, satu kolom per chapter. Klik Hadir atau Tidak hadir; klik lagi untuk menghapus pilihan.'],
+        ['Chapter 1', 'Judul chapter', 'Klik untuk membuka chapter itu dan menulis keterangan.'],
       ] },
     ],
     table: ['Arti status dan tanda', [
@@ -571,10 +573,11 @@ const ADMIN = [
       ] },
       { title: 'Langkah 2: Absensi', path: '/crpu/kursus/c43?tab=peserta', prep: ['Absensi'], marks: [
         ['Peserta (', 'Peserta atau trainer', 'Absensi peserta dan absensi trainer diisi terpisah.'],
-        ['Chapter', 'Chapter', 'Absensi diisi per chapter.'],
+        ['Chapter', 'Semua chapter', 'Awalnya semua chapter tampil. Pilih satu chapter bila hanya ingin melihat chapter itu.'],
         ['Unduh absensi', 'Unduh absensi', 'Rekap absensi kelas sebagai berkas.'],
-        ['Tandai semua yang belum diisi', 'Tandai semua', 'Mengisi Hadir untuk semua yang belum diisi di chapter ini.'],
-        ['Hadir', 'Hadir, Izin, Tidak hadir', 'Pilih satu per orang dan tulis keterangan bila perlu, lalu Simpan absensi.'],
+        ['Tandai semua yang belum diisi', 'Tandai semua', 'Mengisi Hadir untuk semua yang belum diisi di chapter yang tampil.'],
+        ['Hadir', 'Kehadiran per chapter', 'Satu baris per orang, satu kolom per chapter. Klik Hadir atau Tidak hadir; klik lagi untuk menghapus pilihan, lalu Simpan absensi.'],
+        ['Chapter 1', 'Judul chapter', 'Klik untuk membuka chapter itu dan menulis keterangan.'],
       ] },
     ],
     table: ['Kapan tombol tidak bisa dipakai', [

@@ -710,6 +710,23 @@ const EXTRA_NAMES = [
   'Yoga Pratama', 'Ayu Kartika', 'Hendri Gunawan', 'Putri Ramadhani', 'Eko Saputro', 'Nadia Safitri', 'Rudi Hartono', 'Wulan Puspita',
   'Arif Rahman', 'Dian Pertiwi', 'Taufik Hidayat', 'Maya Anggraini', 'Bayu Setiawan', 'Citra Lestari', 'Agus Salim', 'Fitri Handayani',
 ];
+// Cadangan bila nama di atas sudah terpakai di kelas yang sama: nama depan dan nama
+// belakang dipasangkan ulang, tanpa ada yang berulang.
+const SAMPLE_NAMES = [
+  ...new Set([
+    ...EXTRA_NAMES,
+    ...EXTRA_NAMES.slice(1).flatMap((_, shift) =>
+      EXTRA_NAMES.map((n, i) => `${n.split(' ')[0]} ${EXTRA_NAMES[(i + shift + 1) % EXTRA_NAMES.length].split(' ')[1]}`)
+    ),
+  ]),
+];
+// Kelas sangat besar: setelah semua pasangan terpakai, tambahkan satu nama belakang lagi.
+const SPARE_MAX = SAMPLE_NAMES.length * EXTRA_NAMES.length;
+const spareName = (i) => {
+  const at = i % SAMPLE_NAMES.length;
+  const round = Math.floor(i / SAMPLE_NAMES.length);
+  return round ? `${SAMPLE_NAMES[at]} ${EXTRA_NAMES[(at + round) % EXTRA_NAMES.length].split(' ')[1]}` : SAMPLE_NAMES[at];
+};
 const ENTITY_POOL = ['e0', 'e1', 'e2', 'e4', 'e11', 'e21'];
 
 function hash(str) {
@@ -758,9 +775,22 @@ export function classParticipants(db, k, today = dayjs().format('YYYY-MM-DD')) {
   const need = Math.max(0, (Number(k.seatsTaken) || 0) - real.length);
   const phase = classPhase(k, today);
   const minutes = classMinutes(k);
+  // Satu orang hanya sekali per kelas (catatan user 2026-12-21): nama dan NIPP contoh
+  // tidak boleh sama dengan peserta lain, termasuk peserta nyata.
+  const names = new Set(real.map((p) => p.name));
+  const nipps = new Set(real.map((p) => p.nipp));
+  let spare = 0;
   const sample = Array.from({ length: need }, (_, i) => {
     const s = `${k.id}:${i}`;
-    const name = EXTRA_NAMES[(hash(s) + i) % EXTRA_NAMES.length];
+    let name = EXTRA_NAMES[(hash(s) + i) % EXTRA_NAMES.length];
+    while (names.has(name) && spare < SPARE_MAX) {
+      name = spareName(spare);
+      spare += 1;
+    }
+    names.add(name);
+    let nipp = 110000 + (hash(s) % 9999);
+    while (nipps.has(String(nipp))) nipp += 1;
+    nipps.add(String(nipp));
     const r1 = rnd(`${s}a`);
     const completed = phase === 'DONE' ? r1 < 0.82 : phase === 'RUNNING' ? r1 < 0.25 : false;
     const progress = completed ? 100 : phase === 'UPCOMING' ? 0 : Math.round(15 + rnd(`${s}b`) * 70);
@@ -773,7 +803,7 @@ export function classParticipants(db, k, today = dayjs().format('YYYY-MM-DD')) {
       id: `smp-${k.id}-${i}`,
       sample: true,
       name,
-      nipp: String(110000 + (hash(s) % 9999)),
+      nipp: String(nipp),
       entityId: ENTITY_POOL[hash(`${s}h`) % ENTITY_POOL.length],
       status: completed ? 'COMPLETED' : 'ONGOING',
       enrolledAt: dayjs(start).subtract(3 + (hash(s) % 20), 'day').format('YYYY-MM-DD'),
