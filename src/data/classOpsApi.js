@@ -29,9 +29,9 @@ const fail = (message) => {
   throw Object.assign(new Error(message), { userMessage: message });
 };
 
+// Hanya dua status (catatan user 2026-12-21); alasan tidak hadir ditulis di keterangan.
 export const ATTENDANCE = {
   HADIR: { label: 'Hadir', color: 'teal' },
-  IZIN: { label: 'Izin', color: 'yellow' },
   ABSEN: { label: 'Tidak hadir', color: 'red' },
 };
 export const ATTENDANCE_NOTE_MAX = 200;
@@ -401,7 +401,7 @@ export async function transferParticipants({ scope, by = null, classId, enrollme
 // ---------- Absensi ----------
 // db.attendance[classId] = { peserta: { [idPeserta]: { [idChapter]: { status, note, by, at } } }, trainer: { [idTrainer]: {...} } }
 // idPeserta = id pendaftaran (peserta contoh memakai id contohnya).
-const IZIN_NOTES = ['Sakit, ada surat dokter', 'Dinas luar kota', 'Cuti tahunan', 'Rapat mendadak di unit kerja'];
+const ABSENT_NOTES = ['Sakit, ada surat dokter', 'Dinas luar kota', 'Cuti tahunan', 'Rapat mendadak di unit kerja'];
 
 function seedAttendance(db) {
   const today = todayIso();
@@ -419,7 +419,7 @@ function seedAttendance(db) {
           k.chapters.forEach((c, i) => {
             if (auto[i]) return;
             const r = rnd(`${k.id}:${p.id}:${c.id}:absen`);
-            if (r < 0.12) (rec.peserta[p.id] = rec.peserta[p.id] || {})[c.id] = { status: 'IZIN', note: IZIN_NOTES[Math.floor(r * 1000) % IZIN_NOTES.length], by: 'Data contoh', at };
+            if (r < 0.12) (rec.peserta[p.id] = rec.peserta[p.id] || {})[c.id] = { status: 'ABSEN', note: ABSENT_NOTES[Math.floor(r * 1000) % ABSENT_NOTES.length], by: 'Data contoh', at };
             else if (r < 0.4) (rec.peserta[p.id] = rec.peserta[p.id] || {})[c.id] = { status: 'ABSEN', note: '', by: 'Data contoh', at };
           });
         });
@@ -430,14 +430,29 @@ function seedAttendance(db) {
     });
 }
 
+// Status Izin dihapus: yang sudah tersimpan menjadi Tidak hadir, alasannya tetap ada di keterangan.
+function dropIzin(db) {
+  Object.values(db.attendance).forEach((rec) =>
+    [rec.peserta, rec.trainer].forEach((rows) =>
+      Object.values(rows || {}).forEach((row) =>
+        Object.values(row).forEach((m) => {
+          if (m.status === 'IZIN') Object.assign(m, { status: 'ABSEN', note: m.note || 'Izin' });
+        })
+      )
+    )
+  );
+}
+
 // Dibuat saat pertama dibutuhkan (juga setelah data contoh diatur ulang).
 function ensure() {
   const db = loadDb();
-  if (db.attendance && db.sampleFlags?.attendanceV1) return db;
+  if (db.attendance && db.sampleFlags?.attendanceV1 && db.sampleFlags.attendanceV2) return db;
   return mutate((d) => {
+    const seeded = d.attendance && d.sampleFlags?.attendanceV1;
     d.attendance = d.attendance || {};
-    d.sampleFlags = { ...(d.sampleFlags || {}), attendanceV1: true };
-    seedAttendance(d);
+    d.sampleFlags = { ...(d.sampleFlags || {}), attendanceV1: true, attendanceV2: true };
+    if (seeded) dropIzin(d);
+    else seedAttendance(d);
     return d;
   });
 }
@@ -497,7 +512,7 @@ export async function getAttendance({ scope, classId }) {
   });
 }
 
-// changes: [{ kind: 'peserta' | 'trainer', id, chapterId, status: 'HADIR' | 'IZIN' | 'ABSEN' | null, note }]
+// changes: [{ kind: 'peserta' | 'trainer', id, chapterId, status: 'HADIR' | 'ABSEN' | null, note }]
 // status null menghapus tanda manual (kembali ke tanda otomatis atau belum diisi).
 export async function saveAttendance({ scope, by = null, classId, changes = [] }) {
   await wait(200);

@@ -50,7 +50,7 @@ const PEOPLE = (topic) => [
   ['Bagaimana saldo wallet saat peserta dikeluarkan?', 'Kelas Individual Wallet: pembayaran peserta dikembalikan penuh, juga bila kelas sudah berjalan atau selesai. Kelas Corporate, Group, dan Entitas Wallet: tidak ada pengembalian saldo, karena anggarannya dihitung untuk seluruh rangkaian kursus.', topic, ''],
   ['Bagaimana saldo wallet saat peserta dipindahkan?', 'Prototype: harga kelas lama dikembalikan dan harga kelas tujuan dipotong. Aturan ini masih menunggu keputusan BPO.', topic, ''],
   ['Bisakah peserta membatalkan kelas sendiri?', 'Hanya kelas Individual Wallet, sebelum kelas mulai. Peserta yang mendaftar sendiri langsung batal; peserta wajib mengajukan penolakan ke Admin Corpu. Setelah kelas mulai, hanya Admin Corpu atau Vendor yang bisa mengeluarkannya.', topic, ''],
-  ['Bagaimana mengisi absensi?', 'Pilih tampilan Absensi, pilih Peserta atau Trainer dan chapter-nya, isi Hadir, Izin, atau Tidak hadir, lalu Simpan absensi.', topic, ''],
+  ['Bagaimana mengisi absensi?', 'Pilih tampilan Absensi, pilih Peserta atau Trainer. Semua chapter langsung tampil: klik Hadir atau Tidak hadir di kolom tiap chapter (klik lagi untuk menghapus), lalu Simpan absensi. Untuk menulis keterangan, misalnya alasan tidak hadir, klik judul chapter-nya.', topic, ''],
   ['Apa arti tanda otomatis di absensi?', 'Peserta sudah menyelesaikan chapter itu, jadi dihitung Hadir. Isian yang Anda ubah sendiri lebih diutamakan.', topic, ''],
   ['Apakah absensi memengaruhi sertifikat?', 'Tidak. Kelulusan dan sertifikat mengikuti chapter, tes, dan penilaian kelas.', topic, ''],
 ];
