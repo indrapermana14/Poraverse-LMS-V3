@@ -1,14 +1,17 @@
 import { useState } from 'react';
-import { Badge, Box, Button, Group, Select, SimpleGrid, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { Badge, Box, Button, Group, Select, SimpleGrid, Stack, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { IconArrowsSort, IconMail, IconPencil, IconPhone, IconSearch, IconStarFilled } from '@tabler/icons-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useScope, useTrainer } from '@/data/hooks';
 import { formatDateRange, formatMinutes } from '@/data/format';
 import { canManageTrainer } from '@/data/api';
+import PeriodPicker from '@/components/PeriodPicker';
+import useWidth from '@/components/useWidth';
 import { EmptyState, PageLoader, SectionLabel, StatCard, Surface } from '@/components/ui';
-import { Crumbs, PagerBar, SkillGrid, TrainerAvatar, TrainerStatusBadge } from '../components/TrainerBits';
+import { ClassCard, Crumbs, PagerBar, SkillGrid, TrainerAvatar, TrainerStatusBadge } from '../components/TrainerBits';
 import AccountCard from '../components/AccountCard';
 import { SkillRequestStatus } from '../components/SkillRequest';
+import { bandOf, bandOptions, fit, inPeriod } from '../filters';
 
 // Profil trainer seperti acuan: identitas, tentang, katalog keahlian,
 // ringkasan mengajar, dan riwayat mengajar yang bisa dibuka ke detail kursus.
@@ -52,8 +55,8 @@ export function TrainerProfileView({ trainer: t, crumbs, onEdit, onEditSkills, o
         <Crumbs items={crumbs} />
       </Box>
       <Surface mb="lg">
-        <Group position="apart" align="flex-start">
-          <Group spacing="lg" noWrap align="center">
+        <Group position="apart" align="flex-start" noWrap sx={{ '@media (max-width: 576px)': { flexWrap: 'wrap' } }}>
+          <Group spacing="lg" noWrap align="center" sx={{ minWidth: 0, '@media (max-width: 576px)': { flexDirection: 'column', alignItems: 'flex-start', gap: 12 } }}>
             <TrainerAvatar trainer={t} size={80} />
             <Box>
               <Group spacing={8}>
@@ -65,11 +68,11 @@ export function TrainerProfileView({ trainer: t, crumbs, onEdit, onEditSkills, o
                 </Badge>
                 {t.status === 'INACTIVE' && <TrainerStatusBadge trainer={t} />}
               </Group>
-              <Text size="sm" color="dimmed">
+              <Text size="sm" color="dimmed" mt={4}>
                 {facts.join(' • ')}
                 {t.subconName ? ` • Subcon ${t.subconName}` : ''}
               </Text>
-              <Group spacing="lg" mt={8}>
+              <Group spacing="lg" mt={8} sx={{ rowGap: 4 }}>
                 {t.email && (
                   <Group spacing={6}>
                     <IconMail size={16} color="#667085" />
@@ -86,7 +89,7 @@ export function TrainerProfileView({ trainer: t, crumbs, onEdit, onEditSkills, o
             </Box>
           </Group>
           {onEdit && (
-            <Button variant="default" leftIcon={<IconPencil size={16} />} onClick={onEdit}>
+            <Button variant="default" leftIcon={<IconPencil size={16} />} onClick={onEdit} sx={{ flexShrink: 0 }}>
               Edit Profile
             </Button>
           )}
@@ -103,9 +106,9 @@ export function TrainerProfileView({ trainer: t, crumbs, onEdit, onEditSkills, o
       </Surface>
 
       <Surface mb="lg">
-        <Group position="apart" mb="md" align="flex-start">
+        <Group position="apart" mb="md" align="flex-start" noWrap sx={{ '@media (max-width: 576px)': { flexWrap: 'wrap' } }}>
           <Box>
-            <Group spacing={8}>
+            <Group spacing={8} sx={{ rowGap: 4 }}>
               <Text id="keahlian" weight={700}>
                 Keahlian dan Lama Mengajar
               </Text>
@@ -113,12 +116,12 @@ export function TrainerProfileView({ trainer: t, crumbs, onEdit, onEditSkills, o
                 {t.skills.length} keahlian
               </Badge>
             </Group>
-            <Text size="xs" color="dimmed" sx={{ maxWidth: 640 }}>
+            <Text size="xs" color="dimmed" mt={4} sx={{ maxWidth: 640 }}>
               Dihitung otomatis dari kelas yang sudah selesai di LMS. Satu kelas bisa masuk ke lebih dari satu keahlian. Keahlian yang belum ada di profil bertambah otomatis setelah kelasnya selesai.
             </Text>
           </Box>
           {onEditSkills && t.skillRequest?.status !== 'PENDING' && (
-            <Button size="xs" variant="default" leftIcon={<IconPencil size={14} />} onClick={onEditSkills}>
+            <Button size="xs" variant="default" leftIcon={<IconPencil size={14} />} onClick={onEditSkills} sx={{ flexShrink: 0 }}>
               Ubah keahlian
             </Button>
           )}
@@ -135,14 +138,11 @@ export function TrainerProfileView({ trainer: t, crumbs, onEdit, onEditSkills, o
       </SimpleGrid>
 
       <Surface p={0} sx={{ overflow: 'hidden' }}>
-        <Box p="lg" pb="sm">
-          <Text weight={700}>Riwayat Mengajar Terbaru</Text>
-          <Text size="xs" color="dimmed">
-            Klik baris kursus untuk melihat detail lengkap kursus, chapter, dan peserta.
-          </Text>
-        </Box>
         {t.classes.length === 0 ? (
-          <EmptyState title="Belum pernah mengajar" body="Trainer muncul di sini setelah dipilih di kelas." />
+          <>
+            <HistoryHead />
+            <EmptyState title="Belum pernah mengajar" body="Trainer muncul di sini setelah dipilih di kelas." />
+          </>
         ) : (
           <TeachingHistory rows={t.classes} onOpen={onOpenClass} />
         )}
@@ -160,17 +160,41 @@ const COLS = [
   { key: 'rating', label: 'Rating' },
 ];
 
-// Riwayat mengajar: cari, filter kategori, urutkan kolom, halaman, buka detail kelas.
+function HistoryHead({ action }) {
+  return (
+    <Group p="lg" pb="sm" position="apart" align="flex-start">
+      <Box>
+        <Text weight={700}>Riwayat Mengajar Terbaru</Text>
+        <Text size="xs" color="dimmed">
+          Klik kursus untuk melihat detail lengkap kursus, chapter, dan peserta.
+        </Text>
+      </Box>
+      {action}
+    </Group>
+  );
+}
+
+const EMPTY_FILTER = { q: '', category: null, range: [null, null], band: null };
+
+// Riwayat mengajar: cari, filter kategori, periode, dan rating, urutkan kolom, halaman, buka detail kelas.
 function TeachingHistory({ rows, onOpen }) {
-  const [q, setQ] = useState('');
-  const [cat, setCat] = useState(null);
+  const [f, setF] = useState(EMPTY_FILTER);
+  const [ref, width] = useWidth();
+  const narrow = width > 0 && width < 900;
   const [sort, setSort] = useState({ key: 'startDate', dir: -1 });
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(8);
   const cats = [...new Set(rows.map((k) => k.category).filter(Boolean))].sort();
+  const q = f.q.trim().toLowerCase();
+  const filtered = !!q || !!f.category || !!f.range[0] || !!f.band;
+  const change = (next) => {
+    setF(next);
+    setPage(1);
+  };
+  const patch = (p) => change({ ...f, ...p });
   const list = rows
-    .filter((k) => !cat || k.category === cat)
-    .filter((k) => !q || `${k.courseTitle} ${k.name} ${k.category}`.toLowerCase().includes(q.toLowerCase()))
+    .filter((k) => (!f.category || k.category === f.category) && inPeriod(k, f.range) && (!f.band || bandOf(k) === f.band))
+    .filter((k) => !q || `${k.courseTitle} ${k.name} ${k.category}`.toLowerCase().includes(q))
     .sort((a, b) => {
       const x = a[sort.key] ?? '';
       const y = b[sort.key] ?? '';
@@ -181,31 +205,30 @@ function TeachingHistory({ rows, onOpen }) {
   const toggle = (key) => setSort((s) => ({ key, dir: s.key === key ? -s.dir : 1 }));
   return (
     <>
+      <HistoryHead
+        action={
+          filtered && (
+            <Button size="xs" variant="subtle" onClick={() => change(EMPTY_FILTER)}>
+              Hapus filter
+            </Button>
+          )
+        }
+      />
       <Group px="lg" pb="sm" spacing="sm">
-        <TextInput
-          icon={<IconSearch size={16} />}
-          placeholder="Cari kursus atau kategori"
-          value={q}
-          onChange={(e) => {
-            setQ(e.currentTarget.value);
-            setPage(1);
-          }}
-          sx={{ width: 260, maxWidth: '100%' }}
-        />
-        <Select
-          placeholder="Kategori: Semua"
-          data={cats}
-          value={cat}
-          onChange={(v) => {
-            setCat(v);
-            setPage(1);
-          }}
-          clearable
-          sx={{ width: 220, maxWidth: '100%' }}
-        />
+        <TextInput aria-label="Cari riwayat mengajar" icon={<IconSearch size={16} />} placeholder="Cari kursus atau kategori" value={f.q} onChange={(e) => patch({ q: e.currentTarget.value })} sx={fit(210)} />
+        <Select aria-label="Kategori" placeholder="Kategori: Semua" data={cats} value={f.category} onChange={(category) => patch({ category })} clearable sx={fit(170)} />
+        <PeriodPicker aria-label="Periode mengajar" title="Kelas yang jadwalnya masuk dalam periode ini" placeholder="Periode: Semua" value={f.range} onChange={(range) => patch({ range })} clearable sx={fit(240)} />
+        <Select aria-label="Saring rating" placeholder="Rating: Semua" data={bandOptions(rows)} value={f.band} onChange={(band) => patch({ band })} clearable sx={fit(140)} />
       </Group>
-      <Box sx={{ overflowX: 'auto' }}>
-        <Table verticalSpacing={10} horizontalSpacing={18} highlightOnHover sx={{ '& td:not(:first-of-type)': { minWidth: '0 !important' }, '& tbody tr td:first-of-type:not(#x)': { minWidth: '0 !important', width: 40 }, '& td:nth-of-type(2)': { minWidth: '240px !important' }, '& tbody tr': { cursor: 'pointer' } }}>
+      {narrow && (
+        <Stack spacing="sm" px="lg" pt={4}>
+          {list.slice((current - 1) * perPage, current * perPage).map((k) => (
+            <ClassCard key={k.id} k={k} onOpen={onOpen} showRating />
+          ))}
+        </Stack>
+      )}
+      <Box ref={ref} sx={{ overflowX: 'auto' }}>
+        {!narrow && <Table verticalSpacing={10} horizontalSpacing={12} highlightOnHover sx={{ '& td:not(:first-of-type)': { minWidth: '0 !important' }, '& tbody tr td:first-of-type:not(#x)': { minWidth: '0 !important', width: 40 }, '& td:nth-of-type(2)': { minWidth: '200px !important' }, '& tbody tr': { cursor: 'pointer' } }}>
           <thead>
             <tr>
               <th>No</th>
@@ -221,20 +244,11 @@ function TeachingHistory({ rows, onOpen }) {
             </tr>
           </thead>
           <tbody>
-            {list.length === 0 && (
-              <tr>
-                <td colSpan={8}>
-                  <Text size="sm" color="dimmed" align="center" py="md">
-                    Tidak ada kelas yang cocok.
-                  </Text>
-                </td>
-              </tr>
-            )}
             {list.slice((current - 1) * perPage, current * perPage).map((k, i) => (
               <tr key={k.id} onClick={() => onOpen(k)}>
                 <td>{(current - 1) * perPage + i + 1}</td>
                 <td>
-                  <Text size="sm" weight={600} lineClamp={1}>
+                  <Text size="sm" weight={600} lineClamp={2}>
                     {k.courseTitle}
                   </Text>
                   <Text size="xs" color="dimmed" lineClamp={1}>
@@ -251,7 +265,7 @@ function TeachingHistory({ rows, onOpen }) {
                   <Text size="sm">{k.minutes ? formatMinutes(k.minutes) : '-'}</Text>
                 </td>
                 <td>
-                  <Text size="sm">{k.participants} Peserta</Text>
+                  <Text size="sm" sx={{ whiteSpace: 'nowrap' }}>{k.participants} Peserta</Text>
                 </td>
                 <td>
                   {k.rating ? (
@@ -278,8 +292,13 @@ function TeachingHistory({ rows, onOpen }) {
               </tr>
             ))}
           </tbody>
-        </Table>
+        </Table>}
       </Box>
+      {list.length === 0 && (
+        <Text size="sm" color="dimmed" align="center" p="lg">
+          Tidak ada kelas yang cocok. Ubah atau hapus filternya.
+        </Text>
+      )}
       <Box px="lg" pb="md">
         <PagerBar total={list.length} page={current} perPage={perPage} onPage={setPage} onPerPage={(v) => { setPerPage(v); setPage(1); }} />
       </Box>

@@ -312,6 +312,7 @@ const FAQ = {
       ['Jam di satu keahlian berasal dari kelas apa saja?', 'Di Dashboard, bagian Jam mengajar per keahlian, klik keahliannya. Daftar kelasnya tampil beserta tanggal, lama mengajar, dan jumlah peserta. Klik Lihat detail atau Buka kelas untuk melihat materi dan pesertanya.', 'r-mulai', '/trainer'],
       ['Siapa saja peserta yang belum selesai, dan di kelas mana?', 'Di Dashboard, bagian Status belajar peserta, klik statusnya. Daftarnya bisa disaring per kelas dan dicari dengan nama atau NIPP.', 'r-mulai', '/trainer'],
       ['Kenapa ada kelas yang tidak masuk grafik mengajar?', 'Grafik memakai bulan selesainya kelas. Kelas yang dibatalkan, dihentikan, tanpa tanggal selesai, atau sudah lewat tetapi materinya belum siap tidak dihitung. Jumlahnya tertulis di bawah judul Analitik mengajar.', 'r-mulai', '/trainer'],
+      ['Bisakah jadwal saya dilihat sebagai kalender?', 'Ya. Di Jadwal Mengajar, klik Kalender di kanan atas. Klik tanggal untuk melihat kelas di hari itu, atau klik kelasnya untuk membukanya.', 'r-kelas', '/trainer/jadwal?tampilan=kalender'],
       ['Bagaimana mencari satu kelas di jadwal yang panjang?', 'Di Jadwal Mengajar, ketik nama kursus atau kelas, atau saring menurut kategori, periode, dan status. Semua saringan bisa dipakai bersamaan. Klik Hapus filter untuk menampilkan semuanya lagi.', 'r-kelas', '/trainer/jadwal'],
       ['Apakah saya diberi tahu bila jadwal berubah?', 'Ya. Lonceng memberi tahu saat Anda ditugaskan, saat jadwal atau lokasi kelas berubah, dan saat Anda tidak lagi mengajar kelas itu.', 'n-trainer', '/trainer/notifikasi'],
       ['Bisakah saya mengisi absensi atau menilai tes?', 'Tidak dari Panel Trainer. Absensi dan nilai diisi Vendor penyelenggara atau Admin Corpu.', 'r-kelas', ''],
@@ -325,6 +326,7 @@ const FAQ = {
     ] },
     { name: 'Ulasan dan profil', items: [
       ['Kenapa nama pemberi ulasan tidak tampil?', 'Supaya peserta bebas memberi masukan. Tanggalnya juga hanya menampilkan bulan.', 'r-ulasan', '/trainer/ulasan'],
+      ['Bagaimana mencari komentar tertentu?', 'Di Ulasan Peserta, ketik isi komentarnya, atau pilih kelas, nilai kelas, dan periode. Klik Hapus filter untuk menampilkan semuanya lagi.', 'r-ulasan', '/trainer/ulasan'],
       ['Dari mana rata-rata nilai saya?', 'Dari pertanyaan khusus tentang trainer di evaluasi yang diisi peserta setelah kelas selesai, skala 5.', 'r-ulasan', '/trainer/ulasan'],
       ['Bagaimana menambah atau mengubah keahlian saya?', 'Di Profil Saya klik Ubah keahlian, tambah, ganti, atau hapus keahlian (minimal tiga), lalu Kirim untuk disetujui. Perubahannya berlaku setelah Admin Corpu Pusat menyetujui.', 'r-profil', '/trainer/profil'],
       ['Kenapa keahlian saya bertambah sendiri?', 'Anda selesai mengajar kelas yang keahliannya belum ada di profil Anda, jadi ditambahkan otomatis tanpa persetujuan. Anda diberi tahu lewat lonceng. Bila tidak sesuai, hapus lewat Ubah keahlian.', 'r-profil', '/trainer/profil'],

@@ -762,6 +762,10 @@ export const classPhase = (k, today) => (k.endDate && k.endDate < today ? 'DONE'
 
 // Peserta kelas: pendaftaran nyata + peserta contoh (deterministik) hingga
 // jumlah kursi terisi (`seatsTaken`). Data contoh hanya untuk analytics/unduhan.
+// Peserta contoh di kelas yang masih berjalan selesai dalam 60 hari pertama kelas, tidak pernah
+// melewati hari ini. Tanggalnya tetap per peserta supaya angka per bulan tidak bergeser tiap hari.
+const earliest = (...days) => days.filter(Boolean).sort()[0];
+
 export function classParticipants(db, k, today = dayjs().format('YYYY-MM-DD')) {
   const real = (db.enrollments || [])
     .filter((e) => e.classId === k.id)
@@ -825,7 +829,7 @@ export function classParticipants(db, k, today = dayjs().format('YYYY-MM-DD')) {
       entityId: ENTITY_POOL[hash(`${s}h`) % ENTITY_POOL.length],
       status: completed ? 'COMPLETED' : 'ONGOING',
       enrolledAt: dayjs(start).subtract(3 + (hash(s) % 20), 'day').format('YYYY-MM-DD'),
-      completedAt: completed ? k.endDate || start : '',
+      completedAt: completed ? (phase === 'RUNNING' ? earliest(dayjs(start).add(3 + Math.floor(rnd(`${s}j`) * 57), 'day').format('YYYY-MM-DD'), k.endDate, today) : k.endDate || start) : '',
       progress,
       preTest: k.preTest ? Math.round(40 + rnd(`${s}i`) * 45) : null,
       postTest: post,

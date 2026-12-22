@@ -29,7 +29,7 @@ const LEARNERS = [
   ['PENDING_APPROVAL', 'Menunggu persetujuan', '#F59F00', 'yellow'],
 ];
 const PLOT = 150;
-const grid = (columns) => ({ display: 'grid', gridTemplateColumns: columns, gap: 20, marginBottom: 20, '@media (max-width: 1000px)': { gridTemplateColumns: 'minmax(0, 1fr)' } });
+const grid = (columns) => ({ display: 'grid', gridTemplateColumns: columns, gap: 20, marginBottom: 20, '@media (max-width: 1180px)': { gridTemplateColumns: 'minmax(0, 1fr)' } });
 
 function Card({ title, desc, right, children }) {
   return (
@@ -304,7 +304,7 @@ function LearnerList({ rows, status, onStatus, onOpen }) {
   };
   return (
     <>
-      <Box mb="sm" sx={{ display: 'grid', gridTemplateColumns: '210px minmax(0, 1fr) 230px', gap: 12, [SMALL]: { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
+      <Box mb="sm" sx={{ display: 'grid', gridTemplateColumns: '250px minmax(0, 1fr) 220px', gap: 12, [SMALL]: { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
         <Select
           label="Status"
           value={status}

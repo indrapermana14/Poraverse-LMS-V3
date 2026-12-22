@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Anchor, Avatar, Badge, Box, Button, Drawer, Divider, Group, Paper, Select, SimpleGrid, Stack, Text } from '@mantine/core';
+import { Anchor, Avatar, Badge, Box, Button, Drawer, Divider, Group, Paper, Select, SimpleGrid, Stack, Text, UnstyledButton } from '@mantine/core';
 import { useNavigate } from 'react-router-dom';
 import { getVideo } from '@/data/videoStore';
-import { IconStarFilled } from '@tabler/icons-react';
+import { IconCalendarEvent, IconChevronRight, IconClock, IconMapPin, IconStarFilled, IconUsers } from '@tabler/icons-react';
 import { TRAINER_STATUS } from '@/data/rules';
 import { formatDate, formatDateRange, formatMinutes, initials } from '@/data/format';
 import { SectionLabel } from '@/components/ui';
+import { PHASE, phaseOf } from '../filters';
 import { skillTime } from './SkillEditor';
 
 export function TrainerStatusBadge({ trainer }) {
@@ -14,6 +15,74 @@ export function TrainerStatusBadge({ trainer }) {
     <Badge color={st.color} variant={trainer.status === 'ACTIVE' ? 'outline' : 'light'} sx={{ textTransform: 'none' }}>
       {st.label}
     </Badge>
+  );
+}
+
+// Status kelas yang diajar, dilihat dari jadwalnya.
+export function PhaseBadges({ k, ...props }) {
+  const phase = phaseOf(k);
+  const p = PHASE[phase];
+  return (
+    <Group spacing={6} {...props}>
+      <Badge variant="light" color={p.color} sx={{ textTransform: 'none' }}>
+        {phase === 'stopped' ? k.stopped : p.label}
+      </Badge>
+      {k.stopped && phase !== 'stopped' && (
+        <Badge variant="outline" color="orange" sx={{ textTransform: 'none' }}>
+          {k.stopped}
+        </Badge>
+      )}
+      {!k.contentReady && !k.stopped && k.phase !== 'Selesai' && (
+        <Badge variant="outline" color="yellow" sx={{ textTransform: 'none' }}>
+          Materi belum siap
+        </Badge>
+      )}
+    </Group>
+  );
+}
+
+function Fact({ icon: Icon, color = '#667085', children }) {
+  return (
+    <Group spacing={6} noWrap>
+      <Icon size={15} style={{ color, flexShrink: 0 }} />
+      <Text size="sm" color="dimmed">
+        {children}
+      </Text>
+    </Group>
+  );
+}
+
+// Kelas sebagai kartu: di Dashboard, dan pengganti baris tabel saat tempatnya sempit.
+export function ClassCard({ k, onOpen, showRating }) {
+  return (
+    <UnstyledButton
+      onClick={() => onOpen(k)}
+      sx={{ border: '1px solid #E4E8EE', borderRadius: 14, padding: 16, background: '#fff', width: '100%', '&:hover': { borderColor: '#A8CDEC', background: '#FAFCFF' } }}
+    >
+      <Group position="apart" noWrap align="center">
+        <Box sx={{ minWidth: 0 }}>
+          <PhaseBadges k={k} mb={6} />
+          <Text weight={700} lineClamp={2}>
+            {k.courseTitle}
+          </Text>
+          <Text size="sm" color="dimmed" lineClamp={1}>
+            {k.name}
+          </Text>
+          <Group spacing="md" mt={8} sx={{ rowGap: 4 }}>
+            <Fact icon={IconCalendarEvent}>{k.when}</Fact>
+            <Fact icon={IconMapPin}>{k.location || '-'}</Fact>
+            <Fact icon={IconUsers}>{k.participants} peserta</Fact>
+            {k.minutes > 0 && (
+              <Fact icon={IconClock}>
+                {k.chapters} chapter · {formatMinutes(k.minutes)}
+              </Fact>
+            )}
+            {showRating && k.rating && <Fact icon={IconStarFilled} color="#F79009">{k.rating}</Fact>}
+          </Group>
+        </Box>
+        <IconChevronRight size={20} color="#0B5FA5" style={{ flexShrink: 0 }} />
+      </Group>
+    </UnstyledButton>
   );
 }
 
@@ -120,7 +189,7 @@ export function SkillGrid({ skills }) {
       Belum diisi.
     </Text>
   ) : (
-    <SimpleGrid cols={2} spacing="sm" breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
       {skills.map((s) => (
         <Paper key={s.category} p="sm" sx={{ border: '1px solid #E4E8EE', borderRadius: 12 }}>
           <Text size="sm" weight={600}>
@@ -139,7 +208,7 @@ export function SkillGrid({ skills }) {
           )}
         </Paper>
       ))}
-    </SimpleGrid>
+    </Box>
   );
 }
 

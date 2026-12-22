@@ -871,6 +871,13 @@ const TRAINER = [
         ['Selesai (', 'Kelas selesai', 'Riwayat kelas yang pernah Anda ajar.'],
         ['Lokasi', 'Urutkan', 'Klik judul kolom untuk mengurutkan. Klik lagi untuk membalik urutannya.'],
         ['Buka kelas', 'Buka kelas', 'Melihat materi, peserta, dan forumnya. Klik di mana saja pada baris juga bisa.'],
+        ['Kalender', 'Kalender', 'Mengganti daftar menjadi kalender bulanan. Klik Daftar untuk kembali.'],
+      ] },
+      { title: 'Kalender mengajar', path: '/trainer/jadwal?tampilan=kalender', marks: [
+        ['Bulan ini', 'Ganti bulan', 'Panah kiri dan kanan mengganti bulan. Bulan ini kembali ke bulan sekarang.'],
+        ['Semua (', 'Saring', 'Pencarian, kategori, dan status juga berlaku di kalender.'],
+        ['Sedang berjalan', 'Warna status', 'Warna kelas mengikuti statusnya.'],
+        ['Inspeksi Keselamatan Kapal', 'Kelas', 'Bilahnya membentang dari tanggal mulai sampai selesai. Klik untuk membuka kelas.'],
       ] },
       { title: 'Materi kelas', path: '/trainer/kelas/k79', marks: [
         ['Chapter & Silabus', 'Materi', 'Klik satu chapter untuk membaca isinya.'],
@@ -913,7 +920,12 @@ const TRAINER = [
     shots: [{ title: 'Ulasan Peserta', path: '/trainer/ulasan', marks: [
       ['Rata-rata nilai Anda', 'Rata-rata nilai', 'Dari pertanyaan khusus tentang trainer.'],
       ['Jumlah penilaian', 'Jumlah penilaian', 'Berapa peserta yang sudah menilai Anda.'],
-      ['Komentar peserta', 'Komentar', 'Komentar per kelas. Bintangnya adalah nilai untuk kelas secara keseluruhan.'],
+    ] }, { title: 'Cari dan saring komentar', path: '/trainer/ulasan', scroll: 'Komentar peserta', marks: [
+      ['Cari komentar', 'Cari', 'Ketik kata yang ada di dalam komentar.'],
+      ['Kelas', 'Kelas', 'Tampilkan komentar dari satu kelas.'],
+      ['Saring nilai kelas', 'Nilai kelas', 'Tampilkan komentar dengan nilai tertentu, misalnya 3 – 3.9.'],
+      ['Periode ulasan', 'Periode', 'Pilih rentang tanggal. Ulasan dihitung per bulan, jadi seluruh bulan yang tersentuh ikut tampil.'],
+      ['Waktu', 'Urutkan', 'Klik Kelas, Waktu, atau Nilai kelas untuk mengurutkan. Awalnya terbaru di atas, 10 komentar per halaman.'],
     ] }],
     tips: ['Tanggal ulasan hanya menampilkan bulannya, supaya penulisnya tidak mudah ditebak.'],
   },
@@ -932,7 +944,7 @@ const TRAINER = [
       ['Batalkan pengajuan', 'Batalkan pengajuan', 'Bisa diklik selama belum diputuskan.'],
     ] }, { title: 'Ringkasan dan riwayat mengajar', path: '/trainer/profil', scroll: 'Total Jam Mengajar', marks: [
       ['Total Jam Mengajar', 'Ringkasan', 'Jam mengajar, jumlah kelas, sesi, dan rata-rata rating.'],
-      ['Cari kursus', 'Cari dan saring', 'Cari kelas atau pilih satu kategori.'],
+      ['Cari kursus', 'Cari dan saring', 'Cari kelas, atau saring menurut kategori, periode, dan rating. Semua saringan bisa dipakai bersamaan.'],
       ['Buka Detail', 'Buka Detail', 'Membuka materi, peserta, dan forum kelas itu.'],
     ] }],
   },
