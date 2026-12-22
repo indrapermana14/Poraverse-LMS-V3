@@ -1,10 +1,10 @@
 // Panel Trainer (catatan user 2026-12-22): Dashboard, Jadwal Mengajar, Ulasan Peserta, dan
 // Profil Saya. Hanya data trainer yang sedang masuk; detail kelas memakai TrainerClassPage.
 import { useEffect, useRef, useState } from 'react';
-import { Anchor, Badge, Box, Button, Group, Modal, Pagination, Paper, Select, SimpleGrid, Stack, Table, Text, Textarea, TextInput, UnstyledButton } from '@mantine/core';
-import { IconCalendarEvent, IconChevronRight, IconClock, IconMapPin, IconMessageCircle, IconPresentation, IconSearch, IconStar, IconStarFilled, IconUsers } from '@tabler/icons-react';
+import { Anchor, Box, Button, Group, Modal, Pagination, Paper, SegmentedControl, Select, SimpleGrid, Stack, Table, Text, Textarea, TextInput, UnstyledButton } from '@mantine/core';
+import { IconCalendarEvent, IconList, IconMessageCircle, IconPresentation, IconSearch, IconStar, IconStarFilled } from '@tabler/icons-react';
 import dayjs from 'dayjs';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useCurrentUser, useMyReviews, useScope, useTrainer, useUpdateMyTrainerProfile } from '@/data/hooks';
 import { formatMinutes } from '@/data/format';
 import { ABOUT_MAX } from '@/data/trainerAccountApi';
@@ -12,21 +12,15 @@ import { putVideo } from '@/data/videoStore';
 import PeriodPicker from '@/components/PeriodPicker';
 import SortHead, { sortRows, useSort } from '@/components/SortHead';
 import useHashScroll from '@/components/useHashScroll';
-import { EmptyState, PageHeader, PageLoader, SectionLabel, StatCard, Surface } from '@/components/ui';
-import { TrainerAvatar } from '../components/TrainerBits';
+import useWidth from '@/components/useWidth';
+import { EmptyState, PageHeader, PageLoader, StatCard, Surface } from '@/components/ui';
+import { ClassCard, PhaseBadges, TrainerAvatar } from '../components/TrainerBits';
 import { SkillRequestModal } from '../components/SkillRequest';
+import TeachingCalendar from '../components/TeachingCalendar';
 import TeachingCharts from '../components/TeachingCharts';
+import { bandOf, bandOptions, fit, inPeriod, PHASE, phaseOf } from '../filters';
 import { TrainerProfileView } from './TrainerProfile';
 
-const PHASE = {
-  Berjalan: { label: 'Sedang berjalan', color: 'teal', order: 0 },
-  Mandiri: { label: 'Belajar mandiri', color: 'grape', order: 1 },
-  'Akan datang': { label: 'Akan datang', color: 'blue', order: 2 },
-  Selesai: { label: 'Selesai', color: 'gray', order: 3 },
-  stopped: { label: 'Dibatalkan atau dihentikan', color: 'orange', order: 4 },
-};
-// Kelas batal, Freeze, atau diarsipkan tidak ikut dihitung sebagai kelas yang akan diajar.
-const phaseOf = (k) => (k.stopped && k.phase !== 'Selesai' ? 'stopped' : k.phase);
 // Berjalan dulu, lalu yang terdekat; yang selesai dari yang terbaru.
 const bySchedule = (a, b) =>
   PHASE[phaseOf(a)].order - PHASE[phaseOf(b)].order || (a.phase === 'Selesai' ? (b.startDate || '').localeCompare(a.startDate || '') : (a.startDate || '').localeCompare(b.startDate || ''));
@@ -36,69 +30,17 @@ function useMe() {
   return useTrainer(scope.trainerId);
 }
 
-function Fact({ icon: Icon, children }) {
+// Hanya bulannya, supaya penulis ulasan tidak mudah ditebak.
+const monthOf = (r) => (r.month ? dayjs(`${r.month}-01`).locale('id').format('MMMM YYYY') : '');
+
+function Stars({ value, size = 'sm' }) {
   return (
-    <Group spacing={6} noWrap>
-      <Icon size={15} color="#667085" style={{ flexShrink: 0 }} />
-      <Text size="sm" color="dimmed">
-        {children}
+    <Group spacing={4} noWrap>
+      <IconStarFilled size={size === 'xs' ? 13 : 14} style={{ color: '#F79009', flexShrink: 0 }} />
+      <Text size={size} weight={700}>
+        {value}
       </Text>
     </Group>
-  );
-}
-
-function PhaseBadges({ k, ...props }) {
-  const phase = phaseOf(k);
-  const p = PHASE[phase];
-  return (
-    <Group spacing={6} {...props}>
-      <Badge variant="light" color={p.color} sx={{ textTransform: 'none' }}>
-        {phase === 'stopped' ? k.stopped : p.label}
-      </Badge>
-      {k.stopped && phase !== 'stopped' && (
-        <Badge variant="outline" color="orange" sx={{ textTransform: 'none' }}>
-          {k.stopped}
-        </Badge>
-      )}
-      {!k.contentReady && !k.stopped && k.phase !== 'Selesai' && (
-        <Badge variant="outline" color="yellow" sx={{ textTransform: 'none' }}>
-          Materi belum siap
-        </Badge>
-      )}
-    </Group>
-  );
-}
-
-function ClassCard({ k }) {
-  const navigate = useNavigate();
-  return (
-    <UnstyledButton
-      onClick={() => navigate(`/trainer/kelas/${k.id}`)}
-      sx={{ border: '1px solid #E4E8EE', borderRadius: 14, padding: 16, background: '#fff', width: '100%', '&:hover': { borderColor: '#A8CDEC', background: '#FAFCFF' } }}
-    >
-      <Group position="apart" noWrap align="center">
-        <Box sx={{ minWidth: 0 }}>
-          <PhaseBadges k={k} mb={6} />
-          <Text weight={700} lineClamp={2}>
-            {k.courseTitle}
-          </Text>
-          <Text size="sm" color="dimmed" lineClamp={1}>
-            {k.name}
-          </Text>
-          <Group spacing="md" mt={8} sx={{ rowGap: 4 }}>
-            <Fact icon={IconCalendarEvent}>{k.when}</Fact>
-            <Fact icon={IconMapPin}>{k.location || '-'}</Fact>
-            <Fact icon={IconUsers}>{k.participants} peserta</Fact>
-            {k.minutes > 0 && (
-              <Fact icon={IconClock}>
-                {k.chapters} chapter · {formatMinutes(k.minutes)}
-              </Fact>
-            )}
-          </Group>
-        </Box>
-        <IconChevronRight size={20} color="#0B5FA5" style={{ flexShrink: 0 }} />
-      </Group>
-    </UnstyledButton>
   );
 }
 
@@ -109,16 +51,9 @@ function ReviewCard({ r }) {
         “{r.text}”
       </Text>
       <Group spacing={8} mt={8}>
-        {r.rating != null && (
-          <Group spacing={3} noWrap>
-            <IconStarFilled size={13} style={{ color: '#F79009' }} />
-            <Text size="xs" weight={700}>
-              {r.rating}
-            </Text>
-          </Group>
-        )}
+        {r.rating != null && <Stars value={r.rating} size="xs" />}
         <Text size="xs" color="dimmed">
-          {r.classId ? [r.courseTitle, r.className, r.month && dayjs(`${r.month}-01`).locale('id').format('MMMM YYYY')].filter(Boolean).join(' · ') : 'Kelas sebelumnya'}
+          {r.classId ? [r.courseTitle, r.className, monthOf(r)].filter(Boolean).join(' · ') : 'Kelas sebelumnya'}
         </Text>
       </Group>
     </Paper>
@@ -155,16 +90,16 @@ export function TrainerHome() {
       <TeachingCharts trainer={t} />
       <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)', gap: 20, alignItems: 'start', '@media (max-width: 1000px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
         <Surface>
-          <Group position="apart" mb="md">
+          <Group position="apart" mb="md" noWrap align="flex-start">
             <Text weight={700}>Kelas berjalan dan akan datang</Text>
-            <Anchor size="sm" component="button" onClick={() => navigate('/trainer/jadwal')}>
+            <Anchor size="sm" component="button" sx={{ flexShrink: 0 }} onClick={() => navigate('/trainer/jadwal')}>
               Lihat semua
             </Anchor>
           </Group>
           {active.length ? (
             <Stack spacing="sm">
               {active.slice(0, 4).map((k) => (
-                <ClassCard key={k.id} k={k} />
+                <ClassCard key={k.id} k={k} onOpen={() => navigate(`/trainer/kelas/${k.id}`)} />
               ))}
             </Stack>
           ) : (
@@ -195,6 +130,20 @@ export function TrainerHome() {
 
 // ---------- Jadwal mengajar ----------
 const PER_PAGE = 10;
+
+function Pager({ total, unit, page, onChange }) {
+  const pages = Math.ceil(total / PER_PAGE);
+  if (pages < 2) return null;
+  return (
+    <Group position="apart" p="md">
+      <Text size="sm" color="dimmed">
+        {(page - 1) * PER_PAGE + 1}–{Math.min(page * PER_PAGE, total)} dari {total} {unit}
+      </Text>
+      <Pagination size="sm" total={pages} page={page} onChange={onChange} />
+    </Group>
+  );
+}
+
 // Diurutkan menurut kolom; nilai null selalu di bawah. Urutan awal: bySchedule.
 const COLUMNS = [
   ['course', 'Kelas', (k) => `${k.courseTitle} ${k.name}`],
@@ -210,12 +159,24 @@ function ScheduleTable({ rows, resetKey }) {
   const [sort, toggle] = useSort();
   const [page, setPage] = useState(1);
   useEffect(() => setPage(1), [resetKey]);
-  const pages = Math.ceil(rows.length / PER_PAGE);
   const open = (k) => navigate(`/trainer/kelas/${k.id}`);
+  const [ref, width] = useWidth();
+  const compact = width > 0 && width < 1036; // lokasi pindah ke bawah nama kelas
+  if (width > 0 && width < 890)
+    return (
+      <Box ref={ref}>
+        <Stack spacing="sm">
+          {[...rows].sort(bySchedule).slice((page - 1) * PER_PAGE, page * PER_PAGE).map((k) => (
+            <ClassCard key={k.id} k={k} onOpen={open} />
+          ))}
+        </Stack>
+        <Pager total={rows.length} unit="kelas" page={page} onChange={setPage} />
+      </Box>
+    );
   return (
     <Surface p={0} sx={{ overflow: 'hidden' }}>
-      <Box sx={{ overflowX: 'auto' }}>
-        <Table verticalSpacing={12} horizontalSpacing={16} highlightOnHover sx={{ minWidth: 980, '& tbody tr': { cursor: 'pointer' }, '& tbody tr td:first-of-type:not(#x)': { minWidth: '240px !important' }, '& tbody tr td:nth-of-type(3)': { minWidth: 200 }, '& tbody tr td:nth-of-type(4)': { minWidth: '0 !important' } }}>
+      <Box ref={ref} sx={{ overflowX: 'auto' }}>
+        <Table verticalSpacing={12} horizontalSpacing={16} highlightOnHover sx={{ '& tbody tr': { cursor: 'pointer' }, '& tbody tr td:not(#x)': { minWidth: '0 !important' }, '& tbody tr td:first-of-type:not(#x)': { minWidth: '220px !important', width: 'auto !important' }, ...(compact ? { '& th:nth-of-type(3), & td:nth-of-type(3)': { display: 'none' } } : {}) }}>
           <thead>
             <tr>
               <SortHead
@@ -241,11 +202,9 @@ function ScheduleTable({ rows, resetKey }) {
                     <Text size="xs" color="dimmed" lineClamp={1}>
                       {k.name}
                     </Text>
-                    {k.category && (
-                      <Text size="xs" color="dimmed" lineClamp={1}>
-                        {k.category}
-                      </Text>
-                    )}
+                    <Text size="xs" color="dimmed" lineClamp={1} title={(compact && k.location) || undefined}>
+                      {[k.category, compact && k.location].filter(Boolean).join(' · ')}
+                    </Text>
                   </td>
                   <td>
                     <Text size="sm" sx={{ whiteSpace: 'nowrap' }}>{k.when}</Text>
@@ -261,7 +220,7 @@ function ScheduleTable({ rows, resetKey }) {
                   <td>
                     <Text size="sm">{k.minutes > 0 ? `${k.chapters} chapter` : '-'}</Text>
                     {k.minutes > 0 && (
-                      <Text size="xs" color="dimmed">
+                      <Text size="xs" color="dimmed" sx={{ whiteSpace: 'nowrap' }}>
                         {formatMinutes(k.minutes)}
                       </Text>
                     )}
@@ -287,46 +246,65 @@ function ScheduleTable({ rows, resetKey }) {
           </tbody>
         </Table>
       </Box>
-      {pages > 1 && (
-        <Group position="apart" p="md">
-          <Text size="sm" color="dimmed">
-            {(page - 1) * PER_PAGE + 1}–{Math.min(page * PER_PAGE, rows.length)} dari {rows.length} kelas
-          </Text>
-          <Pagination size="sm" total={pages} page={page} onChange={setPage} />
-        </Group>
-      )}
+      <Pager total={rows.length} unit="kelas" page={page} onChange={setPage} />
     </Surface>
   );
 }
 
 // Kelas yang jadwalnya beririsan dengan periode. Tanpa tanggal selesai (atau belajar mandiri
 // tanpa tanggal) berarti masih berjalan pada periode mana pun sejak dimulai.
-const inPeriod = (k, [from, to]) => {
-  if (!from || !to) return true;
-  return (k.noEndDate || !k.endDate || k.endDate >= dayjs(from).format('YYYY-MM-DD')) && (!k.startDate || k.startDate <= dayjs(to).format('YYYY-MM-DD'));
-};
 const EMPTY_FILTER = { q: '', category: null, range: [null, null], phase: 'all' };
-const fullOnPhone = { '@media (max-width: 576px)': { width: '100%' } };
+const fullOnPhone = { '@media (max-width: 576px)': { flex: '1 1 100%' } };
 
 export function TeachingSchedule() {
   const { data: t, isLoading, error } = useMe();
+  const navigate = useNavigate();
   const [f, setF] = useState(EMPTY_FILTER);
   const patch = (p) => setF((x) => ({ ...x, ...p }));
+  // Tampilan dan bulannya ada di alamat, supaya tidak hilang setelah membuka kelas.
+  const [params, setParams] = useSearchParams();
+  const calendar = params.get('tampilan') === 'kalender';
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.get('bulan')) ? params.get('bulan') : dayjs().format('YYYY-MM');
+  const openMonth = (bulan) => setParams({ tampilan: 'kalender', bulan }, { replace: true });
+  // Di kalender, periodenya adalah bulan yang dibuka.
+  const range = calendar ? EMPTY_FILTER.range : f.range;
   if (isLoading) return <PageLoader />;
   if (error || !t) return <Failed error={error} />;
   const rows = [...t.classes].sort(bySchedule);
   const categories = [...new Set(rows.map((k) => k.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id'));
   const q = f.q.trim().toLowerCase();
-  const matched = rows.filter((k) => (!q || `${k.courseTitle} ${k.name}`.toLowerCase().includes(q)) && (!f.category || k.category === f.category) && inPeriod(k, f.range));
+  const matched = rows.filter((k) => (!q || `${k.courseTitle} ${k.name}`.toLowerCase().includes(q)) && (!f.category || k.category === f.category) && inPeriod(k, range));
   // Tombol status mengikuti semua kelas trainer; angkanya mengikuti saringan lain.
   const statuses = [['all', 'Semua'], ...Object.entries(PHASE).filter(([key]) => rows.some((k) => phaseOf(k) === key)).map(([key, p]) => [key, p.label])];
   const ofStatus = (key) => (key === 'all' ? matched : matched.filter((k) => phaseOf(k) === key));
   const current = statuses.some(([key]) => key === f.phase) ? f.phase : 'all';
   const shown = ofStatus(current);
-  const filtered = !!q || !!f.category || !!f.range[0] || current !== 'all';
+  const filtered = !!q || !!f.category || !!range[0] || current !== 'all';
   return (
     <>
-      <PageHeader title="Jadwal Mengajar" subtitle="Klik baris kelas untuk melihat materi, peserta, dan progres belajarnya." />
+      <PageHeader
+        title="Jadwal Mengajar"
+        subtitle={calendar ? 'Klik tanggal untuk melihat kelas di hari itu dan membukanya.' : 'Klik kelas untuk melihat materi, peserta, dan progres belajarnya.'}
+        actions={
+          rows.length > 0 && (
+            <SegmentedControl
+              aria-label="Tampilan jadwal"
+              sx={{ '@media (max-width: 576px)': { flex: 1 } }}
+              value={calendar ? 'kalender' : 'daftar'}
+              onChange={(v) => setParams(v === 'kalender' ? { tampilan: v } : {}, { replace: true })}
+              data={[['daftar', 'Daftar', IconList], ['kalender', 'Kalender', IconCalendarEvent]].map(([value, text, Icon]) => ({
+                value,
+                label: (
+                  <Group spacing={6} noWrap position="center">
+                    <Icon size={16} />
+                    <span>{text}</span>
+                  </Group>
+                ),
+              }))}
+            />
+          )
+        }
+      />
       {rows.length === 0 ? (
         <Surface>
           <EmptyState icon={<IconPresentation size={28} />} title="Anda belum ditugaskan ke kelas" body="Kelas muncul di sini setelah Vendor, Subcon, atau Admin Corpu memilih Anda sebagai trainer." />
@@ -334,14 +312,9 @@ export function TeachingSchedule() {
       ) : (
         <>
           <Group spacing="sm" mb="sm">
-            <TextInput aria-label="Cari kelas" placeholder="Cari nama kursus atau kelas" icon={<IconSearch size={16} />} value={f.q} onChange={(e) => patch({ q: e.currentTarget.value })} sx={{ flex: '1 1 240px', maxWidth: 380, '@media (max-width: 576px)': { flex: '1 1 100%', maxWidth: 'none' } }} />
-            <Select aria-label="Kategori" placeholder="Semua kategori" data={categories} value={f.category} onChange={(category) => patch({ category })} clearable sx={{ width: 230, ...fullOnPhone }} />
-            <PeriodPicker aria-label="Periode jadwal" title="Kelas yang jadwalnya masuk dalam periode ini" placeholder="Semua periode" value={f.range} onChange={(range) => patch({ range })} clearable sx={{ width: 250, ...fullOnPhone }} />
-            {filtered && (
-              <Button variant="subtle" onClick={() => setF(EMPTY_FILTER)}>
-                Hapus filter
-              </Button>
-            )}
+            <TextInput aria-label="Cari kelas" placeholder="Cari nama kursus atau kelas" icon={<IconSearch size={16} />} value={f.q} onChange={(e) => patch({ q: e.currentTarget.value })} sx={{ flex: '1.4 1 240px', ...fullOnPhone }} />
+            <Select aria-label="Kategori" placeholder="Semua kategori" data={categories} value={f.category} onChange={(category) => patch({ category })} clearable sx={{ flex: '1 1 180px', ...fullOnPhone }} />
+            {!calendar && <PeriodPicker aria-label="Periode jadwal" title="Kelas yang jadwalnya masuk dalam periode ini" placeholder="Semua periode" value={f.range} onChange={(range) => patch({ range })} clearable sx={{ flex: '1 1 230px', ...fullOnPhone }} />}
           </Group>
           <Group spacing="xs" mb="md" role="group" aria-label="Status kelas">
             {statuses.map(([key, label]) => (
@@ -349,12 +322,19 @@ export function TeachingSchedule() {
                 {label} ({ofStatus(key).length})
               </Button>
             ))}
+            {filtered && (
+              <Button size="sm" variant="subtle" ml="auto" onClick={() => setF(EMPTY_FILTER)}>
+                Hapus filter
+              </Button>
+            )}
           </Group>
-          {shown.length ? (
+          {shown.length && calendar ? (
+            <TeachingCalendar rows={shown} month={month} onMonth={openMonth} onClass={(k) => navigate(`/trainer/kelas/${k.id}`, { state: { back: `/trainer/jadwal?tampilan=kalender&bulan=${month}` } })} />
+          ) : shown.length ? (
             <ScheduleTable rows={shown} resetKey={JSON.stringify(f)} />
           ) : (
             <Surface>
-              <EmptyState icon={<IconSearch size={28} />} title="Tidak ada kelas yang cocok" body="Ubah kata pencarian, kategori, periode, atau statusnya." />
+              <EmptyState icon={<IconSearch size={28} />} title="Tidak ada kelas yang cocok" body={`Ubah kata pencarian, kategori, ${calendar ? '' : 'periode, '}atau statusnya.`} />
             </Surface>
           )}
         </>
@@ -364,6 +344,144 @@ export function TeachingSchedule() {
 }
 
 // ---------- Ulasan peserta ----------
+const PHONE = '@media (max-width: 700px)';
+const NOT_PHONE = '@media (min-width: 701px)';
+const REVIEW_COLUMNS = [
+  ['class', 'Kelas', (r) => (r.classId ? `${r.courseTitle} ${r.className}` : null)],
+  ['month', 'Waktu', (r) => r.month || null],
+  ['rating', 'Nilai kelas', (r) => r.rating ?? null],
+];
+const RATED_COLUMNS = [
+  ['when', 'Jadwal', (k) => k.startDate || null],
+  ['rating', 'Nilai Anda', (k) => k.rating],
+];
+
+// Kolom pertama teks panjang, kolom terakhir nilainya. Di HP kolom di antaranya
+// disembunyikan; isinya ditulis di bawah kolom pertama (note). filters: isian saringan di
+// atas tabel; resetKey berubah saat saringan berubah supaya kembali ke halaman 1.
+function RatingTable({ title, desc, first, columns, rows, unit, main, note, cells, filters, onClear, resetKey }) {
+  const [sort, toggle] = useSort();
+  const [page, setPage] = useState(1);
+  useEffect(() => setPage(1), [resetKey]);
+  return (
+    <Surface p={0} mb="lg" sx={{ overflow: 'hidden' }}>
+      <Box p="md" pb="sm">
+        <Group position="apart" noWrap align="flex-start">
+          <Box>
+            <Text weight={700}>{title}</Text>
+            <Text size="xs" color="dimmed">
+              {desc}
+            </Text>
+          </Box>
+          {onClear && (
+            <Button size="xs" variant="subtle" onClick={onClear} sx={{ flexShrink: 0 }}>
+              Hapus filter
+            </Button>
+          )}
+        </Group>
+        {filters}
+      </Box>
+      <Table
+        verticalSpacing={12}
+        horizontalSpacing={16}
+        sx={{
+          '& tbody tr td:not(#x)': { minWidth: '0 !important' },
+          '& tbody tr td:first-of-type:not(#x)': { width: 'auto !important' },
+          '& th:last-of-type, & td:last-of-type': { width: 140 },
+          [PHONE]: { '& th:not(:first-of-type):not(:last-of-type), & td:not(:first-of-type):not(:last-of-type)': { display: 'none' } },
+        }}
+      >
+        <thead>
+          <tr>
+            <th>{first}</th>
+            <SortHead
+              columns={columns}
+              sort={sort}
+              onToggle={(key) => {
+                toggle(key);
+                setPage(1);
+              }}
+            />
+          </tr>
+        </thead>
+        <tbody>
+          {sortRows(rows, columns, sort)
+            .slice((page - 1) * PER_PAGE, page * PER_PAGE)
+            .map((r) => (
+              <tr key={r.id}>
+                <td>
+                  {main(r)}
+                  <Text size="xs" color="dimmed" mt={4} sx={{ [NOT_PHONE]: { display: 'none' } }}>
+                    {note(r)}
+                  </Text>
+                </td>
+                {cells(r).map((cell, i) => (
+                  <td key={columns[i][0]}>{cell}</td>
+                ))}
+                <td>{r.rating != null ? <Stars value={r.rating} /> : <Text size="sm">-</Text>}</td>
+              </tr>
+            ))}
+        </tbody>
+      </Table>
+      {!rows.length && <EmptyState icon={<IconSearch size={28} />} title={`Tidak ada ${unit} yang cocok`} body="Ubah kata pencarian atau filternya." />}
+      <Pager total={rows.length} unit={unit} page={page} onChange={setPage} />
+    </Surface>
+  );
+}
+
+const ClassName = ({ course, name }) => (
+  <>
+    <Text size="sm" weight={600} lineClamp={2}>
+      {course}
+    </Text>
+    <Text size="xs" color="dimmed" lineClamp={1}>
+      {name}
+    </Text>
+  </>
+);
+
+// Nilai kelas bisa pecahan (rata-rata beberapa pertanyaan), jadi disaring per rentang.
+const classKey = (r) => r.classId || 'before';
+// Ulasan hanya menyimpan bulannya, jadi periode mencakup setiap bulan yang disentuhnya.
+const inMonths = (r, [from, to]) => !from || !to || (!!r.month && r.month >= dayjs(from).format('YYYY-MM') && r.month <= dayjs(to).format('YYYY-MM'));
+const EMPTY_REVIEW_FILTER = { q: '', cls: null, band: null, range: [null, null] };
+
+function CommentTable({ rows }) {
+  const [f, setF] = useState(EMPTY_REVIEW_FILTER);
+  const patch = (p) => setF((x) => ({ ...x, ...p }));
+  const classes = [...new Map(rows.map((r) => [classKey(r), r.classId ? `${r.courseTitle} · ${r.className}` : 'Kelas sebelumnya']))].map(([value, label]) => ({ value, label }));
+  const bands = bandOptions(rows);
+  const q = f.q.trim().toLowerCase();
+  const shown = rows.filter((r) => (!q || r.text.toLowerCase().includes(q)) && (!f.cls || classKey(r) === f.cls) && (!f.band || bandOf(r) === f.band) && inMonths(r, f.range));
+  const filtered = !!q || !!f.cls || !!f.band || !!f.range[0];
+  return (
+    <RatingTable
+      title="Komentar peserta"
+      desc="Nilai pada komentar adalah nilai peserta untuk kelas secara keseluruhan. Periode dihitung per bulan."
+      first="Komentar"
+      columns={REVIEW_COLUMNS}
+      rows={shown}
+      unit="komentar"
+      resetKey={JSON.stringify(f)}
+      onClear={filtered && (() => setF(EMPTY_REVIEW_FILTER))}
+      filters={
+        <Group spacing={10} mt="md">
+          <TextInput aria-label="Cari komentar" placeholder="Cari isi komentar" icon={<IconSearch size={16} />} value={f.q} onChange={(e) => patch({ q: e.currentTarget.value })} sx={fit(210)} />
+          <Select aria-label="Kelas" placeholder="Semua kelas" data={classes} value={f.cls} onChange={(cls) => patch({ cls })} clearable sx={fit(260)} />
+          <Select aria-label="Saring nilai kelas" placeholder="Semua nilai" data={bands} value={f.band} onChange={(band) => patch({ band })} clearable sx={fit(130)} />
+          <PeriodPicker aria-label="Periode ulasan" title="Ulasan dari bulan-bulan dalam periode ini" placeholder="Semua periode" value={f.range} onChange={(range) => patch({ range })} clearable sx={fit(240)} />
+        </Group>
+      }
+      main={(r) => <Text size="sm">{r.text}</Text>}
+      note={(r) => (r.classId ? [r.courseTitle, r.className, monthOf(r)].filter(Boolean).join(' · ') : 'Kelas sebelumnya')}
+      cells={(r) => [
+        r.classId ? <ClassName course={r.courseTitle} name={r.className} /> : <Text size="sm" color="dimmed">Kelas sebelumnya</Text>,
+        <Text size="sm" sx={{ whiteSpace: 'nowrap' }}>{monthOf(r) || '-'}</Text>,
+      ]}
+    />
+  );
+}
+
 export function TrainerReviews() {
   const { data: t, isLoading, error } = useMe();
   const reviews = useMyReviews();
@@ -380,45 +498,26 @@ export function TrainerReviews() {
         <StatCard label="Ulasan tertulis" value={rows.length} foot="Komentar dari evaluasi kelas" color="blue" />
       </SimpleGrid>
       {rated.length > 0 && (
-        <Surface mb="lg">
-          <SectionLabel>Nilai Anda per kelas</SectionLabel>
-          <Stack spacing={8}>
-            {rated.map((k) => (
-              <Group key={k.id} position="apart" noWrap>
-                <Box sx={{ minWidth: 0 }}>
-                  <Text size="sm" weight={600} lineClamp={1}>
-                    {k.courseTitle}
-                  </Text>
-                  <Text size="xs" color="dimmed" lineClamp={1}>
-                    {k.name}
-                  </Text>
-                </Box>
-                <Group spacing={4} noWrap>
-                  <IconStarFilled size={14} style={{ color: '#F79009' }} />
-                  <Text size="sm" weight={700}>
-                    {k.rating}
-                  </Text>
-                </Group>
-              </Group>
-            ))}
-          </Stack>
+        <RatingTable
+          title="Nilai Anda per kelas"
+          desc="Rata-rata nilai peserta khusus untuk Anda sebagai trainer."
+          first="Kelas"
+          columns={RATED_COLUMNS}
+          rows={rated}
+          unit="kelas"
+          main={(k) => <ClassName course={k.courseTitle} name={k.name} />}
+          note={(k) => k.when}
+          cells={(k) => [<Text size="sm">{k.when}</Text>]}
+        />
+      )}
+      {rows.length ? (
+        <CommentTable rows={rows} />
+      ) : (
+        <Surface>
+          <Text weight={700}>Komentar peserta</Text>
+          <EmptyState icon={<IconMessageCircle size={28} />} title="Belum ada ulasan" body="Ulasan muncul setelah peserta mengisi evaluasi kelas." />
         </Surface>
       )}
-      <Surface>
-        <Text weight={700}>Komentar peserta</Text>
-        <Text size="xs" color="dimmed" mb="md">
-          Angka bintang pada komentar adalah nilai peserta untuk kelas secara keseluruhan.
-        </Text>
-        {rows.length ? (
-          <Stack spacing="sm">
-            {rows.map((r) => (
-              <ReviewCard key={r.id} r={r} />
-            ))}
-          </Stack>
-        ) : (
-          <EmptyState icon={<IconMessageCircle size={28} />} title="Belum ada ulasan" body="Ulasan muncul setelah peserta mengisi evaluasi kelas." />
-        )}
-      </Surface>
     </>
   );
 }

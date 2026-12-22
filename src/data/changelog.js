@@ -6,6 +6,14 @@
 // Tampilan versi lama: src/data/snapshots.js (npm run snapshots).
 export const CHANGELOG = [
   {
+    version: '1.33.1',
+    date: '2026-12-16',
+    title: 'Pengajuan contoh di Antrean Review bisa disetujui lagi',
+    changes: [
+      { type: 'perbaikan', text: 'Tombol Setujui dan terbitkan di Antrean Review kembali aktif untuk tiga pengajuan contoh yang menunggu review. Sebelumnya terkunci karena kelasnya belum punya Tanggal penjualan ditutup dan satu kelas sudah melewati tanggal mulainya. Tanggal kelas contoh ini kini menyesuaikan hari ini selama masih menunggu review.' },
+    ],
+  },
+  {
     version: '1.33.0',
     date: '2026-12-15',
     title: 'Wallet satu per pemilik, anggaran tahun berjalan, dan analitik pemanfaatan Individual Wallet',

@@ -39,7 +39,11 @@ export function PageHeader({ title, subtitle, actions }) {
           </Text>
         )}
       </Box>
-      {actions && <Group spacing="sm">{actions}</Group>}
+      {actions && (
+        <Group spacing="sm" sx={{ '@media (max-width: 576px)': { width: '100%' } }}>
+          {actions}
+        </Group>
+      )}
     </Group>
   );
 }

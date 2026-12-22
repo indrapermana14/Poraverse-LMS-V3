@@ -176,10 +176,11 @@ export function eval3Rows(db, today = dayjs().format('YYYY-MM-DD')) {
 // Penilaian contoh untuk peserta pelengkap (classParticipants) yang sudah selesai:
 // tetap sama setiap dibuka dan selalu bertanda contoh. Tidak masuk Tim Saya maupun pengingat.
 export function sampleEval3Rows(k, course, participants, rnd, today = dayjs().format('YYYY-MM-DD')) {
-  if (!isEval3Class(k)) return [];
+  // Hanya kelas yang sudah berakhir: contoh di kelas berjalan tidak membanjiri dashboard Evaluasi Level 3.
+  if (!isEval3Class(k) || (k.endDate || k.startDate || '') > today) return [];
   const questions = evalQuestionsOf(k);
   return participants
-    .filter((p) => p.sample && p.status === 'COMPLETED' && p.completedAt && p.completedAt <= today)
+    .filter((p) => p.sample && p.status === 'COMPLETED' && p.completedAt)
     .flatMap((p) =>
       Array.from({ length: Number(k.evalStages) }, (_, i) => {
         const stage = i + 1;

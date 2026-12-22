@@ -1,6 +1,6 @@
 import { richPlain } from '@/data/richText';
-import { useEffect, useState } from 'react';
-import { ActionIcon, Avatar, Badge, Box, Button, Chip, Group, Modal, SegmentedControl, Pagination, Paper, Progress, SimpleGrid, Stack, Table, Tabs, Text, Textarea, ThemeIcon, UnstyledButton } from '@mantine/core';
+import { useEffect, useRef, useState } from 'react';
+import { ActionIcon, Avatar, Badge, Box, Button, Group, Modal, SegmentedControl, Pagination, Paper, Progress, Select, SimpleGrid, Stack, Table, Tabs, Text, Textarea, ThemeIcon, UnstyledButton } from '@mantine/core';
 import { IconArrowLeft, IconBell, IconBook, IconCheck, IconChevronRight, IconClock, IconDownload, IconSend, IconStarFilled, IconUser, IconX } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { Crumbs } from '../components/TrainerBits';
@@ -9,6 +9,7 @@ import { useRemindParticipant, useScope, useTrainerClass } from '@/data/hooks';
 import { CHAPTER_TYPES } from '@/data/rules';
 import { formatDate, formatDateRange, formatDateTime, formatMinutes, initials } from '@/data/format';
 import { downloadExcel } from '@/components/download';
+import useWidth from '@/components/useWidth';
 import Eval3Results from '@/modules/eval3/Eval3Results';
 import ParticipantManager from '@/modules/classops/ParticipantManager';
 import AttendancePanel, { confirmLeaveAttendance } from '@/modules/classops/AttendancePanel';
@@ -40,7 +41,7 @@ export default function TrainerClassPage() {
   const root = `/${useLocation().pathname.split('/')[1]}`;
   const { data, isLoading, error } = useTrainerClass(id, classId);
   // Notifikasi balasan forum membuka tab Forum lewat ?tab=forum.
-  const { search } = useLocation();
+  const { search, state } = useLocation();
   const [tab, setTab] = useState(LINK_TABS[search] || 'silabus');
   useEffect(() => {
     if (LINK_TABS[search]) setTab(LINK_TABS[search]);
@@ -50,8 +51,19 @@ export default function TrainerClassPage() {
   const [entity, setEntity] = useState('all');
   const [person, setPerson] = useState(null);
   const [page, setPage] = useState(1);
+  // Daftar peserta mengikuti lebar tempatnya: tabel penuh, tabel ringkas, atau kartu.
+  const [listRef, width] = useWidth();
+  const compact = width > 0 && width < 990;
+  const cards = width > 0 && width < 730;
+  // Tab digeser ke samping di layar sempit; tab yang terbuka selalu terlihat.
+  const tabList = useRef(null);
+  useEffect(() => {
+    const el = tabList.current?.querySelector('[data-active]');
+    if (el) tabList.current.scrollLeft = el.offsetLeft - 24;
+  }, [tab, !!data]); // eslint-disable-line react-hooks/exhaustive-deps
   const base = self ? `/trainer/kelas/${classId}` : `${root}/trainer/${id}/kelas/${classId}`;
-  const back = () => navigate(self ? '/trainer/jadwal' : `${root}/trainer/${id}`);
+  // Dari kalender, kembali ke kalender di bulan yang sama.
+  const back = () => navigate(self ? state?.back || '/trainer/jadwal' : `${root}/trainer/${id}`);
   if (isLoading) return <PageLoader />;
   if (error || !data) {
     return (
@@ -136,7 +148,7 @@ export default function TrainerClassPage() {
 
       {/* Tab baru cukup ditambah di daftar ini dan diberi blok `tab === '...'` di bawah. */}
       <Tabs value={tab} onTabChange={(v) => confirmLeaveAttendance(attDirty) && setTab(v)} mb="lg">
-        <Tabs.List>
+        <Tabs.List ref={tabList} sx={{ position: 'relative', flexWrap: 'nowrap', overflowX: 'auto', overflowY: 'hidden', borderBottom: 'none', boxShadow: 'inset 0 -2px 0 #DEE2E6', scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' }, '& > button': { flexShrink: 0, marginBottom: 0 } }}>
           <Tabs.Tab value="silabus">Chapter & Silabus Materi ({chapters.length})</Tabs.Tab>
           <Tabs.Tab value="peserta">List Peserta & Progress ({participants.length})</Tabs.Tab>
           {!self && <Tabs.Tab value="absensi">Absensi</Tabs.Tab>}
@@ -190,11 +202,11 @@ export default function TrainerClassPage() {
                         <Text size="xs" color="dimmed" weight={600}>
                           Chapter {i + 1}
                         </Text>
-                        <Text weight={700} lineClamp={1}>
+                        <Text weight={700} lineClamp={2}>
                           {c.title}
                         </Text>
-                        <Group spacing={6} mt={2}>
-                          <IconClock size={13} color="#667085" />
+                        <Group spacing={6} mt={2} noWrap align="flex-start">
+                          <IconClock size={13} color="#667085" style={{ flexShrink: 0, marginTop: 3 }} />
                           <Text size="xs" color="dimmed">
                             {hms(c.minutes)} • {cls.startDate ? formatDateRange(cls.startDate, cls.noEndDate ? null : cls.endDate) : 'Mandiri'} • Tipe: {CHAPTER_TYPES[c.type]?.label || c.type}
                           </Text>
@@ -202,7 +214,7 @@ export default function TrainerClassPage() {
                       </Box>
                     </Group>
                     <Group spacing={4} noWrap sx={{ color: '#0B5FA5', flexShrink: 0 }}>
-                      <Text size="sm" weight={600} color="pelindo">
+                      <Text size="sm" weight={600} color="pelindo" sx={{ '@media (max-width: 576px)': { display: 'none' } }}>
                         Buka Chapter
                       </Text>
                       <IconChevronRight size={16} />
@@ -218,23 +230,20 @@ export default function TrainerClassPage() {
       {tab === 'peserta' && (
         <Surface p={0} sx={{ overflow: 'hidden' }}>
           <Group position="apart" p="md">
-            <Chip.Group
-              value={entity}
+            <Select
+              aria-label="Entitas"
+              placeholder="Semua entitas"
+              data={entities}
+              value={entity === 'all' ? null : entity}
               onChange={(v) => {
-                setEntity(v);
+                setEntity(v || 'all');
                 setPage(1);
               }}
-              spacing={6}
-            >
-              <Chip value="all" size="sm">
-                Semua entitas
-              </Chip>
-              {entities.map((e) => (
-                <Chip key={e} value={e} size="sm">
-                  {e}
-                </Chip>
-              ))}
-            </Chip.Group>
+              clearable
+              searchable={entities.length > 8}
+              nothingFound="Tidak ditemukan"
+              sx={{ width: 320, maxWidth: '100%', '@media (max-width: 576px)': { width: '100%' } }}
+            />
             {!self && (
               <Button size="xs" variant="default" leftIcon={<IconDownload size={14} />} onClick={exportXls} disabled={!shown.length}>
                 Export Excel
@@ -244,8 +253,37 @@ export default function TrainerClassPage() {
           {shown.length === 0 ? (
             <EmptyState title="Belum ada peserta" />
           ) : (
-            <Box sx={{ overflowX: 'auto' }}>
-              <Table verticalSpacing={10} horizontalSpacing={18} highlightOnHover sx={{ '& td:not(:first-of-type)': { minWidth: '0 !important' } }}>
+            <Box ref={listRef} sx={{ overflowX: 'auto' }}>
+              {cards && (
+                <Stack spacing="sm" px="md" pb="md">
+                  {shown.slice((current - 1) * PER_PAGE, current * PER_PAGE).map((p) => (
+                    <UnstyledButton key={p.id} onClick={() => setPerson(p)} aria-label={`Detail peserta ${p.name}`} sx={{ border: '1px solid #E4E8EE', borderRadius: 12, padding: 12, '&:hover': { borderColor: '#A8CDEC', background: '#FAFCFF' } }}>
+                      <Group position="apart" noWrap align="flex-start">
+                        <Box sx={{ minWidth: 0 }}>
+                          <Text size="sm" weight={600}>
+                            {p.name}
+                          </Text>
+                          <Text size="xs" color="dimmed">
+                            {[p.nipp, p.entityName].filter(Boolean).join(' · ')}
+                          </Text>
+                        </Box>
+                        <Badge size="sm" variant="light" color={STATUS[stepOf(p)]?.color || 'gray'} sx={{ textTransform: 'none', flexShrink: 0 }}>
+                          {STATUS[stepOf(p)]?.label || p.status}
+                        </Badge>
+                      </Group>
+                      <Group spacing={8} noWrap mt={10}>
+                        <Progress value={p.progress} sx={{ flex: 1 }} />
+                        <Text size="xs">{p.progress}%</Text>
+                        <Text size="xs" weight={600}>
+                          Nilai {p.postTest ?? '-'}
+                        </Text>
+                        <IconChevronRight size={16} color="#0B5FA5" />
+                      </Group>
+                    </UnstyledButton>
+                  ))}
+                </Stack>
+              )}
+              {!cards && <Table verticalSpacing={10} horizontalSpacing={18} highlightOnHover sx={{ '& td:not(:first-of-type)': { minWidth: '0 !important' }, ...(compact ? { '& th:nth-of-type(2), & th:nth-of-type(3), & td:nth-of-type(2), & td:nth-of-type(3)': { display: 'none' } } : {}) }}>
                 <thead>
                   <tr>
                     <th>Peserta</th>
@@ -265,7 +303,7 @@ export default function TrainerClassPage() {
                           {p.name}
                         </Text>
                         <Text size="xs" color="dimmed">
-                          Peserta aktif
+                          {compact ? [p.nipp, p.entityName].filter(Boolean).join(' · ') : 'Peserta aktif'}
                         </Text>
                       </td>
                       <td>
@@ -298,7 +336,7 @@ export default function TrainerClassPage() {
                     </tr>
                   ))}
                 </tbody>
-              </Table>
+              </Table>}
             </Box>
           )}
           {pages > 1 && (

@@ -11,6 +11,7 @@ project: rebuild-lms-v2
 
 - **Sedang dikerjakan:** catatan user setelah demo, 4 fase ([[2026-11-18-catatan-user-dan-fase-1]]). Fase 1–4 selesai (Fase 4: [[2026-11-19-fase-4-master-vendor-dan-subcon]]).
 - **Langkah berikutnya:**
+  - BA POC (`docs/ba-poc/`, Word + PDF, 151 halaman) memuat Manajemen Wallet sampai Entitas Wallet tanpa batas anggaran (PoC-WL-01 s.d. WL-04). **Belum** memuat top up IW dua tahap (2026-12-16), dan bagian wallet di luar bab 2.9/3.9 (diagram 1.2.6 dan 1.2.8, metode pembayaran Entitas Wallet di form kelas, persetujuan pendaftaran kelas EW, tab Tim Saya) belum diperbarui; user memilih "cukup dulu". Dokumen CR (`docs/cr/`) tidak diubah.
   - Top up Individual Wallet dua tahap (DH/GH atau atasan, lalu Admin Corpu Pusat atau entitas) selesai dalam 1.33.0 ([[2026-12-16-top-up-iw-dua-tahap]]), **belum di-commit**. Dikonfirmasi user: Admin Corpu Pusat boleh memutuskan top up anak perusahaan. Masih tafsiran: sumber data DH/GH, pegawai tanpa atasan langsung ke Admin Corpu.
   - Wallet satu per pemilik, anggaran tahun berjalan, penerima IW manual/Excel, saringan tahun di Log audit, dan analitik pemanfaatan IW selesai sebagai 1.33.0 ([[2026-12-15-wallet-satu-per-pemilik-dan-tahun-anggaran]]), **belum di-commit**. Masih tafsiran: daftar Group di Kantor Pusat (data contoh), arti "tidak menyelesaikan kursus", group pengguna Corporate Wallet.
   - Penerima Individual Wallet dipilih per NIPP selesai sebagai 1.32.0 ([[2026-12-15-penerima-iw-per-nipp]]), **belum di-commit**. Masih tafsiran: pegawai yang tidak dipilih masih bisa di-top up, tanpa notifikasi ke pegawai.
@@ -60,6 +61,32 @@ project: rebuild-lms-v2
 - hal yang perlu ditanyakan ke tim/klien
 
 -->
+
+### 2026-12-16 — Pengajuan contoh di Antrean Review bisa disetujui lagi (1.33.1)
+
+- **Masalah:** tiga pengajuan contoh berstatus Menunggu review (PGJ-2026-0041, 0042, 0043) tidak bisa disetujui Admin Corpu Pusat: tombol Setujui dan terbitkan nonaktif dengan pesan isian wajib belum lengkap.
+- **Penyebab:** data contohnya bertanggal tetap dan dibuat sebelum aturan Tanggal penjualan ditutup. Tanggal tutupnya kosong, dan kelas PGJ-2026-0043 (mulai 14 Des 2026) sudah lewat. Aturannya sendiri tidak salah dan tidak diubah.
+- **Perbaikan:** `refreshReviewSamples` di `src/data/salesClose.js`, dipanggil di `upgradeDb` (`src/data/seed.js`) tiap data dimuat. Hanya untuk tiga pengajuan contoh itu dan hanya selama statusnya IN_REVIEW: tanggal mulai dan selesai digeser ke depan per minggu bila kurang dari 8 hari lagi, dan tanggal tutup penjualan diisi 7 hari sebelum mulai.
+- **Dicek:** data lama dan data baru, ketiganya 0 isian kurang; tombol aktif di ketiga halaman review; PGJ-2026-0042 diterbitkan sampai tampil sebagai kursus terbit; simulasi hari ini = 30 Des 2026, 20 Jan 2027, 1 Mar 2027 tetap lolos dan pemanggilan kedua tidak mengubah apa-apa.
+- **Catatan:** nama kelas contoh ("Batch 2 — Desember") tidak ikut berubah saat tanggalnya bergeser ke bulan lain. Pengajuan contoh di Vendor (PGJ-2026-0038, revisi) tidak disentuh; tanggal mulainya juga sudah lewat dan harus diperbaiki Vendor saat merevisi.
+
+### 2026-12-16 — BA POC: diagram Subcon dan update Manajemen Wallet
+
+**Tujuan:** perbaiki Gambar 2 dan 3 BA POC (peran Subcon) dan tambahkan update Manajemen Wallet 1.30–1.33 ke BA POC.
+
+**Dikerjakan:**
+- Gambar 2 (1.2.2) dan Gambar 3 (1.2.3) digambar ulang: lajur Subcon di bawah, cabang "Materi oleh Subcon?" setelah kursus terbit → Subcon menyusun materi → Gambar 5. Pilih Subcon tetap langkah Vendor/Admin Corpu.
+- Bab 2.9: WL-01 menjadi Anggaran Pembelajaran, WL-02 Wadah Wallet diperbarui, baru WL-03 Saldo Entitas Wallet dan WL-04 Analitik dan Log Audit Wallet; mockup baru dari prototype; Testing Scenario dan Summary BRD 3.9 ditambah. Tabel sesudahnya bergeser +2 (113 tabel), halaman +2 (PDF 151 halaman); Daftar Isi dan Daftar Tabel disesuaikan dan dicek cocok dengan halaman isi.
+- Berkas: `docs/ba-poc/BA POC ILCS-HO Enhancement LMS 10Des2026.docx` dan `.pdf` (cadangan "(dengan Berita Acara)" tetap ada).
+
+**Keputusan:**
+- PDF diubah langsung (redaksi + gambar ulang halaman, huruf Times) karena sumber HTML-nya sudah tidak ada; Word diubah lewat XML dan lolos validasi.
+- Update wallet ditunda sampai sesi Management Wallet selesai (atas permintaan user) supaya mockup tidak usang.
+
+**Belum selesai / catatan untuk sesi berikutnya:**
+- Top up IW dua tahap (2026-12-16) belum masuk BA POC.
+- Bagian wallet di luar bab 2.9/3.9 belum diperbarui (lihat Status saat ini).
+- Word belum dibuka di Word/Google Docs untuk dicek tampilannya.
 
 ### 2026-12-16 — Top up Individual Wallet dua tahap dan data contoh Log audit (1.33.0)
 

@@ -24,6 +24,7 @@ import dayjs from 'dayjs';
 import { useNotifications, useUpdateNotifications } from '@/data/hooks';
 import { NOTIF_CATEGORIES } from '@/data/notify';
 import { formatDate } from '@/data/format';
+import { ModuleArt } from './art';
 import { MODULES, moduleOf } from './modules';
 
 const SAMPLE_KEY = 'portal-notif-sample';
@@ -96,15 +97,6 @@ export function usePortalNotifs() {
   };
 
   return { items, isLoading, unread: items.filter((n) => !n.read).length, patch, busy: update.isLoading };
-}
-
-function ModuleIcon({ m, size = 36 }) {
-  const Icon = m.icon;
-  return (
-    <Box sx={{ width: size, height: size, borderRadius: size / 2, background: m.bg, color: m.color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-      <Icon size={size / 2} />
-    </Box>
-  );
 }
 
 function Chip({ on, onClick, children, count }) {
@@ -180,7 +172,10 @@ function NotifRow({ n, onOpen, selectable, checked, onCheck, onPatch, dense }) {
       })}
     >
       {selectable && <Checkbox size="xs" mt={10} checked={checked} onChange={onCheck} aria-label={`Pilih ${n.title}`} />}
-      <ModuleIcon m={m} size={dense ? 32 : 36} />
+      {/* Ikon yang sama dengan kartu modul di Beranda. */}
+      <Box sx={{ flexShrink: 0, lineHeight: 0 }}>
+        <ModuleArt m={m} size={dense ? 32 : 36} />
+      </Box>
       {dense ? (
         <UnstyledButton onClick={() => onOpen(n)} sx={{ flex: 1, minWidth: 0 }}>
           <Group spacing={6} noWrap>

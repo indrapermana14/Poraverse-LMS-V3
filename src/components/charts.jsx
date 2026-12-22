@@ -98,7 +98,7 @@ export function PieChart({ data, size = 170, donut = false, unit = '', format = 
           </Box>
         )}
       </Box>
-      <Stack spacing={4} sx={{ minWidth: 0, flex: 1, ...(legend === 'bottom' ? { width: '100%', flex: 'none' } : {}) }}>
+      <Stack spacing={4} sx={{ minWidth: 0, flex: 1, ...(legend === 'bottom' ? { width: '100%', flex: 'none' } : { '@media (max-width: 480px)': { flex: '1 1 100%' } }) }}>
         {data
           .filter((d) => d.value > 0)
           .map((d) => {
