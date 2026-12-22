@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { Badge, Box, Button, Group, Paper, Progress, Select, SimpleGrid, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { Badge, Box, Button, Group, Select, SimpleGrid, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { IconArrowsSort, IconMail, IconPencil, IconPhone, IconSearch, IconStarFilled } from '@tabler/icons-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useScope, useTrainer } from '@/data/hooks';
 import { formatDateRange, formatMinutes } from '@/data/format';
 import { canManageTrainer } from '@/data/api';
 import { EmptyState, PageLoader, SectionLabel, StatCard, Surface } from '@/components/ui';
-import { Crumbs, PagerBar, TrainerAvatar, TrainerStatusBadge, skillLevel } from '../components/TrainerBits';
+import { Crumbs, PagerBar, SkillGrid, TrainerAvatar, TrainerStatusBadge } from '../components/TrainerBits';
+import AccountCard from '../components/AccountCard';
+import { SkillRequestStatus } from '../components/SkillRequest';
 
 // Profil trainer seperti acuan: identitas, tentang, katalog keahlian,
 // ringkasan mengajar, dan riwayat mengajar yang bisa dibuka ke detail kursus.
@@ -24,15 +26,30 @@ export default function TrainerProfile() {
       </Surface>
     );
   }
-  const canEdit = canManageTrainer(scope);
+  return (
+    <TrainerProfileView
+      trainer={t}
+      crumbs={[['LMS', null], ['Trainer', `${root}/trainer`], ['Trainer Profile', null]]}
+      onEdit={canManageTrainer(scope) ? () => navigate(`${root}/trainer/${t.id}/ubah`) : null}
+      onOpenClass={(k) => navigate(`${root}/trainer/${t.id}/kelas/${k.id}`)}
+    >
+      <AccountCard trainer={t} />
+    </TrainerProfileView>
+  );
+}
+
+// Isi profil, dipakai pengelola (Manajemen Trainer) dan trainer sendiri (Profil Saya)
+// supaya keduanya selalu sama. `children`: kartu khusus pengelola.
+// onEditSkills: hanya trainer sendiri, lewat persetujuan Admin Corpu Pusat.
+export function TrainerProfileView({ trainer: t, crumbs, onEdit, onEditSkills, onOpenClass, children }) {
   const hours = Math.round((t.teachingMinutes || 0) / 60);
-  const top = [...t.skills].sort((a, b) => b.rate - a.rate)[0];
+  const top = t.skills[0];
   const facts = [t.kind === 'internal' ? t.nipp : null, t.position, t.kind === 'internal' ? t.unit : t.company, top?.category].filter(Boolean);
 
   return (
     <>
       <Box mb="md">
-        <Crumbs items={[['LMS', null], ['Trainer', `${root}/trainer`], ['Trainer Profile', null]]} />
+        <Crumbs items={crumbs} />
       </Box>
       <Surface mb="lg">
         <Group position="apart" align="flex-start">
@@ -68,13 +85,15 @@ export default function TrainerProfile() {
               </Group>
             </Box>
           </Group>
-          {canEdit && (
-            <Button variant="default" leftIcon={<IconPencil size={16} />} onClick={() => navigate(`${root}/trainer/${t.id}/ubah`)}>
+          {onEdit && (
+            <Button variant="default" leftIcon={<IconPencil size={16} />} onClick={onEdit}>
               Edit Profile
             </Button>
           )}
         </Group>
       </Surface>
+
+      {children}
 
       <Surface mb="lg">
         <SectionLabel>Tentang</SectionLabel>
@@ -86,44 +105,26 @@ export default function TrainerProfile() {
       <Surface mb="lg">
         <Group position="apart" mb="md" align="flex-start">
           <Box>
-            <Text weight={700}>Katalog & Rate Keahlian Trainer (Skala 1 - 10)</Text>
-            <Text size="xs" color="dimmed">
-              Penilaian tingkat penguasaan trainer per bidang kompetensi
+            <Group spacing={8}>
+              <Text id="keahlian" weight={700}>
+                Keahlian dan Lama Mengajar
+              </Text>
+              <Badge variant="light" sx={{ textTransform: 'none' }}>
+                {t.skills.length} keahlian
+              </Badge>
+            </Group>
+            <Text size="xs" color="dimmed" sx={{ maxWidth: 640 }}>
+              Dihitung otomatis dari kelas yang sudah selesai di LMS. Satu kelas bisa masuk ke lebih dari satu keahlian. Keahlian yang belum ada di profil bertambah otomatis setelah kelasnya selesai.
             </Text>
           </Box>
-          <Badge variant="light" sx={{ textTransform: 'none' }}>
-            {t.skills.length} Katalog Keahlian Terdaftar
-          </Badge>
+          {onEditSkills && t.skillRequest?.status !== 'PENDING' && (
+            <Button size="xs" variant="default" leftIcon={<IconPencil size={14} />} onClick={onEditSkills}>
+              Ubah keahlian
+            </Button>
+          )}
         </Group>
-        {t.skills.length === 0 ? (
-          <Text size="sm" color="dimmed">
-            Belum diisi.
-          </Text>
-        ) : (
-          <SimpleGrid cols={2} spacing="sm" breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
-            {t.skills.map((s) => (
-              <Paper key={s.category} p="sm" sx={{ border: '1px solid #E4E8EE', borderRadius: 12 }}>
-                <Group position="apart" noWrap>
-                  <Text size="sm" weight={600} lineClamp={1}>
-                    {s.category}
-                  </Text>
-                  <Text size="sm" weight={700}>
-                    {s.rate} / 10
-                  </Text>
-                </Group>
-                <Progress value={s.rate * 10} mt={8} color={s.rate >= 9 ? 'teal' : s.rate >= 7 ? 'pelindo' : 'orange'} />
-                <Group position="apart" mt={6}>
-                  <Text size="xs" color="dimmed">
-                    Rate: {s.rate}/10
-                  </Text>
-                  <Text size="xs" weight={600} color={s.rate >= 9 ? 'teal' : 'pelindo'}>
-                    {skillLevel(s.rate)}
-                  </Text>
-                </Group>
-              </Paper>
-            ))}
-          </SimpleGrid>
-        )}
+        <SkillRequestStatus trainer={t} mine={!!onEditSkills} />
+        <SkillGrid skills={t.skills} />
       </Surface>
 
       <SimpleGrid cols={4} spacing="lg" mb="lg" breakpoints={[{ maxWidth: 'md', cols: 2 }]}>
@@ -143,7 +144,7 @@ export default function TrainerProfile() {
         {t.classes.length === 0 ? (
           <EmptyState title="Belum pernah mengajar" body="Trainer muncul di sini setelah dipilih di kelas." />
         ) : (
-          <TeachingHistory rows={t.classes} onOpen={(k) => navigate(`${root}/trainer/${t.id}/kelas/${k.id}`)} />
+          <TeachingHistory rows={t.classes} onOpen={onOpenClass} />
         )}
       </Surface>
     </>
@@ -204,7 +205,7 @@ function TeachingHistory({ rows, onOpen }) {
         />
       </Group>
       <Box sx={{ overflowX: 'auto' }}>
-        <Table verticalSpacing={10} horizontalSpacing={18} highlightOnHover sx={{ '& td:not(:first-of-type)': { minWidth: '0 !important' }, '& td:first-of-type': { minWidth: '0 !important', width: 40 }, '& tbody tr': { cursor: 'pointer' } }}>
+        <Table verticalSpacing={10} horizontalSpacing={18} highlightOnHover sx={{ '& td:not(:first-of-type)': { minWidth: '0 !important' }, '& tbody tr td:first-of-type:not(#x)': { minWidth: '0 !important', width: 40 }, '& td:nth-of-type(2)': { minWidth: '240px !important' }, '& tbody tr': { cursor: 'pointer' } }}>
           <thead>
             <tr>
               <th>No</th>

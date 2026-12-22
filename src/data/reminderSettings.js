@@ -21,6 +21,7 @@ export const REMINDER_STAGE_MAX = 4;
 
 // kind 'stages': dikirim sekali di tiap hari yang didaftar (mis. H-7 lalu H-1).
 // kind 'single': dikirim sekali setelah/saat batas harinya tercapai.
+// kind 'weekly': `defaults` = hari dalam minggu (1 = Senin); harinya tetap, hanya bisa dinyalakan/dimatikan.
 export const REMINDER_DEFS = [
   {
     key: 'classStart',
@@ -93,6 +94,16 @@ export const REMINDER_DEFS = [
     defaults: [14],
   },
   {
+    key: 'bookClosing',
+    group: 'Tutup buku',
+    label: 'Tutup buku wallet dan pembelian kursus',
+    hint: 'Diingatkan sekian hari sebelum tanggal di menu Jadwal Tutup Buku.',
+    recipients: 'Semua Admin Corpu, dan pegawai untuk pembelian kursus',
+    kind: 'stages',
+    prefix: 'H-',
+    defaults: [30, 7, 1],
+  },
+  {
     key: 'contract',
     group: 'Mitra',
     label: 'Masa berlaku Vendor berakhir',
@@ -111,6 +122,16 @@ export const REMINDER_DEFS = [
     kind: 'stages',
     prefix: 'H-',
     defaults: [30, 7],
+  },
+  {
+    key: 'partnerFreeze',
+    group: 'Mitra',
+    label: 'Vendor dan Subcon masih Freeze',
+    hint: 'Diingatkan dua kali seminggu selama masih ada Vendor atau Subcon berstatus Freeze.',
+    recipients: 'Admin Corpu Pusat (semua mitra) dan Admin Corpu Entitas (mitra entitasnya dan turunannya)',
+    kind: 'weekly',
+    text: 'Setiap Senin dan Rabu',
+    defaults: [3, 1],
   },
 ];
 

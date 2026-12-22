@@ -16,6 +16,7 @@ import { classParticipants, rnd } from './opsApi';
 import { enrollApproval, enrollApprovalText, entityWalletBlock, withoutTo } from './enrollRoute';
 import { requestTravel } from './travelApi';
 import { budgetYear } from './walletBudget';
+import { closingBlock } from './bookClosing';
 import { RESPONDENT_DIRECTORY } from './seedExtra';
 import { PEOPLE, USERS } from './seed';
 import { PAYMENT_METHODS, needsEnrollApproval } from './classOptions';
@@ -206,7 +207,7 @@ export async function getClassRoster({ scope, classId }) {
     // `seatsTaken` data contoh memuat peserta tanpa data pendaftaran; mereka tidak bisa dikelola.
     sampleCount: Math.max(0, (Number(cls.seatsTaken) || 0) - real.length),
     manageBlock: mode === 'manage' ? archivedBlock(cls, course) : null,
-    addBlock: mode === 'manage' ? addBlock(cls, course) : null,
+    addBlock: mode === 'manage' ? addBlock(cls, course) || closingBlock(db, ['PURCHASE'], 'penambahan peserta') : null,
     // Kelas Group dan Entitas Wallet: peserta yang ditambahkan tetap melewati persetujuan pendaftaran.
     addApproval: cls.paymentMethod === 'EW' ? `atasan peserta, lalu Admin Corpu ${entityName(ownerEntityId || course.entityId)}` : enrollApprovalText(db, cls),
     entityOnly: ownerEntityId ? entityName(ownerEntityId) : '',
@@ -242,7 +243,7 @@ export async function addParticipants({ scope, by = null, classId, userIds = [] 
     const cls = classOf(db, classId);
     const { course, mode } = access(db, cls, scope);
     if (mode !== 'manage') fail('Anda hanya bisa melihat daftar peserta.');
-    const block = addBlock(cls, course);
+    const block = addBlock(cls, course) || closingBlock(db, ['PURCHASE'], 'penambahan peserta');
     if (block) fail(block);
     const ids = [...new Set(userIds)];
     if (!ids.length) fail('Pilih minimal satu pegawai.');
@@ -354,6 +355,9 @@ export async function transferParticipants({ scope, by = null, classId, enrollme
       // TAFSIRAN (aturan belum ada): kelas asal yang sudah selesai tidak mengembalikan saldo, jadi peserta
       // yang sudah membayar tidak dipindahkan supaya tidak membayar dua kali.
       if (paid > 0 && ended(src)) return no(`kelas asal sudah selesai, pembayaran ${rupiah(paid)} tidak dikembalikan`);
+      // Pindah kelas bukan pembelian baru, kecuali harga kelas tujuan lebih mahal.
+      const shut = newPrice > paid ? closingBlock(db, ['PURCHASE', 'IW'], 'tambahan pembayaran') : null;
+      if (shut) return no(shut);
       if (newPrice > 0) {
         if (!wallet) return no('tidak punya Individual Wallet untuk membayar kelas tujuan');
         if (wallet.balance + paid < newPrice) return no(`saldo Individual Wallet kurang ${rupiah(newPrice - wallet.balance - paid)} untuk kelas tujuan`);

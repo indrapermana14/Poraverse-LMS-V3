@@ -8,14 +8,13 @@ import {
   IconSquarePlus,
 } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
-import { USERS } from '@/data/seed';
-import { useAdminStats, useSubmissions } from '@/data/hooks';
+import { useAdminStats, useScope, useSubmissions } from '@/data/hooks';
 import SubmissionTable from '@/components/SubmissionTable';
 import { PageHeader, PageLoader, StatCard } from '@/components/ui';
 
 export default function VendorHome() {
   const navigate = useNavigate();
-  const vendorId = USERS.vendor.vendorId;
+  const { vendorId } = useScope();
   const stats = useAdminStats({ vendorId });
   const subs = useSubmissions({ vendorId });
 

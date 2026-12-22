@@ -292,6 +292,28 @@ const SUBCON_DASHBOARD = {
   ],
 };
 
+// ---------- Trainer ----------
+const TRAINER_CLASSES = {
+  id: 'mengajar',
+  title: 'Kelas yang Anda ajar',
+  desc: 'Jadwal mengajar, materi, peserta, dan forum kelas.',
+  steps: [
+    { path: '/trainer', target: { text: 'Mengajar per tahun' }, title: 'Analitik mengajar', body: 'Jam, kelas, dan peserta Anda tiap tahun. **Klik satu tahun** untuk melihat rincian bulannya.' },
+    { path: '/trainer', target: { prefix: 'Kelas berjalan dan akan datang' }, title: 'Kelas terdekat', body: 'Kelas yang sedang berjalan dan akan datang. Anda diberi tahu lewat lonceng setiap ditugaskan atau jadwalnya berubah.' },
+    { path: '/trainer/jadwal', target: { prefix: 'Semua (', sel: 'button' }, title: 'Jadwal Mengajar', body: 'Cari atau saring kelas menurut kategori, periode, dan statusnya, lalu klik kelasnya untuk membuka **materi**, **daftar peserta**, dan **Forum** tempat berdiskusi.' },
+  ],
+};
+const TRAINER_PROFILE = {
+  id: 'profil',
+  title: 'Ulasan dan profil',
+  desc: 'Komentar peserta dan data diri Anda.',
+  steps: [
+    { path: '/trainer/ulasan', target: { text: 'Komentar peserta' }, title: 'Ulasan peserta', body: 'Nilai dan komentar peserta, tanpa nama.' },
+    { path: '/trainer/profil', target: { text: 'Edit Profile', sel: 'button' }, title: 'Profil Saya', body: 'Ubah foto, nomor telepon, dan **Tentang**. Langsung tersimpan.' },
+    { path: '/trainer/profil', target: { text: 'Keahlian dan Lama Mengajar' }, title: 'Keahlian Anda', body: 'Jam mengajar dihitung otomatis dari kelas yang sudah selesai. Klik **Ubah keahlian** untuk menambah atau mengganti; berlaku setelah disetujui Admin Corpu Pusat.' },
+  ],
+};
+
 // ---------- Kursus Qubisa ----------
 const myQubisaCourse = ({ db, user }) =>
   (db.courses || []).find((c) => c.source === 'QUBISA' && c.status === 'PUBLISHED' && !c.archived && (user.vendorId ? c.organizerType === 'vendor' && c.vendorId === user.vendorId : user.role !== 'entitas' || c.entityId === user.entityId));
@@ -350,6 +372,7 @@ export const TOURS_BY_ROLE = {
   entitas: [ADMIN_CREATE, ADMIN_QUBISA, ADMIN_APPROVAL, ADMIN_RUN, ADMIN_REPORT],
   vendor: [VENDOR_SUBMIT, VENDOR_QUBISA, VENDOR_RECEIVE, VENDOR_APPROVAL, VENDOR_RUN, VENDOR_PROFILE, VENDOR_REPORT],
   subcon: [SUBCON_MATERIAL, SUBCON_CLASS, SUBCON_COURSE, SUBCON_PORTFOLIO, SUBCON_DASHBOARD],
+  trainer: [TRAINER_CLASSES, TRAINER_PROFILE],
 };
 
 // Langkah siap jalan: path dihitung dari data, langkah tanpa data dilewati.
@@ -367,6 +390,7 @@ export const GUIDE_TOURS = {
   's-tugas': 'materi', 's-materi': 'materi', 's-portofolio': 'portofolio', 's-dashboard': 'dashboard',
   'a-buat': 'buat', 'a-vendor': 'buat', 'a-peserta': 'berjalan', 'a-laporan': 'laporan', 'a-qubisa': 'qubisa',
   't-nilai': 'tim',
+  'r-mulai': 'mengajar', 'r-kelas': 'mengajar', 'r-forum': 'mengajar', 'r-ulasan': 'profil', 'r-profil': 'profil',
   // Admin saja; Vendor tidak punya tutorial 'buat', jadi memakai langkah artikelnya.
   'f-kursus': 'buat', 'f-kelas': 'buat',
 };

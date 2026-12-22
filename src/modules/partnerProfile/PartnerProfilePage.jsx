@@ -20,13 +20,14 @@ import {
 import { useScope, useSubconPortfolio } from '@/data/hooks';
 import { usePartnerProfile } from '@/data/partnerProfileHooks';
 import { EVAL_MONTHS } from '@/data/partnerProfileApi';
-import { PARTNER_STATUS, VENDOR_SOON_DAYS, VENDOR_STATUS_EFFECT, VENDOR_TYPE, vendorDaysLeft } from '@/data/rules';
+import { PARTNER_STATUS, SUBCON_STATUS_EFFECT, VENDOR_SOON_DAYS, VENDOR_STATUS_EFFECT, VENDOR_TYPE, vendorDaysLeft } from '@/data/rules';
 import { formatDate, initials } from '@/data/format';
 import { CoverArt, EmptyState, InfoRow, PageHeader, PageLoader, SectionLabel, SegmentTabs, StatCard, Surface } from '@/components/ui';
 import { PortfolioView } from '@/modules/subcon/pages/SubconPortfolio';
 import { MediaImage } from './media';
 import ProfileForm from './ProfileForm';
 import EvaluationPanel, { EvaluationForm, score } from './EvaluationPanel';
+import AccountsPanel from './AccountsPanel';
 import { ContactsCard, DocumentsPanel, GalleryPanel } from './Sections';
 
 const BASE = { admin: '/crpu', vendor: '/vendor', subcon: '/subcon' };
@@ -109,7 +110,7 @@ function Header({ kind, data, actions }) {
           <Badge color={PARTNER_STATUS[partner.status]?.color} variant="light" sx={{ textTransform: 'none' }}>
             {PARTNER_STATUS[partner.status]?.label}
           </Badge>
-          {kind === 'vendor' && partner.type && (
+          {partner.type && (
             <Badge color="gray" variant="light" sx={{ textTransform: 'none' }}>
               {VENDOR_TYPE[partner.type]?.label}
             </Badge>
@@ -207,6 +208,7 @@ function ProfileTab({ kind, data, onEdit }) {
           ) : (
             <>
               <InfoRow label="Vendor induk">{partner.vendorName}</InfoRow>
+              <InfoRow label="Tipe">{VENDOR_TYPE[partner.type]?.label || '-'}</InfoRow>
               <InfoRow label="Masa berlaku">{validity ? validity.range : '-'}</InfoRow>
             </>
           )}
@@ -372,6 +374,7 @@ export default function PartnerProfilePage({ kind }) {
     { value: 'dokumen', label: 'Dokumen', count: data.documents.length || undefined },
     kind === 'vendor' ? { value: 'subcon', label: 'Subcon', count: data.subcons.length || undefined } : { value: 'trainer', label: 'Trainer', count: data.trainers.length || undefined },
     kind === 'subcon' && { value: 'portofolio', label: 'Portofolio' },
+    can.seeAccounts && { value: 'akun', label: 'Akun', count: data.accountCount || undefined },
     can.seeEvaluations && { value: 'evaluasi', label: 'Evaluasi', count: evaluation.total || undefined },
   ].filter(Boolean);
   const tab = tabs.some((t) => t.value === search.get('tab')) ? search.get('tab') : 'profil';
@@ -399,9 +402,9 @@ export default function PartnerProfilePage({ kind }) {
         title={`Profil ${label}`}
         subtitle={can.edit ? `Yang dilihat ${kind === 'vendor' ? 'Admin Corpu dan Subcon' : 'Vendor dan Admin Corpu'} tentang perusahaan Anda` : can.evaluate ? `Lihat profil dan beri evaluasi kinerja ${label} ini` : `Profil dan riwayat evaluasi ${label}`}
       />
-      {kind === 'vendor' && partner.status !== 'ACTIVE' && (
+      {partner.status !== 'ACTIVE' && !(kind === 'subcon' && can.edit) && (
         <Alert color={PARTNER_STATUS[partner.status]?.color} radius="md" mb="lg" title={`Status: ${PARTNER_STATUS[partner.status]?.label}`}>
-          <Text size="sm">{VENDOR_STATUS_EFFECT[partner.status]}</Text>
+          <Text size="sm">{(kind === 'vendor' ? VENDOR_STATUS_EFFECT : SUBCON_STATUS_EFFECT)[partner.status]}</Text>
           {partner.statusReason && (
             <Text size="sm" mt={4}>
               Alasan: {partner.statusReason}
@@ -442,6 +445,7 @@ export default function PartnerProfilePage({ kind }) {
       {tab === 'subcon' && <SubconsTab data={data} base={base} />}
       {tab === 'trainer' && <TrainersTab data={data} base={base} />}
       {tab === 'portofolio' && <PortfolioTab subconId={partner.id} own={scope.kind === 'subcon'} />}
+      {tab === 'akun' && <AccountsPanel kind={kind} id={partner.id} />}
       {tab === 'evaluasi' && <EvaluationPanel kind={kind} data={data} onEvaluate={(period) => setEvaluating({ period })} />}
 
       {can.edit && <ProfileForm opened={editing} onClose={() => setEditing(false)} kind={kind} data={data} />}

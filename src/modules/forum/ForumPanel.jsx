@@ -31,7 +31,7 @@ function agoText(at) {
 
 const linkSx = { fontSize: 13, fontWeight: 600, color: '#475467', '&:hover': { color: '#101828', textDecoration: 'underline' } };
 
-function Composer({ placeholder, submitLabel, busy, onSubmit, onCancel, autoFocus, organizer, org }) {
+function Composer({ placeholder, submitLabel, busy, onSubmit, onCancel, autoFocus, writer }) {
   const [text, setText] = useState('');
   const trimmed = text.trim();
   const send = () => {
@@ -57,7 +57,7 @@ function Composer({ placeholder, submitLabel, busy, onSubmit, onCancel, autoFocu
       />
       <Group position="apart" mt={8} spacing="xs" align="center">
         <Text size="xs" color="dimmed" sx={{ flex: '1 1 160px', minWidth: 0 }}>
-          {organizer ? `Anda menulis sebagai Penyelenggara${org ? ` (${org})` : ''}. ` : ''}
+          {writer ? `Anda menulis sebagai ${writer}. ` : ''}
           {text.length > FORUM_MAX - 200 ? `${text.length}/${FORUM_MAX} karakter` : ''}
         </Text>
         <Group spacing="xs" noWrap>
@@ -117,7 +117,7 @@ function PostItem({ post, small, actions, children }) {
   const size = small ? 28 : 36;
   return (
     <Box sx={{ display: 'flex', gap: small ? 10 : 12, alignItems: 'flex-start' }}>
-      <Avatar radius="xl" size={size} color={post.author.organizer ? 'pelindo' : 'gray'} sx={{ flexShrink: 0 }}>
+      <Avatar radius="xl" size={size} color={post.author.organizer ? 'pelindo' : post.author.trainer ? 'teal' : 'gray'} sx={{ flexShrink: 0 }}>
         {initials(post.author.name)}
       </Avatar>
       <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -128,6 +128,11 @@ function PostItem({ post, small, actions, children }) {
           {!post.deleted && post.author.organizer && (
             <Badge size="xs" color="pelindo" variant="filled" sx={{ textTransform: 'none' }}>
               Penyelenggara
+            </Badge>
+          )}
+          {!post.deleted && post.author.trainer && (
+            <Badge size="xs" color="teal" variant="filled" sx={{ textTransform: 'none' }}>
+              Trainer
             </Badge>
           )}
           {!post.deleted && post.mine && (
@@ -353,8 +358,7 @@ export default function ForumPanel({ level = 'class', courseId, classId, chapter
               placeholder={level === 'chapter' ? 'Tanyakan atau tanggapi materi chapter ini…' : 'Tulis pertanyaan atau tanggapan Anda…'}
               submitLabel="Kirim"
               busy={send.isLoading && !send.variables?.parentId}
-              organizer={data.viewer.organizer}
-              org={data.viewer.org}
+              writer={data.viewer.organizer ? `Penyelenggara${data.viewer.org ? ` (${data.viewer.org})` : ''}` : data.viewer.trainer ? 'Trainer' : ''}
               onSubmit={(text, clear) => send.mutate({ ...thread, text }, { onSuccess: clear })}
             />
           </Box>

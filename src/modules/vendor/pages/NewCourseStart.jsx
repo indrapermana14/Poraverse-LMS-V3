@@ -1,8 +1,7 @@
 import { Box, Button, Group, List, Stack, Text, ThemeIcon } from '@mantine/core';
 import { IconArrowRight, IconCloudCheck, IconFilePencil } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
-import { USERS } from '@/data/seed';
-import { useCreateSubmission, useSubmissions } from '@/data/hooks';
+import { useCreateSubmission, useScope, useSubmissions } from '@/data/hooks';
 import { formatDateTime } from '@/data/format';
 import { PageHeader, SectionLabel, Surface } from '@/components/ui';
 import { StartBlocked, useCanStartNew } from '@/components/VendorAccess';
@@ -30,7 +29,8 @@ export default function NewCourseStart() {
   const navigate = useNavigate();
   const create = useCreateSubmission();
   const canStartNew = useCanStartNew();
-  const subs = useSubmissions({ vendorId: USERS.vendor.vendorId });
+  const { vendorId } = useScope();
+  const subs = useSubmissions({ vendorId });
   const drafts = (subs.data || []).filter((s) => s.type === 'COURSE' && s.status === 'DRAFT');
 
   const start = () =>

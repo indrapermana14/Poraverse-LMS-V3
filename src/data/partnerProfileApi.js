@@ -4,6 +4,8 @@
 // - Evaluasi disimpan per bulan dengan riwayat; nilai profil = rata-rata
 //   evaluasi 12 bulan terakhir (di LMS lama evaluasi terbaru menimpa yang lama).
 // Data master (nama, PIC, status, masa berlaku) tetap dikelola di menu Mitra.
+import { ensureAccess } from './accessApi';
+import { accountRights, activeAccountCount } from './partnerAccountApi';
 import dayjs from 'dayjs';
 import { loadDb, mutate, uid } from './db';
 import { entityName, inScope } from './rules';
@@ -100,9 +102,9 @@ const EMPTY_PROFILE = { about: '', address: '', website: '', rumpun: [], fields:
 const SAMPLE_PROFILE = {
   'vendor:v1': {
     about:
-      'PT Mitra Latih Nusantara menyelenggarakan pelatihan operasional pelabuhan dan K3 sejak 2012. Tim kami terdiri dari praktisi terminal, ahli K3 umum, dan perancang pembelajaran yang terbiasa menyusun kelas tatap muka maupun daring untuk pegawai Pelindo Group.',
-    address: 'Jl. Yos Sudarso No. 18, Tanjung Priok, Jakarta Utara',
-    website: 'mitralatih.contoh.id',
+      'PT Pendidikan Maritim dan Logistik Indonesia (PMLI) menyelenggarakan pelatihan operasional pelabuhan, logistik, dan K3, tatap muka maupun daring, untuk pegawai Pelindo Group.',
+    address: 'Jl. Contoh No. 18, Jakarta',
+    website: 'pmli.contoh.id',
     rumpun: ['Operasi Terminal', 'Kepatuhan'],
     fields: ['Pelayanan Terminal Peti kemas', 'Logistik', 'Pengelolaan K3L'],
     gallery: [
@@ -112,19 +114,19 @@ const SAMPLE_PROFILE = {
     ],
   },
   'vendor:v2': {
-    about: 'PT Edukasi Bahari Indonesia fokus pada pelatihan manajemen, kepemimpinan, dan pengolahan data untuk perusahaan kepelabuhanan.',
-    address: 'Jl. Pasoso No. 1, Tanjung Priok, Jakarta Utara',
-    website: 'edukasibahari.contoh.id',
+    about: 'Qubisa menyediakan pelatihan manajemen, kepemimpinan, dan pengolahan data.',
+    address: 'Jl. Contoh No. 1, Jakarta',
+    website: 'qubisa.contoh.id',
     rumpun: ['Strategi dan Bisnis', 'Sumber Daya Manusia'],
     fields: ['Strategi Perusahaan', 'Pengelolaan SDM'],
     gallery: [{ title: 'Lokakarya analisis data operasi', description: 'Peserta mengolah data kunjungan kapal menjadi dasbor.', cover: 2 }],
   },
   'vendor:v3': {
-    about: 'CV Samudra Kompetensi menyediakan pelatihan teknik pelabuhan: perawatan alat, kelistrikan, dan fasilitas dermaga.',
-    address: 'Jl. Perak Timur No. 44, Surabaya',
+    about: 'Ruang Guru menyediakan pelatihan bahasa dan keterampilan kerja.',
+    address: 'Jl. Contoh No. 44, Jakarta',
     website: '',
-    rumpun: ['Teknik'],
-    fields: ['Pengelolaan Peralatan', 'Teknik Mesin', 'Teknik Elektro'],
+    rumpun: ['Sumber Daya Manusia'],
+    fields: ['Pengelolaan SDM'],
     gallery: [],
   },
   'subcon:s1': {
@@ -172,8 +174,8 @@ const SAMPLE_EVALS = [
 const SAMPLE_EVALUATOR = {
   'u-crpu': { name: 'Bagus Prasetyo', role: 'Admin Corpu Pusat' },
   'u-entitas': { name: 'Sari Indrawati', role: 'Admin Corpu Entitas' },
-  'vendor:v1': { name: 'Rina Kartika', role: 'PT Mitra Latih Nusantara' },
-  'vendor:v2': { name: 'Yudi Hartono', role: 'PT Edukasi Bahari Indonesia' },
+  'vendor:v1': { name: 'Rina Kartika', role: 'PMLI' },
+  'vendor:v2': { name: 'Yudi Hartono', role: 'Qubisa' },
 };
 
 function ensure() {
@@ -290,6 +292,7 @@ export async function getPartnerProfile({ scope, user, kind, id }) {
   await wait();
   const db = ensure();
   const { partner, vendor, can } = resolve(db, scope, kind, id);
+  can.seeAccounts = accountRights(ensureAccess(), scope, kind, id).see;
   const profile = profileOf(db, kind, id);
   const classes = partnerClasses(db, kind, id);
   const courseIds = [...new Set(classes.map((k) => k.courseId))];
@@ -348,6 +351,7 @@ export async function getPartnerProfile({ scope, user, kind, id }) {
       .map((g) => ({ ...g, courseTitle: g.courseId ? db.courses.find((c) => c.id === g.courseId)?.title || null : null })),
     documents: [...(profile.documents || [])].sort((a, b) => (b.uploadedAt || '').localeCompare(a.uploadedAt || '')),
     courseOptions: courses.map((c) => ({ value: c.id, label: c.title })).sort((a, b) => a.label.localeCompare(b.label, 'id')),
+    accountCount: can.seeAccounts ? activeAccountCount(loadDb(), kind, id) : 0,
     stats: { courses: courses.length, classes: classes.length, participants: classes.reduce((n, k) => n + (Number(k.seatsTaken) || 0), 0) },
     rating: participantRating(db, classes),
     evaluation: can.seeEvaluations ? { ...summary, history } : { avg: summary.avg, count: summary.count, total: summary.total, sections: [], history: [] },

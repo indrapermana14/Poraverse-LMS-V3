@@ -7,6 +7,7 @@
 // (Persero); anak perusahaan memakai Entitas Wallet dengan anggaran sendiri
 // (EntityBudgetCard), dikelola Admin Corpu entitasnya atau Admin Corpu Pusat.
 import { useMemo, useState } from 'react';
+import dayjs from 'dayjs';
 import {
   Alert,
   Badge,
@@ -31,6 +32,7 @@ import {
 import { IconCalendarRepeat, IconDownload, IconPencil, IconPlus, IconSearch, IconWallet } from '@tabler/icons-react';
 import {
   useAdjustLmsWalletBalance,
+  useBookClosing,
   useCreateLmsWallet,
   useIndividualWallets,
   useIwPolicy,
@@ -49,6 +51,7 @@ import { HO_GROUPS, TARGET_GROUPS } from '@/data/classOptions';
 import { CORPORATE_ENTITY_ID, canManageWallet, walletProblems } from '@/data/opsApi';
 import { entityById, entityTree, isPusatRole } from '@/data/rules';
 import { defaultWalletName } from '@/data/walletBudget';
+import { closingText } from '@/data/bookClosing';
 import { formatDate, formatDateTime, rupiahPlain } from '@/data/format';
 import { EmptyState, PageHeader, PageLoader, SegmentTabs, StatCard, Surface } from '@/components/ui';
 import { downloadExcel } from '@/components/download';
@@ -58,6 +61,7 @@ import BudgetCard from './BudgetCard';
 import EntityBudgetCard from './EntityBudgetCard';
 import WalletAnalytics from './WalletAnalytics';
 import WalletAuditLog from './WalletAuditLog';
+import ClosingNotice from './ClosingNotice';
 import { digits, fmt } from './walletBits';
 
 const GROUPS = TARGET_GROUPS.map((g) => ({ value: g.value, label: g.value }));
@@ -247,6 +251,7 @@ function BalanceChange({ w, scope, unallocated, year }) {
   const ew = w.type === 'EW';
   const adjust = useAdjustLmsWalletBalance();
   const { data: wallets = [] } = useLmsWallets();
+  const shut = closingText(useBookClosing().data?.now, [w.type], 'saldonya');
   const active = w.status === 'ACTIVE';
   const [mode, setMode] = useState(active ? 'ADD' : 'REDUCE');
   const [amount, setAmount] = useState('');
@@ -278,6 +283,12 @@ function BalanceChange({ w, scope, unallocated, year }) {
         REDUCE: `Dikembalikan ke bagian anggaran yang belum dibagi. Paling banyak ${rupiahPlain(w.available)} (saldo tersedia).`,
         TRANSFER: `Dipindahkan ke Corporate atau Group Wallet lain tanpa mengubah total anggaran. Paling banyak ${rupiahPlain(w.available)} (saldo tersedia).`,
       }[mode];
+  if (shut)
+    return (
+      <Alert color="orange" radius="md" variant="light" title="Saldo terkunci">
+        {shut}
+      </Alert>
+    );
   return (
     <Surface>
       <Text weight={700} mb="xs">
@@ -391,11 +402,12 @@ function WalletDetail({ id, onClose, scope }) {
                 </Button>
               </Group>
             </Group>
-            <SimpleGrid cols={2} spacing="sm" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
-              <StatCard label={`Jatah ${budget?.year || ''}`} value={rupiahPlain(w.allocated)} foot={`${w.absorbed}% terserap`} />
-              <StatCard label="Saldo tersedia" value={rupiahPlain(w.available)} foot={`saldo ${rupiahPlain(w.balance)}`} color="blue" />
-              <StatCard label="Ditahan" value={rupiahPlain(w.held)} foot="menunggu persetujuan" color="yellow" />
-              <StatCard label="Terpakai tahun ini" value={rupiahPlain(w.used)} foot={w.lastTransaction ? `transaksi terakhir ${formatDate(w.lastTransaction.at)}` : ''} color="red" />
+            {/* Entitas Wallet tidak dibatasi anggaran, jadi angkanya bukan jatah. */}
+            <StatCard label={`${ew ? 'Total saldo masuk' : 'Jatah'} ${budget?.year || ''}`} value={rupiahPlain(w.allocated)} foot={`${w.absorbed}% terserap${ew ? ' · setelah dikurangi pengurangan saldo' : ''}`} />
+            <SimpleGrid cols={3} spacing="sm" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
+              <StatCard label="Saldo tersedia" value={rupiahPlain(w.available)} valueSize={20} foot={`saldo ${rupiahPlain(w.balance)}`} color="blue" />
+              <StatCard label="Terpakai tahun ini" value={rupiahPlain(w.used)} valueSize={20} foot={w.lastTransaction ? `transaksi terakhir ${formatDate(w.lastTransaction.at)}` : ''} color="red" />
+              <StatCard label="Ditahan" value={rupiahPlain(w.held)} valueSize={20} foot="menunggu persetujuan" color="yellow" />
             </SimpleGrid>
             {w.held > 0 && (
               <Surface p={0}>
@@ -571,7 +583,7 @@ function ContainerTab({ scope }) {
                 <th>Pemegang</th>
                 <th>Pengguna</th>
                 <th>Tahun</th>
-                <th style={{ textAlign: 'right' }}>Jatah</th>
+                <th style={{ textAlign: 'right' }}>{!rows.some((w) => w.type === 'EW') ? 'Jatah' : rows.every((w) => w.type === 'EW') ? 'Total saldo masuk' : 'Jatah / saldo masuk'}</th>
                 <th style={{ textAlign: 'right' }}>Saldo</th>
                 <th>Status</th>
                 <th />
@@ -643,6 +655,7 @@ function IwPolicyCard({ scope }) {
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const pusat = isPusatRole(scope.role);
+  const shut = !!p?.closing?.IW?.closed;
   if (isLoading || !p) return null;
   const delta = amount === '' ? 0 : Number(amount) - p.initialBalance;
   const head = budget?.headcount || 0;
@@ -659,7 +672,7 @@ function IwPolicyCard({ scope }) {
           <Box>
             <Text weight={700}>Aturan saldo Individual Wallet</Text>
             <Text size="sm" color="dimmed">
-              Saldo berlaku satu tahun (1 Januari – 31 Desember). Pada 1 Januari, sisa saldo tahun sebelumnya hangus dan saldo kembali Rp 0. Saldo baru diisi untuk pegawai penerima saat anggaran tahun itu disetel, biasanya Februari sampai Maret. Top up di tengah tahun ikut hangus di akhir tahun.
+              Saldo berlaku satu tahun, dipakai paling lambat sampai tanggal di Jadwal Tutup Buku. Pada 1 Januari, sisa saldo tahun sebelumnya hangus dan saldo kembali Rp 0. Saldo baru diisi untuk pegawai penerima saat anggaran tahun itu disetel, biasanya Februari sampai Maret. Top up di tengah tahun ikut hangus di akhir tahun.
             </Text>
           </Box>
         </Group>
@@ -668,6 +681,7 @@ function IwPolicyCard({ scope }) {
             <Button
               variant="light"
               leftIcon={<IconPencil size={16} />}
+              disabled={shut}
               onClick={() => {
                 setAmount(p.initialBalance);
                 setNote('');
@@ -695,7 +709,7 @@ function IwPolicyCard({ scope }) {
           </Text>
           <Text weight={700}>{formatDate(p.validUntil)}</Text>
           <Text size="xs" color="dimmed">
-            {p.daysLeft} hari lagi
+            {dayjs(p.validUntil).isBefore(dayjs(), 'day') ? 'Sudah tutup buku' : `${p.daysLeft} hari lagi`}
           </Text>
         </Box>
         <Box>
@@ -772,6 +786,7 @@ function IndividualTab({ scope }) {
   const [extra, setExtra] = useState(false);
   const { data: budget } = useWalletBudget();
   const pusat = isPusatRole(scope.role);
+  const shut = !!useBookClosing().data?.now.IW.closed;
   const rows = data.filter((p) => !q || `${p.name} ${p.nipp} ${p.org}`.toLowerCase().includes(q.toLowerCase()));
   const allOn = rows.length > 0 && rows.every((r) => picked.includes(r.id));
   if (isLoading) return <PageLoader />;
@@ -789,7 +804,7 @@ function IndividualTab({ scope }) {
             Unduh e-statement
           </Button>
           {pusat && (
-            <Button disabled={!picked.length} onClick={() => setOpen(true)}>
+            <Button disabled={!picked.length || shut} onClick={() => setOpen(true)}>
               Ganti saldo pegawai ({picked.length})
             </Button>
           )}
@@ -904,6 +919,7 @@ export default function WalletPage() {
   return (
     <>
       <PageHeader title="Manajemen Wallet" subtitle="Anggaran pembelajaran tahunan, saldo Corporate, Group, Entitas, dan Individual Wallet, serta pemakaiannya" />
+      <ClosingNotice />
       <BudgetCard scope={scope} onOpen={openEntity} />
       <WalletDetail id={entityWallet} onClose={() => setEntityWallet(null)} scope={scope} />
       <Box mb="lg">

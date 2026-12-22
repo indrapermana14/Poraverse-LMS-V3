@@ -22,7 +22,7 @@ const canHandle = (u, t) => {
 };
 const entityOf = (db, u) => u.entityId || (db.vendors || []).find((v) => v.id === (u.vendorId || (db.subcons || []).find((s) => s.id === u.subconId)?.vendorId))?.entityId || 'e0';
 const link = (t, u) => {
-  const base = { vendor: '/vendor', subcon: '/subcon', crpu: '/crpu', entitas: '/crpu', superadmin: '/crpu' }[u] || '/belajar';
+  const base = { vendor: '/vendor', subcon: '/subcon', trainer: '/trainer', crpu: '/crpu', entitas: '/crpu', superadmin: '/crpu' }[u] || '/belajar';
   return `${base}/tiket?id=${t.id}`;
 };
 // Setiap notifikasi tiket juga masuk antrean email. Alamatnya dari akun Portaverse.

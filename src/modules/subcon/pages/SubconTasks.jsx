@@ -1,7 +1,6 @@
 import { Box, SimpleGrid, Text } from '@mantine/core';
 import { IconCircleCheck, IconClockHour4, IconFilePencil, IconHourglassEmpty } from '@tabler/icons-react';
 import { useSearchParams } from 'react-router-dom';
-import { USERS } from '@/data/seed';
 import { useContentClasses } from '@/data/hooks';
 import { PageHeader, PageLoader, SegmentTabs, StatCard } from '@/components/ui';
 import ContentTable from '@/modules/content/ContentTable';
@@ -14,7 +13,7 @@ const TABS = [
 
 export default function SubconTasks() {
   const [params, setParams] = useSearchParams();
-  const { data, isLoading } = useContentClasses({ subconId: USERS.subcon.subconId });
+  const { data, isLoading } = useContentClasses();
   const tab = TABS.find((t) => t.value === params.get('tab')) || TABS[0];
   if (isLoading) return <PageLoader />;
   const count = (s) => data.filter((k) => k.contentStatus === s).length;

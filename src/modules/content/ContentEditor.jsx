@@ -54,7 +54,7 @@ import {
   missingChapter,
   missingTest,
 } from '@/data/rules';
-import { formatDate, formatDateTime, formatMinutes } from '@/data/format';
+import { formatDate, formatDateTime, formatMinutes, historyActor } from '@/data/format';
 import { PageLoader, SectionLabel, Surface } from '@/components/ui';
 import QuestionsEditor from './QuestionsEditor';
 import ImportDialog from './ImportDialog';
@@ -724,7 +724,7 @@ export default function ContentEditor({ role }) {
                 {cls.contentHistory.map((h, i) => (
                   <Timeline.Item key={i} title={<Text size="xs" weight={600}>{h.action}</Text>}>
                     <Text size="xs" color="dimmed">
-                      {h.actor} · {formatDateTime(h.at)}
+                      {historyActor(h)} · {formatDateTime(h.at)}
                     </Text>
                     {h.note && <Text size="xs">{h.note}</Text>}
                   </Timeline.Item>

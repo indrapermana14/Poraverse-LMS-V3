@@ -8,6 +8,8 @@ import { PAYMENT_METHODS } from '@/data/classOptions';
 import { CertDetailModal, claimedMinutes, isClaim } from '@/modules/certificate/CertDialogs';
 import { EmptyState, PageHeader, PageLoader, Surface } from '@/components/ui';
 import { WalletPaymentsTable } from '@/modules/wallet/WalletPayments';
+import { SkillRequestQueue } from '@/modules/trainer/components/SkillRequest';
+import { isPusatRole } from '@/data/rules';
 import { useDecideDecline, useDeclineRequests } from '@/data/enrollCancelHooks';
 
 // Lebar minimum: kolom kelas/peserta tidak terhimpit; sisanya digulir ke samping.
@@ -176,8 +178,8 @@ export default function Approvals() {
   return (
     <>
       <PageHeader
-        title="Persetujuan Peserta"
-        subtitle="Pembayaran kelas dari wallet, klaim Learning Hour, pengajuan lama peserta di luar wajib kelas, penolakan kursus wajib, dan top up wallet"
+        title="Persetujuan"
+        subtitle={`Pembayaran kelas dari wallet, klaim Learning Hour, pengajuan lama peserta di luar wajib kelas, penolakan kursus wajib, ${isPusatRole(scope.role) ? 'perubahan keahlian trainer, ' : ''}dan top up wallet`}
       />
       <RejectModal enr={rejecting} onClose={() => setRejecting(null)} />
       <RejectModal topup={rejectingTop} onClose={() => setRejectingTop(null)} />
@@ -363,6 +365,8 @@ export default function Approvals() {
         </Box>
 
         <DeclineSection />
+
+        {isPusatRole(scope.role) && <SkillRequestQueue />}
 
         <Box>
           <Text id="topup" weight={700} size="lg" mb="sm">

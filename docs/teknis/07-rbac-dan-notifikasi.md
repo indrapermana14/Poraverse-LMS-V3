@@ -38,12 +38,15 @@ Tanda ⚠️ = belum diputuskan atau tafsiran prototype, perlu dikonfirmasi.
 | Atasan | `{ENTITAS}_Atasan_LMS` | Pegawai | Dipilih | `/belajar` + `/tim` | Bawahan langsung (dari TMS) |
 | Vendor | `Vendor_LMS` | Mitra (eksternal) | Lintas entitas | `/vendor` | Pengajuan, kursus, kelas, Subcon miliknya |
 | Subcon | `Subcon_LMS` | Mitra (eksternal) | Lintas entitas | `/subcon` | Kelas yang ditugaskan + portofolionya |
+| Trainer | `Trainer_LMS` | Otomatis: pegawai (dari NIPP) atau eksternal (undangan) | – | `/trainer` | Kelas yang diajar, ulasan tanpa nama, dan profil sendiri |
 | User (Peserta) | `USER` | Pegawai | – | `/belajar` | Kelas publik + kelas yang menargetkan dirinya |
 
 Aturan pemberian role:
 - Setiap pegawai internal **selalu** punya role `USER`; role lain ditambahkan di atasnya.
   Admin dan Atasan tetap bisa belajar sebagai peserta.
 - Role Mitra (Vendor, Subcon) hanya untuk akun eksternal; role Pegawai hanya untuk akun internal.
+- Akun eksternal selalu terikat ke satu Vendor atau Subcon (`vendorId`/`subconId`) dengan peran PIC utama atau Anggota; role-nya otomatis, tidak lewat Assign Role. Vendor/Subcon Internal boleh beberapa akun, Eksternal hanya satu akun aktif (pengganti yang mendaftar otomatis menonaktifkan akun lama). Aturan: `partnerAccountApi.js`.
+- Role Trainer (2026-12-22) tidak diberikan manual. Internal: NIPP pegawai ada di tabel trainer, dihitung saat dibaca. Eksternal: akun dari undangan menyimpan `trainerId`, tanpa Review Signup. Aturan: `trainerAccountApi.js`, `trainerOfUser` di `rules.js`.
 - Menu dan izin efektif = **gabungan** izin semua Master Role milik user.
 - Superadmin selalu lolos pengecekan izin dan tidak bisa mencabut role Super Admin
   atau mengarsipkan akunnya sendiri.
@@ -88,6 +91,7 @@ izin tiap Master Role di User & Role Management.
 | Sinkronisasi SAP | `admin.sync` | LB | – | – | – | – | – | – |
 
 Catatan:
+- Role Trainer (tidak ada kolomnya di tabel) hanya punya: `teach.class` L, `teach.review` L, `teach.profile` LU. Menunya Dashboard, Jadwal Mengajar, Ulasan Peserta, dan Profil Saya. Trainer tidak mengisi absensi, menilai tes, atau mengelola peserta. Perubahan keahliannya disetujui Admin Corpu Pusat atau Superadmin; Admin Corpu Entitas tidak melihat antreannya. Trainer menulis di forum kelas dan chapter yang ia ajar (bertanda Trainer), tetapi tidak menyembunyikan tulisan orang lain dan tidak menulis di forum kursus.
 - Kolom Atasan menampilkan izin Master Role Atasan saja; di praktiknya Atasan juga
   memegang `USER`, jadi izin Pembelajarannya sama dengan User.
 - Fitur tanpa izin khusus dan terbuka untuk semua peran yang login: lonceng
@@ -256,6 +260,16 @@ Kolom P = usulan push, E = usulan email.
 | N-47a | Sistem membekukan Vendor karena masa berlaku habis | Vendor + `admin:<entitas Vendor>` | Status Vendor menjadi Freeze / Vendor dibekukan otomatis | Info | ✓ | ✓ |
 | N-48 | Admin mengundang / mengundang ulang pemilik tanda tangan | Pemilik tanda tangan | Anda diundang mengisi tanda tangan | Tindakan | ✓ | ✓ |
 | N-49 | Pemilik mengisi tanda tangan dan PIN | `admin:<entitas>` | Tanda tangan sudah diisi pemilik | Info | | |
+| N-49a | Kelas terbit dengan trainer, atau trainer baru dipilih di kelas terbit | `trainer:<id>` | Anda ditugaskan mengajar | Info | ✓ | ✓ |
+| N-49b | Jadwal atau lokasi kelas terbit diubah | `trainer:<id>` kelas itu | Jadwal / Lokasi kelas diubah | Info | ✓ | ✓ |
+| N-49c | Trainer dilepas dari kelas | `trainer:<id>` | Anda tidak lagi mengajar kelas ini | Info | | |
+| N-49d | Tulisan trainer di forum kelas/chapter dibalas atau disembunyikan | `trainer:<id>` | Tulisan Anda di forum … dibalas / disembunyikan | Info | | |
+| N-49e | Peserta menulis topik baru di forum kelas/chapter (bukan balasan) | `trainer:<id>` semua trainer kelas itu | Tulisan baru dari peserta di forum … | Info | | |
+| N-49f | Trainer mengajukan perubahan keahlian (diingatkan lagi bila belum diputuskan) | `admin:e0` | Perubahan keahlian trainer menunggu persetujuan | Tindakan | | |
+| N-49g | Perubahan keahlian disetujui atau ditolak (alasan disertakan) | `trainer:<id>` | Perubahan keahlian disetujui / ditolak | Info | | |
+| N-49h | Kelas selesai dan keahliannya belum ada di profil trainer | `trainer:<id>` | Keahlian baru ditambahkan ke profil Anda | Info | | |
+
+`trainer:<id>` sampai ke akun trainer eksternal, atau ke pegawai dengan NIPP trainer itu (satu kotak masuk, tampil di Panel Trainer dan portal peserta).
 
 ### B9. Akses dan akun
 
@@ -266,6 +280,11 @@ Kolom P = usulan push, E = usulan email.
 | N-51 | Atasan atau Superadmin menolak, atau Superadmin menyetujui | Pemohon | Permintaan role disetujui / ditolak | Info | ✓ | |
 | N-52 | Superadmin mengubah role user | User | Role Anda diubah | Info | ✓ | |
 | N-53 | Superadmin mengundang user | Calon user | Undangan akun Portaverse (hanya email) | Tindakan | – | ✓ |
+| N-53a | PIC utama, Admin Corpu, atau Superadmin mengundang akun Vendor/Subcon | Calon user | Undangan akun Portaverse (hanya email); akun langsung aktif setelah mendaftar | Tindakan | – | ✓ |
+| N-53b | Akun baru aktif dari undangan | PIC utama Vendor/Subcon itu | Akun baru sudah aktif | Info | | |
+| N-53c | Peran akun diubah | Pemilik akun | Anda sekarang PIC utama / Anggota | Info | | |
+| N-53d | Vendor, Subcon, atau Admin Corpu Pusat mengundang trainer eksternal | Calon user | Undangan akun Portaverse sebagai Trainer (hanya email) | Tindakan | – | ✓ |
+| N-53e | Trainer eksternal menyelesaikan pendaftaran | Pemilik trainer (Subcon, Vendor, atau `admin:e0`) | Trainer sudah punya akun LMS | Info | | |
 | N-54 | Superadmin memutuskan pendaftaran akun | Pendaftar | Pendaftaran diterima / ditolak (hanya email) | Info | – | ✓ |
 
 ### B10. Evaluasi Level 3 dan perjalanan dinas (SPPD)

@@ -11,7 +11,7 @@ import { guideLink, guideTopic } from './guideLink';
 
 export const openHelp = () => window.dispatchEvent(new Event('bantuan'));
 
-export const helpBase = (role) => ({ vendor: '/vendor', subcon: '/subcon', crpu: '/crpu', entitas: '/crpu', superadmin: '/crpu' })[role] || '/belajar';
+export const helpBase = (role) => ({ vendor: '/vendor', subcon: '/subcon', trainer: '/trainer', crpu: '/crpu', entitas: '/crpu', superadmin: '/crpu' })[role] || '/belajar';
 // Nomor helpdesk resmi, sama dengan menu bantuan Portaverse.
 const WHATSAPP = 'https://api.whatsapp.com/send/?phone=%2B628113117698';
 

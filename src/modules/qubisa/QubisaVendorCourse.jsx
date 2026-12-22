@@ -3,7 +3,7 @@
 import { Badge, Box, Button, Group, Stack, Text } from '@mantine/core';
 import { IconArrowLeft, IconExternalLink } from '@tabler/icons-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { formatDateTime } from '@/data/format';
+import { formatDateTime, historyActor } from '@/data/format';
 import { useQubisaCourse } from '@/data/qubisaHooks';
 import { RichTextView } from '@/components/RichText';
 import { EmptyState, PageLoader, SectionLabel, SegmentTabs, Surface } from '@/components/ui';
@@ -108,7 +108,7 @@ export default function QubisaVendorCourse() {
                   {h.action}
                 </Text>
                 <Text size="xs" color="dimmed">
-                  {formatDateTime(h.at)} · {h.by || h.actor}
+                  {formatDateTime(h.at)} · {historyActor(h)}
                 </Text>
               </Box>
             ))}

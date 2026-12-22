@@ -223,7 +223,7 @@ yang menampungnya.
 | `classes[].chapters`, `preTest`, `postTest` | — | `tb_lms_v3_chapter`, `tb_lms_v3_test`, `tb_lms_v3_question`, `tb_lms_v3_question_option`, `tb_lms_v3_content_log` | Baru (v3) |
 | `submissions` | `type`, `status`, `course`, `classes`, `notes`, `history` | `tb_lms_v3_submission`, `_submission_note`, `_submission_log` | Baru (v3) |
 | `enrollments` | `status`, `progress.chapters`, `preTest`, `postTest`, `evaluation`, `certificates`, `learningSeconds` | `tb_lms_v3_enrollment`, `_chapter_progress`, `_test_attempt`, `_test_answer`, `_rating`, `_evaluation_answer`, `_certificate_issued` | Baru (v3) |
-| `trainers` | `kind`, `status`, `skills` (1–10), riwayat | `tb_lms_v3_trainer` (ID dari `tb_lms_trainer`), `_trainer_competency`, `_trainer_jobfam`, `_class_trainer` | Baru (v3) |
+| `trainers` | `kind`, `status`, `skills` (tanpa nilai; jam mengajar dihitung), `skillRequests`, riwayat | `tb_lms_v3_trainer` (ID dari `tb_lms_trainer`), `_trainer_competency`, `_trainer_jobfam`, `_class_trainer` | Baru (v3) |
 | `vendors`, `subcons` | status, entitas | `tb_vendor`, `tb_subcon` | Ada |
 | `lmsWallets`, `wallets`, `topups` | jenis, saldo, ditahan, approver | `tb_lms_wallet`, `tb_lms_wallet_admin`, `tb_lms_wallet_request`, `tb_lms_transaction`; status bayar per kelas di `tb_lms_v3_class` | Tetap (tabel lama) |
 | `certTemplates`, `templateVersions` | desain komponen, versi | `tb_course_certificate`, `tb_course_certificate_layout` | Ada |

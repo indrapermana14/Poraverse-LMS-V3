@@ -1,7 +1,8 @@
 // Registrasi undangan user eksternal (pengganti /sign-up-user-external/:kode lama).
 // Isian sama dengan yang lama: foto profil (opsional), nama dan email dari
 // undangan, tanggal lahir, alamat, kata sandi. Setelah dikirim, pendaftaran masuk
-// Review Signup Superadmin; undangan berstatus "Sudah registrasi".
+// Review Signup Superadmin; undangan berstatus "Sudah registrasi". Undangan Vendor dan
+// Subcon langsung mengaktifkan akun tanpa review (catatan user 2026-12-22).
 import { useEffect, useState } from 'react';
 import { Alert, Avatar, Box, Button, FileButton, Group, Loader, Paper, Stack, Text, Textarea, TextInput, ThemeIcon } from '@mantine/core';
 import { DatePicker } from '@mantine/dates';
@@ -54,7 +55,7 @@ function Form({ inv, code, done }) {
         if (ready) submit.mutate({ code, birthDate, address, password: pw, confirm, photo });
       }}
     >
-      <Heading eyebrow="Undangan Portaverse" title={`Halo, ${inv.name}`} desc={`Anda diundang bergabung ke Portaverse${inv.org ? ` sebagai perwakilan ${inv.org}` : ''}. Lengkapi data di bawah untuk membuat akun.`} />
+      <Heading eyebrow="Undangan Portaverse" title={`Halo, ${inv.name}`} desc={inv.partner?.trainer ? `Anda diundang ke Portaverse sebagai Trainer${inv.org && inv.org !== '-' ? ` dari ${inv.org}` : ''}. Lengkapi data di bawah untuk membuat akun.` : `Anda diundang bergabung ke Portaverse${inv.org ? ` ${inv.partner ? `untuk ${inv.partner.label}` : 'sebagai perwakilan'} ${inv.org}${inv.partner ? ` sebagai ${inv.partner.role}` : ''}` : ''}. Lengkapi data di bawah untuk membuat akun.`} />
       <Stack spacing="md">
         <Group spacing="md" noWrap>
           <Avatar src={preview} size={72} radius={72} color="pelindo">
@@ -115,10 +116,10 @@ function Form({ inv, code, done }) {
           </Alert>
         )}
         <Button type="submit" size="md" fullWidth loading={submit.isLoading}>
-          Kirim registrasi
+          {inv.partner ? 'Buat akun' : 'Kirim registrasi'}
         </Button>
         <Text size="xs" color="dimmed" align="center">
-          Undangan berlaku sampai {dayjs(inv.expiresAt).locale('id').format('D MMMM YYYY, HH:mm')}. Setelah dikirim, Superadmin meninjau data Anda sebelum akun aktif.
+          Undangan berlaku sampai {dayjs(inv.expiresAt).locale('id').format('D MMMM YYYY, HH:mm')}. {inv.partner ? 'Akun langsung aktif setelah Anda mengirim data ini.' : 'Setelah dikirim, Superadmin meninjau data Anda sebelum akun aktif.'}
         </Text>
       </Stack>
     </form>
@@ -133,7 +134,19 @@ export default function InvitationSignupPage() {
   usePageTitle('Registrasi undangan');
 
   let body;
-  if (signup)
+  if (signup?.active)
+    body = (
+      <Stack spacing="md">
+        <ThemeIcon size={52} radius="xl" color="teal" variant="light">
+          <IconUserCheck size={26} />
+        </ThemeIcon>
+        <Heading title="Akun Anda sudah aktif" desc={`Terima kasih, ${signup.name}. Akun ${signup.org} Anda siap dipakai. Masuk memakai ${signup.email} dan kata sandi yang baru dibuat.`} />
+        <Button size="md" fullWidth onClick={() => navigate('/masuk')}>
+          Masuk sekarang
+        </Button>
+      </Stack>
+    );
+  else if (signup)
     body = (
       <Stack spacing="md">
         <ThemeIcon size={52} radius="xl" color="teal" variant="light">
@@ -156,9 +169,9 @@ export default function InvitationSignupPage() {
     );
   else if (data.status === 'VALID') body = <Form inv={data.invitation} code={code} done={setSignup} />;
   else if (data.status === 'EXPIRED')
-    body = <Dead icon={IconClockX} color="orange" title="Undangan sudah kedaluwarsa" desc={`Undangan untuk ${data.invitation.email} berlaku 7 hari dan sudah lewat. Minta Superadmin yang mengundang Anda untuk mengirim ulang undangan.`} />;
+    body = <Dead icon={IconClockX} color="orange" title="Undangan sudah kedaluwarsa" desc={`Undangan untuk ${data.invitation.email} berlaku 7 hari dan sudah lewat. Minta ${data.invitation.partner ? data.invitation.partner.invitedBy : 'Superadmin yang mengundang Anda'} untuk mengirim ulang undangan.`} />;
   else if (data.status === 'USED')
-    body = <Dead icon={IconUserCheck} color="teal" title="Registrasi sudah dikirim" desc={`Undangan untuk ${data.invitation.email} sudah dipakai. Masuk memakai email ini untuk melihat status review.`} />;
+    body = <Dead icon={IconUserCheck} color="teal" title={data.invitation.partner ? 'Undangan sudah dipakai' : 'Registrasi sudah dikirim'} desc={`Undangan untuk ${data.invitation.email} sudah dipakai. Masuk memakai email ini${data.invitation.partner ? '.' : ' untuk melihat status review.'}`} />;
   else if (data.status === 'INTERNAL')
     body = (
       <Dead
@@ -173,7 +186,7 @@ export default function InvitationSignupPage() {
         }
       />
     );
-  else body = <Dead icon={IconLinkOff} title="Tautan undangan tidak valid" desc="Periksa kembali tautan di email undangan Anda, atau hubungi Superadmin yang mengundang Anda." />;
+  else body = <Dead icon={IconLinkOff} title="Tautan undangan tidak valid" desc="Periksa kembali tautan di email undangan Anda, atau hubungi orang yang mengundang Anda. Undangan yang dibatalkan juga tidak bisa dipakai lagi." />;
 
   return (
     <AuthLayout width={480}>

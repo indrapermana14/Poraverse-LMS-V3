@@ -41,8 +41,7 @@ import AppsPopover from '@/components/AppsPopover';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import NotificationBell from '@/components/NotificationBell';
 import RoleSwitcher from '@/components/RoleSwitcher';
-import { USERS } from '@/data/seed';
-import { useAdminStats, usePermissions } from '@/data/hooks';
+import { useAdminStats, usePermissions, useUserFor } from '@/data/hooks';
 import { initials } from '@/data/format';
 import HelpButton, { helpBase, openHelp } from '@/modules/guide/HelpButton';
 import ChangelogModal, { openChangelog } from '@/components/ChangelogModal';
@@ -252,6 +251,14 @@ function ProfileRow({ user, collapsed }) {
         </Box>
         <Divider />
         <UnstyledButton
+          onClick={
+            user.role === 'trainer'
+              ? () => {
+                  setOpened(false);
+                  navigate('/trainer/profil');
+                }
+              : undefined
+          }
           sx={(t) => ({ display: 'flex', gap: 10, padding: '12px 14px', width: '100%', '&:hover': { background: t.colors.gray[0] } })}
         >
           <IconUser size={18} />
@@ -330,12 +337,12 @@ function ProfileRow({ user, collapsed }) {
 
 function Sidebar({ role, collapsed, inDrawer = false }) {
   const navigate = useNavigate();
-  const user = USERS[role];
+  const user = useUserFor(role);
   const stats = useAdminStats();
   const badges = {
     review: stats.data?.byStatus.IN_REVIEW || 0,
     approvals:
-      (stats.data?.pendingParticipants || 0) + (stats.data?.pendingTopups || 0) + (stats.data?.pendingTrainers || 0) + (stats.data?.pendingWalletPayments || 0) + (stats.data?.pendingCertificates || 0),
+      (stats.data?.pendingParticipants || 0) + (stats.data?.pendingTopups || 0) + (stats.data?.pendingTrainers || 0) + (stats.data?.pendingSkills || 0) + (stats.data?.pendingWalletPayments || 0) + (stats.data?.pendingCertificates || 0),
     contentReview: (stats.data?.contentReview || 0) + (role === 'vendor' ? 0 : stats.data?.contentNoSubcon || 0),
     adminTasks: stats.data?.adminTasks || 0,
     vendorTasks: (stats.data?.vendorRequestAction || 0) + (stats.data?.contentReview || 0) + (stats.data?.contentNoSubcon || 0),
@@ -388,33 +395,38 @@ function Sidebar({ role, collapsed, inDrawer = false }) {
           ))}
         </Stack>
       </ScrollArea>
-      <Divider mx={collapsed ? 12 : 18} />
-      <Box px={collapsed ? 12 : 14} py={10}>
-        <UnstyledButton
-          onClick={() => navigate('/belajar/jelajah')}
-          sx={(t) => ({
-            width: '100%',
-            borderRadius: 14,
-            padding: collapsed ? '12px 0' : '12px 14px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: collapsed ? 'center' : 'flex-start',
-            gap: 14,
-            color: t.colors.gray[8],
-            '&:hover': { background: t.colors.gray[0] },
-          })}
-        >
-          <FooterIcon size={22} stroke={1.6} />
-          {!collapsed && (
-            <Box>
-              <Text sx={{ fontSize: 16, fontWeight: 500, lineHeight: 1.3 }}>{ADMIN_FOOTER_LINK.label}</Text>
-              <Text size="xs" color="dimmed" sx={{ fontSize: 13 }}>
-                {ADMIN_FOOTER_LINK.description}
-              </Text>
-            </Box>
-          )}
-        </UnstyledButton>
-      </Box>
+      {/* Trainer eksternal tidak punya portal peserta. */}
+      {user.trainerKind !== 'external' && (
+        <>
+          <Divider mx={collapsed ? 12 : 18} />
+          <Box px={collapsed ? 12 : 14} py={10}>
+            <UnstyledButton
+              onClick={() => navigate('/belajar/jelajah')}
+              sx={(t) => ({
+                width: '100%',
+                borderRadius: 14,
+                padding: collapsed ? '12px 0' : '12px 14px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: collapsed ? 'center' : 'flex-start',
+                gap: 14,
+                color: t.colors.gray[8],
+                '&:hover': { background: t.colors.gray[0] },
+              })}
+            >
+              <FooterIcon size={22} stroke={1.6} />
+              {!collapsed && (
+                <Box>
+                  <Text sx={{ fontSize: 16, fontWeight: 500, lineHeight: 1.3 }}>{ADMIN_FOOTER_LINK.label}</Text>
+                  <Text size="xs" color="dimmed" sx={{ fontSize: 13 }}>
+                    {ADMIN_FOOTER_LINK.description}
+                  </Text>
+                </Box>
+              )}
+            </UnstyledButton>
+          </Box>
+        </>
+      )}
       <Divider mx={collapsed ? 12 : 18} />
       <Box px={collapsed ? 8 : 12} py={10}>
         <ProfileRow user={user} collapsed={collapsed} />
@@ -426,7 +438,7 @@ function Sidebar({ role, collapsed, inDrawer = false }) {
 function TopBar({ role, collapsed, mobile, compact, onOpenMenu }) {
   const dispatch = useDispatch();
   const { pathname } = useLocation();
-  const user = USERS[role];
+  const user = useUserFor(role);
   return (
     // Lapisan latar menutup konten yang tergulir di atas bilah atas.
     <Box sx={{ '@media print': { display: 'none' }, position: 'sticky', top: 0, zIndex: 20, marginTop: mobile ? -10 : -18, paddingTop: mobile ? 10 : 18, background: ui.pageBg }}>
@@ -467,7 +479,7 @@ function TopBar({ role, collapsed, mobile, compact, onOpenMenu }) {
         </Text>
       </Box>
       {compact ? (
-        <Tooltip label="Cari kursus, pengajuan, atau menu" withArrow>
+        <Tooltip label={role === 'trainer' ? 'Cari menu' : 'Cari kursus, pengajuan, atau menu'} withArrow>
           <ActionIcon size={40} radius="md" variant="subtle" color="gray" onClick={() => openSpotlight()} aria-label="Cari" ml="auto">
             <IconSearch size={20} />
           </ActionIcon>
@@ -493,7 +505,7 @@ function TopBar({ role, collapsed, mobile, compact, onOpenMenu }) {
       >
         <IconSearch size={18} />
         <Text size="sm" sx={{ flex: 1, flexGrow: '1 !important' }} lineClamp={1}>
-          Cari kursus, pengajuan, atau menu…
+          {role === 'trainer' ? 'Cari menu…' : 'Cari kursus, pengajuan, atau menu…'}
         </Text>
         <Kbd size="xs">⌘ K</Kbd>
       </UnstyledButton>

@@ -7,8 +7,11 @@ import dayjs from 'dayjs';
 import { notify } from './notify';
 import { loadDb, mutate, uid } from './db';
 import { EMPLOYEES, ENTITIES, USERS } from './seed';
+import { classTrainerIds, trainerOfUser } from './rules';
+import { formatDateRange } from './format';
 import { RESPONDENT_DIRECTORY } from './seedExtra';
 import { supervisorOf } from './eval3Data';
+import { isLastPic, seatProblem } from './partnerAccountApi';
 
 const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms));
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -31,6 +34,8 @@ export const ROLES = [
   { key: 'atasan', label: 'Atasan', code: 'Atasan_LMS', group: 'USER', entity: 'PICK', persona: null, kind: 'PEGAWAI', desc: 'Menyetujui permintaan role tim; mengisi Evaluasi Level 3 di Tim Saya.' },
   { key: 'vendor', label: 'Vendor', code: 'Vendor_LMS', group: 'USER', entity: null, persona: 'vendor', kind: 'MITRA', desc: 'Mengajukan kursus dan kelas, mengelola Subcon miliknya.' },
   { key: 'subcon', label: 'Subcon', code: 'Subcon_LMS', group: 'USER', entity: null, persona: 'subcon', kind: 'MITRA', desc: 'Menyusun materi kelas yang ditugaskan.' },
+  // Diberikan otomatis: pegawai yang NIPP-nya terdaftar sebagai trainer, dan trainer eksternal lewat undangan.
+  { key: 'trainer', label: 'Trainer', code: 'Trainer_LMS', group: 'USER', entity: null, persona: 'trainer', kind: 'OTOMATIS', desc: 'Melihat jadwal mengajar, peserta kelasnya, ulasan, dan profil sendiri.' },
   { key: 'peserta', label: 'User', code: 'USER', group: 'USER', entity: null, persona: 'peserta', kind: 'PEGAWAI', desc: 'Role dasar semua pegawai: belajar, sertifikat, wallet pribadi.' },
 ];
 export const roleType = (key) => ROLES.find((r) => r.key === key);
@@ -78,6 +83,10 @@ export const FEATURES = [
   { key: 'partner.dashboard', group: 'Mitra dan pengajar', label: 'Dashboard Subcon', def: { view: ['subcon'], export: ['subcon'] } },
   // Corpu Entitas hanya melihat ([[2026-11-26-manajemen-trainer-acuan]]).
   { key: 'trainer', group: 'Mitra dan pengajar', label: 'Trainer', def: { view: ['superadmin', ...ADM, 'vendor', 'subcon'], create: ['superadmin', 'crpu', 'vendor', 'subcon'], edit: ['superadmin', 'crpu', 'vendor', 'subcon'] } },
+  // Panel Trainer (catatan user 2026-12-22): hanya data trainer itu sendiri.
+  { key: 'teach.class', group: 'Mitra dan pengajar', label: 'Panel Trainer: jadwal dan kelas yang diajar', def: { view: ['trainer'] } },
+  { key: 'teach.review', group: 'Mitra dan pengajar', label: 'Panel Trainer: ulasan peserta', def: { view: ['trainer'] } },
+  { key: 'teach.profile', group: 'Mitra dan pengajar', label: 'Panel Trainer: profil sendiri', def: { view: ['trainer'], edit: ['trainer'] } },
   { key: 'certificate', group: 'Operasional', label: 'Sertifikat dan template', def: { view: [...ADM, 'vendor', 'subcon'], create: [...ADM, 'vendor'], edit: [...ADM, 'vendor'], export: [...ADM, 'vendor'] } },
   { key: 'wallet', group: 'Operasional', label: 'Manajemen Wallet', def: { view: ADM, create: ADM, edit: ADM, approve: ADM, export: ADM } },
   { key: 'signature', group: 'Operasional', label: 'Penandatangan sertifikat', def: { view: ADM, create: ADM, edit: ADM } },
@@ -128,6 +137,7 @@ function buildMasterRoles() {
     mk('mr7', 'vendor', null, 'Akses Vendor ke pengajuan, materi, trainer, sertifikat, dan laporan.'),
     mk('mr8', 'subcon', null, 'Akses Subcon ke tugas materi, trainer, dan sertifikat.'),
     mk('mr9', 'peserta', null, 'Role dasar semua pegawai untuk belajar di Portaverse.'),
+    mk('mr10', 'trainer', null, 'Panel Trainer: jadwal, ulasan, dan profil sendiri. Diberikan otomatis.'),
   ];
 }
 const PERSONA_ROLES = { 'u-sa': ['mr1', 'mr9'], 'u-crpu': ['mr2', 'mr9'], 'u-entitas': ['mr3', 'mr9'], d4: ['mr5', 'mr9'], d1: ['mr6', 'mr9'], 'u-atasan': ['mr5', 'mr9'], 'u-vendor': ['mr7'], 'u-subcon': ['mr8'] };
@@ -156,6 +166,69 @@ function buildUsers() {
     { id: 'u-subcon', name: USERS.subcon.name, nipp: USERS.subcon.nipp, entityId: 'e1', position: `PIC ${USERS.subcon.org}`, roleIds: PERSONA_ROLES['u-subcon'] },
   ].map((p) => ({ ...p, org: p.id === 'u-vendor' ? USERS.vendor.org : USERS.subcon.org, kind: 'EXTERNAL', email: `${p.name.toLowerCase().replace(/[^a-z]+/g, '.')}@mitra.contoh.id`, status: 'ACTIVE', archived: false, registeredAt: '2026-02-01T10:00:00', lastLogin: '2026-11-16T15:20:00', log: [{ at: '2026-02-01T10:00:00', by: 'Superadmin', action: 'Pendaftaran disetujui' }] }));
   return [...pegawai, ...mitra];
+}
+
+// Contoh akun per Vendor dan Subcon (catatan user 2026-12-22): Internal beberapa, Eksternal satu.
+const PARTNER_SAMPLE = [
+  { id: 'u-vd2', vendorId: 'v1', name: 'Bagas Prakoso', nipp: 'V-0143', position: 'Staf Administrasi Kursus', partnerRole: 'MEMBER', lastLogin: '2026-12-21T16:05:00' },
+  { id: 'u-vd3', vendorId: 'v1', name: 'Wulan Septiani', nipp: 'V-0144', position: 'Koordinator Kelas', partnerRole: 'MEMBER', archived: true, lastLogin: '2026-10-30T17:10:00', off: { at: '2026-11-02T09:00:00', by: 'Rina Kartika', action: 'Akun dinonaktifkan: sudah tidak bekerja di perusahaan' } },
+  { id: 'u-vd4', vendorId: 'v2', name: 'Yudi Hartono', nipp: 'V-0201', position: 'PIC Pelatihan', partnerRole: 'PIC', registeredAt: '2026-03-02T09:00:00', lastLogin: '2026-12-18T09:12:00' },
+  { id: 'u-vd5', vendorId: 'v2', name: 'Ayu Lestari', nipp: 'V-0202', position: 'PIC Pelatihan', partnerRole: 'PIC', archived: true, registeredAt: '2025-11-12T09:00:00', lastLogin: '2026-02-27T13:40:00', off: { at: '2026-03-02T09:00:00', by: 'Admin Corpu Pusat', action: 'Akun dinonaktifkan: digantikan Yudi Hartono' } },
+  { id: 'u-vd6', vendorId: 'v3', name: 'Fitri Ayuningtyas', nipp: 'V-0301', position: 'PIC Pelatihan', partnerRole: 'PIC', lastLogin: '2026-12-15T10:25:00' },
+  { id: 'u-sb2', subconId: 's1', name: 'Nurul Fadhilah', nipp: 'S-0032', position: 'Penyusun Materi', partnerRole: 'MEMBER', lastLogin: '2026-12-21T14:30:00' },
+  { id: 'u-sb3', subconId: 's2', name: 'Laras Puspita', nipp: 'S-0041', position: 'PIC Materi', partnerRole: 'PIC', lastLogin: '2026-12-17T08:50:00' },
+  { id: 'u-sb4', subconId: 's3', name: 'Teguh Santosa', nipp: 'S-0051', position: 'PIC Materi', partnerRole: 'PIC', lastLogin: '2026-12-11T11:15:00' },
+];
+function addPartnerAccounts(d) {
+  d.sampleFlags = { ...(d.sampleFlags || {}), partnerAccounts: true };
+  const bind = (id, data) => {
+    const u = d.users.find((x) => x.id === id);
+    if (u && !u.partnerRole) Object.assign(u, data);
+  };
+  bind('u-vendor', { vendorId: 'v1', partnerRole: 'PIC', position: USERS.vendor.title });
+  bind('u-subcon', { subconId: 's1', partnerRole: 'PIC', position: USERS.subcon.title });
+  PARTNER_SAMPLE.forEach(({ off, ...p }) => {
+    const list = p.vendorId ? d.vendors : d.subcons;
+    const partner = (list || []).find((x) => x.id === (p.vendorId || p.subconId));
+    const email = `${p.name.toLowerCase().replace(/[^a-z]+/g, '.')}@mitra.contoh.id`;
+    if (!partner || d.users.some((u) => u.id === p.id || u.email === email)) return;
+    const vendor = p.vendorId ? partner : d.vendors.find((v) => v.id === partner.vendorId);
+    d.users.push({
+      archived: false, registeredAt: '2026-02-03T09:00:00', ...p, kind: 'EXTERNAL', org: partner.name, entityId: vendor?.entityId || 'e0', email, roleIds: [p.vendorId ? 'mr7' : 'mr8'], status: 'ACTIVE',
+      log: [...(off ? [off] : []), { at: p.registeredAt || '2026-02-03T09:00:00', by: 'Superadmin', action: 'Akun dibuat' }],
+    });
+  });
+}
+
+// Role Trainer (catatan user 2026-12-22): Master Role dan satu akun trainer eksternal contoh.
+function addTrainerRole(d) {
+  d.sampleFlags = { ...(d.sampleFlags || {}), trainerRole: true };
+  if (!d.masterRoles.some((m) => m.type === 'trainer')) d.masterRoles.push(buildMasterRoles().find((m) => m.type === 'trainer'));
+  const teach = ['teach.class', 'teach.review', 'teach.profile'];
+  d.masterRoles.filter((m) => m.type === 'superadmin').forEach((m) => teach.forEach((f) => (m.access[f] = m.access[f] || defaultAccess('superadmin')[f])));
+  const { id, name, nipp, trainerId } = USERS.trainer;
+  const t = (d.trainers || []).find((x) => x.id === trainerId);
+  if (!t || d.users.some((u) => u.id === id || u.trainerId === trainerId || u.email === t.email)) return;
+  d.users.push({
+    id, name, nipp, trainerId, email: t.email, entityId: t.entityId || 'e0', kind: 'EXTERNAL', org: USERS.trainer.org, position: t.position || 'Trainer', roleIds: ['mr10'], status: 'ACTIVE', archived: false,
+    registeredAt: '2026-03-18T09:00:00', lastLogin: '2026-12-20T19:15:00', log: [{ at: '2026-03-18T09:00:00', by: name, action: 'Akun aktif dari undangan Hendra Wijaya sebagai Trainer' }],
+  });
+  // Kabar contoh supaya loncengnya terisi: penugasan yang belum dibaca dan yang sudah.
+  const course = (k) => (d.courses || []).find((c) => c.id === k.courseId)?.title || '';
+  [['k79', '2026-11-20T09:10:00', true], ['k79-ew', '2026-12-18T10:25:00', false]].forEach(([classId, at, read]) => {
+    const k = (d.classes || []).find((x) => x.id === classId && classTrainerIds(x).includes(trainerId));
+    if (!k) return;
+    d.notifications = [...(d.notifications || []), { id: `nt-tr-${classId}`, at, category: 'TRAINER', to: `trainer:${trainerId}`, title: 'Anda ditugaskan mengajar', assignClassId: k.id, subject: `${course(k)} · ${k.name} · ${formatDateRange(k.startDate, k.endDate)}`, link: `/trainer/kelas/${k.id}`, state: read ? { [id]: { read: true } } : {} }];
+  });
+}
+
+// Data contoh (sekali): trainer contoh ikut mengajar kelas yang sedang berjalan dan diikuti
+// peserta contoh, supaya forum kelas dan chapter bisa dicoba dari kedua sisi.
+function addTrainerClass(d) {
+  d.sampleFlags = { ...(d.sampleFlags || {}), trainerForumClass: true };
+  const k = (d.classes || []).find((x) => x.id === 'k7');
+  const ids = classTrainerIds(k);
+  if (k && !ids.includes(USERS.trainer.trainerId) && (d.trainers || []).some((t) => t.id === USERS.trainer.trainerId)) k.trainerIds = [...ids, USERS.trainer.trainerId];
 }
 
 function buildInvitations() {
@@ -246,6 +319,11 @@ export function ensureAccess() {
         if (acts && !m.access['portal.banner']) m.access['portal.banner'] = acts;
       });
     });
+  // Akun mitra yang dibuat sebelum satu Vendor/Subcon bisa punya beberapa akun.
+  if (db.users?.[0]?.roleIds && !db.sampleFlags?.partnerAccounts) mutate(addPartnerAccounts);
+  // Data yang dibuat sebelum ada role Trainer.
+  if (db.masterRoles && db.users?.[0]?.roleIds && !db.sampleFlags?.trainerRole) mutate(addTrainerRole);
+  if (db.classes && !db.sampleFlags?.trainerForumClass) mutate(addTrainerClass);
   // Data lama belum punya contoh atasan.
   const supervisor = db.users?.[0]?.roleIds && !db.users.some((u) => u.id === 'u-atasan');
   if (!supervisor && db.masterRoles && db.users?.[0]?.roleIds && db.invitations && db.signups && db.roleRequests) return db;
@@ -256,6 +334,8 @@ export function ensureAccess() {
     if (!d.invitations) d.invitations = buildInvitations();
     if (!d.signups) d.signups = buildSignups();
     if (!d.roleRequests) d.roleRequests = buildRoleRequests();
+    if (!d.sampleFlags?.partnerAccounts) addPartnerAccounts(d);
+    if (!d.sampleFlags?.trainerRole) addTrainerRole(d);
     return d;
   });
 }
@@ -265,7 +345,7 @@ const requireSuperadmin = (scope) => {
 
 // Akses menu per persona prototype = gabungan akses Master Role user persona
 // yang tipenya cocok dengan persona.
-const PERSONA_USER = { superadmin: 'u-sa', crpu: 'u-crpu', entitas: 'u-entitas', vendor: 'u-vendor', subcon: 'u-subcon', peserta: 'u-peserta' };
+const PERSONA_USER = { superadmin: 'u-sa', crpu: 'u-crpu', entitas: 'u-entitas', vendor: 'u-vendor', subcon: 'u-subcon', trainer: 'u-tr1', peserta: 'u-peserta' };
 function personaAccess(db) {
   const out = {};
   Object.entries(PERSONA_USER).forEach(([persona, userId]) => {
@@ -291,13 +371,28 @@ const decorateRole = (db, m) => ({
   typeLabel: roleLabel(m.type),
   group: roleType(m.type)?.group,
   entityName: m.entityId ? entityName(m.entityId) : 'Lintas entitas',
-  userCount: db.users.filter((u) => !u.archived && u.roleIds.includes(m.id)).length,
+  userCount: db.users.filter((u) => !u.archived && (m.type === 'trainer' ? trainerOfUser(db, u) : u.roleIds.includes(m.id))).length,
   menuCount: Object.keys(m.access).length,
 });
+// Vendor atau Subcon pemilik akun eksternal; null bila belum terhubung.
+const partnerRef = (db, u) => {
+  if (u.trainerId) return { kind: 'trainer', id: u.trainerId, name: u.org };
+  const kind = u.vendorId ? 'vendor' : u.subconId ? 'subcon' : null;
+  if (!kind) return null;
+  const p = (kind === 'vendor' ? db.vendors : db.subcons).find((x) => x.id === (u.vendorId || u.subconId));
+  return p ? { kind, id: p.id, name: p.name, role: u.partnerRole } : null;
+};
+// Role yang tersimpan, ditambah Trainer untuk pegawai yang terdaftar sebagai trainer.
+const rolesOf = (db, u) => {
+  const stored = u.roleIds.map((id) => db.masterRoles.find((m) => m.id === id)).filter(Boolean);
+  const auto = trainerOfUser(db, u) && !stored.some((m) => m.type === 'trainer') && db.masterRoles.find((m) => m.type === 'trainer');
+  return auto ? [...stored, auto] : stored;
+};
 const decorateUser = (db, u) => ({
   ...u,
-  entityName: u.kind === 'EXTERNAL' && u.org ? u.org : entityName(u.entityId),
-  roles: u.roleIds.map((id) => db.masterRoles.find((m) => m.id === id)).filter(Boolean).map((m) => ({ id: m.id, name: m.name, type: m.type, typeLabel: roleLabel(m.type) })),
+  partner: partnerRef(db, u),
+  entityName: u.kind === 'EXTERNAL' && u.org ? partnerRef(db, u)?.name || u.org : entityName(u.entityId),
+  roles: rolesOf(db, u).map((m) => ({ id: m.id, name: m.name, type: m.type, typeLabel: roleLabel(m.type) })),
 });
 const decorateRequest = (db, r) => {
   const u = db.users.find((x) => x.id === r.userId);
@@ -333,7 +428,7 @@ export async function getUserRoleData() {
   return clone({
     masterRoles: db.masterRoles.map((m) => decorateRole(db, m)),
     users: db.users.map((u) => decorateUser(db, u)),
-    invitations: db.invitations.map((i) => ({ ...i, kind: i.kind || 'INTERNAL', entityName: i.entityId ? entityName(i.entityId) : i.org || '-' })),
+    invitations: db.invitations.map((i) => ({ ...i, partner: partnerRef(db, i), kind: i.kind || 'INTERNAL', entityName: i.entityId ? entityName(i.entityId) : i.org || '-' })),
     signups: db.signups.map((s) => ({ ...s, entityName: s.entityId ? entityName(s.entityId) : '-' })),
     requests: db.roleRequests.map((r) => decorateRequest(db, r)).sort((a, b) => b.at.localeCompare(a.at)),
   });
@@ -389,6 +484,8 @@ export async function assignRoles({ scope, userId, roleIds }) {
     const u = db.users.find((x) => x.id === userId);
     if (!u) fail('User tidak ditemukan.');
     const roles = roleIds.map((id) => db.masterRoles.find((m) => m.id === id)).filter(Boolean);
+    if (u.kind === 'EXTERNAL') fail('Role akun eksternal mengikuti Vendor, Subcon, atau profil trainernya.');
+    if (roles.some((m) => m.type === 'trainer')) fail('Role Trainer diberikan otomatis kepada pegawai yang terdaftar di menu Trainer.');
     const wrongKind = roles.find((m) => (roleType(m.type).kind === 'MITRA') !== (u.kind === 'EXTERNAL'));
     if (wrongKind) fail(`${wrongKind.name} tidak bisa diberikan ke ${u.kind === 'EXTERNAL' ? 'user eksternal' : 'pegawai internal'}.`);
     if (u.id === 'u-sa' && !roleIds.includes('mr1')) fail('Role Super Admin Anda sendiri tidak bisa dicabut.');
@@ -407,6 +504,9 @@ export async function setUserArchived({ scope, userId, archived }) {
     const u = db.users.find((x) => x.id === userId);
     if (!u) fail('User tidak ditemukan.');
     if (u.id === 'u-sa' && archived) fail('Akun Superadmin Anda sendiri tidak bisa diarsipkan.');
+    if (archived && isLastPic(db, u)) fail('Akun ini satu-satunya PIC utama aktif. Tunjuk atau undang penggantinya dulu lewat tab Akun di profil mitranya.');
+    const taken = !archived && seatProblem(db, u);
+    if (taken) fail(taken);
     u.archived = archived;
     log(u, archived ? 'Diarsipkan: akses ke Portaverse ditutup' : 'Dipulihkan dari arsip');
     return true;
@@ -422,7 +522,8 @@ export async function inviteUser({ scope, kind = 'INTERNAL', nipp, name, email }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(email || ''))) fail('Format email tidak valid.');
   const mdm = kind === 'INTERNAL' ? mdmLookup(nipp) : null;
   if (kind === 'INTERNAL' && !mdm) fail('NIPP tidak ditemukan di data MDM.');
-  if (kind === 'EXTERNAL' && !String(name || '').trim()) fail('Nama harus diisi.');
+  // Undangan eksternal selalu terikat ke Vendor/Subcon lewat invitePartnerAccount.
+  if (kind === 'EXTERNAL') fail('Undang user eksternal lewat Vendor, Subcon, atau profil trainernya.');
   return mutate((db) => {
     if (db.users.some((u) => u.email.toLowerCase() === email.toLowerCase() || (mdm && u.nipp === mdm.nipp))) fail('User ini sudah punya akun Portaverse.');
     if (db.invitations.some((i) => i.email.toLowerCase() === email.toLowerCase() && i.status === 'SENT')) fail('Undangan untuk email ini masih aktif.');

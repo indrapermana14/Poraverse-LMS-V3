@@ -14,7 +14,7 @@ import { useCancelCourseRequest, useCreateCourseRequest, usePartners, useReopenR
 import { CLASS_CATEGORIES, CLASS_TYPES, DIFFICULTIES, PAYMENT_METHODS, hasTarget, labelOf, targetCount } from '@/data/classOptions';
 import { courseFunctions } from '@/data/orgData';
 import { METHODS, classDisplayName, quotaText } from '@/data/rules';
-import { formatDate, formatDateRange, formatDateTime, rupiah } from '@/data/format';
+import { formatDate, formatDateRange, formatDateTime, rupiah, historyActor } from '@/data/format';
 import { FREEZE_HINT, useCanStartNew } from '@/components/VendorAccess';
 
 export function CreateModal({ opened, onClose, scope, initial = null }) {
@@ -220,7 +220,7 @@ export function DetailDrawer({ request: r, onClose, vendor, scope, onDecline, on
             {(r.history || []).map((h, i) => (
               <Timeline.Item key={i} title={<Text size="sm">{h.action}</Text>}>
                 <Text size="xs" color="dimmed">
-                  {h.actor} · {formatDateTime(h.at)}
+                  {historyActor(h)} · {formatDateTime(h.at)}
                   {h.note ? ` · ${h.note}` : ''}
                 </Text>
               </Timeline.Item>

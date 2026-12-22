@@ -8,6 +8,7 @@ import { MIN_REASON, notify } from './notify';
 import { hasTarget, targetCount } from './classOptions';
 import { applyClassRules, emptyClass, emptyCourse, entityName, inScope, isAdminRole, vendorAccess } from './rules';
 import { chargeClassWallet } from './opsApi';
+import { classPayBlock } from './bookClosing';
 import { walletAvailable } from './walletBudget';
 import { finishIfReady } from './api';
 import { autoEnrollTargets } from './targets';
@@ -188,6 +189,8 @@ function precheck(db, classes) {
     const w = (db.lmsWallets || []).find((x) => x.id === d.walletId);
     if (!w) fail('Pilih wallet pembayar untuk kelas Corporate, Group, atau Entitas Wallet.');
     if (w.status !== 'ACTIVE') fail(`Wallet "${w.name}" nonaktif. Pilih wallet lain.`);
+    const shut = classPayBlock(db, d);
+    if (shut) fail(shut);
     need[w.id] = (need[w.id] || 0) + (Number(d.priceVendor) || 0);
   });
   Object.entries(need).forEach(([id, amount]) => {

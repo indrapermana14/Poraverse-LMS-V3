@@ -19,6 +19,8 @@ import { buildShortVideos } from './shortVideoData';
 import { seedTravel, seedVendorTravel } from './travelData';
 import { ensureVersions, snapshotIfChanged } from './templateVersions';
 import { ensureIwPolicy } from './iwPolicy';
+import { ensureBookClosing } from './bookClosing';
+import { addFinishedClassSkills, upgradeSkillHours, upgradeTeachingHistory } from './trainerSkills';
 import { applyBudgetRollover, ensureEntityWallets, ensureWalletBudget, ensureTopupApprovals, seedEntityWalletClass, seedWalletLogSamples } from './walletBudget';
 import { applySubconExpiry, applyVendorExpiry } from './vendorMaster';
 import { applySalesClose, seedSalesSample } from './salesClose';
@@ -45,7 +47,7 @@ export const USERS = {
     firstName: 'Rina',
     nipp: 'V-0142',
     title: 'PIC Pelatihan',
-    org: 'PT Mitra Latih Nusantara',
+    org: 'PMLI',
     vendorId: 'v1',
   },
   crpu: {
@@ -78,6 +80,18 @@ export const USERS = {
     org: 'CV Mitra Materi Edukasi',
     subconId: 's1',
   },
+  // Contoh trainer eksternal; trainer internal (Bambang) memakai akun pegawainya.
+  trainer: {
+    id: 'u-tr1',
+    role: 'trainer',
+    name: 'Ir. Sutanto Wibisono',
+    firstName: 'Sutanto',
+    nipp: 'T-0011',
+    title: 'Trainer Eksternal',
+    org: 'PT Enviro Pelabuhan Konsultan',
+    entityId: 'e1',
+    trainerId: 't4',
+  },
   // Contoh atasan (Evaluasi Level 3); namanya sudah ada di data pegawai contoh.
   atasan: {
     id: 'u-atasan',
@@ -107,6 +121,7 @@ export const ROLE_LABELS = {
   entitas: 'Admin Corpu Entitas',
   vendor: 'Vendor',
   subcon: 'Subcon',
+  trainer: 'Trainer',
   atasan: 'Atasan',
   peserta: 'Peserta',
 };
@@ -224,7 +239,7 @@ function buildCatalog() {
     courses.push({
       id,
       vendorId: 'v1',
-      vendorName: 'PT Mitra Latih Nusantara',
+      vendorName: 'PMLI',
       organizerType: 'vendor',
       entityId: 'e1',
       archived: false,
@@ -434,7 +449,7 @@ function buildCatalog() {
       title: 'Manajemen Risiko Kepelabuhanan',
       entityId: 'e0',
       vendorId: 'v2',
-      vendorName: 'PT Edukasi Bahari Indonesia',
+      vendorName: 'Qubisa',
       category: 'Manajemen Risiko',
       level: 'Lanjutan',
       cover: 2,
@@ -590,7 +605,7 @@ function buildCatalog() {
       title: 'Analisis Data untuk Pengambilan Keputusan',
       entityId: 'e11',
       vendorId: 'v2',
-      vendorName: 'PT Edukasi Bahari Indonesia',
+      vendorName: 'Qubisa',
       category: 'Data dan Digital',
       level: 'Dasar',
       cover: 4,
@@ -967,16 +982,16 @@ export const ENTITIES = [
 function buildVendors() {
   return [
     {
-      id: 'v1', name: 'PT Mitra Latih Nusantara', entityId: 'e1', pic: 'Rina Kartika', email: 'pelatihan@mitralatih.contoh.id',
+      id: 'v1', name: 'PMLI', entityId: 'e1', pic: 'Rina Kartika', email: 'pelatihan@pmli.contoh.id',
       phone: '021-555-0142', field: 'Operasional dan K3', status: 'ACTIVE', addedAt: '2025-09-01T09:00:00',
     },
     {
-      id: 'v2', name: 'PT Edukasi Bahari Indonesia', entityId: 'e0', pic: 'Yudi Hartono', email: 'kontak@edukasibahari.contoh.id',
+      id: 'v2', name: 'Qubisa', entityId: 'e0', pic: 'Yudi Hartono', email: 'kontak@qubisa.contoh.id',
       phone: '021-555-0377', field: 'Manajemen dan Data', status: 'ACTIVE', addedAt: '2025-11-12T09:00:00',
     },
     {
-      id: 'v3', name: 'CV Samudra Kompetensi', entityId: 'e21', pic: 'Fitri Ayuningtyas', email: 'admin@samudrakompetensi.contoh.id',
-      phone: '031-555-0218', field: 'Teknik Pelabuhan', status: 'ACTIVE', addedAt: '2026-03-05T09:00:00',
+      id: 'v3', name: 'Ruang Guru', entityId: 'e21', pic: 'Fitri Ayuningtyas', email: 'admin@ruangguru.contoh.id',
+      phone: '031-555-0218', field: 'Bahasa dan keterampilan kerja', status: 'ACTIVE', addedAt: '2026-03-05T09:00:00',
     },
   ];
 }
@@ -1099,7 +1114,7 @@ function buildSubmissions(courses, classes) {
       id: 'PGJ-2026-0041',
       type: 'COURSE',
       vendorId: 'v1',
-      vendorName: 'PT Mitra Latih Nusantara',
+      vendorName: 'PMLI',
       createdBy: 'vendor',
       targetEntityId: 'e1',
       organizerType: 'vendor',
@@ -1198,7 +1213,7 @@ function buildSubmissions(courses, classes) {
       id: 'PGJ-2026-0038',
       type: 'COURSE',
       vendorId: 'v1',
-      vendorName: 'PT Mitra Latih Nusantara',
+      vendorName: 'PMLI',
       createdBy: 'vendor',
       targetEntityId: 'e1',
       organizerType: 'vendor',
@@ -1276,7 +1291,7 @@ function buildSubmissions(courses, classes) {
       id: 'PGJ-2026-0044',
       type: 'COURSE',
       vendorId: 'v1',
-      vendorName: 'PT Mitra Latih Nusantara',
+      vendorName: 'PMLI',
       createdBy: 'vendor',
       targetEntityId: 'e1',
       organizerType: 'vendor',
@@ -1306,7 +1321,7 @@ function buildSubmissions(courses, classes) {
       id: 'PGJ-2026-0027',
       type: 'COURSE',
       vendorId: 'v1',
-      vendorName: 'PT Mitra Latih Nusantara',
+      vendorName: 'PMLI',
       createdBy: 'vendor',
       targetEntityId: 'e1',
       organizerType: 'vendor',
@@ -1358,7 +1373,7 @@ function buildSubmissions(courses, classes) {
       id: 'PGJ-2026-0043',
       type: 'CLASS',
       vendorId: 'v1',
-      vendorName: 'PT Mitra Latih Nusantara',
+      vendorName: 'PMLI',
       createdBy: 'vendor',
       targetEntityId: 'e1',
       organizerType: 'vendor',
@@ -1403,7 +1418,7 @@ function buildOtherVendorSubmissions() {
       id: 'PGJ-2026-0042',
       type: 'COURSE',
       vendorId: 'v2',
-      vendorName: 'PT Edukasi Bahari Indonesia',
+      vendorName: 'Qubisa',
       createdBy: 'vendor',
       targetEntityId: 'e0',
       organizerType: 'vendor',
@@ -2112,9 +2127,13 @@ export function upgradeDb(db) {
   // Group Wallet hanya grup di PT Pelabuhan Indonesia; anak perusahaan memakai Entitas Wallet (2026-12-15).
   if (ensureEntityWallets(db)) changed = true;
   if (applyBudgetRollover(db)) changed = true;
+  // Jadwal tutup buku per tahun (2026-12-22).
+  if (ensureBookClosing(db)) changed = true;
   // Master Vendor: tipe, masa berlaku, status, riwayat (Fase 4).
   if (seedVendorMaster(db)) changed = true;
   if (seedSubconMaster(db)) changed = true;
+  if (seedPartnerType(db)) changed = true;
+  if (renameSampleVendors(db)) changed = true;
   if (normalizeCuration(db)) changed = true;
   if (applyVendorExpiry(db)) changed = true;
   if (applySubconExpiry(db)) changed = true;
@@ -2135,12 +2154,16 @@ export function upgradeDb(db) {
   if (seedTickets(db)) changed = true;
   // Setelah oneClassPerBatch: kelas k44-past dan k44-sby sudah ada.
   if (seedTrainerSamples(db)) changed = true;
+  if (upgradeSkillHours(db)) changed = true;
+  if (upgradeTeachingHistory(db)) changed = true;
   if (seedChapterTypeSamples(db)) changed = true;
   if (seedPendingCertSamples(db)) changed = true;
   if (migrateSubconRequests(db)) changed = true;
   // Setelah pembatalan otomatis dan contoh lain, supaya batch lampau tidak ikut diproses.
   if (seedLearnerHistoryV2(db)) changed = true;
   if (seedCertExpirySamples(db)) changed = true;
+  // Setelah semua kelas contoh ada; berjalan tiap halaman dimuat, jadi kelas yang baru selesai ikut diproses.
+  if (addFinishedClassSkills(db)) changed = true;
   if (backfillNotifications(db)) changed = true;
   return changed;
 }
@@ -2244,8 +2267,8 @@ function seedVendorSelfTask(db) {
 // Data contoh tipe dan masa berlaku Vendor. Di LMS lama belum ada kolomnya
 // (tb_vendor hanya punya join_date), jadi tanggal kontrak diisi admin.
 const VENDOR_MASTER = {
-  v1: { type: 'EXTERNAL', validFrom: '2025-09-01', validUntil: '2027-08-31' },
-  v2: { type: 'INTERNAL', validFrom: '2025-11-12', validUntil: '2026-12-10' },
+  v1: { type: 'INTERNAL', validFrom: '2025-09-01', validUntil: '2027-08-31' },
+  v2: { type: 'EXTERNAL', validFrom: '2025-11-12', validUntil: '2026-12-10' },
   v3: { type: 'EXTERNAL', validFrom: '2026-03-05', validUntil: '2026-10-31' },
 };
 
@@ -2264,6 +2287,67 @@ function seedSubconMaster(db) {
     Object.assign(s, SUBCON_MASTER[s.id] || { validFrom: (s.addedAt || '2026-01-01').slice(0, 10), validUntil: '2027-12-31' });
   });
   db.sampleFlags.subconMaster = true;
+  return true;
+}
+
+// Tipe Subcon dan batas akun per tipe (catatan user 2026-12-22): Internal boleh beberapa
+// akun, Eksternal satu. Mitra yang sudah punya beberapa akun menjadi Internal supaya
+// tidak ada akun yang terputus.
+function seedPartnerType(db) {
+  db.sampleFlags = db.sampleFlags || {};
+  if (db.sampleFlags.partnerType) return false;
+  const many = (key, id) => (db.users || []).filter((u) => u[key] === id && !u.archived).length > 1;
+  (db.vendors || []).forEach((v) => {
+    if (v.id === 'v1' || many('vendorId', v.id)) v.type = 'INTERNAL';
+  });
+  (db.subcons || []).forEach((s) => {
+    if (!s.type) s.type = s.id === 's1' || many('subconId', s.id) ? 'INTERNAL' : 'EXTERNAL';
+  });
+  db.sampleFlags.partnerType = true;
+  return true;
+}
+
+// Vendor contoh memakai nama yang dikenal (catatan user 2026-12-22): PMLI Internal; Qubisa dan
+// Ruang Guru Eksternal. Data yang sudah tersimpan di browser ikut diganti namanya, sekali saja.
+const VENDOR_RENAME = [
+  ['PT Mitra Latih Nusantara menyelenggarakan pelatihan operasional pelabuhan dan K3 sejak 2012. Tim kami terdiri dari praktisi terminal, ahli K3 umum, dan perancang pembelajaran yang terbiasa menyusun kelas tatap muka maupun daring untuk pegawai Pelindo Group.', 'PT Pendidikan Maritim dan Logistik Indonesia (PMLI) menyelenggarakan pelatihan operasional pelabuhan, logistik, dan K3, tatap muka maupun daring, untuk pegawai Pelindo Group.'],
+  ['PT Edukasi Bahari Indonesia fokus pada pelatihan manajemen, kepemimpinan, dan pengolahan data untuk perusahaan kepelabuhanan.', 'Qubisa menyediakan pelatihan manajemen, kepemimpinan, dan pengolahan data.'],
+  ['CV Samudra Kompetensi menyediakan pelatihan teknik pelabuhan: perawatan alat, kelistrikan, dan fasilitas dermaga.', 'Ruang Guru menyediakan pelatihan bahasa dan keterampilan kerja.'],
+  ['Jl. Yos Sudarso No. 18, Tanjung Priok, Jakarta Utara', 'Jl. Contoh No. 18, Jakarta'],
+  ['Jl. Pasoso No. 1, Tanjung Priok, Jakarta Utara', 'Jl. Contoh No. 1, Jakarta'],
+  ['Jl. Perak Timur No. 44, Surabaya', 'Jl. Contoh No. 44, Jakarta'],
+  ['PT Mitra Latih Nusantara', 'PMLI'],
+  ['PT Edukasi Bahari Indonesia', 'Qubisa'],
+  ['CV Samudra Kompetensi', 'Ruang Guru'],
+  ['mitralatih.contoh.id', 'pmli.contoh.id'],
+  ['edukasibahari.contoh.id', 'qubisa.contoh.id'],
+  ['samudrakompetensi.contoh.id', 'ruangguru.contoh.id'],
+];
+function renameSampleVendors(db) {
+  db.sampleFlags = db.sampleFlags || {};
+  if (db.sampleFlags.vendorNames) return false;
+  const swap = (s) => VENDOR_RENAME.reduce((out, [from, to]) => (out.includes(from) ? out.split(from).join(to) : out), s);
+  const walk = (x) => {
+    Object.keys(x).forEach((key) => {
+      if (typeof x[key] === 'string') x[key] = swap(x[key]);
+      else if (x[key] && typeof x[key] === 'object') walk(x[key]);
+    });
+  };
+  walk(db);
+  const ruangGuru = (db.vendors || []).find((v) => v.id === 'v3');
+  if (ruangGuru?.field === 'Teknik Pelabuhan') ruangGuru.field = 'Bahasa dan keterampilan kerja';
+  // Qubisa Eksternal: akun contoh kedua menjadi pemegang lama yang sudah digantikan.
+  const old = (db.users || []).find((u) => u.id === 'u-vd5' && !u.archived);
+  const holder = (db.users || []).find((u) => u.id === 'u-vd4' && !u.archived);
+  if (old && holder) {
+    old.archived = true;
+    old.log = [{ at: '2026-03-02T09:00:00', by: 'Admin Corpu Pusat', action: `Akun dinonaktifkan: digantikan ${holder.name}` }, ...(old.log || [])];
+  }
+  ['v2', 'v3'].forEach((id) => {
+    const v = (db.vendors || []).find((x) => x.id === id);
+    if (v && (db.users || []).filter((u) => u.vendorId === id && !u.archived).length < 2) v.type = 'EXTERNAL';
+  });
+  db.sampleFlags.vendorNames = true;
   return true;
 }
 

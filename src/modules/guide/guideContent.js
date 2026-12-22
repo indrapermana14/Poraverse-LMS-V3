@@ -12,6 +12,9 @@ const N = 'Lonceng di kanan atas berubah merah bila ada kabar baru.';
 const IW_DECLINE = "d.enrollments.push({ id: 'e-contoh-tolak', userId: 'u-peserta', courseId: 'c78', classId: 'k79-self', status: 'ONGOING', paidWith: 'personal', pricePaid: 950000, assigned: true, enrolledAt: '2026-12-15T09:00:00', completedAt: null, learningSeconds: 0, progress: { preTest: null, chapters: {}, postTest: null, evaluation: null }, certificates: [], decline: { status: 'PENDING', reason: 'Materi ini sudah saya ikuti tahun lalu di kelas lain', at: '2026-12-16T10:00:00' } })";
 const IW_ENROLLED = "d.enrollments.push({ id: 'e-contoh-batal', userId: 'u-peserta', courseId: 'c78', classId: 'k79-self', status: 'ONGOING', paidWith: 'personal', pricePaid: 950000, assigned: false, enrolledAt: '2026-12-31T23:00:00', completedAt: null, learningSeconds: 0, progress: { preTest: null, chapters: {}, postTest: null, evaluation: null }, certificates: [] })";
 
+// Contoh pengajuan keahlian trainer contoh yang masih menunggu.
+const SKILL_REQUEST = "d.skillRequests.unshift({ id: 'skr-contoh', trainerId: 't4', before: ['Lingkungan dan Limbah B3', 'Keselamatan dan Kesehatan Kerja', 'Coaching dan Fasilitasi'], after: ['Lingkungan dan Limbah B3', 'Keselamatan dan Kesehatan Kerja', 'Manajemen Risiko'], note: 'Sudah memegang sertifikat manajemen risiko.', status: 'PENDING', at: '2026-12-22T09:00:00' })";
+
 // Artikel pertama tiap peran tampil sebagai "Alur utama" di halaman depan Panduan.
 const PESERTA = [
   {
@@ -87,8 +90,8 @@ const PESERTA = [
   },
   {
     id: 'p-forum', title: 'Forum diskusi kelas dan kursus', path: '/belajar/kelas/e1',
-    intro: 'Tanyakan materi, minta penjelasan, atau berbagi pengalaman. Ada tiga forum: forum chapter dan forum kelas di ruang belajar, dan forum kursus di halaman kursus. Penyelenggara (Vendor, Subcon, atau Admin Corpu) ikut menjawab.',
-    flow: [['Anda', 'Buka ruang belajar atau halaman kursus'], ['Anda', 'Pilih forum'], ['Anda', 'Tulis lalu Kirim'], ['Penyelenggara / peserta lain', 'Membalas'], ['Sistem', 'Anda diberi tahu bila dibalas']],
+    intro: 'Tanyakan materi, minta penjelasan, atau berbagi pengalaman. Ada tiga forum: forum chapter dan forum kelas di ruang belajar, dan forum kursus di halaman kursus. Trainer kelas dan penyelenggara (Vendor, Subcon, atau Admin Corpu) ikut menjawab.',
+    flow: [['Anda', 'Buka ruang belajar atau halaman kursus'], ['Anda', 'Pilih forum'], ['Anda', 'Tulis lalu Kirim'], ['Trainer / penyelenggara / peserta lain', 'Membalas'], ['Sistem', 'Anda diberi tahu bila dibalas']],
     shots: [
       { title: 'Forum di ruang belajar', path: '/belajar/kelas/e1', scroll: 'Forum chapter', marks: [
         ['Forum chapter', 'Forum chapter', 'Khusus chapter yang sedang Anda buka. Cocok untuk pertanyaan tentang materi itu.'],
@@ -105,6 +108,7 @@ const PESERTA = [
       ['Forum chapter', 'Peserta kelas Anda, khusus chapter itu. Ada di bawah materi chapter.'],
       ['Forum kelas', 'Peserta kelas (batch) Anda. Ada di bawah materi, tab Forum kelas.'],
       ['Forum kursus', 'Peserta semua batch kursus itu. Ada di halaman kursus; yang belum terdaftar hanya bisa membaca.'],
+      ['Trainer', 'Trainer kelas Anda menulis di forum chapter dan forum kelas, bertanda Trainer.'],
       ['Penyelenggara', 'Tulisan Vendor, Subcon, atau Admin Corpu bertanda Penyelenggara.'],
     ]],
     tips: ['Forum kelas dan chapter terbuka selama kelas berjalan. Setelah kelas selesai, forum hanya bisa dibaca.', 'Hapus tulisan Anda sendiri lewat tombol Hapus di tulisan itu.', 'Tulisan yang melanggar aturan bisa disembunyikan penyelenggara; Anda tetap melihatnya beserta alasannya.'],
@@ -136,7 +140,7 @@ const PESERTA = [
   },
   {
     id: 'p-wallet', title: 'Individual Wallet dan top up', path: '/belajar/perkembangan#individual-wallet', match: '/belajar/perkembangan',
-    intro: 'Individual Wallet adalah saldo Anda untuk membeli kursus. Saldo berlaku sampai akhir tahun.',
+    intro: 'Individual Wallet adalah saldo Anda untuk membeli kursus. Saldo berlaku sampai tanggal tutup buku yang tampil di kartu Individual Wallet, paling lambat 31 Desember.',
     flow: [['Anda', 'Cek saldo'], ['Anda', 'Minta top up bila kurang'], ['DH/GH atau atasan', 'Menyetujui tahap 1'], ['Admin', 'Memutuskan tahap 2'], ['Sistem', 'Saldo bertambah']],
     shots: [
       { title: 'Pengembangan Saya', path: '/belajar/perkembangan', marks: [
@@ -148,7 +152,7 @@ const PESERTA = [
         ['Minta top up', 'Minta top up', 'Isi jumlah dan keperluan, lalu kirim. Disetujui DH/GH atau atasan Anda, lalu Admin Corpu.'],
       ] },
     ],
-    tips: ['Saldo yang tidak terpakai hangus di akhir tahun. Anda diingatkan sebelumnya.'],
+    tips: ['Saldo yang tidak terpakai hangus di akhir tahun. Anda diingatkan sebelumnya.', 'Setelah tutup buku, saldo masih terlihat tetapi terkunci: kelas berbayar tidak bisa didaftari dan top up tidak bisa diminta. Kursus gratis dan kelas yang sudah Anda ikuti tetap berjalan.'],
   },
   P_QUBISA,
 ];
@@ -257,12 +261,13 @@ const VENDOR = [
   },
   {
     id: 'v-mitra', title: 'Subcon, portofolio, dan trainer', path: '/vendor/subcon', match: '/vendor/trainer',
-    intro: 'Subcon membantu menyusun materi dan dapat mengusulkan kursus. Setiap Subcon punya masa berlaku sendiri; setelah tanggal berakhirnya lewat, Subcon otomatis Nonaktif. Trainer adalah pengajar kelas.',
-    flow: [['Vendor', 'Tambah Subcon dan masa berlakunya'], ['Vendor', 'Tambah trainer dan pilih Subcon-nya'], ['Vendor', 'Pilih di kelas'], ['Sistem', 'Mengingatkan sebelum masa berlaku Subcon habis']],
+    intro: 'Subcon membantu menyusun materi dan dapat mengusulkan kursus. Setiap Subcon punya masa berlaku sendiri; setelah tanggal berakhirnya lewat, Subcon otomatis Nonaktif. Subcon juga bisa Anda ubah menjadi Freeze (sementara) atau Nonaktif dengan alasan. Trainer adalah pengajar kelas.',
+    flow: [['Vendor', 'Tambah Subcon dan masa berlakunya'], ['Vendor', 'Undang PIC utama Subcon di tab Akun'], ['Vendor', 'Tambah trainer dan pilih Subcon-nya'], ['Vendor', 'Pilih di kelas'], ['Sistem', 'Mengingatkan sebelum masa berlaku Subcon habis']],
     shots: [
-      { title: 'Subcon', path: '/vendor/subcon', marks: [['Tambah Subcon', 'Tambah Subcon', 'Isi nama, kontak, dan masa berlaku. Subcon bisa langsung diberi tugas.'], ['Cari nama atau PIC', 'Cari', 'Cari Subcon yang sudah ada.'], ['Semua periode', 'Filter periode', 'Tampilkan Subcon yang masa berlakunya mencakup periode yang dipilih. Kartu status ikut menyesuaikan.'], ['Detail ', 'Aksi', 'Tiga ikon di tiap baris: Detail, Ubah data, dan Ubah status (aktifkan atau nonaktifkan).']] },
+      { title: 'Subcon', path: '/vendor/subcon', marks: [['Tambah Subcon', 'Tambah Subcon', 'Isi nama, tipe, kontak, dan masa berlaku. Supaya Subcon bisa masuk, buka profilnya, tab Akun, lalu undang PIC utamanya.'], ['Cari nama atau PIC', 'Cari', 'Cari Subcon yang sudah ada.'], ['Semua periode', 'Filter periode', 'Tampilkan Subcon yang masa berlakunya mencakup periode yang dipilih. Kartu status ikut menyesuaikan.'], ['Detail ', 'Aksi', 'Tiga ikon di tiap baris: Detail, Ubah data, dan Ubah status (Aktif, Freeze, atau Nonaktif).']] },
       { title: 'Portofolio Subcon', path: '/vendor/subcon/s1?tab=portofolio', marks: [['Portofolio', 'Tab Portofolio', 'Di profil Subcon: kursus dan kelas yang materinya disusun Subcon ini. Pengajuan Subcon masuk ke Tugas Saya.']] },
       { title: 'Trainer', path: '/vendor/trainer', marks: [['Tambah Trainer', 'Tambah Trainer', 'Pilih Internal (pegawai) atau Eksternal. Langsung bisa ditugaskan.'], ['Semua Subcon', 'Subcon', 'Trainer milik Subcon Anda.']] },
+      { title: 'Akses LMS trainer', path: '/vendor/trainer/t5', marks: [['Undang ke LMS', 'Undang ke LMS', 'Untuk trainer eksternal: undangan dikirim ke email di profilnya. Setelah mendaftar, ia melihat jadwal, ulasan, dan profilnya sendiri.'], ['Belum punya akun', 'Status akun', 'Belum punya akun, Undangan terkirim, kedaluwarsa, atau Aktif. Trainer internal otomatis memakai akun pegawainya.'], ['Edit Profile', 'Edit Profile', 'Perbaiki email di sini sebelum mengundang.']] },
     ],
   },
   {
@@ -336,21 +341,22 @@ const VENDOR = [
     tips: ['Kelas yang diarsipkan tidak tampil. Kelas yang sedang Freeze bertanda Freeze.', 'Anda juga diingatkan lewat lonceng sebelum masa berlaku Subcon Anda habis.'],
   },
   {
-    id: 'v-profil', title: 'Profil Vendor dan evaluasi Subcon', path: '/vendor/profil', match: '/vendor/subcon/',
-    intro: 'Profil Vendor dilihat Admin Corpu: tentang Anda, bidang, kontak, galeri, dan dokumen. Di sini juga tampil penilaian peserta dan evaluasi bulanan dari Admin Corpu. Vendor juga memberi evaluasi untuk Subcon-nya.',
-    flow: [['Vendor', 'Ubah profil, kontak, galeri, dan dokumen'], ['Admin Corpu', 'Melihat profil dan memberi evaluasi bulanan'], ['Vendor', 'Melihat hasil di tab Evaluasi'], ['Vendor', 'Memberi evaluasi Subcon']],
+    id: 'v-profil', title: 'Profil, akun, dan evaluasi Subcon', path: '/vendor/profil', match: '/vendor/subcon/',
+    intro: 'Profil Vendor dilihat Admin Corpu: tentang Anda, bidang, kontak, galeri, dan dokumen. Di sini juga tampil penilaian peserta dan evaluasi bulanan dari Admin Corpu. Tab Akun berisi orang-orang yang menjalankan Vendor ini; Vendor Internal boleh punya beberapa akun, Vendor Eksternal hanya satu. Vendor juga memberi evaluasi untuk Subcon-nya.',
+    flow: [['Vendor', 'Ubah profil, kontak, galeri, dan dokumen'], ['Admin Corpu', 'Melihat profil dan memberi evaluasi bulanan'], ['Vendor', 'Melihat hasil di tab Evaluasi'], ['Vendor', 'PIC utama mengundang rekan atau penggantinya lewat tab Akun'], ['Vendor', 'Memberi evaluasi Subcon']],
     shots: [
       { title: 'Profil Vendor', path: '/vendor/profil', marks: [
         ['Ubah profil', 'Ubah profil', 'Logo, gambar sampul, tentang, alamat, situs web, rumpun jabatan, dan bidang.'],
         ['Penilaian peserta', 'Ringkasan', 'Penilaian peserta, evaluasi Admin Corpu (rata-rata 12 bulan), kursus terbit, kelas, dan peserta.'],
         ['Tambah kontak', 'Tambah kontak', 'Paling banyak 10 kontak.'],
-        ['Galeri', 'Tab', 'Profil, Galeri, Dokumen, Subcon, dan Evaluasi.'],
+        ['Galeri', 'Tab', 'Profil, Galeri, Dokumen, Subcon, Akun, dan Evaluasi.'],
       ] },
       { title: 'Evaluasi dari Admin Corpu', path: '/vendor/profil?tab=evaluasi', scroll: 'Riwayat evaluasi', marks: [['Riwayat evaluasi', 'Riwayat evaluasi', 'Satu evaluasi per bulan. Klik Lihat jawaban per pertanyaan untuk rinciannya.']] },
       { title: 'Evaluasi Subcon', path: '/vendor/subcon/s1', marks: [['Beri evaluasi', 'Beri evaluasi', 'Nilai Subcon Anda sebulan sekali: 11 pertanyaan dalam 4 bagian.']] },
+      { title: 'Akun Vendor', path: '/vendor/profil?tab=akun', scroll: 'Akun yang menjalankan', marks: [['Undang akun', 'Undang akun', 'Kirim undangan ke email rekan Anda. Hanya PIC utama yang melihat tombol ini.'], ['PIC utama', 'Peran', 'PIC utama mengerjakan semuanya dan mengelola akun. Anggota mengerjakan semuanya kecuali mengelola akun.'], ['Jadikan ', 'Ubah peran', 'Jadikan PIC utama atau Anggota.'], ['Nonaktifkan ', 'Nonaktifkan', 'Untuk orang yang sudah tidak bekerja di sana. Riwayat pekerjaannya tetap tersimpan.'], ['Riwayat akun', 'Riwayat akun', 'Siapa mengundang, mengubah peran, atau menonaktifkan, dan kapan.']] },
     ],
-    table: ['Siapa mengubah apa', [['Anda', 'Logo, sampul, tentang, alamat, situs web, rumpun jabatan, bidang, kontak, galeri, dan dokumen.'], ['Admin Corpu', 'Nama, PIC, email, telepon, tipe Vendor, dan masa berlaku.'], ['Admin Corpu', 'Evaluasi Vendor. Vendor hanya membacanya.']]],
-    tips: ['Data dan evaluasi Subcon bisa dibuka dari Subcon Saya, lalu klik nama Subcon.'],
+    table: ['Siapa mengubah apa', [['Anda', 'Logo, sampul, tentang, alamat, situs web, rumpun jabatan, bidang, kontak, galeri, dan dokumen.'], ['Admin Corpu', 'Nama, PIC, email, telepon, tipe Vendor, masa berlaku, dan evaluasi Vendor. Vendor hanya membaca evaluasinya.'], ['PIC utama', 'Akun Vendor ini dan akun Subcon di bawahnya: mengundang, mengubah peran, menonaktifkan.']]],
+    tips: ['Data dan evaluasi Subcon bisa dibuka dari Subcon Saya, lalu klik nama Subcon.', 'Vendor Internal: beri setiap orang akun sendiri. Riwayat pengajuan, permintaan, dan materi mencatat nama orang yang mengerjakannya. Punya dua PIC utama lebih aman bila satu orang keluar.', 'Vendor Eksternal: hanya satu akun. Bila orangnya berganti, klik Ganti pemegang akun; akun lama nonaktif otomatis setelah penggantinya mendaftar.', 'Akun Subcon dikelola di profil Subcon itu, tab Akun.'],
   },
   V_QUBISA,
 ];
@@ -424,20 +430,24 @@ const SUBCON = [
   },
   {
     id: 's-profil', title: 'Profil Subcon', path: '/subcon/profil',
-    intro: 'Profil Subcon dilihat Vendor induk dan Admin Corpu: tentang Anda, bidang, kontak, galeri, dan dokumen. Di sini juga tampil penilaian peserta dan evaluasi bulanan dari Vendor induk atau Admin Corpu.',
-    flow: [['Subcon', 'Ubah profil, kontak, galeri, dan dokumen'], ['Vendor / Admin Corpu', 'Memberi evaluasi bulanan'],['Subcon', 'Melihat hasil di tab Evaluasi']],
+    intro: 'Profil Subcon dilihat Vendor induk dan Admin Corpu: tentang Anda, bidang, kontak, galeri, dan dokumen. Di sini juga tampil penilaian peserta dan evaluasi bulanan dari Vendor induk atau Admin Corpu. Tab Akun berisi orang-orang yang menjalankan Subcon ini; Subcon Internal boleh punya beberapa akun, Subcon Eksternal hanya satu.',
+    flow: [['Subcon', 'Ubah profil, kontak, galeri, dan dokumen'], ['Subcon', 'PIC utama mengundang rekan atau penggantinya lewat tab Akun'], ['Vendor / Admin Corpu', 'Memberi evaluasi bulanan'], ['Subcon', 'Melihat hasil di tab Evaluasi']],
     shots: [{ title: 'Profil Subcon', path: '/subcon/profil', marks: [
       ['Ubah profil', 'Ubah profil', 'Logo, gambar sampul, tentang, alamat, situs web, rumpun jabatan, dan bidang.'],
       ['Tambah kontak', 'Tambah kontak', 'Paling banyak 10 kontak.'],
-      ['Galeri', 'Tab', 'Profil, Galeri, Dokumen, Portofolio, dan Evaluasi.'],
-    ] }],
-    tips: ['Nama, PIC, kontak utama, dan masa berlaku Subcon diatur Vendor induk atau Admin Corpu.', 'Tab Portofolio menampilkan kursus yang materinya Anda susun. Klik Kelola portofolio dan pengajuan untuk mengajukan kursus atau kelas baru.', 'Anda diingatkan lewat lonceng sebelum masa berlaku Subcon habis. Setelah lewat, akun otomatis Nonaktif sampai diperpanjang.'],
+      ['Galeri', 'Tab', 'Profil, Galeri, Dokumen, Portofolio, Akun, dan Evaluasi.'],
+    ] },
+    { title: 'Akun Subcon', path: '/subcon/profil?tab=akun', scroll: 'Akun yang menjalankan', marks: [['Undang akun', 'Undang akun', 'Kirim undangan ke email rekan Anda. Hanya PIC utama yang melihat tombol ini.'], ['PIC utama', 'Peran', 'PIC utama mengerjakan semuanya dan mengelola akun. Anggota mengerjakan semuanya kecuali mengelola akun.'], ['Jadikan ', 'Ubah peran', 'Jadikan PIC utama atau Anggota.'], ['Nonaktifkan ', 'Nonaktifkan', 'Untuk orang yang sudah tidak bekerja di sana. Riwayat pekerjaannya tetap tersimpan.'], ['Riwayat akun', 'Riwayat akun', 'Siapa mengundang, mengubah peran, atau menonaktifkan, dan kapan.']] },
+    ],
+    tips: ['Nama, PIC, kontak utama, dan masa berlaku Subcon diatur Vendor induk atau Admin Corpu.', 'Subcon Internal: beri setiap orang akun sendiri. Riwayat materi dan pengajuan mencatat nama orang yang mengerjakannya.', 'Subcon Eksternal: hanya satu akun. Bila orangnya berganti, klik Ganti pemegang akun; akun lama nonaktif otomatis setelah penggantinya mendaftar.', 'PIC utama Vendor induk dan Admin Corpu juga bisa mengelola akun Subcon Anda.', 'Tab Portofolio menampilkan kursus yang materinya Anda susun. Klik Kelola portofolio dan pengajuan untuk mengajukan kursus atau kelas baru.', 'Anda diingatkan lewat lonceng sebelum masa berlaku Subcon habis. Setelah lewat, akun otomatis Nonaktif sampai diperpanjang.'],
   },
   {
     id: 's-trainer', title: 'Menambah trainer', path: '/subcon/trainer',
-    intro: 'Trainer yang Anda tambahkan langsung bisa dipilih di kelas. Dari profil trainer, buka detail kelas yang pernah diajarnya.',
-    flow: [['Subcon', 'Tambah trainer'], ['Subcon', 'Pilih di kelas'], ['Subcon', 'Pantau peserta dan ulasan']],
-    shots: [{ title: 'Trainer', path: '/subcon/trainer', marks: [['Tambah Trainer', 'Tambah Trainer', 'Internal dari data pegawai atau eksternal; isi minimal tiga keahlian.'], ['Cari nama, NIPP', 'Cari', 'Cari nama atau keahlian.'], ['Semua kompetensi', 'Kompetensi', 'Saring menurut keahlian.']] }],
+    intro: 'Trainer yang Anda tambahkan langsung bisa dipilih di kelas. Dari profil trainer, buka detail kelas yang pernah diajarnya. Trainer eksternal bisa Anda undang supaya melihat jadwal dan ulasannya sendiri.',
+    flow: [['Subcon', 'Tambah trainer'], ['Subcon', 'Undang trainer eksternal ke LMS'], ['Subcon', 'Pilih di kelas'], ['Subcon', 'Pantau peserta dan ulasan']],
+    shots: [{ title: 'Trainer', path: '/subcon/trainer', marks: [['Tambah Trainer', 'Tambah Trainer', 'Internal dari data pegawai atau eksternal; isi minimal tiga keahlian.'], ['Cari nama, NIPP', 'Cari', 'Cari nama atau keahlian.'], ['Kompetensi: Semua', 'Kompetensi', 'Saring menurut keahlian.']] },
+      { title: 'Akses LMS trainer', path: '/subcon/trainer/t5', marks: [['Undang ke LMS', 'Undang ke LMS', 'Untuk trainer eksternal: undangan dikirim ke email di profilnya. Setelah mendaftar, ia melihat jadwal, ulasan, dan profilnya sendiri.'], ['Belum punya akun', 'Status akun', 'Belum punya akun, Undangan terkirim, kedaluwarsa, atau Aktif. Trainer internal otomatis memakai akun pegawainya.'], ['Edit Profile', 'Edit Profile', 'Perbaiki email di sini sebelum mengundang.']] },
+    ],
   },
 ];
 
@@ -623,19 +633,20 @@ const ADMIN = [
       ] },
     ],
     table: ['Jenis agenda', [['Kelas mulai / Kelas selesai', 'Tanggal mulai dan selesai kelas.'], ['Tutup pendaftaran', 'Hari terakhir pegawai bisa mendaftar.'], ['Tenggat Evaluasi Level 3', 'Batas atasan menilai bawahan.'], ['Kontrak Vendor berakhir', 'Akhir masa berlaku Vendor. Setelah lewat, Vendor otomatis Freeze.'], ['Kontrak Subcon berakhir', 'Akhir masa berlaku Subcon. Setelah lewat, Subcon otomatis Nonaktif. Subcon yang berlaku selamanya tidak tampil.']]],
-    tips: ['Kelas yang diarsipkan tidak tampil. Kelas yang sedang Freeze bertanda Freeze.', 'Klik rincian agenda untuk langsung membuka kursus, evaluasi, atau data Vendor dan Subcon.', 'Atur pengingat, grup Mitra, juga memuat Masa berlaku Subcon berakhir (bawaan 30 dan 7 hari sebelumnya).'],
+    tips: ['Kelas yang diarsipkan tidak tampil. Kelas yang sedang Freeze bertanda Freeze.', 'Klik rincian agenda untuk langsung membuka kursus, evaluasi, atau data Vendor dan Subcon.', 'Atur pengingat, grup Mitra, juga memuat Masa berlaku Subcon berakhir (bawaan 30 dan 7 hari sebelumnya) serta Vendor dan Subcon masih Freeze (setiap Senin dan Rabu).'],
   },
   {
     id: 'a-setuju', title: 'Persetujuan', path: '/crpu/persetujuan',
-    intro: 'Satu halaman untuk semua hal yang perlu Anda setujui: Klaim Learning Hour dan sertifikat pegawai, pembayaran kelas dari wallet, pendaftaran, penolakan kursus wajib, dan top up.',
-    flow: [['Peserta / Vendor', 'Mengajukan'], ['Admin', 'Periksa'], ['Admin', 'Setujui atau Tolak'], ['Sistem', 'Pengaju diberi tahu']],
+    intro: 'Satu halaman untuk semua hal yang perlu Anda setujui: Klaim Learning Hour dan sertifikat pegawai, pembayaran kelas dari wallet, pendaftaran, penolakan kursus wajib, perubahan keahlian trainer (Admin Corpu Pusat), dan top up.',
+    flow: [['Peserta / Vendor / Trainer', 'Mengajukan'], ['Admin', 'Periksa'], ['Admin', 'Setujui atau Tolak'], ['Sistem', 'Pengaju diberi tahu']],
     shots: [
       { title: 'Halaman Persetujuan', path: '/crpu/persetujuan', marks: [['Klaim Learning Hour dan sertifikat', 'Klaim Learning Hour', 'Kursus di luar Portaverse dan sertifikat unggahan pegawai. Klik Periksa untuk meninjau.'], ['Periksa', 'Periksa', 'Membuka rincian klaim, berkas, dan isian keputusan.'], ['Pembayaran kelas dari wallet', 'Pembayaran kelas', 'Harga kelas CW/GW.']] },
       { title: 'Meninjau Klaim Learning Hour', path: '/crpu/persetujuan', prep: ['Periksa'], scroll: 'Setujui dan tambahkan LH', marks: [['Learning Hour disetujui', 'LH disetujui', 'Terisi dari klaim pegawai; boleh dikoreksi.'], ['Kompetensi terkait', 'Kompetensi terkait', 'Pilih minimal satu.'], ['Tipe pelatihan', 'Tipe pelatihan', 'Pelatihan, Seminar, Workshop, Sertifikasi, atau Penjenjangan.'], ['Sumber pelatihan', 'Sumber pelatihan', 'Pelindo atau Non-Pelindo. Workshop selalu Non-Pelindo.'], ['Setujui dan tambahkan LH', 'Setujui', 'LH pegawai langsung bertambah. Tolak mewajibkan catatan.']] },
       { title: 'Pendaftaran dan top up', path: '/crpu/persetujuan', scroll: 'Pendaftaran menunggu', marks: [['Pendaftaran menunggu', 'Pendaftaran', 'Pengajuan lama peserta di luar wajib kelas (CW/GW). Pengajuan baru tidak ada lagi.'], ['Setujui', 'Setujui', 'Peserta langsung bisa belajar.']] },
       { title: 'Penolakan kursus wajib', path: '/crpu/persetujuan', setup: IW_DECLINE, scroll: 'Penolakan kursus wajib', marks: [['Penolakan kursus wajib', 'Penolakan kursus wajib', 'Peserta menolak kelas Individual Wallet yang wajib untuknya, sebelum kelas mulai. Kolom Saldo dikembalikan menunjukkan uang yang kembali bila Anda setujui.'], ['Materi ini sudah', 'Alasan peserta', 'Baca alasannya. Setujui: pendaftaran batal dan saldo kembali penuh. Tolak: tulis alasan minimal 10 huruf; peserta tetap terdaftar.']] },
+      { title: 'Perubahan keahlian trainer', path: '/crpu/persetujuan', scroll: 'Perubahan keahlian trainer', marks: [['Perubahan keahlian trainer', 'Perubahan keahlian', 'Hanya tampil untuk Admin Corpu Pusat dan Superadmin.'], ['Diajukan trainer dari Profil Saya', 'Yang dibandingkan', 'Keahlian sekarang dan yang diajukan, beserta jam mengajarnya di LMS.'], ['Kepemimpinan', 'Keahlian baru', 'Yang ditambah bertanda Baru, yang hilang bertanda Dihapus. Setujui: langsung tampil di profil. Tolak: tulis alasan minimal 10 huruf.']] },
     ],
-    table: ['Yang tidak perlu persetujuan', [['Peserta wajib kelas', 'Terdaftar otomatis saat kelas terbit.'], ['Individual Wallet', 'Langsung terdaftar selama saldo cukup.'], ['Batalkan pendaftaran Individual Wallet', 'Peserta yang mendaftar sendiri membatalkan langsung sebelum kelas mulai; saldo kembali penuh, Anda dan Vendor diberi tahu.']]],
+    table: ['Yang tidak perlu persetujuan', [['Keahlian trainer yang diubah Vendor atau Subcon', 'Langsung berlaku. Yang perlu disetujui hanya perubahan dari trainer sendiri.'], ['Peserta wajib kelas', 'Terdaftar otomatis saat kelas terbit.'], ['Individual Wallet', 'Langsung terdaftar selama saldo cukup.'], ['Batalkan pendaftaran Individual Wallet', 'Peserta yang mendaftar sendiri membatalkan langsung sebelum kelas mulai; saldo kembali penuh, Anda dan Vendor diberi tahu.']]],
     tips: ['Penolakan kursus wajib hanya ada untuk kelas Individual Wallet. Peserta kelas Corporate, Group, atau Entitas Wallet dikeluarkan lewat tab Peserta di detail kursus, tanpa pengembalian saldo.', 'Selama penolakan belum diputuskan, peserta tetap terdaftar dan boleh belajar.'],
   },
   {
@@ -646,16 +657,19 @@ const ADMIN = [
   },
   {
     id: 'a-mitra', title: 'Vendor, Subcon, dan trainer', path: '/crpu/vendor', match: '/crpu/subcon',
-    intro: 'Atur mitra beserta masa berlaku dan statusnya. Vendor dan Subcon sama-sama punya masa berlaku, boleh tanpa tanggal berakhir (Berlaku selamanya). Vendor yang masa berlakunya habis otomatis Freeze; Subcon otomatis Nonaktif. Klik nama Vendor atau Subcon untuk membuka profilnya: tentang, kontak, galeri, dokumen, portofolio (Subcon), penilaian peserta, dan evaluasi bulanan dari Admin Corpu.',
-    flow: [['Admin', 'Tambah Vendor dan masa berlakunya'], ['Vendor / Admin', 'Tambah Subcon dan masa berlakunya'], ['Sistem', 'Mengingatkan sebelum habis'], ['Sistem', 'Masa berlaku habis: Vendor Freeze, Subcon Nonaktif'], ['Admin', 'Ubah status: perpanjang dan aktifkan'], ['Admin', 'Beri evaluasi bulanan di profil']],
+    intro: 'Atur mitra beserta masa berlaku dan statusnya. Vendor dan Subcon sama-sama punya masa berlaku, boleh tanpa tanggal berakhir (Berlaku selamanya). Vendor yang masa berlakunya habis otomatis Freeze; Subcon otomatis Nonaktif. Vendor dan Subcon juga bisa Anda ubah sendiri menjadi Freeze atau Nonaktif dengan alasan; mitranya dan Admin Corpu Pusat langsung diberi tahu. Klik nama Vendor atau Subcon untuk membuka profilnya: tentang, kontak, galeri, dokumen, portofolio (Subcon), akun, penilaian peserta, dan evaluasi bulanan dari Admin Corpu.',
+    flow: [['Admin', 'Tambah Vendor dan masa berlakunya'], ['Admin', 'Undang PIC utama Vendor di tab Akun'], ['Vendor', 'Vendor Internal: PIC utama mengundang rekannya'], ['Vendor / Admin', 'Tambah Subcon dan masa berlakunya'], ['Sistem', 'Mengingatkan sebelum habis'], ['Sistem', 'Masa berlaku habis: Vendor Freeze, Subcon Nonaktif'], ['Sistem', 'Memberi tahu mitra dan Admin Pusat; yang Freeze diingatkan tiap Senin dan Rabu'], ['Admin', 'Ubah status: perpanjang dan aktifkan'], ['Admin', 'Beri evaluasi bulanan di profil']],
     shots: [
       { title: 'Vendor', path: '/crpu/vendor', marks: [['Tambah Vendor', 'Tambah Vendor', 'Isi tipe dan masa berlaku. Centang Berlaku selamanya bila kontraknya tanpa tanggal berakhir.'], ['Akan habis', 'Akan habis', 'Masa berlaku kurang dari 30 hari.'], ['Freeze', 'Status', 'Klik kartu untuk menyaring.'], ['Semua periode', 'Filter periode', 'Tampilkan mitra yang masa berlakunya mencakup periode yang dipilih. Kartu status ikut menyesuaikan.'], ['Detail ', 'Aksi', 'Tiga ikon di tiap baris: Detail, Ubah data, dan Ubah status. Kolom ini tetap terlihat saat tabel digulir ke samping.']] },
-      { title: 'Subcon', path: '/crpu/subcon', marks: [['Tambah Subcon', 'Tambah Subcon', 'Isi Vendor induk, nama, kontak, dan masa berlaku.'], ['Semua periode', 'Filter periode', 'Saring menurut masa berlaku Subcon.'], ['Detail ', 'Aksi', 'Detail, Ubah data, dan Ubah status Subcon.']] },
+      { title: 'Subcon', path: '/crpu/subcon', marks: [['Tambah Subcon', 'Tambah Subcon', 'Isi Vendor induk, nama, tipe, kontak, dan masa berlaku.'], ['Freeze', 'Status', 'Klik kartu untuk menyaring menurut status.'], ['Semua periode', 'Filter periode', 'Saring menurut masa berlaku Subcon.'], ['Detail ', 'Aksi', 'Detail, Ubah data, dan Ubah status Subcon (Aktif, Freeze, atau Nonaktif).']] },
       { title: 'Profil Vendor', path: '/crpu/vendor/v1', marks: [['Beri evaluasi', 'Beri evaluasi', 'Evaluasi bulanan: 11 pertanyaan dalam 4 bagian.'], ['Penilaian peserta', 'Ringkasan', 'Penilaian peserta, evaluasi Admin Corpu (rata-rata 12 bulan), kursus terbit, kelas, dan peserta.'], ['Evaluasi', 'Tab Evaluasi', 'Rata-rata per bagian dan riwayat evaluasi.']] },
       { title: 'Trainer', path: '/crpu/trainer', marks: [['Tambah Trainer', 'Tambah Trainer', 'Corpu Pusat menambah trainer untuk Subcon mana pun. Corpu Entitas hanya melihat.'], ['Kategori: Semua', 'Saring', 'Saring menurut kategori keahlian. Saringan di sebelahnya untuk kompetensi dan Subcon.']] },
+      { title: 'Akun Vendor', path: '/crpu/vendor/v1?tab=akun', scroll: 'Akun yang menjalankan', marks: [['Undang akun', 'Undang akun', 'Kirim undangan ke email orang yang akan memakai akun. Akun pertama harus PIC utama.'], ['PIC utama', 'Peran', 'PIC utama mengerjakan semuanya dan mengelola akun. Anggota mengerjakan semuanya kecuali mengelola akun.'], ['Jadikan ', 'Ubah peran', 'Jadikan PIC utama atau Anggota.'], ['Nonaktifkan ', 'Nonaktifkan', 'Untuk orang yang sudah tidak bekerja di sana. Riwayat pekerjaannya tetap tersimpan.'], ['Riwayat akun', 'Riwayat akun', 'Siapa mengundang, mengubah peran, atau menonaktifkan, dan kapan.']] },
+      { title: 'Akun Vendor Eksternal', path: '/crpu/vendor/v2?tab=akun', scroll: 'Akun yang menjalankan', marks: [['Ganti pemegang akun', 'Ganti pemegang akun', 'Undang penggantinya. Akun lama tetap aktif sampai penggantinya mendaftar, lalu otomatis nonaktif.'], ['Eksternal', 'Tipe', 'Vendor Eksternal hanya boleh punya satu akun.'], ['Riwayat akun', 'Riwayat akun', 'Mencatat siapa menggantikan siapa.']] },
+      { title: 'Akses LMS trainer', path: '/crpu/trainer/t5', marks: [['Undang ke LMS', 'Undang ke LMS', 'Untuk trainer eksternal: undangan dikirim ke email di profilnya. Setelah mendaftar, ia melihat jadwal, ulasan, dan profilnya sendiri.'], ['Belum punya akun', 'Status akun', 'Belum punya akun, Undangan terkirim, kedaluwarsa, atau Aktif. Trainer internal otomatis memakai akun pegawainya.'], ['Edit Profile', 'Edit Profile', 'Perbaiki email di sini sebelum mengundang.']] },
     ],
-    table: ['Arti status dan masa berlaku', [['Aktif', 'Bisa bekerja seperti biasa.'], ['Freeze (Vendor)', 'Bisa masuk, tetapi tidak bisa menerima pekerjaan baru. Otomatis saat masa berlaku Vendor habis.'], ['Nonaktif', 'Tidak bisa masuk. Subcon otomatis Nonaktif saat masa berlakunya habis.'], ['Selamanya', 'Masa berlaku tanpa tanggal berakhir: tidak pernah Freeze atau Nonaktif otomatis.'], ['Mengaktifkan kembali', 'Klik Ubah status. Bila masa berlaku sudah habis, isi tanggal berakhir yang baru di dialog itu; masa berlaku diperpanjang dan status langsung Aktif.']]],
-    tips: ['Pengingat masa berlaku Subcon dikirim ke Subcon, Vendor induk, dan Admin Corpu entitasnya (bawaan 30 dan 7 hari sebelumnya). Jadwalnya diatur di Kalender Pembelajaran, Atur pengingat, grup Mitra.', 'Unduh data di daftar Vendor dan Subcon menghasilkan berkas Excel.', 'Satu evaluasi per mitra per bulan. Memilih bulan yang sudah dievaluasi berarti memperbarui evaluasi bulan itu.', 'Vendor juga memberi evaluasi untuk Subcon-nya sendiri.'],
+    table: ['Arti tipe, status, dan masa berlaku', [['Internal', 'Perusahaan di grup Pelindo, misalnya PMLI. Boleh punya beberapa akun.'], ['Eksternal', 'Perusahaan di luar grup Pelindo, misalnya Qubisa dan Ruang Guru. Hanya satu akun.'], ['Aktif', 'Bisa bekerja seperti biasa.'], ['Freeze (Vendor)', 'Bisa masuk, tetapi tidak bisa menerima pekerjaan baru. Otomatis saat masa berlaku Vendor habis.'], ['Freeze (Subcon)', 'Bisa masuk dan menyelesaikan tugas yang ada, tetapi tidak bisa dipilih untuk kelas baru atau membuat pengajuan.'], ['Nonaktif (Vendor)', 'Vendor dan Subcon di bawahnya tidak bisa masuk.'], ['Nonaktif (Subcon)', 'Tidak dipakai lagi: tidak bisa dipilih atau membuat pengajuan; tugas yang sudah ada tetap berjalan. Otomatis saat masa berlaku Subcon habis.'], ['Selamanya', 'Masa berlaku tanpa tanggal berakhir: tidak pernah Freeze atau Nonaktif otomatis.'], ['Mengaktifkan kembali', 'Klik Ubah status. Bila masa berlaku sudah habis, isi tanggal berakhir yang baru di dialog itu; masa berlaku diperpanjang dan status langsung Aktif.']]],
+    tips: ['Vendor atau Subcon baru belum bisa masuk sampai akun pertamanya diundang. Buka profilnya, tab Akun, lalu Undang akun; akun langsung aktif setelah penerima mendaftar, tanpa persetujuan Superadmin.', 'Internal: bila PIC utama satu-satunya keluar, tunjuk atau undang PIC utama baru dulu, baru nonaktifkan yang lama. Eksternal: klik Ganti pemegang akun; akun lama nonaktif otomatis setelah penggantinya mendaftar.', 'Mengubah tipe dari Internal ke Eksternal hanya bisa bila akun dan undangannya tinggal satu.', 'Setiap Senin dan Rabu, Admin Corpu Pusat dan Entitas menerima daftar Vendor dan Subcon yang masih Freeze. Klik notifikasinya untuk membuka daftar yang sudah tersaring. Yang dibekukan hari itu baru ikut di pengingat berikutnya.', 'Pengingat masa berlaku Subcon dikirim ke Subcon, Vendor induk, dan Admin Corpu entitasnya (bawaan 30 dan 7 hari sebelumnya). Jadwalnya diatur di Kalender Pembelajaran, Atur pengingat, grup Mitra.', 'Unduh data di daftar Vendor dan Subcon menghasilkan berkas Excel.', 'Satu evaluasi per mitra per bulan. Memilih bulan yang sudah dievaluasi berarti memperbarui evaluasi bulan itu.', 'Vendor juga memberi evaluasi untuk Subcon-nya sendiri.'],
   },
   {
     id: 'a-wallet', title: 'Mengelola wallet', path: '/crpu/wallet',
@@ -663,17 +677,29 @@ const ADMIN = [
     flow: [['Admin Pusat', 'Setel anggaran tahunan'], ['Sistem', 'Membagi ke semua wallet'], ['Vendor / Admin', 'Pilih wallet di kelas'], ['Sistem', 'Saldo ditahan saat terbit'], ['Approver', 'Menyetujui'], ['Sistem', 'Saldo dipotong']],
     shots: [
       { title: 'Anggaran dan analitik', path: '/crpu/wallet', marks: [['Setel anggaran', 'Setel anggaran', 'Total anggaran setahun dan pembagiannya. Hanya Admin Pusat.'], ['Belum dibagi', 'Belum dibagi', 'Bagian anggaran yang masih bisa ditambahkan ke wallet.'], ['Analitik', 'Analitik', 'Pemakaian per bulan, jenis wallet, kategori kursus, entitas, dan group.'], ['Log audit', 'Log audit', 'Setiap pemakaian dan perubahan data wallet, lengkap dengan pelakunya.']] },
-      { title: 'Wadah Wallet', path: '/crpu/wallet', prep: ['Wadah Wallet'], marks: [['Wadah Wallet', 'Jenis wallet', 'Corporate/Group atau Individual.'], ['Buat wallet', 'Buat wallet', 'Corporate hanya oleh Admin Pusat.'], ['Detail', 'Detail', 'Jatah, saldo, riwayat, dan Ubah saldo.'], ['Unduh e-statement', 'E-statement', 'Unduh riwayat transaksi.']] },
+      { title: 'Wadah Wallet', path: '/crpu/wallet', prep: ['Wadah Wallet'], marks: [['Wadah Wallet', 'Jenis wallet', 'Corporate/Group atau Individual.'], ['Buat wallet', 'Buat wallet', 'Corporate hanya oleh Admin Pusat.'], ['Detail', 'Detail', 'Jatah (Entitas Wallet: total saldo masuk), saldo, riwayat, dan Ubah saldo.'], ['Unduh e-statement', 'E-statement', 'Unduh riwayat transaksi.']] },
     ],
     table: ['Siapa yang menanggung', [['Corporate Wallet', 'PT Pelabuhan Indonesia (Persero).'], ['Group Wallet', 'Group di Kantor Pusat PT Pelabuhan Indonesia pemilik wallet.'], ['Entitas Wallet', 'Anak perusahaan pemilik wallet, hanya untuk pegawainya.'], ['Individual Wallet', 'Pegawai sendiri.']]],
+  },
+  {
+    id: 'a-tutupbuku', title: 'Jadwal Tutup Buku', path: '/crpu/tutup-buku',
+    intro: 'Hari terakhir transaksi di setiap tahun anggaran untuk Individual, Corporate, Group, dan Entitas Wallet, serta pembelian kursus dan kelas. Satu jadwal berlaku untuk semua entitas. Diatur Admin Corpu Pusat dan Superadmin; Admin Corpu Entitas hanya melihat. Histori jadwal tiap tahun tersimpan di halaman yang sama.',
+    flow: [['Admin Pusat', 'Atur tanggal tutup buku setahun'], ['Sistem', 'Mengabari Admin dan pegawai'], ['Sistem', 'Mengingatkan sebelum tanggalnya'], ['Sistem', 'Mengunci transaksi setelah tanggalnya'], ['Sistem', 'Menutup sisa saldo pada 1 Januari']],
+    shots: [
+      { title: 'Jadwal tahun berjalan', path: '/crpu/tutup-buku', marks: [['berjalan', 'Pilih tahun', 'Tahun berjalan atau tahun berikutnya. Tahun yang sudah lewat ada di histori.'], ['Ubah jadwal', 'Ubah jadwal', 'Hanya Admin Corpu Pusat dan Superadmin.'], ['Hari terakhir', 'Hari terakhir', 'Transaksi masih bisa dilakukan sampai tanggal ini. Terkunci mulai hari berikutnya.'], ['Status', 'Status', 'Terbuka, Segera tutup (30 hari terakhir), atau Sudah tutup.']] },
+      { title: 'Histori per tahun', path: '/crpu/tutup-buku', prep: ['Buka rincian 2026'], scroll: 'Histori per tahun', marks: [['Unduh histori', 'Unduh histori', 'Berkas Excel berisi jadwal tiap tahun dan riwayat perubahannya.'], ['Jadwal diubah', 'Riwayat', 'Klik tahun untuk melihat siapa yang mengubah, kapan, tanggal lama dan baru, serta alasannya.']] },
+    ],
+    table: ['Setelah tutup buku', [['Individual Wallet', 'Top up, perubahan saldo pegawai, dan pembelian kursus dari saldo itu terkunci.'], ['Corporate, Group, Entitas Wallet', 'Saldonya tidak bisa diubah, dan kelas yang dibayar darinya belum bisa diterbitkan.'], ['Pembelian kursus dan kelas', 'Pendaftaran ke kelas berbayar ditutup, dari wallet mana pun biayanya. Penambahan peserta oleh Admin dan Vendor juga ditutup.'], ['Tetap berjalan', 'Kursus gratis, kelas yang sudah diikuti, pengembalian saldo dari pembatalan, dan keputusan atas permintaan yang masuk sebelum tanggal tutup.']]],
+    tips: ['Tahun yang belum diatur memakai 31 Desember untuk semua transaksi.', 'Butuh waktu tambahan? Mundurkan tanggalnya. Transaksi terbuka lagi begitu jadwal disimpan.', 'Pengingat dikirim 30, 7, dan 1 hari sebelumnya. Harinya diatur di Kalender Pembelajaran, Atur pengingat, grup Tutup buku.'],
   },
   {
     id: 'a-sertifikat', title: 'Sertifikat dan penandatangan', path: '/crpu/sertifikat', match: '/crpu/tanda-tangan',
     intro: 'Terbitkan sertifikat, atur template, dan kelola penandatangan.',
     flow: [['Admin', 'Daftarkan penandatangan'], ['Admin', 'Buat template dan pilih penandatangan'], ['Sistem', 'Terbit otomatis dengan tanda tangan QR Code'], ['Siapa pun', 'Pindai QR untuk mengecek keaslian']],
     shots: [
-      { title: 'Semua sertifikat', path: '/crpu/sertifikat', marks: [['Template', 'Template', 'Desain sertifikat.'], ['Menunggu persetujuan', 'Menunggu persetujuan', 'Unggahan pegawai.'], ['Buat sertifikat', 'Buat sertifikat', 'Di Semua sertifikat, klik Tambah sertifikat lalu Buat sertifikat.'], ['Lihat rekap', 'Rekap', 'Sertifikat yang akan kadaluarsa.']] },
+      { title: 'Ringkasan sertifikat', path: '/crpu/sertifikat', marks: [['4 menunggu persetujuan', 'Menunggu persetujuan', 'Unggahan pegawai yang belum diputuskan.'], ['Lihat rekap', 'Rekap', 'Sertifikat yang akan kadaluarsa.'], ['Total sertifikat', 'Total sertifikat', 'Klik untuk melihat rinciannya. Semua sertifikat dan Template dibuka dari bagian Buka di bawah halaman.'], ['Unduh data', 'Unduh data', 'Simpan data analitik sertifikat.']] },
       { title: 'Penandatangan', path: '/crpu/tanda-tangan', marks: [['Tambah penandatangan', 'Tambah', 'Pegawai terdaftar atau pejabat eksternal.'], ['Ubah', 'Ubah', 'Nama, NIPP, jabatan, dan instansi.'], ['Nonaktifkan', 'Nonaktifkan', 'Tidak bisa dipilih di template baru.']] },
+      { title: 'Semua sertifikat', path: '/crpu/sertifikat?tab=semua', marks: [['Cari sertifikat', 'Cari', 'Nama sertifikat, nama pegawai, atau NIPP.'], ['Tambah sertifikat', 'Tambah sertifikat', 'Pilih Buat sertifikat atau Unggah sertifikat.'], ['Ringkasan sertifikat', 'Kembali', 'Kembali ke ringkasan.']] },
     ],
   },
   {
@@ -687,9 +713,10 @@ const ADMIN = [
 const SUPER = [
   {
     id: 'x-role', title: 'User dan hak akses', path: '/admin/user-role', role: 'superadmin',
-    intro: 'Atur siapa boleh memakai menu apa.',
+    intro: 'Atur siapa boleh memakai menu apa. Akun Vendor dan Subcon selalu terikat ke satu perusahaan; role-nya otomatis dan dikelola di profil Vendor atau Subcon, tab Akun.',
     flow: [['Pegawai', 'Minta role'], ['Atasan', 'Menyetujui'], ['Superadmin', 'Menyetujui'], ['Sistem', 'Role aktif']],
     shots: [{ title: 'User & Role Management', path: '/admin/user-role', marks: [['Role Management', 'Role', 'Daftar role dan permintaan role.'], ['User Management', 'User', 'Undang, arsipkan, dan pendaftaran user.'], ['Download Report', 'Unduh', 'Unduh laporan user.']] }],
+    tips: ['User External wajib memilih Vendor atau Subcon saat diundang. Akunnya langsung aktif setelah mendaftar, tanpa Review Signup.', 'Akun eksternal lama yang belum terikat tidak bisa masuk. Di User List, buka Aksi, lalu hubungkan ke Vendor atau Subcon.'],
   },
   {
     id: 'x-sap', title: 'Sinkronisasi SAP', path: '/admin/sinkronisasi', role: 'superadmin',
@@ -724,14 +751,14 @@ const help = (base, role) => ({
 // Forum dari sisi penyelenggara (Admin Corpu, Vendor, Subcon): menjawab dan memoderasi.
 const forumTopic = (id, path, prep, where) => ({
   id, title: 'Forum: menjawab dan memoderasi', path,
-  intro: `Peserta bertanya di forum kursus, forum kelas, dan forum chapter. Anda menjawab sebagai Penyelenggara dan bisa menyembunyikan tulisan yang tidak pantas. ${where}`,
+  intro: `Peserta bertanya di forum kursus, forum kelas, dan forum chapter. Trainer ikut berdiskusi di forum kelas dan chapter. Anda menjawab sebagai Penyelenggara dan bisa menyembunyikan tulisan yang tidak pantas. ${where}`,
   flow: [['Peserta', 'Menulis pertanyaan'], ['Penyelenggara', 'Membaca forum kursus atau kelas'], ['Penyelenggara', 'Membalas'], ['Sistem', 'Penulis diberi tahu'], ['Penyelenggara', 'Menyembunyikan tulisan bila perlu, dengan alasan']],
   shots: [{ title: 'Forum di kelas', path, prep, marks: [
     ['Balas', 'Balas', 'Menjawab satu tulisan. Balasan Anda bertanda Penyelenggara.'],
     ['Sembunyikan', 'Sembunyikan', 'Menyembunyikan tulisan dari peserta lain. Alasan wajib diisi, minimal 10 huruf.'],
     ['Kirim', 'Kirim', 'Mengirim tulisan baru, paling banyak 1.000 karakter.'],
   ] }],
-  table: ['Tiga forum', [['Forum kursus', 'Dibaca peserta semua kelas (batch) kursus itu. Terbuka selama ada kelas yang berjalan.'], ['Forum kelas', 'Khusus peserta satu kelas. Terbuka selama kelas berjalan.'], ['Forum chapter', 'Khusus satu chapter di satu kelas.']]],
+  table: ['Tiga forum', [['Forum kursus', 'Dibaca peserta semua kelas (batch) kursus itu. Terbuka selama ada kelas yang berjalan.'], ['Forum kelas', 'Peserta dan trainer satu kelas. Terbuka selama kelas berjalan.'], ['Forum chapter', 'Peserta dan trainer, khusus satu chapter di satu kelas.']]],
   tips: ['Tulisan yang disembunyikan tetap terlihat oleh penulisnya dan penyelenggara, beserta alasannya. Klik Tampilkan lagi untuk membatalkan.', 'Setelah kelas selesai atau selama Freeze, forum hanya bisa dibaca.'],
 });
 
@@ -756,8 +783,8 @@ const admin = [...ADMIN, A_QUBISA, {
     intro: 'Pantau penilaian atasan dan dampak pelatihan per kelas.',
     flow: [['Sistem', 'Membuka tahap'], ['Atasan', 'Menilai bawahan'], ['Admin', 'Melihat hasil'], ['Admin', 'Mengunduh']],
     shots: [
-      { title: 'Hasil per kelas', path: '/crpu/kursus/c43?tab=evaluasi', marks: [['Evaluasi Level 3', 'Tab', 'Muncul bila kursus punya kelas Level 3.'], ['Sudah dinilai', 'Ringkasan', 'Terisi, terlambat, dan rata-rata.'], ['Progres per tahap', 'Per tahap', 'Yang sudah dinilai di tiap tahap.'], ['Rata-rata per pernyataan', 'Per pernyataan', 'Perubahan antar tahap.']] },
-      { title: 'Daftar peserta', path: '/crpu/kursus/c43?tab=evaluasi', scroll: 'Unduh Excel', marks: [['Semua status', 'Saring', 'Pilih status penilaian.'], ['Unduh Excel', 'Unduh', 'Data sesuai saringan.'], ['Lihat jawaban', 'Jawaban', 'Jawaban dan catatan atasan.']] },
+      { title: 'Hasil per kelas', path: '/crpu/kursus/c43?tab=evaluasi', marks: [['Evaluasi Level 3', 'Tab', 'Muncul bila kursus punya kelas Level 3.'], ['Sudah dinilai', 'Ringkasan', 'Terisi, terlambat, dan rata-rata.'], ['Progres per tahap', 'Per tahap', 'Yang sudah dinilai di tiap tahap.'], ['Hasil per soal', 'Per soal', 'Perubahan antar tahap.']] },
+      { title: 'Daftar peserta', path: '/crpu/kursus/c43?tab=evaluasi', scroll: 'Unduh Excel', marks: [['Semua status', 'Saring', 'Pilih status penilaian.'], ['Unduh Excel', 'Unduh', 'Data sesuai saringan.'], ['Lihat jawaban Rizky', 'Jawaban', 'Jawaban dan catatan atasan.']] },
       { title: 'Dampak di Dashboard', path: '/crpu', scroll: 'Penilaian terisi', marks: [['Penilaian terisi', 'Ringkasan', 'Semua kursus dalam cakupan dan periode.'], ['Pernyataan dengan nilai terendah', 'Terendah', 'Hal yang paling perlu didukung.'], ['Dampak per kursus', 'Per kursus', 'Klik untuk membuka hasilnya.']] },
     ],
   }, forumTopic('a-forum', '/crpu/kursus/c6?tab=forum', [], 'Buka detail kursus, tab Forum, lalu pilih Forum kursus atau forum salah satu kelas.'),
@@ -798,6 +825,119 @@ const pusat = [...admin, {
   table: ['Arti status banner', [['Tayang', 'Sedang tampil di Beranda Portaverse.'], ['Terjadwal', 'Tanggal Mulai tayang belum tiba.'], ['Berakhir', 'Tanggal Berakhir tayang sudah lewat.'], ['Nonaktif', 'Dihentikan admin dengan alasan. Bisa diaktifkan lagi.']]],
   tips: ['Gambar wajib: PNG atau JPG, maksimal 5 MB, minimal 1200 × 390 piksel. Gambar yang lebih lebar diperkecil otomatis menjadi lebar 1600 piksel. Ukuran dan pratinjau tampil setelah diunggah.', 'Paling banyak 8 banner tampil bergantian. Pakai tombol panah Majukan dan Mundurkan untuk mengatur urutan.', 'Menonaktifkan banner butuh alasan minimal 10 karakter; alasannya tercatat di tabel.', 'Admin Corpu Entitas hanya bisa melihat daftar banner.'],
 }];
+// Panel Trainer (catatan user 2026-12-22).
+const TRAINER = [
+  {
+    id: 'r-mulai', title: 'Mengenal Panel Trainer', path: '/trainer',
+    intro: 'Panel ini berisi semua yang berkaitan dengan Anda sebagai trainer: kelas yang diajar, ulasan peserta, dan profil. Trainer eksternal masuk memakai akun dari undangan; pegawai yang terdaftar sebagai trainer membukanya dari menu akun di portal peserta.',
+    flow: [['Pengelola trainer', 'Mendaftarkan Anda sebagai trainer'], ['Anda', 'Eksternal: daftar lewat undangan email'], ['Pengelola trainer', 'Memilih Anda di kelas'], ['Sistem', 'Memberi tahu lewat lonceng'], ['Anda', 'Buka jadwal dan materinya']],
+    shots: [{ title: 'Dashboard', path: '/trainer', marks: [
+      ['Jam mengajar', 'Jam mengajar', 'Total durasi kelas yang sudah selesai Anda ajar.'],
+      ['Kelas berjalan', 'Kelas berjalan', 'Klik untuk membuka Jadwal Mengajar.'],
+      ['Rata-rata nilai', 'Rata-rata nilai', 'Nilai peserta khusus untuk trainer, skala 5.'],
+    ] }, { title: 'Analitik mengajar', path: '/trainer', scroll: 'Analitik mengajar', marks: [
+      ['Jam', 'Pilih data', 'Ganti grafik tahun dan bulan menjadi jam, jumlah kelas, atau jumlah peserta.'],
+      ['Unduh data', 'Unduh data', 'Menyimpan angka grafik sebagai berkas Excel.'],
+      ['Mengajar per tahun', 'Per tahun', 'Klik satu tahun untuk melihat rincian bulannya. Biru tua sudah selesai, biru muda berjalan atau terjadwal.'],
+      ['Mengajar per bulan', 'Per bulan', 'Awalnya menampilkan tahun berjalan.'],
+      ['Jam mengajar per keahlian', 'Per keahlian', 'Lima keahlian dengan jam terbanyak. Klik satu keahlian untuk melihat kelasnya.'],
+      ['Status belajar peserta', 'Status peserta', 'Klik satu status untuk melihat siapa saja pesertanya dan di kelas mana.'],
+    ] }, { title: 'Kelas per keahlian', path: '/trainer', prep: ['Lingkungan dan Limbah B3'], marks: [
+      ['Waktu', 'Waktu', 'Tanggal kelas itu berlangsung.'],
+      ['Lama mengajar', 'Lama mengajar', 'Jumlahnya sama dengan jam di grafik.'],
+      ['Lihat detail', 'Lihat detail', 'Materi dan peserta kelas dari sebelum LMS ini. Kelas di LMS ini memakai tombol Buka kelas.'],
+    ] }, { title: 'Peserta per status', path: '/trainer', prep: ['Lihat peserta'], marks: [
+      ['Status', 'Status', 'Pilih satu status, atau Semua status. Angkanya jumlah peserta.'],
+      ['Kelas', 'Kelas', 'Pilih satu kelas untuk melihat peserta kelas itu saja.'],
+      ['Cari peserta', 'Cari', 'Ketik nama atau NIPP peserta.'],
+      ['Buka kelas', 'Buka kelas', 'Membuka halaman kelas peserta itu.'],
+    ] }, { title: 'Kelas dan ulasan terbaru', path: '/trainer', scroll: 'Ulasan terbaru', marks: [
+      ['Kelas berjalan dan akan datang', 'Kelas terdekat', 'Klik kelas untuk melihat materi dan pesertanya.'],
+      ['Ulasan terbaru', 'Ulasan terbaru', 'Komentar peserta tanpa nama.'],
+    ] }],
+    table: ['Siapa mengerjakan apa', [['Anda', 'Melihat kelas, materi, peserta, dan ulasan; berdiskusi di forum kelas dan chapter; mengubah foto, telepon, dan Tentang; mengajukan perubahan keahlian.'], ['Vendor dan Admin Corpu', 'Mengisi absensi, menilai tes, dan mengelola peserta.'], ['Pengelola trainer', 'Vendor, Subcon, atau Admin Corpu Pusat: mengubah nama, jabatan, dan email Anda.'], ['Admin Corpu Pusat', 'Menyetujui atau menolak perubahan keahlian yang Anda ajukan.']]],
+    tips: ['Pegawai: klik foto Anda di kanan atas portal peserta, lalu Panel Trainer. Klik Portal Peserta di kiri bawah untuk kembali.'],
+  },
+  {
+    id: 'r-kelas', title: 'Jadwal, materi, dan peserta kelas Anda', path: '/trainer/jadwal', match: '/trainer/kelas/',
+    intro: 'Semua kelas yang memilih Anda sebagai trainer, dari yang sedang berjalan sampai yang sudah selesai. Buka satu kelas untuk membaca materi dan melihat progres pesertanya.',
+    flow: [['Sistem', 'Memberi tahu Anda ditugaskan'], ['Anda', 'Buka Jadwal Mengajar'], ['Anda', 'Pilih kelas'], ['Anda', 'Baca materi per chapter'], ['Anda', 'Lihat peserta dan progresnya']],
+    shots: [
+      { title: 'Jadwal Mengajar', path: '/trainer/jadwal', marks: [
+        ['Cari nama kursus', 'Cari', 'Ketik nama kursus atau nama kelas.'],
+        ['Semua kategori', 'Kategori', 'Tampilkan kelas dari satu kategori kursus.'],
+        ['Semua periode', 'Periode', 'Tampilkan kelas yang jadwalnya masuk dalam rentang tanggal pilihan Anda.'],
+        ['Semua (', 'Status kelas', 'Berjalan, belajar mandiri, akan datang, selesai, atau dibatalkan. Angkanya mengikuti saringan lain.'],
+        ['Selesai (', 'Kelas selesai', 'Riwayat kelas yang pernah Anda ajar.'],
+        ['Lokasi', 'Urutkan', 'Klik judul kolom untuk mengurutkan. Klik lagi untuk membalik urutannya.'],
+        ['Buka kelas', 'Buka kelas', 'Melihat materi, peserta, dan forumnya. Klik di mana saja pada baris juga bisa.'],
+      ] },
+      { title: 'Materi kelas', path: '/trainer/kelas/k79', marks: [
+        ['Chapter & Silabus', 'Materi', 'Klik satu chapter untuk membaca isinya.'],
+        ['List Peserta', 'Peserta', 'Daftar peserta beserta progresnya.'],
+        ['Evaluasi & Ulasan', 'Ulasan', 'Nilai dan komentar untuk kelas ini, tanpa nama.'],
+        ['Forum', 'Forum', 'Berdiskusi dengan peserta kelas ini.'],
+        ['Kembali ke Jadwal', 'Kembali', 'Kembali ke Jadwal Mengajar.'],
+      ] },
+      { title: 'Peserta kelas', path: '/trainer/kelas/k79', prep: ['List Peserta'], marks: [
+        ['Semua entitas', 'Saring entitas', 'Tampilkan peserta dari satu entitas saja.'],
+        ['Progress Belajar', 'Progres', 'Persentase chapter dan tes yang sudah selesai.'],
+        ['Detail Peserta', 'Detail peserta', 'Progres per chapter, nilai tes, dan status sertifikatnya.'],
+      ] },
+    ],
+    tips: ['Materi belum siap: Vendor atau Subcon masih menyusunnya. Isinya tetap bisa Anda baca.', 'Absensi, nilai tes, dan daftar peserta dikelola Vendor penyelenggara dan Admin Corpu. Hubungi mereka bila ada yang keliru.'],
+  },
+  {
+    id: 'r-forum', title: 'Berdiskusi dengan peserta di forum', path: '/trainer/kelas/k7?tab=forum',
+    intro: 'Jawab pertanyaan peserta atau mulai diskusi di kelas yang Anda ajar. Ada forum kelas untuk hal umum dan forum chapter untuk materi tertentu. Tulisan Anda bertanda Trainer.',
+    flow: [['Peserta', 'Bertanya di ruang belajar'], ['Sistem', 'Trainer diberi tahu lewat lonceng'], ['Trainer', 'Klik kabarnya, atau buka kelas lalu tab Forum'], ['Trainer', 'Balas atau tulis topik baru'], ['Sistem', 'Peserta diberi tahu bila tulisannya dibalas'], ['Peserta', 'Membalas'], ['Sistem', 'Trainer diberi tahu']],
+    shots: [
+      { title: 'Forum kelas', path: '/trainer/kelas/k7?tab=forum', scroll: 'Forum kelas', marks: [
+        ['Forum', 'Tab Forum', 'Ada di setiap kelas yang Anda ajar.'],
+        ['Tulis pertanyaan', 'Tulis', 'Topik baru untuk semua peserta kelas, paling banyak 1.000 karakter.'],
+        ['Balas', 'Balas', 'Menjawab satu tulisan. Penulisnya diberi tahu.'],
+        ['Hapus', 'Hapus', 'Menghapus tulisan Anda sendiri.'],
+      ] },
+      { title: 'Forum chapter', path: '/trainer/kelas/k7/chapter/1', scroll: 'Forum chapter', marks: [
+        ['Forum chapter', 'Forum chapter', 'Ada di bawah materi chapter. Khusus membahas chapter itu.'],
+        ['Tanyakan atau tanggapi', 'Tulis', 'Tulis penjelasan atau pertanyaan pemantik.'],
+        ['Balas', 'Balas', 'Menjawab pertanyaan peserta tentang chapter ini.'],
+      ] },
+    ],
+    tips: ['Forum bisa diisi selama kelas berjalan. Sebelum mulai atau setelah selesai, forum hanya bisa dibaca.', 'Ada tulisan yang tidak pantas? Beri tahu Vendor penyelenggara atau Admin Corpu; mereka yang bisa menyembunyikannya.', 'Forum kursus di halaman katalog tidak termasuk; yang menjawab di sana adalah penyelenggara.'],
+  },
+  {
+    id: 'r-ulasan', title: 'Membaca ulasan peserta', path: '/trainer/ulasan',
+    intro: 'Nilai dan komentar yang diisi peserta setelah kelas selesai. Nama peserta tidak ditampilkan supaya mereka bebas memberi masukan.',
+    flow: [['Peserta', 'Menyelesaikan kelas'], ['Peserta', 'Mengisi evaluasi'], ['Anda', 'Membaca nilai dan komentar']],
+    shots: [{ title: 'Ulasan Peserta', path: '/trainer/ulasan', marks: [
+      ['Rata-rata nilai Anda', 'Rata-rata nilai', 'Dari pertanyaan khusus tentang trainer.'],
+      ['Jumlah penilaian', 'Jumlah penilaian', 'Berapa peserta yang sudah menilai Anda.'],
+      ['Komentar peserta', 'Komentar', 'Komentar per kelas. Bintangnya adalah nilai untuk kelas secara keseluruhan.'],
+    ] }],
+    tips: ['Tanggal ulasan hanya menampilkan bulannya, supaya penulisnya tidak mudah ditebak.'],
+  },
+  {
+    id: 'r-profil', title: 'Memperbarui profil Anda', path: '/trainer/profil',
+    intro: 'Profil Anda dilihat Vendor, Subcon, dan Admin Corpu saat memilih trainer. Tampilannya sama dengan Trainer Profile yang mereka buka. Foto, nomor telepon, dan Tentang langsung berubah. Perubahan keahlian berlaku setelah disetujui Admin Corpu Pusat. Data lain diubah pengelola trainer.',
+    flow: [['Anda', 'Klik Edit Profile'], ['Anda', 'Ganti foto, telepon, atau Tentang'], ['Anda', 'Simpan'], ['Sistem', 'Langsung tampil di profil trainer'], ['Anda', 'Klik Ubah keahlian bila perlu'], ['Admin Corpu Pusat', 'Setujui atau tolak']],
+    shots: [{ title: 'Profil Saya', path: '/trainer/profil', marks: [
+      ['Edit Profile', 'Edit Profile', 'Foto, nomor telepon, dan Tentang.'],
+      ['Tentang', 'Tentang', 'Pengalaman mengajar dan bidang yang Anda kuasai.'],
+      ['Keahlian dan Lama Mengajar', 'Keahlian', 'Jam mengajar per keahlian, dihitung otomatis dari kelas yang sudah selesai di LMS. Keahlian kelas yang belum ada di profil ditambahkan otomatis setelah kelasnya selesai.'],
+      ['Ubah keahlian', 'Ubah keahlian', 'Tambah, ganti, atau hapus keahlian. Berlaku setelah disetujui Admin Corpu Pusat.'],
+    ] }, { title: 'Menunggu persetujuan', path: '/trainer/profil', setup: SKILL_REQUEST, scroll: 'Menunggu persetujuan', marks: [
+      ['Menunggu persetujuan', 'Status pengajuan', 'Selama menunggu, profil Anda memakai keahlian yang lama.'],
+      ['Diajukan', 'Perbandingan', 'Keahlian sekarang di kiri, yang Anda ajukan di kanan. Yang ditambah bertanda Baru, yang hilang bertanda Dihapus.'],
+      ['Batalkan pengajuan', 'Batalkan pengajuan', 'Bisa diklik selama belum diputuskan.'],
+    ] }, { title: 'Ringkasan dan riwayat mengajar', path: '/trainer/profil', scroll: 'Total Jam Mengajar', marks: [
+      ['Total Jam Mengajar', 'Ringkasan', 'Jam mengajar, jumlah kelas, sesi, dan rata-rata rating.'],
+      ['Cari kursus', 'Cari dan saring', 'Cari kelas atau pilih satu kategori.'],
+      ['Buka Detail', 'Buka Detail', 'Membuka materi, peserta, dan forum kelas itu.'],
+    ] }],
+  },
+];
+
 export const GUIDES = {
   peserta: { name: 'Peserta', hello: 'Belajar, mendapat sertifikat, dan memantau perkembangan Anda.', topics: [...PESERTA, P_ROLE, P_SPPD, notif('/belajar', 'peserta'), help('/belajar', 'peserta')] },
   vendor: { name: 'Vendor', hello: 'Mengajukan kursus, menyiapkan materi, dan mengelola Subcon.', topics: [...VENDOR, {
@@ -847,6 +987,7 @@ export const GUIDES = {
     tips: ['Belum ditetapkan sebagai admin Group Wallet? Kartu menampilkan "Anda belum menjadi admin Group Wallet".', 'Perubahan saldo hanya dilakukan Admin Corpu Pusat di Manajemen Wallet.', 'Prototype: penetapan atasan sebagai approver memakai data contoh.'],
   }, ...PESERTA, P_ROLE, P_SPPD, notif('/belajar', 'atasan'), help('/belajar', 'atasan')] },
   subcon: { name: 'Subcon', hello: 'Menyusun materi dan soal untuk kelas yang ditugaskan.', topics: [...SUBCON, forumTopic('s-forum', '/subcon/trainer/t2/kelas/k7', ['Forum'], 'Buka Trainer, klik trainer kelas, pilih kelas di riwayat mengajarnya, lalu tab Forum. Anda bisa menjawab di kelas yang materinya Anda susun.'), ...materialTopic('/subcon'), notif('/subcon', 'subcon'), help('/subcon', 'subcon')] },
+  trainer: { name: 'Trainer', hello: 'Melihat kelas yang diajar, ulasan peserta, dan profil sendiri.', topics: [...TRAINER, notif('/trainer', 'trainer'), help('/trainer', 'trainer')] },
   crpu: { name: 'Admin Corpu Pusat', hello: 'Memeriksa pengajuan dan mengelola seluruh pembelajaran.', topics: pusat },
   entitas: { name: 'Admin Corpu Entitas', hello: 'Mengelola pembelajaran di entitas Anda dan entitas di bawahnya.', topics: admin },
   superadmin: { name: 'Superadmin', hello: 'Mengelola seluruh LMS, user, dan hak akses.', topics: [...SUPER, ...pusat] },
@@ -865,20 +1006,20 @@ Object.values(GUIDES).forEach((g) => {
 
 // Kategori artikel: urutan sidebar dan kartu di halaman depan panduan.
 export const GROUPS = [
-  { key: 'mulai', name: 'Mulai di sini', desc: 'Kenali halaman utama dan notifikasi', ids: ['p-beranda', 'v-mulai', 's-tugas', 's-dashboard', 'a-mulai', 'n-peserta', 'n-vendor', 'n-subcon', 'n-atasan', 'n-crpu'] },
+  { key: 'mulai', name: 'Mulai di sini', desc: 'Kenali halaman utama dan notifikasi', ids: ['p-beranda', 'v-mulai', 's-tugas', 's-dashboard', 'r-mulai', 'a-mulai', 'n-peserta', 'n-vendor', 'n-subcon', 'n-trainer', 'n-atasan', 'n-crpu'] },
   { key: 'kursus', name: 'Kursus dan belajar', desc: 'Cari kursus, mendaftar, belajar, dan berdiskusi', ids: ['p-daftar', 'p-belajar', 'p-qubisa', 'p-forum'] },
   { key: 'pengajuan', name: 'Pengajuan kursus', desc: 'Ajukan kursus dan kelas, pantau statusnya', ids: ['v-kursus', 'v-kelas', 'v-qubisa', 'v-permintaan', 'v-status'] },
   { key: 'kelola', name: 'Membuat dan mengelola kursus', desc: 'Buat kursus, serahkan ke Vendor, atur beranda', ids: ['a-buat', 'a-vendor', 'a-kelas', 'a-kursus', 'a-qubisa', 'a-rekomendasi'] },
-  { key: 'berjalan', name: 'Kelas berjalan', desc: 'Peserta, absensi, penilaian tes, forum, dan kalender', ids: ['a-peserta', 'v-peserta', 'a-penilaian', 'v-penilaian', 'a-forum', 'v-forum', 's-forum', 'a-kalender', 'v-kalender'] },
+  { key: 'berjalan', name: 'Kelas berjalan', desc: 'Peserta, absensi, penilaian tes, forum, dan kalender', ids: ['r-kelas', 'r-forum', 'r-ulasan', 'a-peserta', 'v-peserta', 'a-penilaian', 'v-penilaian', 'a-forum', 'v-forum', 's-forum', 'a-kalender', 'v-kalender'] },
   { key: 'eval3', name: 'Evaluasi Level 3', desc: 'Penilaian atasan setelah pelatihan', ids: ['t-nilai', 'a-eval3', 'v-eval3'] },
   { key: 'sppd', name: 'Tim dan perjalanan dinas', desc: 'Izin atasan, surat, dan bawahan', ids: ['t-sppd', 't-bawahan', 'a-sppd', 'v-sppd', 'p-sppd'] },
   { key: 'review', name: 'Review dan persetujuan', desc: 'Periksa pengajuan dan putuskan permintaan', ids: ['a-review', 'a-tugas', 'a-setuju'] },
   { key: 'materi', name: 'Materi kelas', desc: 'Susun, periksa, dan konfirmasi materi', ids: ['v-materi', 's-materi'] },
   { key: 'isian', name: 'Kamus isian form', desc: 'Arti setiap isian, syarat, dan kondisinya', ids: ['f-kursus', 'f-kelas', 'f-materi'] },
-  { key: 'mitra', name: 'Mitra dan trainer', desc: 'Vendor, Subcon, profil, evaluasi, dan pengajar', ids: ['s-portofolio', 'v-mitra', 'v-profil', 's-profil', 's-trainer', 'a-mitra'] },
+  { key: 'mitra', name: 'Mitra dan trainer', desc: 'Vendor, Subcon, profil, evaluasi, dan pengajar', ids: ['s-portofolio', 'v-mitra', 'v-profil', 's-profil', 's-trainer', 'r-profil', 'a-mitra'] },
   { key: 'sertifikat', name: 'Sertifikat', desc: 'Sertifikat, Klaim Learning Hour, dan penandatangan', ids: ['p-sertifikat', 'a-sertifikat'] },
-  { key: 'wallet', name: 'Wallet dan pembayaran', desc: 'Saldo, top up, dan pembayaran kelas', ids: ['p-wallet', 't-wallet', 'a-wallet'] },
+  { key: 'wallet', name: 'Wallet dan pembayaran', desc: 'Saldo, top up, dan pembayaran kelas', ids: ['p-wallet', 't-wallet', 'a-wallet', 'a-tutupbuku'] },
   { key: 'laporan', name: 'Laporan', desc: 'Lihat dan unduh data', ids: ['v-laporan', 'a-laporan'] },
-  { key: 'bantuan', name: 'Bantuan', desc: 'Tiket, tutorial, tanya jawab, dan banner', ids: ['b-peserta', 'b-vendor', 'b-subcon', 'b-atasan', 'b-crpu', 'a-tiket', 'a-bantuan', 'a-banner'] },
+  { key: 'bantuan', name: 'Bantuan', desc: 'Tiket, tutorial, tanya jawab, dan banner', ids: ['b-peserta', 'b-vendor', 'b-subcon', 'b-trainer', 'b-atasan', 'b-crpu', 'a-tiket', 'a-bantuan', 'a-banner'] },
   { key: 'akses', name: 'Akses dan integrasi', desc: 'User, role, sinkronisasi SAP, dan Qubisa', ids: ['p-role', 'x-role', 'x-sap', 'x-qubisa'] },
 ];

@@ -50,6 +50,7 @@ const STATUS = {
   FAILED: ['Gagal', 'red'],
   EXPIRED: ['Kadaluwarsa', 'gray'],
   REGISTERED: ['Sudah registrasi', 'pelindo'],
+  CANCELLED: ['Dibatalkan', 'gray'],
   ACTIVE: ['Active', 'teal'],
   ARCHIVED: ['Archived', 'gray'],
 };

@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { Box, Button, Group, TextInput } from '@mantine/core';
 import { IconFilePlus, IconSearch } from '@tabler/icons-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { USERS } from '@/data/seed';
-import { useCourseRequests, useSubmissions } from '@/data/hooks';
+import { useCourseRequests, useScope, useSubmissions } from '@/data/hooks';
 import AdminRequests from '../components/AdminRequests';
 import SubmissionTable from '@/components/SubmissionTable';
 import { PageHeader, PageLoader, SegmentTabs } from '@/components/ui';
@@ -23,7 +22,8 @@ export default function SubmissionList() {
   // Permintaan Admin yang belum jadi pengajuan: belum dijawab atau ditolak langsung.
   const requests = (useCourseRequests().data || []).filter((r) => !r.submissionId && ['SENT', 'DECLINED'].includes(r.stage));
   const requestsIn = (t) => requests.filter((r) => t === 'semua' || (t === 'aksi' && r.stage === 'SENT') || (t === 'ditolak' && r.stage === 'DECLINED'));
-  const { data, isLoading } = useSubmissions({ vendorId: USERS.vendor.vendorId });
+  const { vendorId } = useScope();
+  const { data, isLoading } = useSubmissions({ vendorId });
   const tab = TABS.find((t) => t.value === params.get('tab')) || TABS[0];
 
   if (isLoading) return <PageLoader />;

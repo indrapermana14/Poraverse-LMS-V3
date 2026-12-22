@@ -9,6 +9,7 @@
 // 'expire' untuk saldo hangus dan 'addition' untuk saldo awal.
 import dayjs from 'dayjs';
 import { RESPONDENT_DIRECTORY } from './seedExtra';
+import { closingNow, iwLastDate } from './bookClosing';
 
 export const IW_DEFAULT_INITIAL = 2000000;
 const WALLET_LABEL = 'Individual Wallet';
@@ -84,11 +85,13 @@ export function applyIwRollover(db, today = dayjs()) {
 
 export function iwPolicyView(db, today = dayjs()) {
   const p = db.iwPolicy || { initialBalance: 0, periodYear: today.year(), history: [] };
-  const validUntil = `${p.periodYear}-12-31`;
+  // Hari terakhir saldo bisa dipakai mengikuti jadwal tutup buku (2026-12-22).
+  const validUntil = iwLastDate(db, p.periodYear);
   return {
     periodYear: p.periodYear,
     validUntil,
     resetAt: `${p.periodYear + 1}-01-01`,
+    closing: closingNow(db, today),
     daysLeft: Math.max(0, dayjs(validUntil).endOf('day').diff(today, 'day')),
     initialBalance: p.initialBalance,
     lastResetAt: p.lastResetAt || null,

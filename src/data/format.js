@@ -83,3 +83,6 @@ export function initials(name = '') {
 
 // Rentang bawaan isian Periode kelas: tahun berjalan (1 Jan–31 Des).
 export const yearRange = () => [dayjs().startOf('year').toDate(), dayjs().endOf('year').startOf('day').toDate()];
+
+// Pelaku di riwayat: nama orang beserta perannya, atau perannya saja bila nama tidak tercatat.
+export const historyActor = (h) => (h?.by && h.actor && h.by !== h.actor ? `${h.by} (${h.actor})` : h?.by || h?.actor || '-');

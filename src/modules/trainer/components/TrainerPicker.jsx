@@ -4,6 +4,7 @@ import { IconStarFilled } from '@tabler/icons-react';
 import { canAssignTrainer } from '@/data/rules';
 import { useTrainers } from '@/data/hooks';
 import { formatMinutes, initials } from '@/data/format';
+import { skillTime } from './SkillEditor';
 
 const kindLabel = (t) => (t.kind === 'internal' ? 'Internal' : 'Eksternal');
 // Tag jenis trainer, dipakai di daftar pilihan dan kartu trainer terpilih.
@@ -12,7 +13,8 @@ const KindBadge = ({ trainer }) => (
     {kindLabel(trainer)}
   </Badge>
 );
-const topSkills = (t) => [...(t.skills || [])].sort((a, b) => b.rate - a.rate).slice(0, 3);
+// Sudah diurutkan dari jam mengajar terbanyak.
+const topSkills = (t) => (t.skills || []).slice(0, 3);
 
 const Item = forwardRef(({ label, trainer, ...others }, ref) => (
   <div ref={ref} {...others}>
@@ -29,7 +31,7 @@ const Item = forwardRef(({ label, trainer, ...others }, ref) => (
         </Group>
         <Text size="xs" color="dimmed" lineClamp={1}>
           {topSkills(trainer)
-            .map((s) => `${s.category} ${s.rate}/10`)
+            .map((s) => `${s.category} ${skillTime(s.minutes)}`)
             .join(' · ') || trainer.expertise}
         </Text>
       </Box>
@@ -87,7 +89,7 @@ export default function TrainerPicker({ value = [], onChange, label = 'Trainer',
                   <Group spacing={4} mt={4}>
                     {topSkills(t).map((s) => (
                       <Badge key={s.category} size="xs" variant="light" sx={{ textTransform: 'none' }}>
-                        {s.category} {s.rate}
+                        {s.category} · {skillTime(s.minutes)}
                       </Badge>
                     ))}
                   </Group>

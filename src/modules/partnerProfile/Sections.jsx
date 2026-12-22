@@ -77,7 +77,7 @@ export function ContactsCard({ kind, data }) {
               {partner.pic || 'PIC belum diisi'}
             </Text>
             <Badge size="sm" variant="light" sx={{ textTransform: 'none' }}>
-              PIC utama
+              Kontak utama
             </Badge>
           </Group>
           <Stack spacing={2}>

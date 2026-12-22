@@ -29,8 +29,9 @@ const readRemember = () => {
 function useSignedIn() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  return ({ persona, name, note }) => {
-    dispatch(setRole(persona));
+  return ({ persona, name, note, userId, accountId }) => {
+    if (userId) auth.completeSignIn({ userId });
+    dispatch(setRole({ role: persona, accountId }));
     showNotification({ title: `Selamat datang, ${name}`, message: note || `Masuk sebagai ${ROLE_LABELS[persona]}.`, color: 'teal' });
     navigate(homeOf(persona));
   };
@@ -62,7 +63,7 @@ function DemoAccounts({ onPick }) {
         </Text>
         <Stack spacing={4}>
           {data.map((a) => (
-            <UnstyledButton key={a.persona} onClick={() => onPick(a)} sx={(t) => ({ padding: '6px 8px', borderRadius: 8, '&:hover': { background: t.colors.pelindo[0] } })}>
+            <UnstyledButton key={a.email} onClick={() => onPick(a)} sx={(t) => ({ padding: '6px 8px', borderRadius: 8, '&:hover': { background: t.colors.pelindo[0] } })}>
               <Group position="apart" noWrap spacing={8}>
                 <Box sx={{ minWidth: 0 }}>
                   <Text size="sm" weight={500} lineClamp={1}>
@@ -74,6 +75,7 @@ function DemoAccounts({ onPick }) {
                 </Box>
                 <Badge size="sm" variant="light" sx={{ textTransform: 'none', flexShrink: 0 }}>
                   {ROLE_LABELS[a.persona]}
+                  {a.tag ? ` · ${a.tag}` : ''}
                 </Badge>
               </Group>
             </UnstyledButton>
@@ -445,7 +447,7 @@ export default function LoginPage() {
     body = (
       <InfoStep
         title="Selesaikan registrasi Anda dulu"
-        desc={`Undangan untuk ${v.data.invitation.email} belum diselesaikan. Lengkapi data Anda supaya Superadmin bisa meninjaunya.`}
+        desc={`Undangan untuk ${v.data.invitation.email} belum diselesaikan. ${v.data.invitation.partner ? 'Lengkapi data Anda, lalu akun langsung bisa dipakai.' : 'Lengkapi data Anda supaya Superadmin bisa meninjaunya.'}`}
         action={
           <Button size="md" fullWidth leftIcon={<IconMailOpened size={18} />} onClick={() => navigate(`/undangan/${v.data.invitation.id}`)}>
             Lanjutkan registrasi
@@ -455,7 +457,7 @@ export default function LoginPage() {
       />
     );
   else if (v.kind === 'NO_ROLE')
-    body = <InfoStep title="Akun Anda belum punya role" desc={`Akun ${v.data.email} sudah aktif, tetapi Superadmin belum memberi role. Hubungi admin yang mengundang Anda.`} back={back} />;
+    body = <InfoStep title="Akun Anda belum terhubung ke perusahaan" desc={`Akun ${v.data.email} sudah aktif, tetapi belum dihubungkan ke Vendor atau Subcon. Hubungi Superadmin atau admin yang mengundang Anda.`} back={back} />;
   else
     body = (
       <>

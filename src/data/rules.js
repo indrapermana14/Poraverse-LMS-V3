@@ -724,6 +724,10 @@ export const TRAINER_STATUS = {
   INACTIVE: { label: 'Nonaktif', color: 'gray' },
 };
 
+// Trainer milik sebuah akun: eksternal dari undangannya, internal otomatis dari NIPP.
+export const trainerOfUser = (db, u) =>
+  (u && (db.trainers || []).find((t) => (u.trainerId ? t.id === u.trainerId : t.kind === 'internal' && !!u.nipp && t.nipp === u.nipp))) || null;
+
 export const canAssignTrainer = (t) => t && (t.status === 'ACTIVE' || t.status === 'VERIFIED');
 
 // Siapa yang boleh mengubah materi kelas pada status sekarang.
@@ -811,13 +815,15 @@ export const isPusatRole = (role) => role === 'crpu' || role === 'superadmin';
 // Cakupan data pengguna. Admin: entitasnya dan seluruh turunannya.
 export function scopeFor(user) {
   if (!user) return { role: null };
+  const me = { userId: user.id, userName: user.name };
   // Superadmin melihat data semua entitas (analytics, unduhan), tanpa peran admin kursus.
-  if (user.role === 'superadmin') return { role: 'superadmin', kind: 'admin', entityId: user.entityId, entityIds: descendantIds(user.entityId) };
+  if (user.role === 'superadmin') return { ...me, role: 'superadmin', kind: 'admin', entityId: user.entityId, entityIds: descendantIds(user.entityId) };
   if (isAdminRole(user.role)) {
-    return { role: user.role, kind: 'admin', entityId: user.entityId, entityIds: descendantIds(user.entityId) };
+    return { ...me, role: user.role, kind: 'admin', entityId: user.entityId, entityIds: descendantIds(user.entityId) };
   }
-  if (user.role === 'vendor') return { role: 'vendor', kind: 'vendor', vendorId: user.vendorId };
-  if (user.role === 'subcon') return { role: 'subcon', kind: 'subcon', subconId: user.subconId };
+  if (user.role === 'vendor') return { ...me, role: 'vendor', kind: 'vendor', vendorId: user.vendorId };
+  if (user.role === 'subcon') return { ...me, role: 'subcon', kind: 'subcon', subconId: user.subconId };
+  if (user.role === 'trainer') return { ...me, role: 'trainer', kind: 'trainer', trainerId: user.trainerId };
   return { role: user.role, kind: 'peserta' };
 }
 
@@ -835,15 +841,24 @@ export const PARTNER_STATUS = {
 // ---------- Master Vendor (Fase 4, [[2026-11-19-fase-4-master-vendor-dan-subcon]]) ----------
 
 export const VENDOR_TYPE = {
-  INTERNAL: { label: 'Internal', hint: 'Perusahaan di grup Pelindo' },
-  EXTERNAL: { label: 'Eksternal', hint: 'Perusahaan di luar grup Pelindo' },
+  INTERNAL: { label: 'Internal', hint: 'Perusahaan di grup Pelindo. Boleh beberapa akun.', example: 'PMLI' },
+  EXTERNAL: { label: 'Eksternal', hint: 'Perusahaan di luar grup Pelindo. Satu akun saja.', example: 'Qubisa, Ruang Guru' },
 };
+// Vendor dan Subcon Internal boleh punya beberapa akun; Eksternal hanya satu (catatan user 2026-12-22).
+export const allowsManyAccounts = (partner) => partner?.type === 'INTERNAL';
 
 // Akibat status pada akses Portaverse (berlaku juga untuk Subcon di bawahnya).
 export const VENDOR_STATUS_EFFECT = {
   ACTIVE: 'Bisa login dan memakai semua fitur Vendor.',
   FREEZE: 'Masih bisa login dan menyelesaikan kelas yang sedang berjalan, tetapi tidak bisa mengajukan kursus atau kelas baru, menerima permintaan kursus, atau menambah Subcon.',
   INACTIVE: 'Vendor dan Subcon di bawahnya tidak bisa login ke Portaverse.',
+};
+
+// Status Subcon (catatan user 2026-12-22: Freeze ditambahkan).
+export const SUBCON_STATUS_EFFECT = {
+  ACTIVE: 'Bisa dipilih sebagai penyusun materi dan membuat pengajuan baru.',
+  FREEZE: 'Dibekukan sementara. Tugas yang sudah ada tetap bisa diselesaikan, tetapi tidak bisa dipilih untuk kelas baru atau membuat pengajuan.',
+  INACTIVE: 'Tidak dipakai lagi. Tidak bisa dipilih untuk kelas baru atau membuat pengajuan. Tugas yang sudah ada tetap berjalan.',
 };
 
 export const VENDOR_SOON_DAYS = 30;

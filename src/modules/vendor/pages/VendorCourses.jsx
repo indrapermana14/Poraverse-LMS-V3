@@ -3,8 +3,7 @@ import { Badge, Box, Button, Drawer, Group, SegmentedControl, Select, Stack, Tab
 import dayjs from 'dayjs';
 import { IconExternalLink, IconSearch, IconSquarePlus, IconStarFilled } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
-import { USERS } from '@/data/seed';
-import { useCourses, useCreateSubmission, useSubmissions } from '@/data/hooks';
+import { useCourses, useCreateSubmission, useScope, useSubmissions } from '@/data/hooks';
 import { StartBlocked, useCanStartNew } from '@/components/VendorAccess';
 import { isOffline } from '@/data/travelData';
 import ClassTravel from '@/modules/travel/ClassTravel';
@@ -128,7 +127,8 @@ export function CourseClassTable({ course, classes = course.classes, onEval, onT
 export default function VendorCourses() {
   const navigate = useNavigate();
   const { data, isLoading } = useCourses();
-  const subs = useSubmissions({ vendorId: USERS.vendor.vendorId });
+  const { vendorId } = useScope();
+  const subs = useSubmissions({ vendorId });
   const create = useCreateSubmission();
   const canStartNew = useCanStartNew();
   const [evalClass, setEvalClass] = useState(null);
@@ -145,7 +145,7 @@ export default function VendorCourses() {
   // Absensi yang belum disimpan ditanyakan dulu sebelum panel ditutup.
   const closePeople = () => confirmLeaveAttendance(attDirty) && setPeopleClass(null);
   if (isLoading || subs.isLoading) return <PageLoader />;
-  const mine = data.filter((c) => c.vendorId === USERS.vendor.vendorId);
+  const mine = data.filter((c) => c.vendorId === vendorId);
   // Satu pengajuan kelas berjalan per kursus: tombol menjadi Buka.
   const pendingByCourse = {};
   (subs.data || [])

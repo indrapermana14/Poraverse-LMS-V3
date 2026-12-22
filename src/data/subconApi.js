@@ -4,7 +4,7 @@ import dayjs from 'dayjs';
 import { loadDb, mutate, uid } from './db';
 import { MIN_REASON, notify } from './notify';
 import { entityName, inScope } from './rules';
-import { USERS } from './seed';
+import { activeName } from './activeAccount';
 import { canSeeRequest, requestLink } from './api';
 
 const wait = () => new Promise((r) => setTimeout(r, 100));
@@ -125,7 +125,7 @@ export async function saveSubconRequest({ scope, id = null, values, submit = fal
   }
   return mutate((db) => {
     const s = ownSubcon(db, scope);
-    if (s.status !== 'ACTIVE') fail('Subcon tidak aktif dan belum bisa mengajukan.');
+    if (s.status !== 'ACTIVE') fail('Status Subcon Anda sedang Freeze atau Nonaktif, jadi belum bisa mengajukan.');
     const v = vendorOf(db, s.vendorId);
     if (submit && v?.status !== 'ACTIVE') fail('Vendor induk Anda sedang tidak aktif, jadi belum bisa menerima pengajuan.');
     db.courseRequests = db.courseRequests || [];
@@ -135,7 +135,7 @@ export async function saveSubconRequest({ scope, id = null, values, submit = fal
       if (!r) fail('Pengajuan tidak ditemukan.');
       if (!['DRAFT', 'DECLINED'].includes(r.status)) fail('Pengajuan ini sedang diproses dan tidak bisa diubah.');
     } else {
-      r = { id: uid('rq'), kind: values.kind === 'CLASS' ? 'CLASS' : 'COURSE', vendorId: v?.id, vendorName: v?.name || '-', requesterRole: 'subcon', requesterName: by || USERS.subcon.name, fromSubcon: { id: s.id, name: s.name }, entityId: v?.entityId, status: 'DRAFT', declineReason: '', submissionId: null, createdAt: now(), history: [{ at: now(), actor: 'Subcon', action: 'Draft dibuat', note: '' }] };
+      r = { id: uid('rq'), kind: values.kind === 'CLASS' ? 'CLASS' : 'COURSE', vendorId: v?.id, vendorName: v?.name || '-', requesterRole: 'subcon', requesterName: by || activeName('subcon'), fromSubcon: { id: s.id, name: s.name }, entityId: v?.entityId, status: 'DRAFT', declineReason: '', submissionId: null, createdAt: now(), history: [{ at: now(), actor: 'Subcon', by: by || activeName('subcon'), action: 'Draft dibuat', note: '' }] };
       db.courseRequests.unshift(r);
     }
     const kind = r.kind;
@@ -155,7 +155,7 @@ export async function saveSubconRequest({ scope, id = null, values, submit = fal
       r.status = 'SENT';
       r.declineReason = '';
       r.decidedAt = null;
-      r.history.push({ at: now(), actor: 'Subcon', action: again ? 'Diperbaiki dan diajukan lagi ke Vendor' : `Diajukan ke ${r.vendorName}`, note: `${SUBCON_KIND[kind]} · ${r.subconClasses.length} kelas` });
+      r.history.push({ at: now(), actor: 'Subcon', by: by || activeName('subcon'), action: again ? 'Diperbaiki dan diajukan lagi ke Vendor' : `Diajukan ke ${r.vendorName}`, note: `${SUBCON_KIND[kind]} · ${r.subconClasses.length} kelas` });
       notify(db, { category: 'PENGAJUAN', to: `vendor:${r.vendorId}`, title: again ? 'Pengajuan Subcon diajukan lagi' : `Pengajuan ${SUBCON_KIND[kind].toLowerCase()} dari Subcon`, subject: r.title, from: s.name, link: `/vendor/tugas?permintaan=${r.id}` });
     }
     return r.id;
@@ -180,7 +180,7 @@ export async function cancelProposal({ scope, id, reason = '' }) {
     if (!r) fail('Pengajuan tidak ditemukan.');
     if (!['SENT', 'DECLINED'].includes(r.status)) fail('Pengajuan yang sudah diproses Vendor tidak bisa dibatalkan.');
     r.status = 'CANCELLED';
-    r.history.push({ at: now(), actor: 'Subcon', action: 'Pengajuan dibatalkan', note: reason.trim() });
+    r.history.push({ at: now(), actor: 'Subcon', by: scope?.userName || null, action: 'Pengajuan dibatalkan', note: reason.trim() });
     notify(db, { category: 'PENGAJUAN', to: `vendor:${r.vendorId}`, title: 'Pengajuan Subcon dibatalkan', subject: r.title, reason: reason.trim(), from: s.name, link: `/vendor/tugas?permintaan=${r.id}` });
   });
 }

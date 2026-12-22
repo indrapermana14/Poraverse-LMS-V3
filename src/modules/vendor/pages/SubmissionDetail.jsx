@@ -10,7 +10,7 @@ import {
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useCreateSubmission, useSubmission } from '@/data/hooks';
 import { STATUS, SUBMISSION_TYPES, submissionExit } from '@/data/rules';
-import { formatDateTime } from '@/data/format';
+import { formatDateTime, historyActor } from '@/data/format';
 import ExitModal, { EXIT } from '@/components/SubmissionExit';
 import SubmissionSummary from '@/components/SubmissionSummary';
 import RevisionNotes from '@/components/RevisionNotes';
@@ -50,7 +50,7 @@ export function HistoryCard({ history }) {
         {[...history].map((h, i) => (
           <Timeline.Item key={i} title={<Text size="sm" weight={600}>{h.action}</Text>}>
             <Text size="xs" color="dimmed">
-              {h.actor} · {formatDateTime(h.at)}
+              {historyActor(h)} · {formatDateTime(h.at)}
             </Text>
             {h.note && (
               <Text size="xs" mt={4}>

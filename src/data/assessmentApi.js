@@ -3,6 +3,7 @@
 import dayjs from 'dayjs';
 import { loadDb, mutate, uid } from './db';
 import { USERS } from './seed';
+import { activeUser } from './activeAccount';
 import { QUESTION_TYPES, chartAllowed, defaultChart } from './seedExtra';
 import { entityName, inScope } from './rules';
 
@@ -237,7 +238,7 @@ export async function duplicateAssessment({ id }) {
 // ---------- Sisi responden ----------
 
 function respondent(role) {
-  const u = USERS[role] || USERS.peserta;
+  const u = activeUser(role) || USERS.peserta;
   return { userId: u.id, name: u.name, nipp: u.nipp, org: u.org, entityId: u.entityId || (role === 'vendor' ? 'e1' : 'e0'), role: role === 'peserta' ? 'peserta' : role };
 }
 

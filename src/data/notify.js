@@ -1,9 +1,9 @@
-// Notifikasi masuk (lonceng). `to`: id user, `vendor:<id>`, `subcon:<id>`, atau
+// Notifikasi masuk (lonceng). `to`: id user, `vendor:<id>`, `subcon:<id>`, `trainer:<id>`, atau
 // `admin:<entityId>` (admin yang cakupannya memuat entitas itu). Status dibaca,
 // disematkan, dan dihapus disimpan per user karena satu notifikasi bisa dibagi.
 import dayjs from 'dayjs';
 import { loadDb, mutate, uid } from './db';
-import { inScope, scopeFor } from './rules';
+import { classTrainerIds, inScope, scopeFor, trainerOfUser } from './rules';
 import { ENTITIES, USERS } from './seed';
 
 export const MIN_REASON = 10;
@@ -25,10 +25,32 @@ export function notify(db, n) {
   db.notifications = [{ id: uid('nt'), at: dayjs().format('YYYY-MM-DDTHH:mm:ss'), state: {}, ...n }, ...(db.notifications || [])];
 }
 
+// Kabar untuk trainer sebuah kelas. ids: hanya sebagian trainer kelas itu.
+export function notifyTrainers(db, k, n, ids = classTrainerIds(k)) {
+  const subject = `${(db.courses || []).find((c) => c.id === k.courseId)?.title || ''} · ${k.name}`;
+  ids.forEach((id) => notify(db, { category: 'TRAINER', to: `trainer:${id}`, subject, link: `/trainer/kelas/${k.id}`, ...n }));
+}
+// Trainer yang baru dipilih atau dilepas dari kelas (`before` = daftar sebelumnya).
+// Dilepas: kabar kelas itu yang belum dibaca ditarik, karena kelasnya tidak bisa dibuka lagi.
+// Bila kabar penugasannya sendiri belum dibaca, tidak perlu kabar dilepas.
+export function notifyTrainerChange(db, k, before, info = '') {
+  const after = classTrainerIds(k);
+  const added = after.filter((id) => !before.includes(id));
+  const subject = `${(db.courses || []).find((c) => c.id === k.courseId)?.title || ''} · ${k.name}`;
+  notifyTrainers(db, k, { title: 'Anda ditugaskan mengajar', assignClassId: k.id, ...(info ? { subject: `${subject} · ${info}` } : {}) }, added);
+  const classLink = new RegExp(`^/trainer/kelas/${k.id}(?=[/?]|$)`);
+  before.filter((id) => !after.includes(id)).forEach((id) => {
+    const unread = (n) => n.to === `trainer:${id}` && classLink.test(n.link) && !Object.values(n.state || {}).some((s) => s.read);
+    const unseen = (db.notifications || []).some((n) => unread(n) && n.assignClassId === k.id);
+    db.notifications = (db.notifications || []).filter((n) => !unread(n));
+    if (!unseen) notifyTrainers(db, k, { title: 'Anda tidak lagi mengajar kelas ini', link: '/trainer/jadwal' }, [id]);
+  });
+}
+
 // Entitas yang punya admin LMS (Pusat selalu ada). Dari role user di User & Role
 // Management; persona contoh ikut dihitung karena data user dibuat belakangan.
 const ADMIN_TYPES = ['superadmin', 'crpu', 'entitas'];
-function adminEntityIds(db) {
+export function adminEntityIds(db) {
   const ids = new Set(['e0', USERS.entitas.entityId]);
   (db.users || []).filter((u) => !u.archived).forEach((u) =>
     (u.roleIds || []).forEach((rid) => {
@@ -41,14 +63,18 @@ function adminEntityIds(db) {
 // `admin:<entitas>` hanya sampai ke admin di tingkat terdekat yang punya admin:
 // entitas itu sendiri, lalu induknya, sampai Pusat. Pusat tidak lagi menerima
 // kabar entitas yang sudah punya admin sendiri; antreannya tetap bisa dilihat.
-export function adminLevelOf(db, entityId) {
+export const adminLevelOf = (db, entityId) => adminLevelsOf(db, entityId)[0];
+
+// Semua tingkat admin di atas sebuah entitas, dari yang terdekat sampai Pusat.
+export function adminLevelsOf(db, entityId) {
   const have = adminEntityIds(db);
+  const out = [];
   let e = ENTITIES.find((x) => x.id === entityId);
   while (e) {
-    if (have.has(e.id)) return e.id;
+    if (have.has(e.id)) out.push(e.id);
     e = ENTITIES.find((x) => x.id === e.parentId);
   }
-  return 'e0';
+  return out.includes('e0') ? out : [...out, 'e0'];
 }
 
 function isRecipient(n, user, db) {
@@ -57,6 +83,8 @@ function isRecipient(n, user, db) {
   const [kind, id] = String(n.to).split(':');
   if (kind === 'vendor') return user.vendorId === id;
   if (kind === 'subcon') return user.subconId === id;
+  // Trainer internal juga menerimanya di portal pegawainya.
+  if (kind === 'trainer') return trainerOfUser(db, user)?.id === id;
   if (kind === 'admin') {
     const scope = scopeFor(user);
     if (scope.kind !== 'admin') return false;

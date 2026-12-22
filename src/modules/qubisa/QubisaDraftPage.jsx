@@ -6,7 +6,7 @@ import { Alert, Badge, Box, Button, Grid, Group, Modal, SimpleGrid, Stack, Text,
 import { showNotification } from '@mantine/notifications';
 import { IconAlertCircle, IconAlertTriangle, IconArrowLeft, IconArrowRight, IconCheck, IconCircleCheck, IconSend, IconTrash, IconWorldUpload } from '@tabler/icons-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { formatDateTime } from '@/data/format';
+import { formatDateTime, historyActor } from '@/data/format';
 import { useScope } from '@/data/hooks';
 import { missingQubisa, missingQubisaClass, qubisaClassForm } from '@/data/qubisaApi';
 import { useDeleteQubisaDraft, usePublishQubisaDraft, useQubisaDraft, useReviewQubisaDraft, useSaveQubisaDraft, useSubmitQubisaDraft } from '@/data/qubisaHooks';
@@ -111,7 +111,7 @@ function History({ items = [] }) {
               {h.action}
             </Text>
             <Text size="xs" color="dimmed">
-              {formatDateTime(h.at)} · {h.by || h.actor}
+              {formatDateTime(h.at)} · {historyActor(h)}
               {h.note ? ` · ${h.note}` : ''}
             </Text>
           </Box>
