@@ -3,6 +3,14 @@
 Dibuat otomatis dari `src/data/changelog.js` (`npm run changelog`); jangan diubah manual.
 Nomor versi: MINOR naik untuk fitur atau perubahan alur, PATCH naik untuk perbaikan kecil.
 
+## 1.33.1 — 16 Desember 2026
+
+**Pengajuan contoh di Antrean Review bisa disetujui lagi**
+
+### Perbaikan
+
+- Tombol Setujui dan terbitkan di Antrean Review kembali aktif untuk tiga pengajuan contoh yang menunggu review. Sebelumnya terkunci karena kelasnya belum punya Tanggal penjualan ditutup dan satu kelas sudah melewati tanggal mulainya. Tanggal kelas contoh ini kini menyesuaikan hari ini selama masih menunggu review.
+
 ## 1.33.0 — 15 Desember 2026
 
 **Wallet satu per pemilik, anggaran tahun berjalan, dan analitik pemanfaatan Individual Wallet**

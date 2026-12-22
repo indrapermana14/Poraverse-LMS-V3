@@ -23,7 +23,7 @@ import { ensureBookClosing } from './bookClosing';
 import { addFinishedClassSkills, upgradeSkillHours, upgradeTeachingHistory } from './trainerSkills';
 import { applyBudgetRollover, ensureEntityWallets, ensureWalletBudget, ensureTopupApprovals, seedEntityWalletClass, seedWalletLogSamples } from './walletBudget';
 import { applySubconExpiry, applyVendorExpiry } from './vendorMaster';
-import { applySalesClose, seedSalesSample } from './salesClose';
+import { applySalesClose, refreshReviewSamples, seedSalesSample } from './salesClose';
 import { COMPETENCIES, LEGACY_CATEGORY, LEGACY_COMPETENCY, LEGACY_JOB_FAMILY, LEGACY_JOB_FUNCTION, ORGANIZERS, RUMPUN_NAMES, functionsOf } from './orgData';
 // Data contoh prototype. Semua nama orang dan perusahaan fiktif.
 
@@ -2141,6 +2141,7 @@ export function upgradeDb(db) {
   // Penutupan penjualan kelas: batal otomatis bila peserta kurang (MOM rapat 2026-12-01).
   // Setelah seedVendorSelfTask supaya semua kelas contoh mendapat tanggal tutup.
   if (seedSalesSample(db)) changed = true;
+  if (refreshReviewSamples(db)) changed = true;
   if (applySalesClose(db)) changed = true;
   if (qrSignatures(db)) changed = true;
   if (alignSampleTargets(db)) changed = true;

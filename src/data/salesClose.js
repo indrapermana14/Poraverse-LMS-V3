@@ -87,6 +87,36 @@ export function applySalesClose(db, today = todayIso()) {
   return changed;
 }
 
+// Data contoh antrean review bertanggal tetap dan dibuat sebelum aturan tanggal
+// tutup penjualan: tanggal mulainya lama-lama terlewat dan tanggal tutupnya kosong,
+// sehingga "Setujui dan terbitkan" terkunci. Selama masih menunggu review, tanggal
+// kelasnya digeser ke depan per minggu dan tanggal tutup diisi bawaan (7 hari
+// sebelum mulai). Dijalankan setiap data dimuat.
+const REVIEW_SAMPLES = ['PGJ-2026-0041', 'PGJ-2026-0042', 'PGJ-2026-0043'];
+export function refreshReviewSamples(db, today = todayIso()) {
+  let changed = false;
+  const soonest = addDays(today, 8);
+  (db.submissions || [])
+    .filter((s) => REVIEW_SAMPLES.includes(s.id) && s.status === 'IN_REVIEW')
+    .forEach((s) =>
+      (s.classes || []).forEach((k) => {
+        if (!k.startDate) return;
+        if (k.startDate < soonest) {
+          const days = Math.ceil((new Date(soonest) - new Date(k.startDate)) / 864e5 / 7) * 7;
+          k.startDate = addDays(k.startDate, days);
+          if (k.endDate) k.endDate = addDays(k.endDate, days);
+          changed = true;
+        }
+        const sold = k.paymentMethod !== 'CW' && !k.noEndDate;
+        if (sold && (!k.salesCloseDate || k.salesCloseDate < today || k.salesCloseDate >= k.startDate)) {
+          k.salesCloseDate = addDays(k.startDate, -7);
+          changed = true;
+        }
+      }),
+    );
+  return changed;
+}
+
 // Data contoh (sekali): kelas baru k79-sale (salinan k79, Individual Wallet)
 // mulai besok (hari ini H-1), penjualan ditutup kemarin, 3 pendaftar dari
 // minimum 10, sehingga batal otomatis dan saldo dikembalikan; kelas mendatang lain diberi tanggal tutup bawaan (7 hari sebelum mulai).
