@@ -5,15 +5,16 @@ import dayjs from 'dayjs';
 import { loadDb, mutate, resetDb, uid } from './db';
 import { EMPLOYEES, PEOPLE, USERS } from './seed';
 import { RESPONDENT_DIRECTORY } from './seedExtra';
+import { isTaught, pendingSkillRequest, sameSkills, skillError, skillHours, skillNames, skillSummary, setSkills } from './trainerSkills';
 import { TARGET_GROUPS, TARGET_POSITIONS, hasTarget, isTargeted, labelOf, targetCount } from './classOptions';
-import { MIN_REASON, getNotifications as readNotifications, notify } from './notify';
+import { MIN_REASON, getNotifications as readNotifications, notify, notifyTrainerChange, notifyTrainers } from './notify';
 import { ensureReminders } from './reminders';
 import { autoEnrollTargets } from './targets';
 import { formatDate, formatDateRange } from './format';
 import { METHODS, SUBMISSION_STATES, approvalEditable, classContentReady, classDisplayName, courseContentReady, displayState, offCatalog } from './rules';
 import { courseFunctions, courseRumpun } from './orgData';
 import { addIwExtra, budgetYear, topupApproval } from './walletBudget';
-import { ADMIN_TITLE, CORPORATE_ENTITY_ID, PUSAT_STEPS, walletActor, cancelClassWalletRequest, chargeClassWallet, refundClassWallet, txStatus, walletAvailable } from './opsApi';
+import { ADMIN_TITLE, CORPORATE_ENTITY_ID, PUSAT_STEPS, walletActor, cancelClassWalletRequest, chargeClassWallet, refundClassWallet, txStatus, walletAvailable, classParticipants } from './opsApi';
 import { enrollApproval, enrollApprovalText, enrollRoute, entityWalletBlock, withoutTo } from './enrollRoute';
 import {
   STATUS,
@@ -43,10 +44,14 @@ import {
   salesState,
 } from './rules';
 import { iwPolicyView } from './iwPolicy';
+import { classPayBlock, closingBlock } from './bookClosing';
 import { CURATION_LISTS, CURATION_MAX, curatedFor, upsertCurationRow } from './curationApi';
 import { aspirationOf, positionOf } from './growthApi';
 import { notifyTravelRequest, requestTravel } from './travelApi';
 import { learner } from './learner';
+import { ensureAccess } from './accessApi';
+import { activeName, activeUser } from './activeAccount';
+import { activeAccountCount, toExternalProblem } from './partnerAccountApi';
 import { applyTestProgress, ensureGrading, recordSubmission } from './gradingData';
 import { ensureQubisa, qubisaOpenDrafts, qubisaOnCancel, qubisaOnEnroll } from './qubisaApi';
 
@@ -105,6 +110,8 @@ export function trainerManaged(db, t, scope) {
   if (scope.kind === 'admin') return isPusatRole(scope.role) || inScope(scope, trainerOwnerEntity(db, t));
   if (scope.kind === 'vendor') return t.subconId ? subconOf(db, t.subconId)?.vendorId === scope.vendorId : t.ownerVendorId === scope.vendorId;
   if (scope.kind === 'subcon') return !!t.subconId && t.subconId === scope.subconId;
+  // Panel Trainer: hanya datanya sendiri, dan hanya melihat.
+  if (scope.kind === 'trainer') return t.id === scope.trainerId;
   return false;
 }
 export const canManageTrainer = (scope) => scope?.kind === 'vendor' || scope?.kind === 'subcon' || (scope?.kind === 'admin' && isPusatRole(scope.role));
@@ -124,7 +131,7 @@ export async function resetData() {
 }
 
 export async function getCurrentUser(role) {
-  return clone(USERS[role] || USERS.peserta);
+  return clone(activeUser(role) || USERS.peserta);
 }
 
 // ---------- Katalog ----------
@@ -288,6 +295,8 @@ export async function createSubmission({ type, courseId = null, actor = 'vendor'
       organizer = { organizerType: base.organizerType || 'vendor', vendorId: base.vendorId, vendorName: base.vendorName };
       const existing = db.classes.filter((k) => k.courseId === courseId);
       const last = existing[existing.length - 1];
+      // Subcon yang Freeze atau Nonaktif tidak diwariskan ke kelas baru.
+      const lastSubcon = subconOf(db, last?.subconId)?.status === 'ACTIVE' ? last.subconId : '';
       const nextBatch = Math.max(0, ...existing.map((k) => k.batch || 1)) + 1;
       // Kelas baru mewarisi semua isian dan materi kelas terakhir; cukup isi nama dan jadwal.
       const ready = last && last.contentStatus === 'READY' && last.chapters?.length;
@@ -308,11 +317,11 @@ export async function createSubmission({ type, courseId = null, actor = 'vendor'
           hasPreTest: !!last?.preTest,
           hasPostTest: !!last?.postTest,
           trainerIds: classTrainerIds(last),
-          subconId: ready ? '' : last?.subconId || '',
+          subconId: ready ? '' : lastSubcon,
           contactPerson: last?.contactPerson || '',
           needApproval: !!last?.needApproval,
           needBast: !!last?.needBast,
-          materialMode: ready ? 'self' : last?.subconId ? 'subcon' : '',
+          materialMode: ready ? 'self' : lastSubcon ? 'subcon' : '',
           chapters: ready ? clone(last.chapters).map((c) => ({ ...c, id: uid('ch'), editedByVendor: null })) : [],
           preTest: ready && last.preTest ? { ...clone(last.preTest), questions: last.preTest.questions.map(reid), editedByVendor: null } : null,
           postTest: ready && last.postTest ? { ...clone(last.postTest), questions: last.postTest.questions.map(reid), editedByVendor: null } : null,
@@ -343,7 +352,7 @@ export async function createSubmission({ type, courseId = null, actor = 'vendor'
       req.status = 'ACCEPTED';
       req.submissionId = id;
       req.decidedAt = now();
-      req.history = [...(req.history || []), { at: now(), actor: 'Vendor', action: 'Permintaan diterima, draft pengajuan dibuat', note: id }];
+      req.history = [...(req.history || []), { at: now(), actor: 'Vendor', by: activeName('vendor'), action: 'Permintaan diterima, draft pengajuan dibuat', note: id }];
       sub.requestId = req.id;
       notify(db, { category: 'PENGAJUAN', to: requesterId(req), title: req.fromSubcon ? 'Pengajuan Anda diproses Vendor' : 'Permintaan kursus diterima Vendor', subject: req.title, from: req.vendorName, link: requestLink(req) });
     }
@@ -429,6 +438,7 @@ export async function submitSubmission(id) {
     sub.history.push({
       at: now(),
       actor: 'Vendor',
+      by: activeName('vendor'),
       action: wasRevision ? 'Revisi dikirim ulang' : 'Dikirim untuk direview',
       note: '',
     });
@@ -468,7 +478,7 @@ export async function exitSubmission({ scope, id, action, reason = '' }) {
     const log = { withdraw: 'Ditarik kembali menjadi draft', cancel: 'Dibatalkan Vendor', return: 'Permintaan ditolak Vendor' }[action];
     sub.status = action === 'withdraw' ? 'DRAFT' : 'CANCELLED';
     sub.updatedAt = now();
-    sub.history.push({ at: now(), actor: 'Vendor', action: log, note });
+    sub.history.push({ at: now(), actor: 'Vendor', by: activeName('vendor'), action: log, note });
     if (action !== 'return') notify(db, { category: 'PENGAJUAN', to: `admin:${sub.targetEntityId}`, title: log, subject: submissionTitle(sub, db.courses), reason: note, from: sub.vendorName, link: action === 'withdraw' ? '/crpu/review' : `/crpu/review/${sub.id}` });
     if (action === 'return') {
       const r = (db.courseRequests || []).find((x) => x.id === sub.requestId);
@@ -476,7 +486,7 @@ export async function exitSubmission({ scope, id, action, reason = '' }) {
         r.status = 'DECLINED';
         r.declineReason = note;
         r.decidedAt = now();
-        r.history.push({ at: now(), actor: 'Vendor', action: 'Permintaan ditolak setelah diterima', note });
+        r.history.push({ at: now(), actor: 'Vendor', by: activeName('vendor'), action: 'Permintaan ditolak setelah diterima', note });
         notifyRequester(db, r, note, sub.vendorName);
       }
     }
@@ -584,6 +594,8 @@ function precheckWallets(db, sub) {
       const w = (db.lmsWallets || []).find((x) => x.id === d.walletId);
       if (!w) fail('Pilih wallet pembayar untuk kelas berbayar Corporate, Group, atau Entitas Wallet.');
       if (w.status !== 'ACTIVE') fail(`Wallet "${w.name}" nonaktif. Pilih wallet lain.`);
+      const shut = classPayBlock(db, d);
+      if (shut) fail(shut);
       need[w.id] = (need[w.id] || 0) + (Number(d.priceVendor) || 0);
     });
   Object.entries(need).forEach(([id, amount]) => {
@@ -592,6 +604,10 @@ function precheckWallets(db, sub) {
     if (amount > avail) fail(`Saldo tersedia "${w.name}" tidak cukup untuk Harga Vendor (perlu Rp ${amount.toLocaleString('id-ID')}, tersedia Rp ${avail.toLocaleString('id-ID')} setelah dikurangi saldo yang ditahan).`);
   });
 }
+
+// Jadwal kelas dalam satu kalimat, untuk notifikasi.
+const classWhen = (k) =>
+  k.startDate ? `${formatDateRange(k.startDate, k.noEndDate ? null : k.endDate)}${k.startTime ? `, pukul ${k.startTime}${k.endTime && !k.noEndDate ? `–${k.endTime}` : ''}` : ''}` : 'Belajar mandiri';
 
 function publishSubmission(db, sub, actor, by) {
   precheckWallets(db, sub);
@@ -638,6 +654,7 @@ function publishSubmission(db, sub, actor, by) {
     const subject = `${courseTitle} · ${k.name}`;
     db.enrollments.filter((e) => e.classId === k.id && e.autoEnrolled).forEach((e) => e.status === 'PENDING_TRAVEL' ? notifyTravelRequest(db, e) : notify(db, { category: 'KURSUS', to: e.userId, title: 'Anda terdaftar di kelas wajib', subject, link: `/belajar/kelas/${e.id}` }));
     if (k.subconId && k.contentStatus !== 'READY') notify(db, { category: 'MATERI', to: `subcon:${k.subconId}`, title: 'Tugas materi baru', subject, link: `/subcon/materi/${k.id}` });
+    notifyTrainerChange(db, k, [], classWhen(k));
   });
   sub.status = 'PUBLISHED';
   sub.notes = [];
@@ -768,6 +785,7 @@ export async function getAdminStats({ scope } = {}) {
     ).length,
     pendingCertificates: admin ? pendingCertificates(db, scope).length : 0,
     pendingTopups: db.topups.filter((t) => t.status === 'PENDING' && !t.approval?.bossId && (!admin || inScope(scope, personById(t.userId).entityId))).length,
+    pendingSkills: scope?.kind === 'admin' && isPusatRole(scope.role) ? (db.skillRequests || []).filter((r) => r.status === 'PENDING').length : 0,
     pendingTrainers: db.trainers.filter((t) => t.status === 'PENDING' && trainerVisible(db, t, scope)).length,
     pendingWalletPayments: (db.lmsWallets || [])
       .filter((w) => !admin || inScope(scope, w.entityId))
@@ -1077,7 +1095,7 @@ export async function respondCourseRequest({ scope, id, accept, reason = '', by 
       r.status = 'DECLINED';
       r.declineReason = reason.trim();
       r.decidedAt = now();
-      r.history.push({ at: now(), actor: 'Vendor', action: r.fromSubcon ? 'Dikembalikan ke Subcon untuk diperbaiki' : 'Permintaan ditolak', note: reason.trim() });
+      r.history.push({ at: now(), actor: 'Vendor', by: by || activeName('vendor'), action: r.fromSubcon ? 'Dikembalikan ke Subcon untuk diperbaiki' : 'Permintaan ditolak', note: reason.trim() });
       notifyRequester(db, r, reason.trim(), r.vendorName);
       return null;
     });
@@ -1177,6 +1195,9 @@ export async function enroll({ classId, payWith, userId = learner().id }) {
     // Group Wallet: penyetuju wallet lalu Admin Corpu. Entitas Wallet: atasan peserta lalu Admin Corpu entitas.
     const route = enrollApproval(db, cls, userId);
     const outside = !!route;
+    // Tutup buku: kelas gratis tetap terbuka.
+    const shut = companyPaid || cls.price > 0 ? closingBlock(db, companyPaid ? ['PURCHASE'] : ['PURCHASE', 'IW'], 'pendaftaran kelas berbayar') : null;
+    if (shut) fail(shut);
     if (cls.price > 0 && !companyPaid) {
       const wallet = db.wallets[userId]?.[payWith];
       if (!wallet || payWith !== 'personal') fail('Kelas Individual Wallet dibayar dari wallet pribadi.');
@@ -1237,6 +1258,8 @@ export async function requestTopup({ wallet, amount, note, userId = learner().id
   return mutate((db) => {
     if (!amount || amount <= 0) fail('Isi jumlah top up.');
     if (wallet !== 'personal') fail('Top up hanya bisa diajukan untuk Individual Wallet.');
+    const shut = closingBlock(db, ['IW'], 'permintaan top up');
+    if (shut) fail(shut);
     const t = {
       id: uid('t'),
       userId,
@@ -1714,6 +1737,7 @@ export async function saveContent({ classId, role, chapters, preTest, postTest, 
         k.contentHistory.push({
           at: now(),
           actor: markAs,
+          by: markAs === 'Vendor' ? activeName('vendor') : null,
           action: 'Menghapus chapter',
           note: removed.map((c) => c.title || 'Tanpa nama').join(', '),
         });
@@ -1725,18 +1749,20 @@ export async function saveContent({ classId, role, chapters, preTest, postTest, 
     }
     if (role === 'subcon' && k.contentStatus === 'NOT_STARTED') {
       k.contentStatus = 'IN_PROGRESS';
-      k.contentHistory.push({ at: now(), actor: 'Subcon', action: 'Mulai menyusun materi', note: '' });
+      k.contentHistory.push({ at: now(), actor: 'Subcon', by: activeName('subcon'), action: 'Mulai menyusun materi', note: '' });
     }
     if (role === 'vendor' && !k.subconId && k.contentStatus === 'NOT_STARTED') {
       k.contentStatus = 'IN_PROGRESS';
-      k.contentHistory.push({ at: now(), actor: 'Vendor', action: 'Mulai menyusun materi', note: '' });
+      k.contentHistory.push({ at: now(), actor: 'Vendor', by: activeName('vendor'), action: 'Mulai menyusun materi', note: '' });
     }
     if (chapters !== undefined) k.chapters = chapters;
     if (preTest !== undefined && k.preTest) k.preTest = preTest;
     if (postTest !== undefined && k.postTest) k.postTest = { maxAttempts: 3, ...postTest };
     if (trainerIds !== undefined) {
+      const before = classTrainerIds(k);
       k.trainerIds = trainerIds;
       delete k.trainerId;
+      notifyTrainerChange(db, k, before, classWhen(k));
     }
     return now();
   });
@@ -1751,7 +1777,7 @@ export async function submitContent(classId) {
     if (!pr.complete) fail(`Masih ada ${pr.missingCount} isian materi yang belum lengkap.`);
     k.contentStatus = 'WAITING_VENDOR';
     k.contentSubmittedAt = now();
-    k.contentHistory.push({ at: now(), actor: 'Subcon', action: 'Dikirim ke Vendor untuk dikonfirmasi', note: '' });
+    k.contentHistory.push({ at: now(), actor: 'Subcon', by: activeName('subcon'), action: 'Dikirim ke Vendor untuk dikonfirmasi', note: '' });
     const c = db.courses.find((x) => x.id === k.courseId);
     const owner = c?.organizerType === 'corpu' ? { to: `admin:${c.entityId}`, link: `/crpu/tugas/materi/${k.id}` } : { to: `vendor:${c?.vendorId}`, link: `/vendor/tugas/materi/${k.id}` };
     notify(db, { category: 'MATERI', title: 'Materi menunggu konfirmasi', subject: `${c?.title} · ${k.name}`, from: subconName(k.subconId), ...owner });
@@ -1775,6 +1801,7 @@ export async function confirmContent(classId, role = 'vendor') {
     k.contentHistory.push({
       at: now(),
       actor: admin ? 'Admin Corpu' : 'Vendor',
+      by: admin ? null : activeName('vendor'),
       action: 'Materi dikonfirmasi',
       note: edited ? `${edited} bagian diubah sebelum dikonfirmasi` : '',
     });
@@ -1786,11 +1813,20 @@ export async function confirmContent(classId, role = 'vendor') {
 
 // ---------- Trainer ----------
 
+// Pengajuan keahlian terakhir untuk profil: yang menunggu, atau yang ditolak 30 hari terakhir.
+function lastSkillRequest(db, t) {
+  const r = (db.skillRequests || []).filter((x) => x.trainerId === t.id)[0];
+  if (!['PENDING', 'REJECTED'].includes(r?.status)) return null;
+  // Penolakan tidak ditampilkan lagi setelah 30 hari atau setelah keahliannya diubah pengelola.
+  if (r.status === 'REJECTED' && (dayjs().diff(r.decidedAt, 'day') > 30 || !sameSkills(r.before.map((category) => ({ category })), t.skills))) return null;
+  return { id: r.id, status: r.status, at: r.at, note: r.note, reason: r.reason || '', decidedAt: r.decidedAt || null, decidedAs: r.decidedAs || 'Admin Corpu Pusat', before: skillHours(db, t, r.before), after: skillHours(db, t, r.after) };
+}
+
 function trainerStats(db, t) {
   const classes = db.classes.filter((k) => classTrainerIds(k).includes(t.id));
   const today = dayjs().format('YYYY-MM-DD');
   const taughtMinutes = classes
-    .filter((k) => k.contentStatus === 'READY' && k.endDate && k.endDate < today)
+    .filter((k) => isTaught(k, today))
     .reduce((sum, k) => sum + classTotalMinutes(k), 0);
   const scores = db.enrollments
     .filter((e) => classes.some((k) => k.id === e.classId) && e.progress.evaluation?.l1?.trainer)
@@ -1820,30 +1856,34 @@ function trainerStats(db, t) {
           method: k.method,
           startDate: k.startDate,
           endDate: k.endDate,
+          noEndDate: !!k.noEndDate,
           courseId: k.courseId,
           courseTitle: db.courses.find((c) => c.id === k.courseId)?.title || '',
           category: db.courses.find((c) => c.id === k.courseId)?.category || '',
-          participants: enr.length || k.seatsTaken || 0,
+          participants: classParticipants(db, k, today).filter((p) => !['REJECTED', 'CANCELLED'].includes(p.status)).length,
           minutes: classTotalMinutes(k),
+          chapters: (k.chapters || []).length,
+          location: [METHODS[k.method]?.label, k.location, k.city].filter(Boolean).join(', '),
+          when: classWhen(k),
+          contentReady: k.contentStatus === 'READY',
+          stopped: k.salesResult?.result === 'CANCELLED' ? 'Dibatalkan' : k.archived ? 'Diarsipkan' : k.frozen || db.courses.find((c) => c.id === k.courseId)?.frozen ? 'Dihentikan sementara' : '',
           rating: ratings.length ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10 : null,
           phase: !k.startDate ? 'Mandiri' : k.endDate && k.endDate < today ? 'Selesai' : k.startDate > today ? 'Akan datang' : 'Berjalan',
         };
       })
       .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || '')),
-    skills: t.skills || [],
+    skills: skillHours(db, t),
+    skillRequest: lastSkillRequest(db, t),
     about: t.about || t.bio || '',
   };
 }
 
-// Keahlian trainer: minimal 3 kategori, nilai 1–10, tidak boleh ganda.
+// Keahlian trainer: minimal 3, tidak boleh ganda. Jam mengajarnya dihitung (trainerSkills.js).
 function cleanSkills(skills) {
-  const list = (skills || []).filter((x) => (x.category || '').trim());
-  if (list.length < 3) fail('Isi minimal 3 kategori keahlian.');
-  if (new Set(list.map((x) => x.category)).size !== list.length) fail('Kategori keahlian tidak boleh sama.');
-  if (list.some((x) => !(Number(x.rate) >= 1 && Number(x.rate) <= 10))) fail('Nilai keahlian harus 1 sampai 10.');
-  return list.map((x) => ({ category: x.category, rate: Number(x.rate) }));
+  const problem = skillError(skills);
+  if (problem) fail(`${problem}.`);
+  return skillNames(skills).map((category) => ({ category }));
 }
-const skillSummary = (skills) => [...skills].sort((a, b) => b.rate - a.rate).slice(0, 2).map((x) => x.category).join(', ');
 
 const trainerRow = (db, t) => ({ ...trainerStats(db, t), entityName: entityName(t.entityId), ownerVendorName: vendorOf(db, t.ownerVendorId)?.name || '', subconName: subconOf(db, t.subconId)?.name || '' });
 
@@ -1852,7 +1892,8 @@ export async function getTrainer({ id, scope }) {
   const db = loadDb();
   const t = db.trainers.find((x) => x.id === id);
   if (!t || !trainerManaged(db, t, scope)) fail('Trainer tidak ditemukan atau di luar cakupan Anda.');
-  return clone(trainerRow(db, t));
+  const { payment, ...row } = trainerRow(db, t);
+  return clone(scope?.kind === 'trainer' ? row : { ...row, payment });
 }
 
 // manage: daftar Trainer; tanpa manage: pilihan trainer di form kelas.
@@ -1905,6 +1946,7 @@ export async function addTrainer({ kind, role, scope, ...data }) {
       addedAt: now(),
       verifiedAt: now(),
       baseMinutes: 0,
+      baseSkills: [],
       baseRatingSum: 0,
       baseRatingCount: 0,
       reviews: [],
@@ -1944,6 +1986,9 @@ export async function updateTrainer({ id, patch, scope }) {
     if (!t || !trainerManaged(db, t, scope)) fail('Trainer tidak ditemukan.');
     if (!canManageTrainer(scope)) fail('Anda hanya bisa melihat data trainer.');
     if (patch.email !== undefined || patch.phone !== undefined) contactOk({ email: patch.email ?? t.email, phone: patch.phone ?? t.phone });
+    // Urutan saja tidak dianggap perubahan. Selama trainer menunggu keputusan, daftarnya tidak diubah.
+    const skills = patch.skills !== undefined && !sameSkills(patch.skills, t.skills) ? cleanSkills(patch.skills) : null;
+    if (skills && pendingSkillRequest(db, t.id)) fail('Trainer ini sedang mengajukan perubahan keahlian. Tunggu keputusan Admin Corpu Pusat dulu.');
     if (t.kind === 'external' && patch.name !== undefined && !patch.name.trim()) fail('Nama wajib diisi.');
     if (patch.position !== undefined && !patch.position.trim()) fail('Jabatan wajib diisi.');
     ['email', 'phone', 'about', 'company', 'position', 'photoKey'].forEach((f) => {
@@ -1955,9 +2000,8 @@ export async function updateTrainer({ id, patch, scope }) {
       if (t.subconId) t.ownerVendorId = subconOf(db, t.subconId)?.vendorId || null;
       else if (scope?.kind === 'vendor') t.ownerVendorId = scope.vendorId;
     }
-    if (patch.skills !== undefined) {
-      t.skills = cleanSkills(patch.skills);
-      t.expertise = skillSummary(t.skills);
+    if (skills) {
+      setSkills(t, skillNames(skills));
     }
     if (patch.payment) t.payment = { ...t.payment, ...patch.payment };
     return clone(t);
@@ -2326,6 +2370,11 @@ export async function updateClass({ id, patch, by = null, scope = null }) {
         }
       }
     }
+    if (holdChanged || (patch.walletId && k.walletPayment?.status === 'REJECTED')) {
+      const shut = classPayBlock(db, next);
+      if (shut) fail(shut);
+    }
+    const trainersBefore = classTrainerIds(k);
     Object.assign(k, clone(patch));
     // Wallet, metode, atau Harga Vendor berubah: batalkan permintaan lama (atau kembalikan
     // saldo yang sudah dipotong), lalu ajukan yang baru.
@@ -2344,15 +2393,19 @@ export async function updateClass({ id, patch, by = null, scope = null }) {
       if (live && changed.includes('target')) autoEnrollTargets(db, k, now());
       if (course?.organizerType !== 'corpu' && course?.vendorId) notify(db, { category: 'KURSUS', to: `vendor:${course.vendorId}`, title: 'Kelas diubah Admin', subject: `${course.title} · ${k.name} · ${fields}`, from: by, link: '/vendor/kursus' });
       // Peserta terdaftar diberi tahu bila jadwal atau lokasi kelasnya berubah (dikonfirmasi user 2026-12-09).
+      if (changed.includes('trainerIds')) notifyTrainerChange(db, k, trainersBefore, classWhen(k));
       const when = changed.some((f) => SCHEDULE_FIELDS.includes(f));
       const where = changed.some((f) => PLACE_FIELDS.includes(f));
       if (when || where) {
         const info = [`${course?.title || ''} · ${k.name}`];
-        if (when) info.push(`Jadwal baru: ${formatDateRange(k.startDate, k.noEndDate ? null : k.endDate)}${k.startTime ? `, pukul ${k.startTime}${k.endTime && !k.noEndDate ? `–${k.endTime}` : ''}` : ''}`);
+        if (when) info.push(`Jadwal baru: ${classWhen(k)}`);
         if (where) info.push(`Tempat: ${[METHODS[k.method]?.label, k.location, k.city].filter(Boolean).join(', ') || '-'}`);
+        const title = `${when && where ? 'Jadwal dan lokasi' : when ? 'Jadwal' : 'Lokasi'} kelas diubah`;
+        // Trainer yang baru dipilih sudah menerima jadwalnya di kabar penugasan.
+        notifyTrainers(db, k, { title, subject: info.join(' · ') }, classTrainerIds(k).filter((id) => trainersBefore.includes(id)));
         db.enrollments
           .filter((e) => e.classId === k.id && ['ONGOING', 'PENDING_APPROVAL'].includes(e.status))
-          .forEach((e) => notify(db, { category: 'KURSUS', to: e.userId, title: `${when && where ? 'Jadwal dan lokasi' : when ? 'Jadwal' : 'Lokasi'} kelas diubah`, subject: info.join(' · '), link: e.status === 'ONGOING' ? `/belajar/kelas/${e.id}` : `/belajar/kursus/${k.courseId}` }));
+          .forEach((e) => notify(db, { category: 'KURSUS', to: e.userId, title, subject: info.join(' · '), link: e.status === 'ONGOING' ? `/belajar/kelas/${e.id}` : `/belajar/kursus/${k.courseId}` }));
       }
     }
     return changed.length;
@@ -2436,7 +2489,7 @@ export async function setFrozen({ kind, id, frozen, reason = '', by = null, scop
 
 export async function getPartners({ scope } = {}) {
   await wait();
-  const db = loadDb();
+  const db = ensureAccess();
   const vendorVisible = (v) => {
     if (!scope?.kind) return true;
     if (scope.kind === 'admin') return inScope(scope, v.entityId);
@@ -2449,6 +2502,7 @@ export async function getPartners({ scope } = {}) {
     courseCount: db.courses.filter((c) => c.vendorId === v.id && c.status === 'PUBLISHED' && !c.archived).length,
     activeSubmissions: db.submissions.filter((s) => s.vendorId === v.id && ['IN_REVIEW', 'REVISION'].includes(s.status)).length,
     subconCount: db.subcons.filter((x) => x.vendorId === v.id).length,
+    accountCount: activeAccountCount(db, 'vendor', v.id),
   }));
   const vendorIds = new Set(vendors.map((v) => v.id));
   const subcons = db.subcons
@@ -2462,6 +2516,7 @@ export async function getPartners({ scope } = {}) {
         entityId: v?.entityId,
         entityName: entityName(v?.entityId),
         classCount: classes.length,
+        accountCount: activeAccountCount(db, 'subcon', x.id),
         pendingCount: classes.filter((k) => k.contentStatus !== 'READY').length,
       };
     });
@@ -2470,7 +2525,7 @@ export async function getPartners({ scope } = {}) {
 
 const VENDOR_FIELDS_MSG = 'Lengkapi tipe dan masa berlaku Vendor.';
 
-function pushVendorStatus(v, to, by, reason) {
+function pushPartnerStatus(v, to, by, reason) {
   v.statusHistory = v.statusHistory || [];
   v.statusHistory.unshift({ at: now(), by, from: v.status, to, reason });
   v.status = to;
@@ -2486,6 +2541,7 @@ export async function savePartner({ kind, id, data, scope }) {
     // Berlaku selamanya (catatan user 2026-12-16): tanpa tanggal berakhir, tidak pernah Freeze otomatis.
     if (kind === 'vendor' && (!data.type || !data.validFrom || (!data.validUntil && !data.noEnd))) fail(VENDOR_FIELDS_MSG);
     if (kind === 'subcon' && (!data.validFrom || (!data.validUntil && !data.noEnd))) fail('Lengkapi masa berlaku Subcon.');
+    if (kind === 'subcon' && !data.type) fail('Pilih tipe Subcon: Internal atau Eksternal.');
     if (data.noEnd) data = { ...data, validUntil: null };
     if (data.validUntil && data.validFrom && data.validUntil < data.validFrom) fail('Tanggal berakhir harus sesudah tanggal mulai.');
     if (kind === 'subcon' && !data.vendorId) fail('Pilih Vendor induk.');
@@ -2494,17 +2550,18 @@ export async function savePartner({ kind, id, data, scope }) {
     if (id) {
       const item = list.find((x) => x.id === id);
       if (!item) fail('Data tidak ditemukan.');
+      const tooMany = data.type === 'EXTERNAL' && item.type !== 'EXTERNAL' && toExternalProblem(db, kind, id);
+      if (tooMany) fail(tooMany);
       Object.assign(item, data);
       if (kind === 'vendor' || scope?.kind !== 'vendor') notify(db, { category: 'MITRA', to: kind === 'vendor' ? `vendor:${item.id}` : `vendor:${item.vendorId}`, title: kind === 'vendor' ? 'Data Vendor Anda diperbarui' : 'Data Subcon diperbarui Admin', subject: item.name, from: by, link: kind === 'vendor' ? '/vendor' : '/vendor/subcon' });
       // Masa berlaku diperpanjang: Freeze otomatis dari sistem dibuka kembali.
       if (kind === 'vendor' && item.status === 'FREEZE' && item.frozenBySystem && (!item.validUntil || vendorDaysLeft(item) >= 0)) {
-        pushVendorStatus(item, 'ACTIVE', by, 'Masa berlaku diperpanjang');
+        pushPartnerStatus(item, 'ACTIVE', by, 'Masa berlaku diperpanjang');
         item.frozenBySystem = false;
       }
       // Subcon yang nonaktif karena masa berlaku habis aktif lagi setelah diperpanjang.
       if (kind === 'subcon' && item.status === 'INACTIVE' && item.expiredBySystem && (!item.validUntil || vendorDaysLeft(item) >= 0)) {
-        item.status = 'ACTIVE';
-        item.statusReason = '';
+        pushPartnerStatus(item, 'ACTIVE', by, 'Masa berlaku diperpanjang');
         item.expiredBySystem = false;
       }
       return clone(item);
@@ -2512,47 +2569,47 @@ export async function savePartner({ kind, id, data, scope }) {
     const item = { id: uid(kind === 'vendor' ? 'v' : 's'), status: 'ACTIVE', addedAt: now(), ...data };
     if (kind === 'subcon' && scope?.kind !== 'vendor') notify(db, { category: 'MITRA', to: `vendor:${data.vendorId}`, title: 'Subcon ditambahkan Admin', subject: data.name, from: by, link: '/vendor/subcon' });
     if (kind === 'subcon' && scope?.kind === 'vendor') notify(db, { category: 'MITRA', to: `admin:${vendorOf(db, data.vendorId)?.entityId}`, title: 'Subcon baru ditambahkan Vendor', subject: `${data.name} · ${vendorOf(db, data.vendorId)?.name}`, link: '/crpu/subcon' });
-    if (kind === 'vendor') item.statusHistory = [{ at: now(), by, from: null, to: 'ACTIVE', reason: 'Vendor didaftarkan' }];
+    item.statusHistory = [{ at: now(), by, from: null, to: 'ACTIVE', reason: `${kind === 'vendor' ? 'Vendor' : 'Subcon'} didaftarkan` }];
     list.push(item);
     return clone(item);
   });
 }
 
-// Vendor: status ACTIVE | FREEZE | INACTIVE dengan alasan. Subcon: aktif/nonaktif.
-// validUntil: perpanjangan masa berlaku saat Vendor yang sudah habis diaktifkan kembali.
-export async function setPartnerStatus({ kind, id, active, status, reason = '', validUntil = null, scope }) {
+const STATUS_LABEL = { ACTIVE: 'Aktif', FREEZE: 'Freeze', INACTIVE: 'Nonaktif' };
+
+// Vendor dan Subcon: status ACTIVE | FREEZE | INACTIVE dengan alasan.
+// validUntil: perpanjangan masa berlaku saat mitra yang sudah habis diaktifkan kembali.
+// Freeze dan Nonaktif dikabarkan ke mitranya dan Admin Corpu Pusat (catatan user 2026-12-22).
+export async function setPartnerStatus({ kind, id, status: to, reason = '', validUntil = null, scope }) {
   await wait();
   return mutate((db) => {
     const item = (kind === 'vendor' ? db.vendors : db.subcons).find((x) => x.id === id);
     if (!item) fail('Data tidak ditemukan.');
-    if (kind !== 'vendor') {
-      if (active && validUntil) {
-        if (validUntil < (item.validFrom || '')) fail('Tanggal berakhir harus sesudah tanggal mulai.');
-        if (vendorDaysLeft({ validUntil }) < 0) fail('Tanggal berakhir baru belum boleh lewat dari hari ini.');
-        item.validUntil = validUntil;
-        item.noEnd = false;
-      }
-      if (active && vendorDaysLeft(item) < 0) fail('Masa berlaku Subcon sudah habis. Isi tanggal berakhir yang baru.');
-      item.status = active ? 'ACTIVE' : 'INACTIVE';
-      item.statusReason = '';
-      item.expiredBySystem = false;
-      notify(db, { category: 'MITRA', to: `subcon:${item.id}`, title: active ? 'Akun Subcon diaktifkan' : 'Akun Subcon dinonaktifkan', subject: item.name, link: '/subcon' });
-      return item.status;
-    }
-    const to = status || (active ? 'ACTIVE' : 'INACTIVE');
-    if (to === item.status) fail('Status Vendor tidak berubah.');
+    const label = kind === 'vendor' ? 'Vendor' : 'Subcon';
+    if (!STATUS_LABEL[to]) fail('Pilih status yang baru.');
+    if (to === item.status) fail(`Status ${label} tidak berubah.`);
     if (to !== 'ACTIVE' && reason.trim().length < 5) fail('Tuliskan alasan perubahan status, minimal 5 huruf.');
     let note = reason.trim() || 'Diaktifkan kembali';
     if (to === 'ACTIVE' && validUntil) {
       if (validUntil < (item.validFrom || '')) fail('Tanggal berakhir harus sesudah tanggal mulai.');
       if (vendorDaysLeft({ validUntil }) < 0) fail('Tanggal berakhir baru belum boleh lewat dari hari ini.');
       item.validUntil = validUntil;
+      item.noEnd = false;
       note = `${note}; masa berlaku diperpanjang sampai ${formatDate(validUntil)}`;
     }
-    if (to === 'ACTIVE' && vendorDaysLeft(item) < 0) fail('Masa berlaku Vendor sudah habis. Isi tanggal berakhir yang baru.');
-    pushVendorStatus(item, to, ADMIN_TITLE[scope?.role] || 'Admin Corpu', note);
+    if (to === 'ACTIVE' && vendorDaysLeft(item) < 0) fail(`Masa berlaku ${label} sudah habis. Isi tanggal berakhir yang baru.`);
+    const parent = kind === 'vendor' ? item : vendorOf(db, item.vendorId);
+    const by = scope?.kind === 'vendor' ? parent?.name || 'Vendor' : ADMIN_TITLE[scope?.role] || 'Admin Corpu';
+    // Riwayat mencatat orangnya; notifikasi memakai nama perusahaan.
+    pushPartnerStatus(item, to, scope?.kind === 'vendor' && scope.userName ? `${scope.userName} (${by})` : by, note);
     item.frozenBySystem = false;
-    notify(db, { category: 'MITRA', to: `vendor:${item.id}`, title: `Status Vendor menjadi ${{ ACTIVE: 'Aktif', FREEZE: 'Freeze', INACTIVE: 'Nonaktif' }[to]}`, subject: item.name, reason: to === 'ACTIVE' ? '' : reason.trim(), from: ADMIN_TITLE[scope?.role] || 'Admin Corpu', link: '/vendor' });
+    item.expiredBySystem = false;
+    const base = { category: 'MITRA', reason: to === 'ACTIVE' ? '' : reason.trim(), from: by };
+    notify(db, { ...base, to: `${kind}:${item.id}`, title: `Status ${label} menjadi ${STATUS_LABEL[to]}`, subject: item.name, link: `/${kind}` });
+    // Vendor induk ikut tahu bila Subcon-nya dibekukan atau dinonaktifkan Admin.
+    if (to !== 'ACTIVE' && kind === 'subcon' && scope?.kind !== 'vendor') notify(db, { ...base, to: `vendor:${item.vendorId}`, title: `Subcon diubah menjadi ${STATUS_LABEL[to]}`, subject: item.name, link: '/vendor/subcon' });
+    if (to !== 'ACTIVE')
+      notify(db, { ...base, to: 'admin:e0', title: `${label} diubah menjadi ${STATUS_LABEL[to]}`, subject: `${item.name} · ${kind === 'vendor' ? entityName(item.entityId) : parent?.name || '-'}`, link: `/crpu/${kind}?status=${to}` });
     return item.status;
   });
 }
@@ -2565,7 +2622,8 @@ export async function getMyVendorAccess({ scope } = {}) {
   if (scope?.kind === 'vendor') v = vendorOf(db, scope.vendorId);
   if (scope?.kind === 'subcon') v = vendorOf(db, (db.subcons || []).find((x) => x.id === scope.subconId)?.vendorId);
   if (!v) return null;
-  return clone({ id: v.id, name: v.name, status: v.status, reason: v.statusReason || '', validUntil: v.validUntil, daysLeft: vendorDaysLeft(v), frozenBySystem: !!v.frozenBySystem });
+  const own = scope?.kind === 'subcon' ? (db.subcons || []).find((x) => x.id === scope.subconId) : null;
+  return clone({ subcon: own ? { name: own.name, status: own.status, reason: own.statusReason || '' } : null, id: v.id, name: v.name, status: v.status, reason: v.statusReason || '', validUntil: v.validUntil, daysLeft: vendorDaysLeft(v), frozenBySystem: !!v.frozenBySystem });
 }
 
 // Pengingat disiapkan dulu, baru lonceng dibaca.
@@ -2577,6 +2635,7 @@ export { updateNotifications } from './notify';
 export * from './certApi';
 export * from './assessmentApi';
 export * from './opsApi';
+export * from './bookClosingApi';
 export * from './accessApi';
 export * from './eval3Api';
 export * from './travelApi';

@@ -10,13 +10,18 @@
 //   Di luar itu forum hanya bisa dibaca.
 // - Yang boleh menulis: peserta terdaftar (berjalan atau selesai) dan
 //   penyelenggara dalam cakupannya (Admin Corpu, Vendor, Subcon kelas itu).
+//   Trainer menulis di forum kelas dan chapter yang ia ajar, tanpa bisa
+//   menyembunyikan tulisan orang lain (catatan user 2026-12-22).
 // - Balasan satu tingkat. Penulis bisa menghapus tulisannya sendiri.
 // - Penyelenggara bisa menyembunyikan tulisan dengan alasan.
 // - Penulis diberi tahu saat tulisannya dibalas atau disembunyikan.
+// - Trainer kelas diberi tahu saat peserta menulis topik baru di forum kelas atau
+//   chapter. Balasan antar peserta tidak dikabarkan supaya loncengnya tidak penuh.
 import dayjs from 'dayjs';
 import { loadDb, mutate, uid } from './db';
-import { entityName, inScope, isPusatRole } from './rules';
-import { MIN_REASON, notify } from './notify';
+import { classTrainerIds, entityName, inScope, isPusatRole, trainerOfUser } from './rules';
+import { MIN_REASON, notify, notifyTrainers } from './notify';
+import { USERS } from './seed';
 import { formatDate } from './format';
 
 const wait = () => new Promise((r) => setTimeout(r, 100));
@@ -71,9 +76,29 @@ function buildSamplePosts(db) {
   return rows;
 }
 
+// Balasan contoh dari trainer (sekali), di kelas contoh yang ia ajar.
+function addTrainerPosts(d) {
+  d.sampleFlags = { ...(d.sampleFlags || {}), forumTrainerSample: true };
+  const { id, name, org, trainerId } = USERS.trainer;
+  const trainer = { authorId: id, authorName: name, authorKind: 'trainer', authorOrg: org, authorTrainerId: trainerId };
+  [
+    ['fp-t1', 'fp-s7', '2026-11-19T08:15:00', 'Boleh dibagikan hasilnya di sini. Dari pengalaman saya di lapangan, yang paling sering terlewat adalah memeriksa jalur evakuasi di awal giliran kerja.'],
+    ['fp-t2', 'fp-s8', '2026-11-06T09:05:00', 'Tambahan dari saya: tamu juga perlu mendapat penjelasan keselamatan singkat sebelum masuk.'],
+  ].forEach(([pid, parentId, at, text]) => {
+    const parent = d.forum.posts.find((p) => p.id === parentId && !p.deletedAt && !p.hidden);
+    const k = parent && (d.classes || []).find((x) => x.id === parent.classId);
+    if (!classTrainerIds(k).includes(trainerId)) return;
+    const { level, courseId, classId, chapterId } = parent;
+    d.forum.posts.push({ id: pid, level, courseId, classId, chapterId, parentId, at, text, hidden: null, deletedAt: null, sample: true, ...trainer });
+  });
+}
+
 function ensure() {
   const db = loadDb();
-  if (db.forum && db.sampleFlags?.forumSample) return db;
+  if (db.forum && db.sampleFlags?.forumSample) {
+    if (!db.sampleFlags.forumTrainerSample) mutate(addTrainerPosts);
+    return loadDb();
+  }
   return mutate((d) => {
     d.forum = d.forum || { posts: [] };
     if (!d.sampleFlags?.forumSample) {
@@ -81,6 +106,7 @@ function ensure() {
       const have = new Set(d.forum.posts.map((p) => p.id));
       d.forum.posts.push(...buildSamplePosts(d).filter((p) => !have.has(p.id)));
     }
+    if (!d.sampleFlags.forumTrainerSample) addTrainerPosts(d);
     return d;
   });
 }
@@ -148,6 +174,9 @@ function viewerOf(db, user, scope, ctx) {
     const own = (k) => !!k?.subconId && k.subconId === scope.subconId;
     return { kind: 'subcon', id: user.id, name: user.name, organizer: true, org: subcon?.name || user.org || 'Subcon', member: level === 'course' ? classes.some(own) : own(cls) };
   }
+  if (scope.kind === 'trainer') {
+    return { kind: 'trainer', id: user.id, trainerId: scope.trainerId, name: user.name, organizer: false, org: user.org || '', member: level !== 'course' && classTrainerIds(cls).includes(scope.trainerId) };
+  }
   return guest;
 }
 
@@ -165,8 +194,8 @@ function periodText(ctx) {
 
 function scopeText(ctx) {
   if (ctx.level === 'course') return 'Dibaca peserta semua kelas (batch) kursus ini.';
-  if (ctx.level === 'class') return `Khusus peserta kelas ${ctx.cls.name || 'ini'}.`;
-  return `Khusus chapter ${ctx.chapterNo} di kelas ${ctx.cls.name || 'ini'}.`;
+  if (ctx.level === 'class') return `Untuk peserta dan trainer ${ctx.cls.name || 'kelas ini'}.`;
+  return `Untuk peserta dan trainer, khusus chapter ${ctx.chapterNo} di ${ctx.cls.name || 'kelas ini'}.`;
 }
 
 const visiblePosts = (db, ctx) => (db.forum?.posts || []).filter((p) => sameThread(p, ctx));
@@ -187,7 +216,7 @@ export async function getForum({ user, scope, level, courseId, classId, chapterI
       id: p.id,
       parentId: p.parentId || null,
       at: p.at,
-      author: { name: p.authorName, org: p.authorOrg || '', organizer: ORGANIZER_KINDS.includes(p.authorKind) },
+      author: { name: p.authorName, org: p.authorOrg || '', organizer: ORGANIZER_KINDS.includes(p.authorKind), trainer: p.authorKind === 'trainer' },
       mine,
       deleted: !!p.deletedAt,
       hidden,
@@ -222,9 +251,11 @@ export async function getForum({ user, scope, level, courseId, classId, chapterI
         ? level === 'course'
           ? 'Hanya peserta yang terdaftar di salah satu kelas kursus ini yang bisa menulis.'
           : 'Hanya peserta yang terdaftar di kelas ini yang bisa menulis.'
-        : viewer.organizer
-          ? 'Anda bisa membaca forum ini, tetapi kursus ini di luar cakupan Anda.'
-          : 'Masuk sebagai peserta terdaftar untuk menulis.';
+        : viewer.kind === 'trainer'
+          ? 'Hanya trainer yang mengajar kelas ini yang bisa menulis.'
+          : viewer.organizer
+            ? 'Anda bisa membaca forum ini, tetapi kursus ini di luar cakupan Anda.'
+            : 'Masuk sebagai peserta terdaftar untuk menulis.';
   return clone({
     level,
     title: FORUM_LEVELS[level].label,
@@ -234,7 +265,7 @@ export async function getForum({ user, scope, level, courseId, classId, chapterI
     canPost: open && viewer.member,
     cannotPostText: cannot,
     canModerate: moderator,
-    viewer: { kind: viewer.kind, organizer: viewer.organizer, name: viewer.name, org: viewer.org },
+    viewer: { kind: viewer.kind, trainer: viewer.kind === 'trainer', organizer: viewer.organizer, name: viewer.name, org: viewer.org },
     posts: tops,
     count,
     hasSample: all.some((p) => p.sample),
@@ -251,11 +282,22 @@ function linkFor(db, post, ctx) {
   if (post.authorKind === 'admin') return `/crpu/kursus/${ctx.course.id}`;
   if (post.authorKind === 'vendor') return '/vendor/kursus';
   if (post.authorKind === 'subcon') return '/subcon';
+  if (post.authorKind === 'trainer') return ctx.level === 'chapter' ? `/trainer/kelas/${ctx.cls.id}/chapter/${ctx.chapterNo}` : `/trainer/kelas/${ctx.cls.id}?tab=forum`;
   if (ctx.level !== 'course') {
     const enr = (db.enrollments || []).find((e) => e.userId === post.authorId && e.classId === ctx.cls.id && ENROLLED.includes(e.status));
     if (enr) return `/belajar/kelas/${enr.id}`;
   }
   return `/belajar/kursus/${ctx.course.id}`;
+}
+
+// Tulisan trainer dikabarkan ke trainernya, supaya sampai juga di panelnya.
+const authorTo = (post) => (post.authorTrainerId ? { category: 'TRAINER', to: `trainer:${post.authorTrainerId}` } : { category: 'KURSUS', to: post.authorId });
+const signature = (viewer) => (viewer.organizer ? `${viewer.name} (Penyelenggara)` : viewer.kind === 'trainer' ? `${viewer.name} (Trainer)` : viewer.name);
+
+// Tulisan yang dihapus atau disembunyikan: kabarnya yang belum dibaca trainer ikut ditarik,
+// karena kabar itu memuat potongan isinya.
+function withdrawNotice(db, postId) {
+  db.notifications = (db.notifications || []).filter((n) => n.forumPostId !== postId || Object.values(n.state || {}).some((s) => s.read));
 }
 
 const threadName = (ctx) =>
@@ -297,6 +339,7 @@ export async function postForum({ user, scope, level, courseId, classId, chapter
       authorName: viewer.name,
       authorKind: viewer.kind,
       authorOrg: viewer.org,
+      ...(viewer.trainerId ? { authorTrainerId: viewer.trainerId } : {}),
       text: body,
       at: now(),
       hidden: null,
@@ -305,15 +348,24 @@ export async function postForum({ user, scope, level, courseId, classId, chapter
     db.forum.posts.push(post);
     if (parent && parent.authorId && parent.authorId !== viewer.id) {
       notify(db, {
-        category: 'KURSUS',
-        to: parent.authorId,
+        ...authorTo(parent),
         title: `Tulisan Anda di ${FORUM_LEVELS[level].short} dibalas`,
         subject: threadName(ctx),
         reason: excerpt(body),
         approved: true,
-        from: viewer.organizer ? `${viewer.name} (Penyelenggara)` : viewer.name,
+        from: signature(viewer),
         link: linkFor(db, parent, ctx),
       });
+    }
+    if (!parent && viewer.kind === 'peserta' && ctx.cls) {
+      // Pegawai yang mengajar kelas ini dan menulis sebagai peserta tidak dikabari tulisannya sendiri.
+      const own = trainerOfUser(db, user)?.id;
+      notifyTrainers(
+        db,
+        ctx.cls,
+        { title: `Tulisan baru dari peserta di ${FORUM_LEVELS[level].short}`, subject: threadName(ctx), reason: excerpt(body), approved: true, from: viewer.name, link: linkFor(db, { authorKind: 'trainer' }, ctx), forumPostId: post.id },
+        classTrainerIds(ctx.cls).filter((id) => id !== own),
+      );
     }
     return post.id;
   });
@@ -331,6 +383,7 @@ export async function deleteForumPost({ user, scope, id }) {
     if (ctx.period.state !== 'OPEN') fail('Forum sudah ditutup, tulisan tidak bisa dihapus lagi.');
     if (post.hidden) fail('Tulisan ini sedang disembunyikan penyelenggara.');
     post.deletedAt = now();
+    withdrawNotice(db, post.id);
     return true;
   });
 }
@@ -352,10 +405,10 @@ export async function setForumPostHidden({ user, scope, id, hidden, reason }) {
     const why = String(reason || '').trim();
     if (why.length < MIN_REASON) fail(`Tulis alasan minimal ${MIN_REASON} karakter supaya penulis tahu apa yang perlu diperbaiki.`);
     post.hidden = { by: viewer.name, byOrg: viewer.org, reason: why, at: now() };
+    withdrawNotice(db, post.id);
     if (post.authorId && post.authorId !== viewer.id) {
       notify(db, {
-        category: 'KURSUS',
-        to: post.authorId,
+        ...authorTo(post),
         title: `Tulisan Anda di ${FORUM_LEVELS[post.level].short} disembunyikan`,
         subject: threadName(ctx),
         reason: why,

@@ -114,7 +114,7 @@ export function seedTickets(db) {
   const P = {
     dewi: { id: 'u-peserta', name: 'Dewi Anggraini', nipp: '118734', title: 'Staf Operasi Terminal', org: 'Regional 2 Tanjung Priok', entityId: 'e0', role: 'peserta' },
     bambang: { id: 'u-atasan', name: 'Bambang Sudarsono', nipp: '104410', title: 'Senior Manajer Manajemen Risiko', org: 'PT Pelabuhan Indonesia (Persero)', entityId: 'e0', role: 'atasan' },
-    rina: { id: 'u-vendor', name: 'Rina Kartika', nipp: 'V-0142', title: 'PIC Pelatihan', org: 'PT Mitra Latih Nusantara', entityId: 'e1', role: 'vendor' },
+    rina: { id: 'u-vendor', name: 'Rina Kartika', nipp: 'V-0142', title: 'PIC Pelatihan', org: 'PMLI', entityId: 'e1', role: 'vendor' },
     hendra: { id: 'u-subcon', name: 'Hendra Wijaya', nipp: 'S-0031', title: 'PIC Materi', org: 'CV Mitra Materi Edukasi', entityId: 'e1', role: 'subcon' },
     sari: { id: 'u-entitas', name: 'Sari Indrawati', nipp: '110288', title: 'Admin Corpu Entitas', org: 'PT Pelindo Multi Terminal', entityId: 'e1', role: 'entitas' },
     andi: { id: 'p1', name: 'Andi Saputra', nipp: '115320', title: 'Pegawai', org: 'PT Pelindo Multi Terminal', entityId: 'e1', role: 'peserta' },

@@ -7,7 +7,9 @@ import { canManageTrainer } from '@/data/api';
 import { EMPLOYEES } from '@/data/seed';
 import { putVideo } from '@/data/videoStore';
 import { EmptyState, PageHeader, PageLoader, SectionLabel, Surface } from '@/components/ui';
-import { SkillEditor, blankSkills, skillError } from '../components/SkillEditor';
+import { skillError } from '@/data/trainerSkills';
+import { SkillEditor, blankSkills } from '../components/SkillEditor';
+import { SkillRequestStatus } from '../components/SkillRequest';
 import { TrainerAvatar } from '../components/TrainerBits';
 
 const MAX_PHOTO = 2 * 1024 * 1024;
@@ -44,7 +46,7 @@ export default function TrainerForm() {
       about: src.about || '',
       subconId: src.subconId || '',
       photoKey: src.photoKey || null,
-      skills: src.skills?.length ? src.skills.map((s) => ({ ...s })) : blankSkills(),
+      skills: src.skills?.length ? src.skills.map(({ category }) => ({ category })) : blankSkills(),
       npwp: src.payment?.npwp || '',
       bank: src.payment?.bank || '',
       account: src.payment?.account || '',
@@ -52,6 +54,7 @@ export default function TrainerForm() {
     });
   }, [editing, t?.id, emp?.nipp]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const pending = editing && t?.skillRequest?.status === 'PENDING';
   const back = () => navigate(editing ? `${root}/trainer/${id}` : `${root}/trainer`);
   if (editing && existing.isLoading) return <PageLoader />;
   if (!canManageTrainer(scope) || (editing && !t) || (kind === 'internal' && !emp)) {
@@ -93,7 +96,7 @@ export default function TrainerForm() {
     if (!v.email.trim()) err.email = 'Email wajib diisi';
     else if (!/^\S+@\S+\.\S+$/.test(v.email.trim())) err.email = 'Format email belum benar';
     if (!v.phone.trim()) err.phone = 'Nomor telepon wajib diisi';
-    const sErr = skillError(v.skills);
+    const sErr = pending ? null : skillError(v.skills);
     if (sErr) err.skills = sErr;
     setErrors(err);
     if (Object.keys(err).length) return;
@@ -105,7 +108,7 @@ export default function TrainerForm() {
       phone: v.phone,
       about: v.about,
       photoKey: v.photoKey,
-      skills: v.skills.filter((s) => s.category),
+      ...(pending ? {} : { skills: v.skills.filter((s) => s.category) }),
       ...(scope.kind !== 'subcon' ? { subconId: v.subconId || null } : {}),
       ...(kind === 'external' ? { payment: { npwp: v.npwp, bank: v.bank, account: v.account } } : {}),
     };
@@ -171,8 +174,17 @@ export default function TrainerForm() {
           </SimpleGrid>
           <Textarea label="Tentang" placeholder="Pengalaman mengajar dan bidang yang dikuasai" autosize minRows={3} value={v.about} onChange={input('about')} />
           <Box>
-            <SectionLabel>Katalog dan nilai keahlian</SectionLabel>
-            <SkillEditor value={v.skills} onChange={set('skills')} error={errors.skills} />
+            {pending ? (
+              <>
+                <SectionLabel>Keahlian</SectionLabel>
+                <Text size="sm" color="dimmed" mb="sm">
+                  Trainer sedang mengajukan perubahan keahlian, jadi keahliannya belum bisa diubah dari sini.
+                </Text>
+                <SkillRequestStatus trainer={t} />
+              </>
+            ) : (
+              <SkillEditor value={v.skills} onChange={set('skills')} error={errors.skills} />
+            )}
           </Box>
           {kind === 'external' && (
             <>

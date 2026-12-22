@@ -53,6 +53,7 @@ import 'dayjs/locale/id';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { setRole } from '@/app/sessionSlice';
+import { activeUser, roleFor } from '@/data/activeAccount';
 import { learner } from '@/data/learner';
 import { useAchievements, useMyEnrollments, usePortalBanners, useWallets } from '@/data/hooks';
 import { formatLH, initials, rupiah } from '@/data/format';
@@ -789,7 +790,7 @@ export default function PortalHome() {
 
   // Portal dibuka sebagai pegawai (peserta contoh, atau atasan bila sedang dipilih).
   useEffect(() => {
-    if (!['peserta', 'atasan'].includes(role)) dispatch(setRole('peserta'));
+    if (!['peserta', 'atasan'].includes(role)) dispatch(setRole(roleFor(['peserta', 'atasan'], activeUser(role))));
   }, [role, dispatch]);
 
   const user = learner();

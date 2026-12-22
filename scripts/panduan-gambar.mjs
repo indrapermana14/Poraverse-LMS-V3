@@ -1,4 +1,5 @@
 // Mengambil gambar Panduan: node scripts/panduan-gambar.mjs [id-topik]
+// Beberapa proses sekaligus: beri CHROME_PORT yang berbeda.
 // Butuh `npm run dev` di http://localhost:5173 dan Google Chrome. Profil Chrome
 // sementara, jadi data browser Anda tidak tersentuh.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -43,7 +44,7 @@ window.__mark = (marks) => {
 };`;
 
 const only = process.argv[2];
-const c = await openChrome({ width: 1440, height: 1000 });
+const c = await openChrome({ width: 1440, height: 1000, port: Number(process.env.CHROME_PORT) || 9333 });
 await c.goto(BASE);
 // Tutorial singkat muncul sekali per peran dan menutupi halaman; tandai sudah dilihat.
 await c.run(`${JSON.stringify(Object.keys(GUIDES))}.forEach((r) => localStorage.setItem('lms-tour-seen:' + r, '1'))`);

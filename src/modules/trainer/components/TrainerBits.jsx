@@ -6,6 +6,7 @@ import { IconStarFilled } from '@tabler/icons-react';
 import { TRAINER_STATUS } from '@/data/rules';
 import { formatDate, formatDateRange, formatMinutes, initials } from '@/data/format';
 import { SectionLabel } from '@/components/ui';
+import { skillTime } from './SkillEditor';
 
 export function TrainerStatusBadge({ trainer }) {
   const st = TRAINER_STATUS[trainer.status];
@@ -112,11 +113,38 @@ export function PagerBar({ total, page, perPage, onPage, onPerPage, sizes = ['8'
   );
 }
 
-// Label tingkat dari nilai keahlian 1–10 (acuan: 9 Expert/Master, 8 Proficient).
-export const skillLevel = (rate) => (rate >= 9 ? 'Expert / Master' : rate >= 7 ? 'Proficient' : rate >= 5 ? 'Intermediate' : 'Basic');
+// Keahlian dengan lama mengajarnya di LMS (dihitung, lihat trainerSkills.js).
+export function SkillGrid({ skills }) {
+  return skills.length === 0 ? (
+    <Text size="sm" color="dimmed">
+      Belum diisi.
+    </Text>
+  ) : (
+    <SimpleGrid cols={2} spacing="sm" breakpoints={[{ maxWidth: 'md', cols: 1 }]}>
+      {skills.map((s) => (
+        <Paper key={s.category} p="sm" sx={{ border: '1px solid #E4E8EE', borderRadius: 12 }}>
+          <Text size="sm" weight={600}>
+            {s.category}
+          </Text>
+          <Text weight={800} mt={4} color={s.minutes ? undefined : 'dimmed'} sx={{ fontSize: 20 }}>
+            {skillTime(s.minutes)}
+          </Text>
+          <Text size="xs" color="dimmed">
+            {s.classes ? `Dari ${s.classes} kelas di LMS` : 'Belum ada kelas selesai di LMS'}
+          </Text>
+          {s.from && (
+            <Text size="xs" color="teal" mt={4}>
+              Ditambahkan otomatis dari kelas {s.from}
+            </Text>
+          )}
+        </Paper>
+      ))}
+    </SimpleGrid>
+  );
+}
 
 export function TrainerCard({ trainer, onClick }) {
-  const top = [...(trainer.skills || [])].sort((a, b) => b.rate - a.rate)[0];
+  const top = (trainer.skills || [])[0];
   return (
     <Paper
       p="md"
@@ -151,10 +179,10 @@ export function TrainerCard({ trainer, onClick }) {
       <Divider my="sm" color="#EEF1F5" />
       <Group position="apart" noWrap>
         <Text size="xs" color="dimmed">
-          Kompetensi Utama
+          Keahlian utama
         </Text>
         <Text size="xs" weight={600}>
-          {(trainer.skills || []).length} Katalog
+          {(trainer.skills || []).length} keahlian
         </Text>
       </Group>
       <Text size="sm" weight={700} lineClamp={1}>
@@ -216,7 +244,7 @@ export function TrainerDrawer({ trainer, onClose, showPayment, actions }) {
           </SimpleGrid>
           <Box>
             <SectionLabel>Keahlian</SectionLabel>
-            <Text size="sm">{trainer.expertise}</Text>
+            <Text size="sm">{(trainer.skills || []).map((s) => `${s.category} (${skillTime(s.minutes)})`).join(', ') || trainer.expertise}</Text>
             {trainer.bio && (
               <Text size="sm" color="dimmed" mt={4}>
                 {trainer.bio}

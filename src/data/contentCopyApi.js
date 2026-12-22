@@ -113,7 +113,7 @@ export async function copyContentToClasses({ classId, role, scope, kind = 'chapt
       mutate((d) => {
         const t = d.classes.find((x) => x.id === k.id);
         if (!t.contentHistory) t.contentHistory = [];
-        t.contentHistory.push({ at: now(), actor, action: 'Menyalin dari kelas lain', note });
+        t.contentHistory.push({ at: now(), actor, by: isAdmin(role, scope) ? null : scope?.userName || null, action: 'Menyalin dari kelas lain', note });
       });
       results.push({ id: targetId, name, ok: true });
     } catch (err) {

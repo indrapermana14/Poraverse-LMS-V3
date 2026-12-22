@@ -10,8 +10,11 @@
 import dayjs from 'dayjs';
 import { mutate, uid } from './db';
 import { notify } from './notify';
-import { ensureAccess, mdmLookup, roleType, superadminIds } from './accessApi';
-import { ENTITIES, USERS } from './seed';
+import { ensureAccess, mdmLookup, superadminIds } from './accessApi';
+import { ENTITIES } from './seed';
+import { activatePartnerAccount } from './partnerAccountApi';
+import { activateTrainerAccount } from './trainerAccountApi';
+import { allowsManyAccounts, trainerOfUser } from './rules';
 
 const wait = (ms = 350) => new Promise((r) => setTimeout(r, ms));
 const now = () => dayjs().format('YYYY-MM-DDTHH:mm:ss');
@@ -39,8 +42,8 @@ export const passwordChecks = (pw = '') => [
 export const passwordOk = (pw) => passwordChecks(pw).every((c) => c.ok);
 
 // Akun contoh = persona prototype.
-const PERSONA_OF = { 'u-sa': 'superadmin', 'u-crpu': 'crpu', 'u-entitas': 'entitas', 'u-vendor': 'vendor', 'u-subcon': 'subcon', 'u-peserta': 'peserta', 'u-atasan': 'atasan' };
-export const DEMO_ORDER = ['peserta', 'atasan', 'crpu', 'entitas', 'superadmin', 'vendor', 'subcon'];
+const PERSONA_OF = { 'u-sa': 'superadmin', 'u-crpu': 'crpu', 'u-entitas': 'entitas', 'u-vendor': 'vendor', 'u-subcon': 'subcon', 'u-tr1': 'trainer', 'u-peserta': 'peserta', 'u-atasan': 'atasan' };
+export const DEMO_ORDER = ['peserta', 'atasan', 'crpu', 'entitas', 'superadmin', 'vendor', 'subcon', 'trainer'];
 
 export async function getDemoAccounts() {
   await wait(30);
@@ -49,15 +52,27 @@ export async function getDemoAccounts() {
     const id = Object.keys(PERSONA_OF).find((k) => PERSONA_OF[k] === persona);
     const u = db.users.find((x) => x.id === id);
     return u ? { persona, name: u.name, email: u.email } : null;
-  }).filter(Boolean);
+  }).concat(
+    // Contoh akun Anggota, supaya bedanya dengan PIC utama bisa dicoba.
+    [['vendor', 'u-vd2'], ['subcon', 'u-sb2']].map(([persona, id]) => {
+      const u = db.users.find((x) => x.id === id && !x.archived);
+      return u ? { persona, name: u.name, email: u.email, tag: u.partnerRole === 'PIC' ? 'PIC utama' : 'Anggota' } : null;
+    }),
+  ).filter(Boolean);
 }
 
+// Undangan yang akunnya langsung aktif, tanpa Review Signup.
+const isDirect = (i) => !!(i.vendorId || i.subconId || i.trainerId);
+
 function personaFor(db, u) {
-  if (PERSONA_OF[u.id]) return { persona: PERSONA_OF[u.id] };
-  const types = (u.roleIds || []).map((rid) => db.masterRoles.find((m) => m.id === rid)?.type).filter(Boolean);
-  const mitra = types.map((t) => roleType(t)?.persona).find((p) => p === 'vendor' || p === 'subcon');
-  if (mitra) return { persona: mitra, note: `Prototype memakai data ${mitra === 'vendor' ? 'Vendor' : 'Subcon'} contoh untuk akun ini.` };
+  // Akun Vendor dan Subcon memakai data mitranya sendiri.
+  const partner = u.vendorId ? (db.vendors || []).find((v) => v.id === u.vendorId) : u.subconId ? (db.subcons || []).find((s) => s.id === u.subconId) : null;
+  if (partner) return { persona: u.vendorId ? 'vendor' : 'subcon', accountId: u.id, note: `${u.partnerRole === 'PIC' ? 'PIC utama' : 'Anggota'} ${partner.name}.` };
+  if (u.trainerId) return { persona: 'trainer', accountId: u.id, note: `Trainer eksternal, ${u.org}.` };
+  if (PERSONA_OF[u.id]) return { persona: PERSONA_OF[u.id], ...(trainerOfUser(db, u) ? { note: 'Anda juga terdaftar sebagai trainer. Buka Panel Trainer dari menu akun di kanan atas.' } : {}) };
   if (u.kind === 'EXTERNAL') return { persona: null };
+  // Pegawai di luar akun contoh yang terdaftar sebagai trainer: langsung ke panelnya sendiri.
+  if (trainerOfUser(db, u)) return { persona: 'trainer', accountId: u.id, note: 'Masuk sebagai trainer internal.' };
   return { persona: 'peserta', note: 'Prototype memakai data peserta contoh untuk akun ini.' };
 }
 
@@ -70,17 +85,26 @@ export async function signIn({ email, password }) {
   const db = ensureAccess();
   const u = db.users.find((x) => x.email.toLowerCase() === mail);
   if (u) {
-    if (u.archived) fail('Akun ini sedang diarsipkan. Hubungi Helpdesk untuk mengaktifkannya kembali.');
-    const { persona, note } = personaFor(db, u);
+    if (u.archived) fail(u.trainerId ? 'Akun trainer ini sudah dinonaktifkan. Hubungi pengelola trainer Anda atau Admin Corpu.' : u.vendorId || u.subconId ? 'Akun ini sudah dinonaktifkan. Hubungi PIC utama perusahaan Anda atau Admin Corpu.' : 'Akun ini sedang diarsipkan. Hubungi Helpdesk untuk mengaktifkannya kembali.');
+    const { persona, note, accountId } = personaFor(db, u);
     if (!persona) return { kind: 'NO_ROLE', name: u.name, email: u.email };
-    return { kind: 'OTP', name: u.name, email: u.email, persona, note, code: code6(), expiresAt: dayjs().add(OTP_SECONDS, 'second').valueOf() };
+    return { kind: 'OTP', userId: u.id, accountId, name: u.name, email: u.email, persona, note, code: code6(), expiresAt: dayjs().add(OTP_SECONDS, 'second').valueOf() };
   }
   const s = [...db.signups].reverse().find((x) => x.email.toLowerCase() === mail);
   if (s?.approval === 'WAITING') return { kind: 'REVIEW', signup: clone(s) };
   if (s?.approval === 'REJECTED') return { kind: 'REJECTED', signup: clone(s) };
   const inv = db.invitations.find((x) => x.email.toLowerCase() === mail && x.status === 'SENT' && x.kind === 'EXTERNAL');
-  if (inv) return { kind: 'INVITED', invitation: { id: inv.id, name: inv.name, email: inv.email } };
+  if (inv) return { kind: 'INVITED', invitation: { id: inv.id, name: inv.name, email: inv.email, partner: isDirect(inv) } };
   fail('Email atau kata sandi salah.');
+}
+
+// Kode benar: catat waktu masuk terakhir.
+export async function completeSignIn({ userId }) {
+  return mutate((db) => {
+    const u = (db.users || []).find((x) => x.id === userId);
+    if (u) u.lastLogin = now();
+    return true;
+  });
 }
 
 export async function resendLoginCode() {
@@ -171,8 +195,11 @@ export async function getInvitation({ code }) {
   await wait(200);
   const db = ensureAccess();
   const i = db.invitations.find((x) => x.id === code);
-  if (!i || i.status === 'FAILED') return { status: 'INVALID' };
-  const base = { id: i.id, name: i.name, email: i.email, org: i.org && i.org !== '-' ? i.org : null, expiresAt: i.expiresAt, kind: i.kind || 'INTERNAL', nipp: i.nipp };
+  if (!i || i.status === 'FAILED' || i.status === 'CANCELLED') return { status: 'INVALID' };
+  const partner = i.trainerId
+    ? { label: 'Trainer', trainer: true, invitedBy: i.invitedBy || 'Admin Corpu' }
+    : i.vendorId || i.subconId ? { label: i.vendorId ? 'Vendor' : 'Subcon', role: i.partnerRole === 'PIC' ? 'PIC utama' : 'Anggota', title: i.position || '', invitedBy: i.invitedBy || 'Admin Corpu' } : null;
+  const base = { partner, id: i.id, name: i.name, email: i.email, org: i.org && i.org !== '-' ? i.org : null, expiresAt: i.expiresAt, kind: i.kind || 'INTERNAL', nipp: i.nipp };
   if (base.kind === 'INTERNAL') return { status: 'INTERNAL', invitation: base };
   if (i.status === 'REGISTERED') return { status: 'USED', invitation: base };
   if (i.status === 'EXPIRED' || dayjs().isAfter(dayjs(i.expiresAt))) return { status: 'EXPIRED', invitation: base };
@@ -189,8 +216,17 @@ export async function submitInvitationSignup({ code, birthDate, address, passwor
     const i = db.invitations.find((x) => x.id === code);
     if (!i || i.kind !== 'EXTERNAL') fail('Undangan tidak ditemukan.');
     if (i.status === 'REGISTERED') fail('Undangan ini sudah dipakai untuk registrasi.');
-    if (i.status === 'EXPIRED' || dayjs().isAfter(dayjs(i.expiresAt))) fail('Undangan sudah kedaluwarsa. Minta Superadmin mengirim ulang undangan.');
+    if (i.status === 'EXPIRED' || dayjs().isAfter(dayjs(i.expiresAt))) fail(isDirect(i) ? 'Undangan sudah kedaluwarsa. Minta pengundang mengirim ulang undangan.' : 'Undangan sudah kedaluwarsa. Minta Superadmin mengirim ulang undangan.');
+    if (i.status !== 'SENT') fail('Undangan ini sudah tidak berlaku.');
     const at = now();
+    // Undangan Vendor, Subcon, dan trainer: akun langsung aktif tanpa review Superadmin.
+    if (isDirect(i)) {
+      const u = (i.trainerId ? activateTrainerAccount : activatePartnerAccount)(db, i, { birthDate: dayjs(birthDate).format('YYYY-MM-DD'), address: address.trim() });
+      i.status = 'REGISTERED';
+      i.registeredAt = at;
+      i.log = [{ at, action: 'Registrasi selesai, akun langsung aktif' }, ...(i.log || [])];
+      return { active: true, name: u.name, email: u.email, org: u.org };
+    }
     const s = {
       id: uid('sg'), name: i.name, nipp: '-', email: i.email, phone: '-', kind: 'EXTERNAL', entityId: null, org: i.org && i.org !== '-' ? i.org : null,
       employeeStatus: '-', skHire: null, skPosition: null, birthDate: dayjs(birthDate).format('YYYY-MM-DD'), address: address.trim(),
@@ -205,23 +241,25 @@ export async function submitInvitationSignup({ code, birthDate, address, passwor
   });
 }
 
-// Pintasan demo di halaman masuk: pakai undangan eksternal yang masih berlaku,
-// atau buat satu atas nama Superadmin contoh.
+// Pintasan demo di halaman masuk: pakai undangan mitra yang masih berlaku, atau
+// buat satu atas nama PIC utama Vendor contoh.
 export async function demoInvitation() {
   await wait(150);
   ensureAccess();
   return mutate((db) => {
-    const ok = db.invitations.find((x) => x.kind === 'EXTERNAL' && x.status === 'SENT' && dayjs().isBefore(dayjs(x.expiresAt)));
+    const ok = db.invitations.find((x) => (x.vendorId || x.subconId) && x.status === 'SENT' && dayjs().isBefore(dayjs(x.expiresAt)));
     if (ok) return ok.id;
     const at = now();
-    const n = db.invitations.filter((x) => x.kind === 'EXTERNAL').length;
+    const n = db.invitations.length;
+    const v = db.vendors.find((x) => allowsManyAccounts(x) && x.status !== 'INACTIVE') || db.vendors.find((x) => x.id === 'v1') || db.vendors[0];
+    const role = allowsManyAccounts(v) ? 'MEMBER' : 'PIC';
+    const pic = db.users.find((u) => u.vendorId === v.id && u.partnerRole === 'PIC' && !u.archived)?.name || 'Admin Corpu';
     const taken = (e) => db.invitations.some((x) => x.email === e) || db.users.some((u) => u.email === e);
-    const base = 'yudha.pratama@mitrasamudra.contoh.id';
-    const email = taken(base) ? `yudha.pratama${n}@mitrasamudra.contoh.id` : base;
+    const base = 'yudha.pratama@mitra.contoh.id';
     const id = uid('iv');
     db.invitations.unshift({
-      id, kind: 'EXTERNAL', nipp: `EXT-${20100 + n}`, name: 'Yudha Pratama', email, entityId: null, org: 'PT Mitra Samudra Edukasi',
-      status: 'SENT', sentAt: at, expiresAt: dayjs(at).add(7, 'day').format('YYYY-MM-DDTHH:mm:ss'), log: [{ at, action: `Undangan dikirim oleh ${USERS.superadmin.name} (contoh)` }],
+      id, kind: 'EXTERNAL', nipp: `EXT-${20050 + n}`, name: 'Yudha Pratama', email: taken(base) ? `yudha.pratama${n}@mitra.contoh.id` : base, entityId: null, org: v.name, position: 'Staf Pelatihan',
+      vendorId: v.id, partnerRole: role, invitedBy: pic, status: 'SENT', sentAt: at, expiresAt: dayjs(at).add(7, 'day').format('YYYY-MM-DDTHH:mm:ss'), log: [{ at, by: pic, action: `Undangan dikirim sebagai ${role === 'PIC' ? 'PIC utama' : 'Anggota'} (contoh)` }],
     });
     return id;
   });

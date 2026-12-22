@@ -11,7 +11,7 @@ import { REMINDER_DAY_MAX, REMINDER_DAY_MIN, REMINDER_DEFS, REMINDER_STAGE_MAX, 
 
 const GROUPS = [...new Set(REMINDER_DEFS.map((d) => d.group))];
 const dayText = (d, n) => (d.prefix ? `${d.prefix}${n}` : `${n} ${d.suffix}`);
-const listText = (d, days) => days.map((n) => dayText(d, n)).join(d.prefix ? ', ' : ' ');
+const listText = (d, days) => d.text || days.map((n) => dayText(d, n)).join(d.prefix ? ', ' : ' ');
 
 function DayInput({ def, value, onChange, onRemove, error, label }) {
   return (
@@ -77,7 +77,7 @@ function Row({ def, item, error, canEdit, onChange }) {
 
       {item.on && (
         <Box mt="sm">
-          {canEdit ? (
+          {canEdit && def.kind !== 'weekly' ? (
             <Group spacing="sm" align="center">
               {item.days.map((n, i) => (
                 <DayInput key={i} def={def} value={n} error={error} label={`${def.label}, hari ke-${i + 1}`} onChange={(v) => setDay(i, v)} onRemove={def.kind === 'stages' && item.days.length > 1 ? () => onChange({ ...item, days: item.days.filter((_, k) => k !== i) }) : null} />
@@ -112,7 +112,7 @@ function Row({ def, item, error, canEdit, onChange }) {
       )}
       {!item.on && canEdit && (
         <Button mt={6} size="xs" variant="subtle" color="gray" compact leftIcon={<IconRestore size={14} />} onClick={() => onChange({ on: true, days: [...def.defaults] })}>
-          Nyalakan dengan nilai bawaan ({listText(def, def.defaults)})
+          {def.kind === 'weekly' ? 'Nyalakan' : 'Nyalakan dengan nilai bawaan'} ({listText(def, def.defaults)})
         </Button>
       )}
       <Text size="xs" color="dimmed" mt={8}>

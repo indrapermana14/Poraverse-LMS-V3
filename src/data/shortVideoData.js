@@ -57,7 +57,7 @@ export function buildShortVideos() {
   const admin = (entityId, id, name, title, org) => ({ source: 'ADMIN', ownerEntityId: entityId, vendorId: null, createdBy: { id, name, role: title, org } });
   const pusat = admin('e0', 'u-crpu', 'Bagus Prasetyo', 'Admin Corpu Pusat', 'PT Pelabuhan Indonesia (Persero)');
   const spmt = admin('e1', 'u-entitas', 'Sari Indrawati', 'Admin Corpu Entitas', 'PT Pelindo Multi Terminal');
-  const vendor = { source: 'VENDOR', ownerEntityId: 'e1', vendorId: 'v1', createdBy: { id: 'u-vendor', name: 'Rina Kartika', role: 'Vendor', org: 'PT Mitra Latih Nusantara' } };
+  const vendor = { source: 'VENDOR', ownerEntityId: 'e1', vendorId: 'v1', createdBy: { id: 'u-vendor', name: 'Rina Kartika', role: 'Vendor', org: 'PMLI' } };
   const peserta = (id, name, org, entityId, rumpun) => ({ source: 'PESERTA', kind: 'REVIEW', ownerEntityId: entityId, vendorId: null, createdBy: { id, name, role: 'Peserta', org }, audience: { entityIds: [entityId], rumpun: [rumpun] } });
   const everyone = { entityIds: [], rumpun: [] };
   const row = (id, base, data, published, stats = [0, 0, 0]) => ({

@@ -14,6 +14,8 @@ import { vendorDaysLeft } from './vendorMaster';
 import { paymentNotice } from './opsApi';
 import { superadminIds } from './accessApi';
 import { reminderConfig } from './reminderSettings';
+import { adminEntityIds, adminLevelOf, adminLevelsOf } from './notify';
+import { CLOSING_ITEMS, CLOSING_KEYS, closingDates, closingYear } from './bookClosing';
 
 export function ensureReminders(db) {
   const today = dayjs().startOf('day');
@@ -67,7 +69,7 @@ export function ensureReminders(db) {
   );
   Object.entries(db.wallets || {}).forEach(([userId, w]) => {
     const warn = iwExpiryWarning(iwPolicyView(db), w.personal?.balance);
-    if (warn) add(`iw-${userId}-${warn.validUntil}-${warn.urgent ? 'urgent' : 'awal'}`, { category: 'WALLET', to: userId, title: `Saldo Individual Wallet hangus ${inDays(warn.daysLeft)}`, subject: `Rp ${Number(warn.balance).toLocaleString('id-ID')} berlaku sampai ${dayjs(warn.validUntil).format('D MMM YYYY')}`, link: '/belajar/perkembangan#individual-wallet' });
+    if (warn) add(`iw-${userId}-${warn.validUntil}-${warn.urgent ? 'urgent' : 'awal'}`, { category: 'WALLET', to: userId, title: `Saldo Individual Wallet terakhir bisa dipakai ${inDays(warn.daysLeft)}`, subject: `Rp ${Number(warn.balance).toLocaleString('id-ID')} berlaku sampai ${dayjs(warn.validUntil).format('D MMM YYYY')}`, link: '/belajar/perkembangan#individual-wallet' });
   });
   // Daftar Wajib beranda dengan batas waktu; hanya peserta prototype yang punya data jabatan.
   const me = RESPONDENT_DIRECTORY.find((p) => p.id === 'u-peserta');
@@ -150,6 +152,9 @@ export function ensureReminders(db) {
   (db.trainers || []).filter((t) => t.status === 'PENDING' && waited(since(t.addedAt))).forEach((t) =>
     add(`tr-${t.id}`, { category: 'TRAINER', to: `admin:${t.entityId || 'e0'}`, title: `Trainer menunggu verifikasi ${since(t.addedAt)} hari`, subject: t.name, link: '/crpu/persetujuan#trainer' }),
   );
+  (db.skillRequests || []).filter((r) => r.status === 'PENDING' && waited(since(r.at))).forEach((r) =>
+    add(`skr-${r.id}`, { category: 'TRAINER', to: 'admin:e0', title: `Perubahan keahlian trainer menunggu keputusan ${since(r.at)} hari`, subject: (db.trainers || []).find((t) => t.id === r.trainerId)?.name || '', link: '/crpu/persetujuan#keahlian' }),
+  );
   (db.lmsWallets || []).forEach((w) =>
     w.transactions.filter((t) => t.type === 'DEBIT' && t.status === 'PENDING' && waited(since(t.at))).forEach((t) =>
       add(`wp-${t.id}`, { category: 'WALLET', to: paymentNotice(w, (t.steps || [])[(t.approvals || []).length]).to, title: `Pembayaran kelas menunggu keputusan ${since(t.at)} hari`, subject: `${t.courseTitle} · ${t.className} · ${paymentNotice(w, (t.steps || [])[(t.approvals || []).length]).approvers}`, link: '/crpu/persetujuan#pembayaran' }),
@@ -186,6 +191,57 @@ export function ensureReminders(db) {
     addStage(`subv-${x.id}-${x.validUntil}`, s, list, { ...base, to: `vendor:${x.vendorId}`, link: '/vendor/subcon' });
     if (v) addStage(`suba-${x.id}-${x.validUntil}`, s, list, { ...base, to: `admin:${v.entityId}`, link: '/crpu/subcon' });
   });
+
+  // ---- Vendor dan Subcon yang masih Freeze: Senin dan Rabu (catatan user 2026-12-22) ----
+  // Satu kabar per jenis mitra per hari pengingat. Bila lonceng baru dibuka sesudahnya,
+  // kabar hari pengingat terakhir yang dikirim. Yang baru dibekukan hari itu sudah
+  // dikabarkan lewat perubahan statusnya, jadi baru ikut di hari berikutnya.
+  if (cfg.partnerFreeze.on) {
+    let day = today;
+    while (!cfg.partnerFreeze.days.includes(day.day())) day = day.subtract(1, 'day');
+    const iso = day.format('YYYY-MM-DD');
+    const at = day.isSame(today) ? dayjs().format('YYYY-MM-DDTHH:mm:ss') : `${iso}T08:00:00`;
+    const vendorOfSub = (x) => (db.vendors || []).find((v) => v.id === x.vendorId);
+    [
+      ['vendor', 'Vendor', db.vendors, (x) => x.entityId, (x) => entityName(x.entityId)],
+      ['subcon', 'Subcon', db.subcons, (x) => vendorOfSub(x)?.entityId, (x) => vendorOfSub(x)?.name || '-'],
+    ].forEach(([kind, name, list, entityOf, owner]) => {
+      const byLevel = new Map();
+      (list || [])
+        .filter((x) => x.status === 'FREEZE' && dayjs(x.statusHistory?.[0]?.at || x.addedAt || 0).isBefore(day))
+        .forEach((x) => adminLevelsOf(db, entityOf(x)).forEach((lv) => byLevel.set(lv, [...(byLevel.get(lv) || []), x])));
+      byLevel.forEach((rows, lv) => {
+        const names = rows.slice(0, 3).map((x) => `${x.name} (${owner(x)})`).join(', ');
+        add(`freeze-${kind}-${lv}-${iso}`, { at, category: 'MITRA', to: `admin:${lv}`, title: `${rows.length} ${name} masih Freeze`, subject: `${names}${rows.length > 3 ? `, dan ${rows.length - 3} lainnya` : ''}`, from: 'Pengingat Senin dan Rabu', link: `/crpu/${kind}?status=FREEZE` });
+      });
+    });
+  }
+
+  // ---- Tutup buku: hanya bila jadwal tahun berjalan sudah diatur; tanggal yang sama digabung. ----
+  if (db.bookClosing?.[closingYear(db)]) {
+    const dates = closingDates(db);
+    const list = days('bookClosing');
+    [...new Set(Object.values(dates))].forEach((d) => {
+      const s = stage(left(d), list);
+      if (!s) return;
+      const keys = CLOSING_KEYS.filter((k) => dates[k] === d);
+      const base = { category: 'WALLET', title: `Tutup buku ${inDays(left(d))}` };
+      const until = `terakhir ${dayjs(d).format('D MMM YYYY')}`;
+      adminEntityIds(db).forEach((id) => addStage(`close-${id}-${d}`, s, list, { ...base, to: `admin:${id}`, subject: `${keys.length === CLOSING_KEYS.length ? 'Semua wallet dan pembelian kursus' : keys.map((k) => CLOSING_ITEMS[k].label).join(', ')} · ${until}`, link: '/crpu/tutup-buku' }));
+      if (keys.includes('PURCHASE')) RESPONDENT_DIRECTORY.filter((p) => p.role === 'peserta').forEach((p) => addStage(`close-${p.id}-${d}`, s, list, { ...base, to: p.id, title: `Pembelian kursus ditutup ${inDays(left(d))}`, subject: `Pendaftaran kelas berbayar ${until}`, link: '/belajar/jelajah?harga=paid' }));
+    });
+  }
+
+  // Perubahan status otomatis karena masa berlaku habis sudah dikabarkan ke mitra dan
+  // admin entitasnya (vendorMaster.js); Admin Corpu Pusat dikabari di sini bila berbeda.
+  [
+    ['vendor', (db.vendors || []).filter((v) => v.status === 'FREEZE' && v.frozenBySystem), (x) => x.entityId, 'Vendor dibekukan otomatis, masa berlaku habis'],
+    ['subcon', (db.subcons || []).filter((x) => x.status === 'INACTIVE' && (x.expiredBySystem || x.statusHistory?.[0]?.by === 'Sistem')), (x) => (db.vendors || []).find((v) => v.id === x.vendorId)?.entityId, 'Subcon dinonaktifkan otomatis, masa berlaku habis'],
+  ].forEach(([kind, list, entityOf, title]) =>
+    list.filter((x) => adminLevelOf(db, entityOf(x)) !== 'e0').forEach((x) =>
+      add(`expired-${kind}-${x.id}-${x.validUntil}`, { category: 'MITRA', to: 'admin:e0', title, subject: `${x.name} · ${entityName(entityOf(x))}`, from: 'Sistem', link: `/crpu/${kind}?status=${x.status}` }),
+    ),
+  );
 
   if (!out.length) return false;
   db.notifications = [...out, ...(db.notifications || [])];

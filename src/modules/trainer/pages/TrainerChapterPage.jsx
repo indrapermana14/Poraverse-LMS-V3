@@ -18,7 +18,7 @@ import {
 } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { useTrainerClass } from '@/data/hooks';
+import { useScope, useTrainerClass } from '@/data/hooks';
 import { CHAPTER_TYPES } from '@/data/rules';
 import { formatDateRange } from '@/data/format';
 import { VideoPlayer } from '@/modules/content/VideoUpload';
@@ -58,11 +58,14 @@ function Chip({ icon: Icon, label, value, color }) {
 
 // Satu chapter dari silabus kelas, dibuka dari Detail Kursus trainer.
 export default function TrainerChapterPage() {
-  const { id, classId, no } = useParams();
+  const { id: paramId, classId, no } = useParams();
+  const scope = useScope();
+  const self = scope.kind === 'trainer';
+  const id = self ? scope.trainerId : paramId;
   const navigate = useNavigate();
   const root = `/${useLocation().pathname.split('/')[1]}`;
   const { data, isLoading, error } = useTrainerClass(id, classId);
-  const base = `${root}/trainer/${id}/kelas/${classId}`;
+  const base = self ? `/trainer/kelas/${classId}` : `${root}/trainer/${id}/kelas/${classId}`;
   if (isLoading) return <PageLoader />;
   const idx = Number(no) - 1;
   const ch = data?.chapters?.[idx];
@@ -82,8 +85,7 @@ export default function TrainerChapterPage() {
   const ext = (ch.fileName.split('.').pop() || 'pdf').toUpperCase();
 
   const crumbs = [
-    ['Trainer', `${root}/trainer`],
-    ['Trainer Profile', `${root}/trainer/${id}`],
+    ...(self ? [['Jadwal Mengajar', '/trainer/jadwal']] : [['Trainer', `${root}/trainer`], ['Trainer Profile', `${root}/trainer/${id}`]]),
     [data.course.title, base],
   ];
   const cardTitle = (Icon, title, right) => (

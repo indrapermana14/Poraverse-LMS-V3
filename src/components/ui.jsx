@@ -204,7 +204,7 @@ const STAT_COLORS = {
   gray: { border: '#E4E8EE', text: '#475467' },
 };
 
-export function StatCard({ label, value, foot, color = 'gray', icon, onClick }) {
+export function StatCard({ label, value, foot, color = 'gray', icon, onClick, valueSize }) {
   const c = STAT_COLORS[color];
   return (
     <Paper
@@ -225,7 +225,7 @@ export function StatCard({ label, value, foot, color = 'gray', icon, onClick }) 
         </Text>
         {icon && <Box sx={{ color: c.text, display: 'flex' }}>{icon}</Box>}
       </Group>
-      <Text sx={{ fontSize: 30, fontWeight: 700, color: c.text, lineHeight: 1.2, overflowWrap: 'anywhere', '@media (max-width: 1280px)': { fontSize: 24 } }} mt={10}>
+      <Text sx={{ fontSize: valueSize || 30, fontWeight: 700, color: c.text, lineHeight: 1.2, overflowWrap: 'anywhere', '@media (max-width: 1280px)': { fontSize: valueSize || 24 } }} mt={10}>
         {value}
       </Text>
       {foot && (

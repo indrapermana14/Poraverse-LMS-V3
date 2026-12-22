@@ -23,7 +23,8 @@ import { setRole } from '@/app/sessionSlice';
 import AdminLayout from '@/layouts/AdminLayout';
 import LearnerLayout from '@/layouts/LearnerLayout';
 import { ADMIN_NAV, LEARNER_NAV, TEAM_NAV } from '@/layouts/navConfig';
-import { useCourses, useSubmissions } from '@/data/hooks';
+import { useCourses, useCurrentUser, useSubmissions } from '@/data/hooks';
+import { roleFor } from '@/data/activeAccount';
 import { STATUS } from '@/data/rules';
 import Landing from '@/modules/Landing';
 import LoginPage from '@/modules/auth/LoginPage';
@@ -52,6 +53,7 @@ import { CertificatesPage } from '@/modules/certificate/CertificatesPage';
 import MyGrowth from '@/modules/learner/pages/MyGrowth';
 import TemplateEditorPage from '@/modules/certificate/TemplateEditorPage';
 import WalletPage from '@/modules/wallet/WalletPage';
+import BookClosingPage from '@/modules/wallet/BookClosingPage';
 import AdminHome from '@/modules/analytics/AdminHome';
 import ReportsPage from '@/modules/downloads/ReportsPage';
 import { SignatureManagementPage } from '@/modules/signature/SignaturePages';
@@ -78,6 +80,7 @@ import Trainers from '@/modules/trainer/pages/Trainers';
 import TrainerForm from '@/modules/trainer/pages/TrainerForm';
 import TrainerClassPage from '@/modules/trainer/pages/TrainerClassPage';
 import TrainerChapterPage from '@/modules/trainer/pages/TrainerChapterPage';
+import { MyTrainerProfile, TeachingSchedule, TrainerHome, TrainerReviews } from '@/modules/trainer/pages/TrainerPanel';
 import UserRoleManagement from '@/modules/admin/UserRoleManagement';
 import MyRoleAccess from '@/modules/learner/pages/MyRoleAccess';
 import SapSyncPage from '@/modules/admin/SapSyncPage';
@@ -90,11 +93,12 @@ import QubisaSimulationPage from '@/modules/qubisa/QubisaSimulationPage';
 // Menyelaraskan peran dengan area yang dibuka lewat URL langsung.
 function RoleGate({ role, roles, children }) {
   const current = useSelector((s) => s.session.role);
+  const user = useCurrentUser();
   const dispatch = useDispatch();
   const allowed = roles || [role];
   useEffect(() => {
-    if (!allowed.includes(current)) dispatch(setRole(allowed[0]));
-  }, [current, allowed, dispatch]);
+    if (!allowed.includes(current)) dispatch(setRole(roleFor(allowed, user)));
+  }, [current, allowed, user, dispatch]);
   return children;
 }
 
@@ -107,14 +111,14 @@ function useSpotlightActions(role) {
 
   return useMemo(() => {
     const actions = [];
-    if (role === 'vendor' || admin || role === 'subcon' || superadmin) {
+    if (role === 'vendor' || admin || role === 'subcon' || role === 'trainer' || superadmin) {
       ADMIN_NAV[role].forEach((item) => {
         const entries = item.children ? item.children.map((c) => ({ ...c, description: item.label })) : [item];
         entries.forEach((e) =>
           actions.push({ title: e.label, description: e.description, group: 'Menu', onTrigger: () => navigate(e.to) }),
         );
       });
-      (role === 'subcon' || superadmin ? [] : subs.data || []).forEach((s) => {
+      (role === 'subcon' || role === 'trainer' || superadmin ? [] : subs.data || []).forEach((s) => {
         const target =
           admin
             ? s.createdBy === 'vendor'
@@ -136,7 +140,7 @@ function useSpotlightActions(role) {
         actions.push({ title: item.label, group: 'Menu', onTrigger: () => navigate(item.to) }),
       );
     }
-    (superadmin ? [] : courses.data || []).forEach((c) =>
+    (superadmin || role === 'trainer' ? [] : courses.data || []).forEach((c) =>
       actions.push({
         title: c.title,
         description: `${c.category} · ${c.level}`,
@@ -151,18 +155,21 @@ function useSpotlightActions(role) {
 
 export default function App() {
   const role = useSelector((s) => s.session.role);
+  const accounts = useSelector((s) => s.session.accounts);
   const { pathname } = useLocation();
   // Riwayat halaman untuk tombol kembali (BackLink).
   useNavTrail();
-  // Portal peserta dipakai dua pegawai contoh: data pegawai sebelumnya tidak boleh tersisa di cache.
+  // Portal peserta dipakai dua pegawai contoh, Vendor dan Subcon beberapa akun: data sebelumnya tidak boleh tersisa di cache.
   const qc = useQueryClient();
   useEffect(() => {
     qc.resetQueries(['db']);
-  }, [role, qc]);
+  }, [role, accounts, qc]);
   const areaRole = pathname.startsWith('/vendor')
     ? 'vendor'
     : pathname.startsWith('/subcon')
       ? 'subcon'
+      : pathname.startsWith('/trainer')
+      ? 'trainer'
       : pathname.startsWith('/crpu')
       ? 'crpu'
       : pathname.startsWith('/admin')
@@ -273,6 +280,24 @@ export default function App() {
         </Route>
 
         <Route
+          path="/trainer"
+          element={
+            <RoleGate role="trainer">
+              <AdminLayout role="trainer" />
+            </RoleGate>
+          }
+        >
+          <Route index element={<TrainerHome />} />
+          <Route path="jadwal" element={<TeachingSchedule />} />
+          <Route path="kelas/:classId" element={<TrainerClassPage />} />
+          <Route path="kelas/:classId/chapter/:no" element={<TrainerChapterPage />} />
+          <Route path="ulasan" element={<TrainerReviews />} />
+          <Route path="profil" element={<MyTrainerProfile />} />
+          <Route path="tiket" element={<SubmitTicketPage />} />
+          <Route path="notifikasi" element={<NotificationPage />} />
+        </Route>
+
+        <Route
           path="/crpu"
           element={
             <RoleGate roles={['crpu', 'entitas', 'superadmin']}>
@@ -314,6 +339,7 @@ export default function App() {
           <Route path="permintaan" element={<Navigate to="/crpu/tugas?jenis=permintaan" replace />} />
           <Route path="usulan" element={<Navigate to="/crpu/tugas?jenis=permintaan" replace />} />
           <Route path="wallet" element={<WalletPage />} />
+          <Route path="tutup-buku" element={<BookClosingPage />} />
           <Route path="analytics" element={<Navigate to="/crpu" replace />} />
           <Route path="laporan" element={<ReportsPage />} />
           <Route path="unduhan" element={<Navigate to="/crpu/laporan" replace />} />

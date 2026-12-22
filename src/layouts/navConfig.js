@@ -30,6 +30,7 @@ import {
   IconPlugConnected,
   IconWorldShare,
   IconSpeakerphone,
+  IconMessageCircle,
 } from '@tabler/icons-react';
 
 // Menu sidebar per peran. Item dengan `children` menjadi grup yang bisa dibuka.
@@ -179,6 +180,13 @@ export const ADMIN_NAV = {
       perm: 'certificate',
     },
   ],
+  // Panel Trainer (catatan user 2026-12-22): hanya data trainer yang masuk.
+  trainer: [
+    { label: 'Dashboard', description: 'Jam mengajar, kelas, dan nilai', icon: IconLayoutDashboard, to: '/trainer', exact: true },
+    { label: 'Jadwal Mengajar', description: 'Kelas, materi, dan peserta Anda', icon: IconCalendarEvent, to: '/trainer/jadwal', perm: 'teach.class' },
+    { label: 'Ulasan Peserta', description: 'Nilai dan komentar tanpa nama', icon: IconMessageCircle, to: '/trainer/ulasan', perm: 'teach.review' },
+    { label: 'Profil Saya', description: 'Data diri dan keahlian', icon: IconId, to: '/trainer/profil', perm: 'teach.profile' },
+  ],
   crpu: [
     {
       label: 'Dashboard',
@@ -250,10 +258,13 @@ export const ADMIN_NAV = {
     },
     {
       label: 'Wallet',
-      description: 'Corporate, Group, Entitas, Individual',
+      description: 'Saldo, anggaran, dan tutup buku',
       icon: IconWallet,
-      to: '/crpu/wallet',
       perm: 'wallet',
+      children: [
+        { label: 'Manajemen Wallet', to: '/crpu/wallet' },
+        { label: 'Jadwal Tutup Buku', to: '/crpu/tutup-buku' },
+      ],
     },
     {
       label: 'Penandatangan',

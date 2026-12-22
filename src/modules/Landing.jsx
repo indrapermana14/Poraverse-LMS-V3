@@ -1,5 +1,5 @@
 import { Anchor, Badge, Box, Container, Group, SimpleGrid, Stack, Text, ThemeIcon, Title, UnstyledButton } from '@mantine/core';
-import { IconArrowLeft, IconArrowRight, IconBooks, IconBuildingStore, IconSchool, IconShieldCheck, IconSitemap, IconUserCheck, IconUserShield } from '@tabler/icons-react';
+import { IconArrowLeft, IconArrowRight, IconBooks, IconBuildingStore, IconPresentation, IconSchool, IconShieldCheck, IconSitemap, IconUserCheck, IconUserShield } from '@tabler/icons-react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { setRole } from '@/app/sessionSlice';
@@ -37,6 +37,12 @@ const OPTIONS = [
     icon: IconBooks,
     title: 'Subcon',
     body: 'Susun chapter, pre-test, dan post-test kelas yang ditugaskan, lalu kirim ke Vendor. Kelola trainer.',
+  },
+  {
+    role: 'trainer',
+    icon: IconPresentation,
+    title: 'Trainer',
+    body: 'Lihat jadwal mengajar, materi dan peserta kelas Anda, ulasan peserta, dan profil Anda sendiri.',
   },
   {
     role: 'atasan',

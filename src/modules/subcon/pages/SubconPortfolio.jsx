@@ -9,7 +9,7 @@ import { useCancelProposal, useDeleteSubconRequest, useSaveSubconRequest, useSub
 import { OPEN_STAGES, SUBCON_KIND } from '@/data/subconApi';
 import { CONTENT_STATUS, METHODS, PARTNER_STATUS } from '@/data/rules';
 import { MIN_REASON } from '@/data/notify';
-import { formatDate, formatDateRange, formatDateTime } from '@/data/format';
+import { formatDate, formatDateRange, formatDateTime, historyActor } from '@/data/format';
 import { CoverArt, EmptyState, PageHeader, PageLoader, SegmentTabs, StatCard, Surface } from '@/components/ui';
 
 export const EMPTY_CLASS = { className: '', description: '', info: '', goal: '', price: '', image: null };
@@ -143,7 +143,7 @@ function Requests({ list, focus, onOpen, onDelete, onCancel }) {
                 {r.history.slice(-4).map((h, i) => (
                   <Timeline.Item key={i} title={<Text size="sm" weight={600}>{h.action}</Text>}>
                     <Text size="xs" color="dimmed">
-                      {formatDateTime(h.at)} · {h.actor}
+                      {formatDateTime(h.at)} · {historyActor(h)}
                     </Text>
                     {h.note && <Text size="xs">{h.note}</Text>}
                   </Timeline.Item>
@@ -205,7 +205,7 @@ export function PortfolioView({ data, mode, tab, onTab, focus }) {
       )}
       {own && !active && (
         <Alert color="orange" radius="md" mb="md">
-          Akun Subcon Anda {PARTNER_STATUS[data.subcon.status]?.label.toLowerCase()}. Portofolio tetap bisa dilihat, tetapi belum bisa membuat pengajuan.
+          Status Subcon Anda {PARTNER_STATUS[data.subcon.status]?.label}. Portofolio tetap bisa dilihat, tetapi belum bisa membuat pengajuan.
         </Alert>
       )}
       {shownTab === 'kursus' && <Courses courses={data.courses} onAddClass={canSend ? (c) => (c.vendorId === data.subcon.vendorId ? () => start('CLASS', c.id) : null) : null} />}

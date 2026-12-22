@@ -2,8 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { showNotification } from '@mantine/notifications';
 import { useSelector } from 'react-redux';
 import * as api from './api';
+import * as partnerAccounts from './partnerAccountApi';
+import * as trainerAccounts from './trainerAccountApi';
+import * as trainerSkills from './trainerSkillApi';
 import { learner } from './learner';
-import { USERS } from './seed';
+import { activeUser } from './activeAccount';
 import { scopeFor } from './rules';
 
 // Semua data tiruan berbagi satu awalan kunci, jadi setiap perubahan cukup
@@ -12,12 +15,15 @@ const k = (...parts) => ['db', ...parts];
 
 // Cakupan data pengguna yang sedang aktif (dari pemilih peran).
 export function useScope() {
-  const role = useSelector((st) => st.session.role);
-  return scopeFor(USERS[role]);
+  return scopeFor(useCurrentUser());
+}
+// Pengguna untuk satu peran; Vendor dan Subcon memakai akun yang sedang masuk.
+export function useUserFor(role) {
+  const accounts = useSelector((st) => st.session.accounts);
+  return activeUser(role, accounts);
 }
 export function useCurrentUser() {
-  const role = useSelector((st) => st.session.role);
-  return USERS[role] || null;
+  return useUserFor(useSelector((st) => st.session.role));
 }
 
 // ---------- Bantuan: tiket, tutorial, tanya jawab ----------
@@ -371,7 +377,7 @@ export const useSavePartner = () =>
   useApiMutation(api.savePartner, { success: (_, v) => (v.id ? 'Perubahan disimpan' : `${v.kind === 'vendor' ? 'Vendor' : 'Subcon'} ditambahkan`) });
 export const useSetPartnerStatus = () =>
   useApiMutation(api.setPartnerStatus, {
-    success: (st, v) => (v.kind === 'vendor' ? `Status Vendor diubah menjadi ${{ ACTIVE: 'Aktif', FREEZE: 'Freeze', INACTIVE: 'Nonaktif' }[st]}` : v.active ? 'Diaktifkan kembali' : 'Dinonaktifkan'),
+    success: (st, v) => `Status ${v.kind === 'vendor' ? 'Vendor' : 'Subcon'} diubah menjadi ${{ ACTIVE: 'Aktif', FREEZE: 'Freeze', INACTIVE: 'Nonaktif' }[st]}`,
   });
 // Status akses Vendor untuk akun Vendor atau Subcon yang sedang login.
 export const useVendorAccess = () => {
@@ -513,6 +519,12 @@ export const useWalletAnalytics = () => {
 export const useSetLmsWalletStatus = () =>
   useApiMutation(api.setLmsWalletStatus, { success: (_, v) => (v.active ? 'Wallet diaktifkan' : 'Wallet dinonaktifkan') });
 export const useSetIndividualBalances = () => useApiMutation(api.setIndividualBalances, { success: (n) => `Saldo ${n} pegawai diperbarui` });
+// Jadwal tutup buku: tanggal tahun berjalan dan histori per tahun.
+export const useBookClosing = () => {
+  const scope = useScope();
+  return useQuery(k('bookClosing', scope.role), () => api.getBookClosing({ scope }));
+};
+export const useSaveBookClosing = () => useUserMutation(api.saveBookClosing, { success: (y) => `Jadwal tutup buku ${y} tersimpan` });
 export const useIwPolicy = () => useQuery(k('iwPolicy'), () => api.getIwPolicy());
 export const useSetIwInitialBalance = () => useApiMutation(api.setIwInitialBalance, { success: 'Nominal per orang diperbarui untuk semua pegawai' });
 export const useSimulateIwRollover = () => useApiMutation(api.simulateIwRollover, { success: (y) => `Pergantian tahun disimulasikan: periode ${y} dimulai` });
@@ -567,6 +579,50 @@ export const useUserRoleData = () => useQuery(k('userRole'), () => api.getUserRo
 export const useSaveMasterRole = () => useApiMutation(api.saveMasterRole, { success: (_, v) => (v.role.id ? 'Role disimpan' : 'Role ditambahkan') });
 export const useAssignRoles = () => useApiMutation(api.assignRoles, { success: 'Role user disimpan' });
 export const useSetUserArchived = () => useApiMutation(api.setUserArchived, { success: (_, v) => (v.archived ? 'User diarsipkan' : 'User dipulihkan') });
+// Akun Vendor dan Subcon (beberapa akun per mitra).
+export const usePartnerAccounts = (kind, id) => {
+  const scope = useScope();
+  return useQuery(k('partnerAccounts', kind, id, scope.role, scope.userId), () => partnerAccounts.getPartnerAccounts({ scope, kind, id }), { enabled: !!id, retry: false });
+};
+export const usePartnerOptions = () => useQuery(k('partnerOptions'), partnerAccounts.getPartnerOptions);
+const useAccountMutation = (fn, success) => {
+  const scope = useScope();
+  return useApiMutation((v) => fn({ scope, ...v }), { success, refetchOnError: true });
+};
+export const useInvitePartnerAccount = () => useAccountMutation(partnerAccounts.invitePartnerAccount, (_, v) => `Undangan dikirim ke ${v.email}`);
+export const useResendPartnerInvitation = () => useAccountMutation(partnerAccounts.resendPartnerInvitation, 'Undangan dikirim ulang');
+export const useCancelPartnerInvitation = () => useAccountMutation(partnerAccounts.cancelPartnerInvitation, 'Undangan dibatalkan');
+export const useSetPartnerAccountRole = () => useAccountMutation(partnerAccounts.setPartnerAccountRole, (role) => (role === 'PIC' ? 'Akun menjadi PIC utama' : 'Akun menjadi Anggota'));
+export const useSetPartnerAccountActive = () => useAccountMutation(partnerAccounts.setPartnerAccountActive, (active) => (active ? 'Akun diaktifkan kembali' : 'Akun dinonaktifkan'));
+export const useLinkPartnerAccount = () => useAccountMutation(partnerAccounts.linkPartnerAccount, 'Akun terhubung dan bisa dipakai masuk');
+// Akun trainer eksternal dan Panel Trainer.
+export const useTrainerAccount = (trainerId) => {
+  const scope = useScope();
+  return useQuery(k('trainerAccount', trainerId, scope.role), () => trainerAccounts.getTrainerAccount({ scope, trainerId }), { enabled: !!trainerId, retry: false });
+};
+export const useInviteTrainer = () => useAccountMutation(trainerAccounts.inviteTrainer, (email) => `Undangan dikirim ke ${email}`);
+export const useResendTrainerInvitation = () => useAccountMutation(trainerAccounts.resendTrainerInvitation, (email) => `Undangan dikirim ulang ke ${email}`);
+export const useCancelTrainerInvitation = () => useAccountMutation(trainerAccounts.cancelTrainerInvitation, 'Undangan dibatalkan');
+export const useMyReviews = () => {
+  const scope = useScope();
+  return useQuery(k('trainerReviews', scope.trainerId), () => trainerAccounts.getMyReviews({ scope }), { enabled: !!scope.trainerId });
+};
+export const useMyTeachingAnalytics = () => {
+  const scope = useScope();
+  return useQuery(k('trainerAnalytics', scope.trainerId), () => trainerAccounts.getMyTeachingAnalytics({ scope }), { enabled: !!scope.trainerId });
+};
+export const useUpdateMyTrainerProfile = () => {
+  const scope = useScope();
+  return useApiMutation((v) => trainerAccounts.updateMyTrainerProfile({ scope, ...v }), { success: 'Profil disimpan' });
+};
+// Perubahan keahlian oleh trainer, diputuskan Admin Corpu Pusat (trainerSkillApi.js).
+export const useRequestSkillChange = () => useAccountMutation(trainerSkills.requestSkillChange, 'Perubahan keahlian dikirim ke Admin Corpu Pusat');
+export const useCancelSkillChange = () => useAccountMutation(trainerSkills.cancelSkillChange, 'Pengajuan dibatalkan');
+export const useDecideSkillChange = () => useAccountMutation(trainerSkills.decideSkillChange, (ok) => (ok ? 'Perubahan keahlian disetujui. Trainer sudah diberi tahu.' : 'Perubahan keahlian ditolak. Trainer sudah diberi tahu beserta alasannya.'));
+export const useSkillRequests = () => {
+  const scope = useScope();
+  return useQuery(k('skillRequests', scope.role), () => trainerSkills.getSkillRequests({ scope }));
+};
 export const useInviteUser = () => useApiMutation(api.inviteUser, { success: 'Undangan dikirim' });
 export const useResendInvitation = () => useApiMutation(api.resendInvitation, { success: 'Undangan dikirim ulang' });
 export const useDecideSignup = () => useApiMutation(api.decideSignup, { success: (_, v) => (v.approve ? 'Pendaftaran disetujui, email aktivasi dikirim' : 'Pendaftaran ditolak') });

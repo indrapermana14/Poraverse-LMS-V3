@@ -1,50 +1,43 @@
-import { ActionIcon, Box, Button, Group, NumberInput, Progress, Select, Stack, Text } from '@mantine/core';
+import { ActionIcon, Badge, Box, Button, Group, Select, SimpleGrid, Stack, Text } from '@mantine/core';
 import { IconPlus, IconTrash } from '@tabler/icons-react';
 import { SKILL_CATALOG } from '@/data/seedExtra';
+import { MIN_SKILLS } from '@/data/trainerSkills';
+import { formatMinutes } from '@/data/format';
 
-export const MIN_SKILLS = 3;
-export const blankSkills = () => Array.from({ length: MIN_SKILLS }, () => ({ category: '', rate: 7 }));
+export const blankSkills = () => Array.from({ length: MIN_SKILLS }, () => ({ category: '' }));
+export const skillTime = (minutes) => (minutes ? formatMinutes(minutes) : '0 jam');
 
-export function skillError(skills = []) {
-  const list = skills.filter((s) => s.category);
-  if (list.length < MIN_SKILLS) return `Isi minimal ${MIN_SKILLS} kategori keahlian`;
-  if (new Set(list.map((s) => s.category)).size !== list.length) return 'Kategori keahlian tidak boleh sama';
-  if (list.some((s) => !(s.rate >= 1 && s.rate <= 10))) return 'Nilai keahlian harus 1 sampai 10';
-  return null;
-}
-
-// Katalog keahlian trainer dengan nilai kemahiran 1–10 (minimal 3 kategori).
+// Daftar keahlian trainer (minimal 3). Lama mengajar tidak diisi, dihitung dari kelas di LMS.
 export function SkillEditor({ value = [], onChange, error }) {
   const used = value.map((s) => s.category).filter(Boolean);
-  const set = (i, patch) => onChange(value.map((s, j) => (j === i ? { ...s, ...patch } : s)));
+  const set = (i, category) => onChange(value.map((s, j) => (j === i ? { category } : s)));
   return (
     <Box>
       <Text size="sm" weight={500}>
-        Keahlian dan nilai kemahiran (1–10) <span style={{ color: '#fa5252' }}>*</span>
+        Keahlian <span style={{ color: '#fa5252' }}>*</span>
       </Text>
       <Text size="xs" color="dimmed" mb={6}>
-        Minimal {MIN_SKILLS} kategori. Nilai dipakai untuk mencocokkan trainer saat memilih trainer kelas.
+        Minimal {MIN_SKILLS}. Pilih dari daftar atau ketik keahlian baru. Lama mengajar tidak perlu diisi, dihitung otomatis dari kelas yang sudah selesai di LMS.
       </Text>
       <Stack spacing={6}>
         {value.map((s, i) => (
           <Group key={i} spacing="xs" noWrap align="center">
             <Select
-              placeholder="Pilih atau ketik kategori"
+              aria-label={`Keahlian ${i + 1}`}
+              placeholder="Pilih atau ketik keahlian"
               data={[...new Set([...SKILL_CATALOG, ...used])].map((c) => ({ value: c, label: c, disabled: used.includes(c) && c !== s.category }))}
               value={s.category || null}
-              onChange={(v) => set(i, { category: v || '' })}
+              onChange={(v) => set(i, v || '')}
               searchable
               creatable
               getCreateLabel={(q) => `+ Tambah "${q}"`}
               onCreate={(q) => {
-                set(i, { category: q });
-                return q;
+                set(i, q.trim());
+                return q.trim();
               }}
               withinPortal
               sx={{ flex: 1, flexGrow: '1 !important' }}
             />
-            <NumberInput value={s.rate} min={1} max={10} onChange={(v) => set(i, { rate: v ?? 1 })} sx={{ width: 76 }} aria-label="Nilai kemahiran" />
-            <Progress value={(s.rate || 0) * 10} sx={{ width: 80 }} color={s.rate >= 8 ? 'teal' : s.rate >= 5 ? 'pelindo' : 'orange'} />
             <ActionIcon variant="subtle" color="red" disabled={value.length <= MIN_SKILLS} onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label="Hapus keahlian">
               <IconTrash size={16} />
             </ActionIcon>
@@ -52,7 +45,7 @@ export function SkillEditor({ value = [], onChange, error }) {
         ))}
       </Stack>
       <Group position="apart" mt={6}>
-        <Button size="xs" variant="subtle" leftIcon={<IconPlus size={14} />} onClick={() => onChange([...value, { category: '', rate: 7 }])}>
+        <Button size="xs" variant="subtle" leftIcon={<IconPlus size={14} />} onClick={() => onChange([...value, { category: '' }])}>
           Tambah keahlian lainnya
         </Button>
         {error && (
@@ -65,23 +58,45 @@ export function SkillEditor({ value = [], onChange, error }) {
   );
 }
 
-// Tampilan baca-saja untuk profil.
-export function SkillBars({ skills = [] }) {
+function DiffList({ title, rows, mark, color, label }) {
   return (
-    <Stack spacing="sm">
-      {[...skills]
-        .sort((a, b) => b.rate - a.rate)
-        .map((s) => (
-          <Box key={s.category}>
-            <Group position="apart" mb={4}>
-              <Text size="sm">{s.category}</Text>
-              <Text size="sm" weight={700}>
-                {s.rate}/10
+    <Box>
+      <Text size="xs" color="dimmed" mb={6}>
+        {title}
+      </Text>
+      <Stack spacing={6}>
+        {rows.map((s) => {
+          const on = mark(s.category);
+          return (
+            <Box key={s.category}>
+              <Group spacing={6} sx={{ rowGap: 2 }}>
+                <Text size="sm" weight={on ? 600 : 400}>
+                  {s.category}
+                </Text>
+                {on && (
+                  <Badge size="xs" color={color} variant="light" sx={{ textTransform: 'none' }}>
+                    {label}
+                  </Badge>
+                )}
+              </Group>
+              <Text size="xs" color="dimmed">
+                {skillTime(s.minutes)} mengajar
               </Text>
-            </Group>
-            <Progress value={s.rate * 10} size="lg" radius="xl" color={s.rate >= 8 ? 'teal' : s.rate >= 5 ? 'pelindo' : 'orange'} />
-          </Box>
-        ))}
-    </Stack>
+            </Box>
+          );
+        })}
+      </Stack>
+    </Box>
+  );
+}
+
+// Perbandingan keahlian sekarang dan yang diajukan, untuk trainer dan Admin Corpu Pusat.
+export function SkillDiff({ before, after }) {
+  const has = (list, c) => list.some((s) => s.category === c);
+  return (
+    <SimpleGrid cols={2} spacing="lg" breakpoints={[{ maxWidth: 'xs', cols: 1 }]}>
+      <DiffList title="Sekarang" rows={before} mark={(c) => !has(after, c)} color="red" label="Dihapus" />
+      <DiffList title="Diajukan" rows={after} mark={(c) => !has(before, c)} color="teal" label="Baru" />
+    </SimpleGrid>
   );
 }

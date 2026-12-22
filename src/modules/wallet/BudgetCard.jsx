@@ -8,7 +8,7 @@
 import { useMemo, useState } from 'react';
 import { Badge, Box, Button, Divider, Drawer, Group, Modal, NumberInput, ScrollArea, SegmentedControl, Select, SimpleGrid, Stack, Table, Text, Tooltip } from '@mantine/core';
 import { IconAdjustments } from '@tabler/icons-react';
-import { useSaveWalletBudget, useWalletBudget } from '@/data/hooks';
+import { useBookClosing, useSaveWalletBudget, useWalletBudget } from '@/data/hooks';
 import { draftBudget, evenSplit, pctText } from '@/data/walletBudget';
 import { formatDate, rupiahPlain } from '@/data/format';
 import { entityName } from '@/data/rules';
@@ -349,6 +349,8 @@ function EntitySummary({ b, scope, onOpen }) {
 export default function BudgetCard({ scope, onOpen }) {
   const { data: b } = useWalletBudget();
   const [open, setOpen] = useState(false);
+  const closing = useBookClosing().data?.now;
+  const shut = ['IW', 'CW', 'GW'].some((k) => closing?.[k].closed);
   if (!b) return null;
   if (b.scoped) return <EntitySummary b={b} scope={scope} onOpen={onOpen} />;
   const parts = [
@@ -376,7 +378,7 @@ export default function BudgetCard({ scope, onOpen }) {
           </Text>
         </Box>
         {b.canEdit && (
-          <Button leftIcon={<IconAdjustments size={16} />} onClick={() => setOpen(true)}>
+          <Button leftIcon={<IconAdjustments size={16} />} disabled={shut} onClick={() => setOpen(true)}>
             Setel anggaran
           </Button>
         )}

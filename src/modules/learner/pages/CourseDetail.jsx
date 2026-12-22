@@ -53,6 +53,7 @@ import { QubisaTag } from '@/modules/qubisa/QubisaBits';
 import CancelEnrollment from '../components/CancelEnrollment';
 import BackLink from '@/components/BackLink';
 import { cancelNote } from '@/data/enrollCancelApi';
+import { closingText } from '@/data/bookClosing';
 
 const CHAPTER_ICON = { video: IconPlayerPlay, artikel: IconArticle, dokumen: IconFileText };
 
@@ -120,6 +121,8 @@ function EnrollPanel({ course, cls, existing }) {
   const enrolledCount = Number(cls.seatsTaken) || 0;
   const companyPaid = ['CW', 'GW', 'EW'].includes(cls.paymentMethod);
   const paid = cls.price > 0 && !companyPaid;
+  // Tutup buku: kelas berbayar tidak bisa didaftari lagi tahun ini; kelas gratis tetap terbuka.
+  const shut = paid || companyPaid ? closingText(wallets.data?.policy?.closing, paid ? ['PURCHASE', 'IW'] : ['PURCHASE'], 'pendaftaran kelas berbayar') : null;
   const w = wallets.data?.wallets || {};
   const balance = w[payWith]?.balance ?? 0;
   const enough = !paid || balance >= cls.price;
@@ -216,7 +219,7 @@ function EnrollPanel({ course, cls, existing }) {
         </Stack>
       ) : (
         <>
-          {paid && sale === 'OPEN' && (
+          {paid && sale === 'OPEN' && !shut && (
             <Box mt="md">
               <SectionLabel>Bayar dengan</SectionLabel>
               <Stack spacing={8}>
@@ -300,6 +303,11 @@ function EnrollPanel({ course, cls, existing }) {
             </Stack>
           </Box>
 
+          {shut && !outside && !closed && (
+            <Alert color="orange" mt="md" radius="md" p="sm" title="Pendaftaran ditutup, tutup buku">
+              <Text size="xs">{shut} Kursus gratis tetap bisa diikuti.</Text>
+            </Alert>
+          )}
           {sale === 'CANCELLED' && (
             <Alert color="gray" mt="md" radius="md" p="sm" icon={<IconInfoCircle size={18} />}>
               <Text size="xs">
@@ -330,11 +338,11 @@ function EnrollPanel({ course, cls, existing }) {
             size="md"
             fullWidth
             mt="lg"
-            disabled={outside || closed || full || !enough || !!cls.entityOnly}
+            disabled={outside || closed || !!shut || full || !enough || !!cls.entityOnly}
             loading={enroll.isLoading}
             onClick={paid ? () => setConfirmOpen(true) : doEnroll}
           >
-            {outside ? 'Khusus peserta penugasan' : sale === 'CANCELLED' ? 'Kelas dibatalkan' : closed ? 'Pendaftaran ditutup' : cls.entityOnly ? 'Khusus pegawai entitas lain' : full ? 'Kuota penuh' : needsEnrollApproval(cls.paymentMethod) ? 'Ajukan pendaftaran' : approvalEditable(cls) && cls.needApproval ? (paid ? 'Ajukan dan bayar' : 'Ajukan pendaftaran') : paid ? 'Daftar dan bayar' : 'Daftar gratis'}
+            {outside ? 'Khusus peserta penugasan' : sale === 'CANCELLED' ? 'Kelas dibatalkan' : closed || shut ? 'Pendaftaran ditutup' : cls.entityOnly ? 'Khusus pegawai entitas lain' : full ? 'Kuota penuh' : needsEnrollApproval(cls.paymentMethod) ? 'Ajukan pendaftaran' : approvalEditable(cls) && cls.needApproval ? (paid ? 'Ajukan dan bayar' : 'Ajukan pendaftaran') : paid ? 'Daftar dan bayar' : 'Daftar gratis'}
           </Button>
           {needsEnrollApproval(cls.paymentMethod) && !outside && !closed && (
             <Text size="xs" color="dimmed" mt={6}>

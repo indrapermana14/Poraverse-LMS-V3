@@ -9,6 +9,7 @@ import { loadDb, mutate, uid } from './db';
 import { PEOPLE, USERS, WALLET_ROLE_TEXT } from './seed';
 import { RESPONDENT_DIRECTORY, WALLET_TX_TYPES, WALLET_TYPES } from './seedExtra';
 import { CERT_TYPES, METHODS, entityName, inScope, isPusatRole } from './rules';
+import { classPayBlock, closingBlock } from './bookClosing';
 import { HO_GROUPS } from './classOptions';
 import { iwPolicyView } from './iwPolicy';
 import {
@@ -48,7 +49,7 @@ function fail(message) {
   throw err;
 }
 const isAdmin = (scope) => scope?.kind === 'admin';
-const actorName = (scope) => (scope?.kind === 'vendor' ? USERS.vendor?.name : USERS[scope?.role]?.name) || 'Admin Corpu';
+const actorName = (scope) => scope?.userName || USERS[scope?.role]?.name || 'Admin Corpu';
 // Wallet tidak menampilkan nama orang (catatan user 2026-11-18): pelaku = peran + entitas.
 export const ADMIN_TITLE = { superadmin: 'Superadmin', crpu: 'Admin Corpu Pusat', entitas: 'Admin Corpu Entitas' };
 export const walletActor = (scope) => `${ADMIN_TITLE[scope?.role] || 'Admin Corpu'} · ${entityName(scope?.entityId || 'e0')}`;
@@ -220,6 +221,12 @@ const needUnallocated = (db, amount) => {
 // entitas menambah saldonya kapan saja, tercatat sebagai saldo masuk.
 const needFree = (db, w, amount) => (w.type === 'EW' ? null : needUnallocated(db, amount));
 
+// Tutup buku: saldo terkunci setelah tanggalnya lewat (bookClosing.js).
+const needOpen = (db, keys, what) => {
+  const block = closingBlock(db, keys, what);
+  if (block) fail(block);
+};
+
 export async function createLmsWallet({ scope, wallet }) {
   await wait();
   if (!isAdmin(scope)) fail('Hanya Admin Corpu yang bisa membuat wallet.');
@@ -238,7 +245,10 @@ export async function createLmsWallet({ scope, wallet }) {
     // Nama dibuat sistem dan tiap pemilik hanya punya satu wallet (catatan user 2026-12-15).
     const name = defaultWalletName(wallet.type, entityId, owner);
     if (db.lmsWallets.some((w) => w.name === name)) fail(`${name} sudah ada. Tiap pemilik hanya punya satu wallet.`);
-    if (initial > 0) needFree(db, { type: wallet.type, entityId }, initial);
+    if (initial > 0) {
+      needOpen(db, [wallet.type], 'saldo awal');
+      needFree(db, { type: wallet.type, entityId }, initial);
+    }
     const at = now();
     const w = {
       id: uid('wl'),
@@ -271,6 +281,7 @@ export async function updateLmsWallet({ scope, id, wallet }) {
     // Entitas Wallet memakai anggaran entitas, jadi tidak bisa bertukar jenis dengan Corporate/Group Wallet.
     if (wallet.type !== w.type && (w.type === 'EW' || wallet.type === 'EW')) fail('Entitas Wallet tidak bisa diubah menjadi jenis lain, begitu juga sebaliknya.');
     if (wallet.type !== w.type && w.transactions.some((t) => t.type === 'DEBIT')) fail('Jenis wallet tidak bisa diubah karena sudah dipakai membayar kelas.');
+    if (wallet.type !== w.type) needOpen(db, [w.type, wallet.type], 'jenis wallet');
     const ew = w.type === 'EW';
     // Nama mengikuti jenis dan pemiliknya; tiap pemilik hanya punya satu wallet.
     const sameOwner = wallet.type === w.type && (ew || wallet.ownerGroup === w.ownerGroup);
@@ -312,6 +323,7 @@ export async function adjustLmsWalletBalance({ scope, id, mode, amount, toId, no
     const w = (db.lmsWallets || []).find((x) => x.id === id);
     if (!w) fail('Wallet tidak ditemukan.');
     if (!canManageWallet(scope, w)) fail(manageError(w));
+    needOpen(db, [w.type], 'saldonya');
     const year = budgetYear(db);
     const at = now();
     const tx = (wallet, type, extra = {}) => {
@@ -338,6 +350,7 @@ export async function adjustLmsWalletBalance({ scope, id, mode, amount, toId, no
     const to = (db.lmsWallets || []).find((x) => x.id === toId);
     if (!to || to.id === w.id) fail('Pilih wallet tujuan.');
     if (to.status !== 'ACTIVE') fail('Wallet tujuan nonaktif.');
+    needOpen(db, [to.type], 'saldo wallet tujuan');
     // Pindahan tidak boleh menyeberang anggaran: Pusat (Corporate/Group) atau satu entitas.
     if (w.type === 'EW' ? to.type !== 'EW' || to.entityId !== w.entityId : to.type === 'EW') fail(w.type === 'EW' ? 'Saldo Entitas Wallet hanya bisa dipindahkan ke Entitas Wallet lain milik entitas yang sama.' : 'Saldo Corporate dan Group Wallet tidak bisa dipindahkan ke Entitas Wallet.');
     tx(w, 'TRANSFER_OUT', { note: `Ke ${to.name} · ${note.trim()}` });
@@ -372,6 +385,7 @@ export async function setIndividualBalances({ scope, userIds, balance, note, ext
   if (balance === '' || balance === null || !(Number(balance) >= 0)) fail('Isi saldo baru.');
   if (String(note || '').trim().length < 5) fail('Isi alasan perubahan saldo (minimal 5 huruf).');
   return mutate((db) => {
+    needOpen(db, ['IW'], 'saldo pegawai');
     db.wallets = db.wallets || {};
     db.walletTx = db.walletTx || [];
     const diffs = userIds.map((id) => [id, Number(balance) - (db.wallets[id]?.personal?.balance || 0)]);
@@ -405,6 +419,7 @@ export async function setIwInitialBalance({ scope, amount, note }) {
   if (amount === '' || amount === null || !(Number(amount) >= 0)) fail('Isi nominal per orang.');
   if (String(note || '').trim().length < 5) fail('Isi alasan perubahan (minimal 5 huruf).');
   return mutate((db) => {
+    needOpen(db, ['IW'], 'nominal per orang');
     const b = budgetSummary(db);
     const delta = Number(amount) - db.iwPolicy.initialBalance;
     if (!delta) fail('Nominal per orang tidak berubah.');
@@ -443,6 +458,7 @@ export async function saveWalletBudget({ scope, input }) {
   await wait();
   needPusat(scope, 'Menyetel anggaran');
   return mutate((db) => {
+    needOpen(db, ['IW', 'CW', 'GW'], 'penyetelan anggaran');
     const res = applyBudgetInput(db, input, { at: now(), actor: walletActor(scope) });
     res.changed.forEach((c) => notify(db, { category: 'WALLET', to: `admin:${c.entityId}`, title: c.delta > 0 ? `Jatah anggaran ${res.year} ditambahkan` : `Jatah anggaran ${res.year} dikurangi`, subject: `${c.name} · ${rpText(Math.abs(c.delta))}`, from: walletActor(scope), link: '/crpu/wallet' }));
     return res;
@@ -482,6 +498,8 @@ export function chargeClassWallet(db, cls, courseTitle, actor) {
   if (!w) fail(`Pilih wallet pembayar untuk kelas ${cls.name || ''}.`.replace(' .', '.'));
   if (w.status !== 'ACTIVE') fail(`Wallet "${w.name}" nonaktif.`);
   if (w.type !== cls.paymentMethod) fail(`Wallet "${w.name}" bukan ${WALLET_TYPES[cls.paymentMethod].label}.`);
+  const shut = classPayBlock(db, cls);
+  if (shut) fail(shut);
   const amount = Number(cls.priceVendor) || 0;
   if (amount > walletAvailable(w)) fail(`Saldo tersedia "${w.name}" tidak cukup untuk Harga Vendor kelas ${cls.name} (kurang Rp ${(amount - walletAvailable(w)).toLocaleString('id-ID')}).`);
   if (!amount) {

@@ -124,7 +124,7 @@ export function buildCertTemplates() {
     template('tpl4', { title: 'Webinar Corpu', desc: 'Sertifikat webinar dan sharing session.', category: 'kehadiran', theme: 3, validity: { lifetime: true, value: 0, unit: 'YEAR' } }),
     template('tpl5', { title: 'Pelatihan Lama 2024', desc: 'Desain lama, tidak dipakai lagi.', category: 'kehadiran', theme: 0, status: 'INACTIVE', updatedAt: '2024-12-02T10:00:00' }),
     template('tpl5-lulus', { title: 'Pelatihan Lama 2024 (Kelulusan)', desc: 'Desain lama, tidak dipakai lagi.', category: 'kelulusan', theme: 0, status: 'INACTIVE', updatedAt: '2024-12-02T10:00:00' }),
-    template('tpl6', { title: 'Kelulusan PT Mitra Latih Nusantara', desc: 'Template milik Vendor untuk kelas yang diselenggarakan Vendor.', category: 'kelulusan', theme: 2, ownerType: 'vendor', ownerVendorId: 'v1', entityId: 'e1', signerPresetId: 'sg4', updatedBy: 'Vendor', designTitle: 'SERTIFIKAT KELULUSAN' }),
+    template('tpl6', { title: 'Kelulusan PMLI', desc: 'Template milik Vendor untuk kelas yang diselenggarakan Vendor.', category: 'kelulusan', theme: 2, ownerType: 'vendor', ownerVendorId: 'v1', entityId: 'e1', signerPresetId: 'sg4', updatedBy: 'Vendor', designTitle: 'SERTIFIKAT KELULUSAN' }),
   ];
 }
 
@@ -179,7 +179,8 @@ export const SYNC_POOL = [
   { ownerId: 'u-peserta', name: 'Dewi Anggraini', nipp: '118734', entityId: 'e0', title: 'Keselamatan Kerja di Ketinggian', className: 'Angkatan 3', kind: 'Uji kompetensi', source: 'SAP', issuedAt: '2025-09-09', expiresAt: '2029-09-09', issuer: 'BNSP' },
 ];
 
-// ---------- Keahlian trainer (skala 1–10) ----------
+// ---------- Keahlian trainer ----------
+// Angka di contoh lama hanya dipakai untuk mengurutkan keahlian utama, lalu dihapus (trainerSkills.js).
 
 export const SKILL_CATALOG = [
   'Keselamatan dan Kesehatan Kerja',
@@ -258,7 +259,7 @@ export const RESPONDENT_DIRECTORY = [
   { id: 'd3', name: 'Yusuf Rahman', nipp: '109921', entityId: 'e4', org: 'Regional 4 Makassar', role: 'peserta' },
   { id: 'd4', name: 'Sinta Maharani', nipp: '111508', entityId: 'e0', org: 'Kantor Pusat', role: 'peserta' },
   { id: 'u-atasan', name: 'Bambang Sudarsono', nipp: '104410', entityId: 'e0', org: 'Kantor Pusat', role: 'peserta' },
-  { id: 'u-vendor', name: 'Rina Kartika (PT Mitra Latih Nusantara)', nipp: 'V-0142', entityId: 'e1', org: '-', role: 'vendor' },
+  { id: 'u-vendor', name: 'Rina Kartika (PMLI)', nipp: 'V-0142', entityId: 'e1', org: '-', role: 'vendor' },
   { id: 'u-subcon', name: 'Hendra Wijaya (CV Mitra Materi Edukasi)', nipp: 'S-0031', entityId: 'e1', org: '-', role: 'subcon' },
 ];
 

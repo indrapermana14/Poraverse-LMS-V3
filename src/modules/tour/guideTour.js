@@ -6,7 +6,7 @@ import { scopeFor, inScope } from '@/data/rules';
 import { GUIDE_TOURS, TOURS_BY_ROLE } from './tours';
 
 // Halaman yang boleh dibuka tiap peran; langkah di luar area ini dilewati.
-const AREAS = { vendor: ['/vendor'], subcon: ['/subcon'], crpu: ['/crpu'], entitas: ['/crpu'], superadmin: ['/crpu', '/admin'], peserta: ['/belajar'], atasan: ['/belajar', '/tim'] };
+const AREAS = { vendor: ['/vendor'], subcon: ['/subcon'], trainer: ['/trainer'], crpu: ['/crpu'], entitas: ['/crpu'], superadmin: ['/crpu', '/admin'], peserta: ['/belajar'], atasan: ['/belajar', '/tim'] };
 const inArea = (role, path) => (AREAS[role] || []).some((a) => path === a || [`${a}/`, `${a}?`, `${a}#`].some((x) => path.startsWith(x)));
 
 // Contoh kursus di artikel bisa di luar cakupan admin yang membaca; pakai kursusnya sendiri.

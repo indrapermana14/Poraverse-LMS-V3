@@ -1,11 +1,11 @@
 import { richPlain } from '@/data/richText';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActionIcon, Avatar, Badge, Box, Button, Chip, Group, Modal, SegmentedControl, Pagination, Paper, Progress, SimpleGrid, Stack, Table, Tabs, Text, Textarea, ThemeIcon, UnstyledButton } from '@mantine/core';
 import { IconArrowLeft, IconBell, IconBook, IconCheck, IconChevronRight, IconClock, IconDownload, IconSend, IconStarFilled, IconUser, IconX } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { Crumbs } from '../components/TrainerBits';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { useRemindParticipant, useTrainerClass } from '@/data/hooks';
+import { useRemindParticipant, useScope, useTrainerClass } from '@/data/hooks';
 import { CHAPTER_TYPES } from '@/data/rules';
 import { formatDate, formatDateRange, formatDateTime, formatMinutes, initials } from '@/data/format';
 import { downloadExcel } from '@/components/download';
@@ -26,25 +26,37 @@ const STEPS = ['PENDING_APPROVAL', 'NOT_STARTED', 'ONGOING', 'COMPLETED'];
 const stepOf = (p) => (p.status === 'ONGOING' && !p.progress ? 'NOT_STARTED' : p.status);
 const hms = (min) => `${String(Math.floor((Number(min) || 0) / 60)).padStart(2, '0')}:${String((Number(min) || 0) % 60).padStart(2, '0')}:00`;
 const PER_PAGE = 10;
+// Tab yang bisa dituju lewat tautan (notifikasi forum, daftar peserta di Dashboard trainer).
+const LINK_TABS = { '?tab=forum': 'forum', '?tab=peserta': 'peserta' };
 
 // Detail kelas yang diajar trainer: silabus, peserta dan progres, evaluasi.
 export default function TrainerClassPage() {
-  const { id, classId } = useParams();
+  const { id: paramId, classId } = useParams();
+  const scope = useScope();
+  // Panel Trainer: kelasnya sendiri, hanya melihat, tanpa data yang bukan urusannya.
+  const self = scope.kind === 'trainer';
+  const id = self ? scope.trainerId : paramId;
   const navigate = useNavigate();
   const root = `/${useLocation().pathname.split('/')[1]}`;
   const { data, isLoading, error } = useTrainerClass(id, classId);
-  const [tab, setTab] = useState('silabus');
+  // Notifikasi balasan forum membuka tab Forum lewat ?tab=forum.
+  const { search } = useLocation();
+  const [tab, setTab] = useState(LINK_TABS[search] || 'silabus');
+  useEffect(() => {
+    if (LINK_TABS[search]) setTab(LINK_TABS[search]);
+  }, [search]);
   const [attDirty, setAttDirty] = useState(false); // absensi belum disimpan
   const [level, setLevel] = useState('1');
   const [entity, setEntity] = useState('all');
   const [person, setPerson] = useState(null);
   const [page, setPage] = useState(1);
-  const back = () => navigate(`${root}/trainer/${id}`);
+  const base = self ? `/trainer/kelas/${classId}` : `${root}/trainer/${id}/kelas/${classId}`;
+  const back = () => navigate(self ? '/trainer/jadwal' : `${root}/trainer/${id}`);
   if (isLoading) return <PageLoader />;
   if (error || !data) {
     return (
       <Surface>
-        <EmptyState title="Kelas tidak ditemukan" body={error?.userMessage} action={<Button onClick={back}>Kembali ke profil trainer</Button>} />
+        <EmptyState title="Kelas tidak ditemukan" body={error?.userMessage} action={<Button onClick={back}>{self ? 'Kembali ke Jadwal Mengajar' : 'Kembali ke profil trainer'}</Button>} />
       </Surface>
     );
   }
@@ -65,12 +77,16 @@ export default function TrainerClassPage() {
     <>
       <Group spacing={8} mb="md" noWrap sx={{ overflow: 'hidden' }}>
         <Button variant="subtle" color="dark" leftIcon={<IconArrowLeft size={16} />} px={0} onClick={back} sx={{ flexShrink: 0 }}>
-          Kembali ke Profil Trainer
+          {self ? 'Kembali ke Jadwal Mengajar' : 'Kembali ke Profil Trainer'}
         </Button>
-        <Text color="dimmed">|</Text>
-        <Box sx={{ minWidth: 0, '@media (max-width: 768px)': { display: 'none' } }}>
-          <Crumbs items={[['LMS', null], ['Trainer', `${root}/trainer`], ['Trainer Profile', `${root}/trainer/${id}`], ['Detail Kursus', null]]} />
-        </Box>
+        {!self && (
+          <>
+            <Text color="dimmed">|</Text>
+            <Box sx={{ minWidth: 0, '@media (max-width: 768px)': { display: 'none' } }}>
+              <Crumbs items={[['LMS', null], ['Trainer', `${root}/trainer`], ['Trainer Profile', `${root}/trainer/${id}`], ['Detail Kursus', null]]} />
+            </Box>
+          </>
+        )}
       </Group>
       <Surface mb="lg">
         <Group position="apart" align="flex-start">
@@ -115,7 +131,7 @@ export default function TrainerClassPage() {
           color="gray"
         />
         <StatCard label="List Peserta Terdaftar" value={`${participants.length} Orang`} foot={`Dari ${entities.length} entitas`} color="teal" />
-        <StatCard label="Rating Kursus" value={data.rating != null ? `${data.rating} / 5.0` : '-'} foot={data.ratingCount ? `Tingkat kepuasan ${Math.round((participants.filter((p) => p.rating >= 4).length / data.ratingCount) * 100)}%` : 'Belum ada evaluasi'} color="yellow" />
+        <StatCard label="Rating Kursus" value={data.rating != null ? `${data.rating} / 5.0` : '-'} foot={data.ratingCount ? `Tingkat kepuasan ${Math.round((data.satisfied / data.ratingCount) * 100)}%` : 'Belum ada evaluasi'} color="yellow" />
       </SimpleGrid>
 
       {/* Tab baru cukup ditambah di daftar ini dan diberi blok `tab === '...'` di bawah. */}
@@ -123,8 +139,8 @@ export default function TrainerClassPage() {
         <Tabs.List>
           <Tabs.Tab value="silabus">Chapter & Silabus Materi ({chapters.length})</Tabs.Tab>
           <Tabs.Tab value="peserta">List Peserta & Progress ({participants.length})</Tabs.Tab>
-          <Tabs.Tab value="absensi">Absensi</Tabs.Tab>
-          <Tabs.Tab value="kelola">Kelola Peserta</Tabs.Tab>
+          {!self && <Tabs.Tab value="absensi">Absensi</Tabs.Tab>}
+          {!self && <Tabs.Tab value="kelola">Kelola Peserta</Tabs.Tab>}
           <Tabs.Tab value="evaluasi">Evaluasi & Ulasan Rating</Tabs.Tab>
           <Tabs.Tab value="forum">Forum</Tabs.Tab>
         </Tabs.List>
@@ -162,7 +178,7 @@ export default function TrainerClassPage() {
               {chapters.map((c, i) => (
                 <UnstyledButton
                   key={c.id}
-                  onClick={() => navigate(`${root}/trainer/${id}/kelas/${classId}/chapter/${i + 1}`)}
+                  onClick={() => navigate(`${base}/chapter/${i + 1}`)}
                   sx={{ border: '1px solid #E4E8EE', borderRadius: 14, padding: 14, '&:hover': { borderColor: '#A8CDEC', background: '#FAFCFF' } }}
                 >
                   <Group position="apart" noWrap>
@@ -219,9 +235,11 @@ export default function TrainerClassPage() {
                 </Chip>
               ))}
             </Chip.Group>
-            <Button size="xs" variant="default" leftIcon={<IconDownload size={14} />} onClick={exportXls} disabled={!shown.length}>
-              Export Excel
-            </Button>
+            {!self && (
+              <Button size="xs" variant="default" leftIcon={<IconDownload size={14} />} onClick={exportXls} disabled={!shown.length}>
+                Export Excel
+              </Button>
+            )}
           </Group>
           {shown.length === 0 ? (
             <EmptyState title="Belum ada peserta" />
@@ -367,11 +385,11 @@ export default function TrainerClassPage() {
                     <Paper key={i} p="sm" sx={{ border: '1px solid #E4E8EE', borderRadius: 10 }}>
                       <Group position="apart" mb={4}>
                         <Text size="sm" weight={600}>
-                          {r.name}
+                          {r.name || 'Peserta'}
                           {r.entity ? ` (${r.entity})` : ''}
                         </Text>
                         <Text size="xs" color="dimmed">
-                          {r.rating ? `${r.rating} ★` : ''} {r.at ? `· ${formatDate(r.at)}` : ''}
+                          {r.rating ? `${r.rating} ★` : ''} {r.at ? `· ${formatDate(r.at)}` : r.month ? `· ${dayjs(`${r.month}-01`).locale('id').format('MMMM YYYY')}` : ''}
                         </Text>
                       </Group>
                       <Text size="sm" italic>
@@ -387,7 +405,7 @@ export default function TrainerClassPage() {
         </>
       )}
 
-      <ParticipantModal person={person && participants.find((x) => x.id === person.id)} chapters={chapters} data={data} trainerId={id} onClose={() => setPerson(null)} />
+      <ParticipantModal person={person && participants.find((x) => x.id === person.id)} chapters={chapters} data={data} trainerId={id} self={self} onClose={() => setPerson(null)} />
     </>
   );
 }
@@ -407,7 +425,7 @@ function StepDot({ done, current }) {
   );
 }
 
-function ParticipantModal({ person: p, chapters, data, trainerId, onClose }) {
+function ParticipantModal({ person: p, chapters, data, trainerId, self, onClose }) {
   const remind = useRemindParticipant();
   const [msg, setMsg] = useState('');
   const [composing, setComposing] = useState(false);
@@ -448,7 +466,7 @@ function ParticipantModal({ person: p, chapters, data, trainerId, onClose }) {
               Detail Peserta
             </Text>
             <Text size="sm" color="dimmed">
-              Progres, tahapan kelas, atasan, sertifikat, dan pengingat peserta
+              {self ? 'Progres, tahapan kelas, dan sertifikat peserta' : 'Progres, tahapan kelas, atasan, sertifikat, dan pengingat peserta'}
             </Text>
           </Box>
         </Group>
@@ -502,12 +520,12 @@ function ParticipantModal({ person: p, chapters, data, trainerId, onClose }) {
               )}
             </Box>
           </Group>
-          <SimpleGrid cols={4} spacing="sm" mt="md" breakpoints={[{ maxWidth: 'sm', cols: 2 }]}>
+          <SimpleGrid cols={self ? 3 : 4} spacing="sm" mt="md" breakpoints={[{ maxWidth: 'sm', cols: 2 }]}>
             {[
               ['Pre-test', p.preTest != null ? `${p.preTest} / 100` : '-'],
               ['Post-test', p.postTest != null ? `${p.postTest} / 100` : '-'],
               ['Learning Hours', `${p.learningHours || 0} jam`],
-              ['Rating dari peserta', p.rating != null ? `${p.rating} / 5` : 'Belum menilai'],
+              ...(self ? [] : [['Rating dari peserta', p.rating != null ? `${p.rating} / 5` : 'Belum menilai']]),
             ].map(([k, v]) => (
               <Box key={k} sx={{ background: '#fff', border: '1px solid #EEF1F5', borderRadius: 10, padding: '8px 12px' }}>
                 <Text size="xs" color="dimmed">
@@ -600,43 +618,47 @@ function ParticipantModal({ person: p, chapters, data, trainerId, onClose }) {
               </Box>
             </Box>
 
-            <Box>
-              <Text weight={700} mb="sm">
-                Informasi Atasan
-              </Text>
-              {p.supervisor ? (
-                <Group noWrap spacing="md" sx={{ border: '1px solid #E4E8EE', borderRadius: 12, padding: 14, background: '#FAFBFC' }}>
-                  <Avatar radius="xl" size={44} color="gray">
-                    {initials(p.supervisor.name)}
-                  </Avatar>
-                  <Box>
-                    <Text size="sm" weight={700}>
-                      {p.supervisor.name}
+            {!self && (
+              <>
+                <Box>
+                  <Text weight={700} mb="sm">
+                    Informasi Atasan
+                  </Text>
+                  {p.supervisor ? (
+                    <Group noWrap spacing="md" sx={{ border: '1px solid #E4E8EE', borderRadius: 12, padding: 14, background: '#FAFBFC' }}>
+                      <Avatar radius="xl" size={44} color="gray">
+                        {initials(p.supervisor.name)}
+                      </Avatar>
+                      <Box>
+                        <Text size="sm" weight={700}>
+                          {p.supervisor.name}
+                        </Text>
+                        <Text size="xs" color="dimmed">
+                          {[p.supervisor.nipp, p.supervisor.title || p.supervisor.position].filter(Boolean).join(' • ') || '-'}
+                        </Text>
+                      </Box>
+                    </Group>
+                  ) : (
+                    <Text size="sm" color="dimmed" italic>
+                      Data atasan tidak tersedia untuk peserta ini.
                     </Text>
-                    <Text size="xs" color="dimmed">
-                      {[p.supervisor.nipp, p.supervisor.title || p.supervisor.position].filter(Boolean).join(' • ') || '-'}
-                    </Text>
-                  </Box>
-                </Group>
-              ) : (
-                <Text size="sm" color="dimmed" italic>
-                  Data atasan tidak tersedia untuk peserta ini.
-                </Text>
-              )}
-            </Box>
+                  )}
+                </Box>
 
-            <Box>
-              <Text weight={700} mb={4}>
-                Pembayaran Kelas
-              </Text>
-              <Text size="sm">
-                {WALLET[data.wallet.method] || data.wallet.method}
-                {data.wallet.name ? ` • ${data.wallet.name}` : ''}
-              </Text>
-              <Text size="xs" color="dimmed">
-                {data.wallet.needApproval ? 'Pendaftaran memerlukan persetujuan pengelola wallet.' : 'Dibayar dari saldo pribadi peserta, tanpa persetujuan.'}
-              </Text>
-            </Box>
+                <Box>
+                  <Text weight={700} mb={4}>
+                    Pembayaran Kelas
+                  </Text>
+                  <Text size="sm">
+                    {WALLET[data.wallet.method] || data.wallet.method}
+                    {data.wallet.name ? ` • ${data.wallet.name}` : ''}
+                  </Text>
+                  <Text size="xs" color="dimmed">
+                    {data.wallet.needApproval ? 'Pendaftaran memerlukan persetujuan pengelola wallet.' : 'Dibayar dari saldo pribadi peserta, tanpa persetujuan.'}
+                  </Text>
+                </Box>
+              </>
+            )}
 
             {p.eval3?.length > 0 && (
               <Box>
@@ -689,52 +711,54 @@ function ParticipantModal({ person: p, chapters, data, trainerId, onClose }) {
               )}
             </Box>
 
-            <Box pt="md" sx={{ borderTop: '1px solid #EEF1F5' }}>
-              <Text weight={700} mb={2}>
-                Notifikasi Peserta
-              </Text>
-              <Text size="sm" color="dimmed" mb="sm">
-                Kirim pengingat ke lonceng notifikasi peserta, misalnya untuk melanjutkan kursus atau menyelesaikan tugas.
-              </Text>
-              {!data.canRemind ? (
-                <Text size="sm" color="dimmed" italic>
-                  Anda hanya bisa melihat data peserta.
+            {!self && (
+              <Box pt="md" sx={{ borderTop: '1px solid #EEF1F5' }}>
+                <Text weight={700} mb={2}>
+                  Notifikasi Peserta
                 </Text>
-              ) : p.sample ? (
-                <Text size="sm" color="dimmed" italic>
-                  Peserta contoh tidak punya akun, jadi tidak bisa menerima notifikasi.
+                <Text size="sm" color="dimmed" mb="sm">
+                  Kirim pengingat ke lonceng notifikasi peserta, misalnya untuk melanjutkan kursus atau menyelesaikan tugas.
                 </Text>
-              ) : !composing ? (
-                <Button leftIcon={<IconBell size={18} />} onClick={() => { setComposing(true); setMsg(REMINDERS[p.progress < 100 ? 0 : p.rating == null ? 2 : 1][1](p, title)); }}>
-                  Kirim Notifikasi
-                </Button>
-              ) : (
-                <Stack spacing="xs">
-                  <Group spacing={6}>
-                    {REMINDERS.map(([label, fn]) => (
-                      <Button key={label} size="xs" variant="light" onClick={() => setMsg(fn(p, title))}>
-                        {label}
+                {!data.canRemind ? (
+                  <Text size="sm" color="dimmed" italic>
+                    Anda hanya bisa melihat data peserta.
+                  </Text>
+                ) : p.sample ? (
+                  <Text size="sm" color="dimmed" italic>
+                    Peserta contoh tidak punya akun, jadi tidak bisa menerima notifikasi.
+                  </Text>
+                ) : !composing ? (
+                  <Button leftIcon={<IconBell size={18} />} onClick={() => { setComposing(true); setMsg(REMINDERS[p.progress < 100 ? 0 : p.rating == null ? 2 : 1][1](p, title)); }}>
+                    Kirim Notifikasi
+                  </Button>
+                ) : (
+                  <Stack spacing="xs">
+                    <Group spacing={6}>
+                      {REMINDERS.map(([label, fn]) => (
+                        <Button key={label} size="xs" variant="light" onClick={() => setMsg(fn(p, title))}>
+                          {label}
+                        </Button>
+                      ))}
+                    </Group>
+                    <Textarea autosize minRows={3} value={msg} onChange={(e) => setMsg(e.currentTarget.value)} error={msg.trim() && msg.trim().length < 10 ? 'Pesan minimal 10 huruf' : null} />
+                    <Group position="right" spacing="xs">
+                      <Button variant="default" onClick={() => setComposing(false)}>
+                        Batal
                       </Button>
-                    ))}
-                  </Group>
-                  <Textarea autosize minRows={3} value={msg} onChange={(e) => setMsg(e.currentTarget.value)} error={msg.trim() && msg.trim().length < 10 ? 'Pesan minimal 10 huruf' : null} />
-                  <Group position="right" spacing="xs">
-                    <Button variant="default" onClick={() => setComposing(false)}>
-                      Batal
-                    </Button>
-                    <Button leftIcon={<IconSend size={16} />} loading={remind.isLoading} disabled={msg.trim().length < 10} onClick={send}>
-                      Kirim
-                    </Button>
-                  </Group>
-                </Stack>
-              )}
-              {p.reminders?.length > 0 && (
-                <Text size="xs" color="dimmed" mt="xs">
-                  Terakhir dikirim {formatDateTime(p.reminders[0].at)}
-                  {p.reminders[0].by ? ` oleh ${p.reminders[0].by}` : ''}
-                </Text>
-              )}
-            </Box>
+                      <Button leftIcon={<IconSend size={16} />} loading={remind.isLoading} disabled={msg.trim().length < 10} onClick={send}>
+                        Kirim
+                      </Button>
+                    </Group>
+                  </Stack>
+                )}
+                {p.reminders?.length > 0 && (
+                  <Text size="xs" color="dimmed" mt="xs">
+                    Terakhir dikirim {formatDateTime(p.reminders[0].at)}
+                    {p.reminders[0].by ? ` oleh ${p.reminders[0].by}` : ''}
+                  </Text>
+                )}
+              </Box>
+            )}
           </Stack>
         </Box>
       </Box>

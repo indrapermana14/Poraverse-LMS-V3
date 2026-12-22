@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { useCurrentUser, useNotifications } from '@/data/hooks';
 import NotificationList from './NotificationList';
 
-const PAGE = { vendor: '/vendor/notifikasi', subcon: '/subcon/notifikasi', peserta: '/belajar/notifikasi', atasan: '/belajar/notifikasi' };
+const PAGE = { vendor: '/vendor/notifikasi', subcon: '/subcon/notifikasi', trainer: '/trainer/notifikasi', peserta: '/belajar/notifikasi', atasan: '/belajar/notifikasi' };
 
 export default function NotificationBell() {
   const navigate = useNavigate();

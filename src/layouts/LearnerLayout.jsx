@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useMediaQuery } from '@mantine/hooks';
 import { ActionIcon, Avatar, Box, Container, Group, Menu, Text, UnstyledButton } from '@mantine/core';
-import { IconBook, IconHeart, IconHelpCircle, IconHistory, IconRoute, IconTicket, IconLogout, IconShieldLock } from '@tabler/icons-react';
+import { IconBook, IconHeart, IconHelpCircle, IconHistory, IconRoute, IconTicket, IconLogout, IconPresentation, IconShieldLock } from '@tabler/icons-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { setRole } from '@/app/sessionSlice';
@@ -16,6 +16,8 @@ import NotificationBell from '@/components/NotificationBell';
 import RoleSwitcher from '@/components/RoleSwitcher';
 import { USERS } from '@/data/seed';
 import { usePermissions } from '@/data/hooks';
+import { loadDb } from '@/data/db';
+import { trainerOfUser } from '@/data/rules';
 import { initials } from '@/data/format';
 import { LEARNER_NAV, TEAM_NAV } from './navConfig';
 import PortaverseLogo from '@/components/PortaverseLogo';
@@ -131,6 +133,18 @@ export default function LearnerLayout() {
                   </Text>
                 </Box>
                 <Menu.Divider />
+                {/* Pegawai yang terdaftar sebagai trainer punya panelnya sendiri. */}
+                {trainerOfUser(loadDb(), user) && (
+                  <Menu.Item
+                    icon={<IconPresentation size={16} />}
+                    onClick={() => {
+                      dispatch(setRole({ role: 'trainer', accountId: user.id }));
+                      navigate('/trainer');
+                    }}
+                  >
+                    Panel Trainer
+                  </Menu.Item>
+                )}
                 <Menu.Item icon={<IconBook size={16} />} component="a" href={guideLink(role, pathname)} target="_blank">
                   Panduan
                 </Menu.Item>

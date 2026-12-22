@@ -234,7 +234,7 @@ sequenceDiagram
 flowchart TD
   A([Vendor/Subcon: Tambah trainer]) --> B{Jenis}
   B -- Internal --> C["Cari pegawai (Employee Directory)"] --> D[/Aktif, langsung bisa dipakai/]
-  B -- Eksternal --> E["Isi nama, kontak, profil,<br/>keahlian 1–10"] --> F[/PENDING: verifikasi Admin Corpu/]
+  B -- Eksternal --> E["Isi nama, kontak, profil,<br/>minimal 3 keahlian"] --> F[/PENDING: verifikasi Admin Corpu/]
   F --> G{Admin Corpu}
   G -- Setujui --> H[/VERIFIED, bisa dipakai/]
   G -- Tolak, alasan wajib --> I[/REJECTED/]
@@ -243,13 +243,27 @@ flowchart TD
 ```
 
 **Aturan:** trainer eksternal diverifikasi **sekali**, bukan per kelas.
-Trainer bisa dinonaktifkan. Keahlian dinilai 1–10 per kompetensi/rumpun.
+Trainer bisa dinonaktifkan.
+**Keahlian (2026-12-22):** tanpa nilai 1–10; yang tampil adalah lama mengajar,
+dihitung dari kelas yang sudah selesai (materi siap, tanggal selesai lewat, tidak
+batal). Kelas masuk ke keahlian bila kompetensi atau fungsi jabatannya sesuai,
+atau nama keahlian ada di judul kursus; satu kelas bisa masuk ke beberapa
+keahlian. Trainer mengajukan perubahan keahlian dari Profil Saya, lalu Admin
+Corpu Pusat atau Superadmin menyetujui atau menolak (alasan wajib). Vendor,
+Subcon, dan Admin Corpu Pusat mengubah langsung, kecuali selama pengajuan
+trainer masih menunggu.
+**Keahlian otomatis (2026-12-22):** setelah kelas selesai, keahlian kelas yang
+belum tercakup keahlian trainernya ditambahkan ke profil tanpa persetujuan, sekali
+per kelas dan trainer. Sumbernya kompetensi kelas; bila kosong, fungsi jabatan,
+lalu judul kursus. Kelas batal atau yang materinya belum siap tidak dihitung.
+Pengajuan keahlian yang masih menunggu ikut memuat keahlian itu. Di BE: job harian.
 **Tabel produk:** `tb_lms_v3_trainer` (ID dan data dari `tb_lms_trainer`,
 ditambah profil dan verifikasi; data `tb_trainer` digabung),
-`tb_lms_v3_trainer_competency` (keahlian 1–10), `tb_lms_v3_trainer_jobfam`,
+`tb_lms_v3_trainer_competency` (keahlian tanpa nilai), `tb_lms_v3_trainer_jobfam`,
+tabel baru untuk pengajuan keahlian (usulan `tb_lms_v3_trainer_skill_request`),
 `tb_lms_v3_class_trainer`.
 Lihat [[05-rekomendasi-struktur-tabel#5.4 Trainer]].
-**Acuan:** `addTrainer`, `updateTrainer`, `decideTrainer`, `setTrainerActive`;
+**Acuan:** `addTrainer`, `updateTrainer`, `decideTrainer`, `setTrainerActive`, `skillHours`, `addFinishedClassSkills`, `teachingAnalytics` (grafik Dashboard trainer: kelas dihitung pada bulan `endDate`), `requestSkillChange`, `decideSkillChange`;
 layar `Trainers.jsx`, `TrainerProfile.jsx`, `TrainerDirectory.jsx`.
 
 ---

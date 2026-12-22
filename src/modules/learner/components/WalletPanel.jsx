@@ -13,6 +13,7 @@ import { useRequestTopup, useWallets } from '@/data/hooks';
 import { formatDate } from '@/data/format';
 import { exportTable } from '@/data/exportTable';
 import { iwExpiryWarning } from '@/data/iwPolicy';
+import { closingText } from '@/data/bookClosing';
 import PeriodPicker from '@/components/PeriodPicker';
 
 const rupiah = (n) => `Rp ${Math.round(n || 0).toLocaleString('id-ID')}`;
@@ -120,6 +121,8 @@ export default function WalletPanel() {
   if (!wallet) return null;
   const policy = data.policy;
   const year = policy?.periodYear || dayjs().year();
+  const shut = closingText(policy?.closing, ['IW', 'PURCHASE'], 'pembelian kursus dengan saldo ini');
+  const noTopup = !!policy?.closing?.IW?.closed;
   const thisYear = rows.filter((r) => dayjs(r.at).year() === year);
   const inYear = thisYear.filter((r) => r.kind === 'IN').reduce((s, r) => s + r.amount, 0);
   const outYear = thisYear.filter((r) => r.kind === 'OUT').reduce((s, r) => s + r.amount, 0);
@@ -157,13 +160,13 @@ export default function WalletPanel() {
                 {wallet.frozen ? 'Dibekukan' : 'Aktif'}
               </Badge>
               <Text size="xs" color="dimmed">
-                Saldo tersedia untuk membeli kursus
+                {shut ? 'Saldo terkunci, tutup buku' : 'Saldo tersedia untuk membeli kursus'}
               </Text>
             </Group>
           </Box>
         </Group>
         <Group spacing="sm">
-          <Button variant="light" leftIcon={<IconPlus size={16} />} onClick={() => setTopupOpen(true)}>
+          <Button variant="light" leftIcon={<IconPlus size={16} />} disabled={noTopup} onClick={() => setTopupOpen(true)}>
             Minta top up
           </Button>
           <Button variant="default" leftIcon={<IconDownload size={16} />} disabled={!shown.length} onClick={download} title={`Unduh ${shown.length} baris sesuai filter sebagai Excel (.xlsx)`}>
@@ -181,11 +184,16 @@ export default function WalletPanel() {
           color="red"
           label="Saldo berlaku sampai"
           value={policy ? formatDate(policy.validUntil) : '-'}
-          hint={policy ? `${policy.daysLeft} hari lagi` : ''}
+          hint={!policy ? '' : shut ? 'Sudah tutup buku' : `${policy.daysLeft} hari lagi`}
         />
       </SimpleGrid>
 
-      {policy && (
+      {shut && (
+        <Alert color="orange" radius="md" mb="md" title="Saldo terkunci">
+          {shut} Sisa saldo {rupiah(wallet.balance)} hangus pada {formatDate(policy.resetAt)}. Pengembalian dari pembatalan kursus tetap masuk ke saldo ini.
+        </Alert>
+      )}
+      {policy && !shut && (
         <Alert icon={<IconCalendarRepeat size={18} />} color={iwExpiryWarning(policy, wallet.balance) ? 'orange' : 'blue'} radius="md" mb="md" title={`Saldo berlaku sampai ${formatDate(policy.validUntil)}`}>
           Sisa saldo {rupiah(wallet.balance)} akan hangus pada {formatDate(policy.resetAt)} dan saldo Anda direset ke saldo awal {rupiah(policy.initialBalance)} yang ditetapkan Admin Corpu. Top up yang disetujui tahun ini juga ikut hangus. Gunakan saldo sebelum {formatDate(policy.validUntil)}.
         </Alert>
