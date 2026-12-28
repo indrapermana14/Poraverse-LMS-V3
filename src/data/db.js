@@ -17,7 +17,8 @@ export function loadDb() {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
-      cache = JSON.parse(raw);
+      // Ejaan rumpun lama di data tersimpan (rapat BPO 2026-12-23).
+      cache = JSON.parse(raw.replaceAll('Sekertariat Perusahaan', 'Sekretariat Perusahaan'));
       if (upgradeDb(cache)) persist();
       return cache;
     }

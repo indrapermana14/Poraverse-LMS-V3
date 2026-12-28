@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react';
 import { ActionIcon, Badge, Box, Button, Group, Select, Switch, Table, Text, TextInput } from '@mantine/core';
 import { IconChevronDown, IconChevronRight, IconPlus, IconSearch } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
-import { EVAL_LEVELS } from '@/data/classOptions';
+import { CLASS_CATEGORIES, EVAL_LEVELS, categoryKey } from '@/data/classOptions';
 import { useAdminCourses } from '@/data/hooks';
 import { formatDate, formatDateTime } from '@/data/format';
 import { CoverArt, EmptyState, PageHeader, PageLoader, Surface } from '@/components/ui';
@@ -64,6 +64,8 @@ function matchesClass(k, filter) {
   }
   return k.kind === 'class' && k.state !== 'ARCHIVED' && k.contentStatus === filter.slice(MATERIAL.length);
 }
+// Sama seperti level evaluasi: kelas arsip hanya ikut bila kursusnya diarsipkan; pengajuan kelas baru belum ikut.
+const hasCategory = (c, category) => c.classes.some((k) => !k.pending && (c.archived || k.state !== 'ARCHIVED') && categoryKey(k.category) === category);
 const waitingFor = (x) => ({ DRAFT: 'Belum selesai diisi', IN_REVIEW: 'Menunggu Admin Corpu', REVISION: x.byVendor ? 'Menunggu Vendor' : 'Menunggu Admin Corpu' })[x.state];
 
 function CourseStatus({ row }) {
@@ -162,6 +164,7 @@ export default function AdminCourses() {
   const [status, setStatus] = useState(null); // null = semua status
   const [classFilter, setClassFilter] = useState(null);
   const [level, setLevel] = useState(null);
+  const [category, setCategory] = useState(null);
   const [q, setQ] = useState('');
   const [showClasses, setShowClasses] = useState(false); // kelas tertutup sampai dibuka (permintaan user 2026-12-10)
   const [flipped, setFlipped] = useState([]); // kursus yang dibuka/ditutup sendiri
@@ -173,16 +176,18 @@ export default function AdminCourses() {
   // Satu kursus bisa punya kelas dengan level berbeda: cocok bila salah satunya sesuai.
   const rows = inStatus
     .filter((c) => !level || c.evalLevels[levelKey(level)])
+    .filter((c) => !category || hasCategory(c, category))
     .filter((c) => !classFilter || c.classes.some((k) => matchesClass(k, classFilter)))
     .filter((c) => !q || `${c.title} ${c.vendorName}`.toLowerCase().includes(q.toLowerCase()));
   const classesOf = (c) => c.classes.filter((k) => matchesClass(k, classFilter));
   const isOpen = (c) => !!classFilter || showClasses !== flipped.includes(c.id);
   const toggle = (id) => setFlipped((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
-  const filtered = !!(status || classFilter || level || q);
+  const filtered = !!(status || classFilter || level || category || q);
   const reset = () => {
     setStatus(null);
     setClassFilter(null);
     setLevel(null);
+    setCategory(null);
     setQ('');
   };
 
@@ -227,6 +232,16 @@ export default function AdminCourses() {
           withinPortal
           sx={{ width: 225, maxWidth: '100%', ...mobileFull }}
         />
+        <Select
+          aria-label="Kategori kelas"
+          placeholder="Semua kategori kelas"
+          data={CLASS_CATEGORIES.map((o) => ({ value: o.value, label: `${o.label} (${inStatus.filter((c) => hasCategory(c, o.value)).length})` }))}
+          value={category}
+          onChange={setCategory}
+          clearable
+          withinPortal
+          sx={{ width: 300, maxWidth: '100%', ...mobileFull }}
+        />
         <TextInput
           icon={<IconSearch size={16} />}
           placeholder="Cari kursus atau penyelenggara"
@@ -259,7 +274,7 @@ export default function AdminCourses() {
       </Group>
       <Surface p={0} sx={{ overflow: 'hidden' }}>
         {rows.length === 0 ? (
-          <EmptyState title="Tidak ada kursus yang cocok" body="Ubah filter entitas, status kursus, kelas, atau level evaluasi." />
+          <EmptyState title="Tidak ada kursus yang cocok" body="Ubah filter entitas, status kursus, kelas, level evaluasi, atau kategori kelas." />
         ) : (
           <Box sx={{ overflowX: 'auto' }}>
             <Table

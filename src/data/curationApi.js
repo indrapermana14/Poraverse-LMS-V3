@@ -12,17 +12,17 @@ import { ADMIN_TITLE } from './opsApi';
 // MOM rapat 2026-12-01: Wajib sesuai jabatan (rumpun + fungsi sama) dan
 // Rekomendasi (rumpun sama, fungsi beda) dihitung otomatis di getHomeCatalog,
 // jadi daftar manual Kemampuan saat ini, Kompetensi Anda, dan Kemampuan masa
-// depan dihapus. Yang tetap diatur manual: Pilihan Pelindo, Penugasan, PICA,
-// Fundamental.
+// depan dihapus. Yang tetap diatur manual: Pilihan Pelindo, Penugasan, PICA.
+// Keputusan user 2026-12-28: daftar Fundamental per kelas dihapus; Corporate Foundation
+// kini kategori kelas (classOptions.js) dan kewajibannya lewat Penugasan.
 export const CURATION_LISTS = [
   { key: 'highlight', label: 'Pilihan Pelindo', group: 'Umum' },
-  { key: 'assignment', label: 'Penugasan', group: 'Wajib', due: true },
-  { key: 'pica', label: 'PICA', group: 'Wajib', due: true },
-  // Fundamental diatur per kelas (catatan user 2026-12-03), saat atau setelah terbit.
-  { key: 'fundamental', label: 'Fundamental', group: 'Fundamental', due: true, perClass: true },
+  { key: 'assignment', label: 'Penugasan', group: 'Penugasan', due: true },
+  { key: 'pica', label: 'PICA', group: 'Penugasan', due: true },
 ];
-// Daftar wajib yang dihitung "belum selesai" di beranda dan Pengembangan Saya.
-export const MANDATORY_KEYS = ['assignment', 'pica', 'mandatory'];
+// Daftar yang dihitung "penugasan belum selesai" di beranda dan Pengembangan Saya. Kursus
+// "rumpun dan fungsi sama dengan jabatan" tidak lagi dihitung wajib (keputusan user 2026-12-28).
+export const MANDATORY_KEYS = ['assignment', 'pica'];
 export const CURATION_MAX = 8;
 
 const wait = () => new Promise((r) => setTimeout(r, 120));
@@ -119,7 +119,7 @@ export function upsertCurationRow(db, scope, key, id, data) {
   if (!note.trim()) fail('Tuliskan alasan yang tampil ke peserta.');
   if (!from) fail('Isi tanggal mulai tampil.');
   if (until && until < from) fail('Tanggal selesai harus sesudah tanggal mulai.');
-  if (list.due && !due) fail('Isi batas waktu untuk daftar Wajib.');
+  if (list.due && !due) fail('Isi batas waktu penugasan.');
   if (due && due < from) fail('Batas waktu harus sesudah tanggal mulai.');
   if (entityIds.some((e) => !descendantIds(owner).includes(e))) fail('Sasaran entitas di luar cakupan daftar ini.');
   if (rumpun.some((r) => !RUMPUN_NAMES.includes(r)) || functions.some((f) => !(rumpun.length ? rumpun : RUMPUN_NAMES).some((r) => functionsOf(r).includes(f)))) fail('Fungsi jabatan harus dari rumpun yang dipilih.');
@@ -131,7 +131,7 @@ export function upsertCurationRow(db, scope, key, id, data) {
   else db.curation[key] = [...(db.curation[key] || []), { id: uid('cur'), ownerEntityId: owner, ...value }];
   // Peserta yang termasuk sasaran diberi tahu; prototype hanya punya data jabatan satu peserta.
   const me = { ...RESPONDENT_DIRECTORY.find((p) => p.id === 'u-peserta'), rumpun: POSITION.rumpun, fungsi: POSITION.fungsi };
-  if (!row && curatedFor(db, key, me).some((r) => r.courseId === courseId)) notify(db, { category: 'KURSUS', to: me.id, title: list.due ? 'Kursus wajib baru untuk Anda' : `Kursus baru di ${list.label}`, subject: course.title, link: `/belajar/kursus/${courseId}` });
+  if (!row && curatedFor(db, key, me).some((r) => r.courseId === courseId)) notify(db, { category: 'KURSUS', to: me.id, title: list.due ? 'Kursus penugasan baru untuk Anda' : `Kursus baru di ${list.label}`, subject: course.title, link: `/belajar/kursus/${courseId}` });
   log(db, scope, key, owner, `${course.title}${cls ? ` · ${cls.name}` : ''} ${row ? 'diubah' : 'ditambahkan'}`);
   return true;
 }

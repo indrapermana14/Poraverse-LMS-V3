@@ -7,11 +7,11 @@ import dayjs from 'dayjs';
 import { notify } from './notify';
 import { loadDb, mutate, uid } from './db';
 import { EMPLOYEES, ENTITIES, USERS } from './seed';
-import { classTrainerIds, trainerOfUser } from './rules';
+import { classTrainerIds, partnerAccountOff, trainerOfUser } from './rules';
 import { formatDateRange } from './format';
 import { RESPONDENT_DIRECTORY } from './seedExtra';
 import { supervisorOf } from './eval3Data';
-import { isLastPic, seatProblem } from './partnerAccountApi';
+import { isLastPic, seatProblem, tellInvitee } from './partnerAccountApi';
 
 const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms));
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -200,6 +200,25 @@ function addPartnerAccounts(d) {
   });
 }
 
+// Nomor telepon contoh dan user eksternal yang belum terikat mitra, untuk memilih PIC
+// dan mengundang akun dari daftar user (keputusan user 2026-12-28).
+const FREE_EXTERNAL = [
+  { id: 'u-ex1', name: 'Farah Nabila', nipp: 'EXT-20101', org: 'PT Cakrawala Edukasi Maritim', position: 'Koordinator Pelatihan', phone: '+62 812 7001 1101' },
+  { id: 'u-ex2', name: 'Galih Permadi', nipp: 'EXT-20102', org: 'CV Samudra Media Belajar', position: 'Penyusun Materi', phone: '+62 813 7001 1102' },
+  { id: 'u-ex3', name: 'Tari Maheswari', nipp: 'EXT-20103', org: 'PT Bina Insan Pelabuhan', position: 'Staf Administrasi', phone: '+62 811 7001 1103' },
+];
+function addPeopleSamples(d) {
+  d.sampleFlags = { ...(d.sampleFlags || {}), partnerPeople: true };
+  d.users.forEach((u, i) => {
+    if (!u.phone) u.phone = `+62 812 5500 ${1001 + i}`;
+  });
+  FREE_EXTERNAL.forEach((p) => {
+    const email = `${p.name.toLowerCase().replace(/[^a-z]+/g, '.')}@mitra.contoh.id`;
+    if (d.users.some((u) => u.id === p.id || u.email === email)) return;
+    d.users.push({ ...p, kind: 'EXTERNAL', entityId: 'e0', email, roleIds: [], status: 'ACTIVE', archived: false, registeredAt: '2026-12-10T09:00:00', lastLogin: null, log: [{ at: '2026-12-10T09:00:00', by: 'Superadmin', action: 'Pendaftaran disetujui' }] });
+  });
+}
+
 // Role Trainer (catatan user 2026-12-22): Master Role dan satu akun trainer eksternal contoh.
 function addTrainerRole(d) {
   d.sampleFlags = { ...(d.sampleFlags || {}), trainerRole: true };
@@ -324,6 +343,7 @@ export function ensureAccess() {
   // Data yang dibuat sebelum ada role Trainer.
   if (db.masterRoles && db.users?.[0]?.roleIds && !db.sampleFlags?.trainerRole) mutate(addTrainerRole);
   if (db.classes && !db.sampleFlags?.trainerForumClass) mutate(addTrainerClass);
+  if (db.users?.[0]?.roleIds && !db.sampleFlags?.partnerPeople) mutate(addPeopleSamples);
   // Data lama belum punya contoh atasan.
   const supervisor = db.users?.[0]?.roleIds && !db.users.some((u) => u.id === 'u-atasan');
   if (!supervisor && db.masterRoles && db.users?.[0]?.roleIds && db.invitations && db.signups && db.roleRequests) return db;
@@ -336,6 +356,7 @@ export function ensureAccess() {
     if (!d.roleRequests) d.roleRequests = buildRoleRequests();
     if (!d.sampleFlags?.partnerAccounts) addPartnerAccounts(d);
     if (!d.sampleFlags?.trainerRole) addTrainerRole(d);
+    if (!d.sampleFlags?.partnerPeople) addPeopleSamples(d);
     return d;
   });
 }
@@ -371,7 +392,7 @@ const decorateRole = (db, m) => ({
   typeLabel: roleLabel(m.type),
   group: roleType(m.type)?.group,
   entityName: m.entityId ? entityName(m.entityId) : 'Lintas entitas',
-  userCount: db.users.filter((u) => !u.archived && (m.type === 'trainer' ? trainerOfUser(db, u) : u.roleIds.includes(m.id))).length,
+  userCount: db.users.filter((u) => !u.archived && (m.type === 'trainer' ? trainerOfUser(db, u) : rolesOf(db, u).some((r) => r.id === m.id))).length,
   menuCount: Object.keys(m.access).length,
 });
 // Vendor atau Subcon pemilik akun eksternal; null bila belum terhubung.
@@ -382,11 +403,14 @@ const partnerRef = (db, u) => {
   const p = (kind === 'vendor' ? db.vendors : db.subcons).find((x) => x.id === (u.vendorId || u.subconId));
   return p ? { kind, id: p.id, name: p.name, role: u.partnerRole } : null;
 };
-// Role yang tersimpan, ditambah Trainer untuk pegawai yang terdaftar sebagai trainer.
+// Role yang tersimpan, ditambah Trainer untuk pegawai yang terdaftar sebagai trainer dan
+// Vendor/Subcon untuk pegawai yang menerima undangan mitra.
 const rolesOf = (db, u) => {
   const stored = u.roleIds.map((id) => db.masterRoles.find((m) => m.id === id)).filter(Boolean);
   const auto = trainerOfUser(db, u) && !stored.some((m) => m.type === 'trainer') && db.masterRoles.find((m) => m.type === 'trainer');
-  return auto ? [...stored, auto] : stored;
+  const type = u.kind === 'INTERNAL' && !partnerAccountOff(u) && (u.vendorId ? 'vendor' : u.subconId ? 'subcon' : null);
+  const partner = type && !stored.some((m) => m.type === type) && db.masterRoles.find((m) => m.type === type);
+  return [...stored, auto, partner].filter(Boolean);
 };
 const decorateUser = (db, u) => ({
   ...u,
@@ -505,10 +529,12 @@ export async function setUserArchived({ scope, userId, archived }) {
     if (!u) fail('User tidak ditemukan.');
     if (u.id === 'u-sa' && archived) fail('Akun Superadmin Anda sendiri tidak bisa diarsipkan.');
     if (archived && isLastPic(db, u)) fail('Akun ini satu-satunya PIC utama aktif. Tunjuk atau undang penggantinya dulu lewat tab Akun di profil mitranya.');
-    const taken = !archived && seatProblem(db, u);
-    if (taken) fail(taken);
+    const taken = !archived && !u.partnerOff && seatProblem(db, u);
+    // Karyawan internal tetap dipulihkan; hanya akun mitranya yang dilepas karena sudah ada penggantinya.
+    if (taken && u.kind !== 'INTERNAL') fail(taken);
     u.archived = archived;
-    log(u, archived ? 'Diarsipkan: akses ke Portaverse ditutup' : 'Dipulihkan dari arsip');
+    if (taken) u.partnerOff = true;
+    log(u, archived ? 'Diarsipkan: akses ke Portaverse ditutup' : taken ? 'Dipulihkan dari arsip sebagai karyawan; akun mitranya sudah digantikan' : 'Dipulihkan dari arsip');
     return true;
   });
 }
@@ -516,20 +542,20 @@ export async function setUserArchived({ scope, userId, archived }) {
 // ---------- Undangan ----------
 export const mdmLookup = (nipp) => EMPLOYEES.find((e) => e.nipp === String(nipp || '').trim()) || null;
 
-export async function inviteUser({ scope, kind = 'INTERNAL', nipp, name, email }) {
+export async function inviteUser({ scope, kind = 'INTERNAL', nipp, name, email, org }) {
   await wait(300);
   requireSuperadmin(scope);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(email || ''))) fail('Format email tidak valid.');
   const mdm = kind === 'INTERNAL' ? mdmLookup(nipp) : null;
   if (kind === 'INTERNAL' && !mdm) fail('NIPP tidak ditemukan di data MDM.');
-  // Undangan eksternal selalu terikat ke Vendor/Subcon lewat invitePartnerAccount.
-  if (kind === 'EXTERNAL') fail('Undang user eksternal lewat Vendor, Subcon, atau profil trainernya.');
+  // User eksternal tanpa mitra: masuk Review Signup, lalu bisa dipilih sebagai PIC atau akun mitra.
+  if (kind === 'EXTERNAL' && !String(name || '').trim()) fail('Nama harus diisi.');
   return mutate((db) => {
     if (db.users.some((u) => u.email.toLowerCase() === email.toLowerCase() || (mdm && u.nipp === mdm.nipp))) fail('User ini sudah punya akun Portaverse.');
     if (db.invitations.some((i) => i.email.toLowerCase() === email.toLowerCase() && i.status === 'SENT')) fail('Undangan untuk email ini masih aktif.');
     const at = now();
     const id = kind === 'EXTERNAL' ? `EXT-${20000 + db.invitations.length + 50}` : mdm.nipp;
-    db.invitations.unshift({ id: uid('iv'), kind, nipp: id, name: kind === 'INTERNAL' ? mdm.name : name.trim(), email, entityId: mdm?.entityId || null, org: mdm?.unit || '-', status: 'SENT', sentAt: at, expiresAt: dayjs(at).add(7, 'day').format('YYYY-MM-DDTHH:mm:ss'), log: [{ at, action: 'Undangan dikirim' }] });
+    db.invitations.unshift({ id: uid('iv'), kind, nipp: id, name: kind === 'INTERNAL' ? mdm.name : name.trim(), email, entityId: mdm?.entityId || null, org: mdm?.unit || String(org || '').trim() || '-', status: 'SENT', sentAt: at, expiresAt: dayjs(at).add(7, 'day').format('YYYY-MM-DDTHH:mm:ss'), log: [{ at, action: 'Undangan dikirim' }] });
     return true;
   });
 }
@@ -543,6 +569,7 @@ export async function resendInvitation({ scope, id }) {
     const at = now();
     Object.assign(i, { status: 'SENT', sentAt: at, expiresAt: dayjs(at).add(7, 'day').format('YYYY-MM-DDTHH:mm:ss') });
     i.log = [{ at, action: 'Undangan dikirim ulang' }, ...(i.log || [])];
+    tellInvitee(db, i);
     return true;
   });
 }
@@ -563,7 +590,7 @@ export async function decideSignup({ scope, id, approve, skActiveUntil, note }) 
     else {
       s.skActiveUntil = skActiveUntil || null;
       db.users.push({
-        id: uid('u'), name: s.name, nipp: s.nipp, email: s.email, entityId: s.entityId || 'e0', kind: s.kind, position: s.kind === 'INTERNAL' ? s.employeeStatus : 'User eksternal',
+        id: uid('u'), name: s.name, nipp: s.nipp, email: s.email, entityId: s.entityId || 'e0', kind: s.kind, position: s.kind === 'INTERNAL' ? s.employeeStatus : 'User eksternal', phone: s.phone && s.phone !== '-' ? s.phone : '', ...(s.kind === 'EXTERNAL' && s.org ? { org: s.org } : {}),
         roleIds: s.kind === 'INTERNAL' ? ['mr9'] : [], status: 'ACTIVE', archived: false, registeredAt: s.registeredAt, lastLogin: null,
         log: [{ at: now(), by: 'Superadmin', action: 'Pendaftaran disetujui' }],
       });

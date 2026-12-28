@@ -5,11 +5,12 @@
 import { ActionIcon, Badge, Box, Button, Container, Divider, Group, Paper, RingProgress, SegmentedControl, SimpleGrid, Stack, Table, Text, ThemeIcon, Tooltip, UnstyledButton } from '@mantine/core';
 import { IconAlertCircle, IconArrowRight, IconBriefcase, IconCertificate, IconCheck, IconChevronLeft, IconChevronRight, IconClock, IconPrinter, IconWallet } from '@tabler/icons-react';
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { learner } from '@/data/learner';
 import { ENROLLMENT_STATUS } from '@/data/rules';
 import { PENDING_SOURCES } from '@/data/growthApi';
+import { skillCerts } from '@/data/certApi';
 import useHashScroll from '@/components/useHashScroll';
 import { useAchievements, useGrowthProfile, useHomeCatalog, useLearnerCourses, useMyCertificates, useMyEnrollments, useWallets } from '@/data/hooks';
 import { formatDate } from '@/data/format';
@@ -18,7 +19,7 @@ import MyEval3Card from '@/modules/eval3/MyEval3Card';
 import { CertificateHistory } from '@/modules/certificate/MyCertificates';
 import PendingSource from '../components/PendingSource';
 import WalletPanel from '../components/WalletPanel';
-import CoursesForYou from '../components/CoursesForYou';
+import CoursesForYou, { ASSIGNED_ANCHOR, AssignedCourses, OLD_TABS } from '../components/CoursesForYou';
 import CourseHistory from '../components/CourseHistory';
 import DashboardCharts from '../components/DashboardCharts';
 import DataDownload from '@/components/DataDownload';
@@ -27,16 +28,15 @@ import DashboardInsights from '../components/DashboardInsights';
 import { LineChart } from '@/components/charts';
 import IwExpiryAlert from '../components/IwExpiryAlert';
 import { iwExpiryWarning } from '@/data/iwPolicy';
+import { CLASS_CATEGORIES } from '@/data/classOptions';
 import { MONTHS, competenciesFromCourses, coursesForPosition, kpiStatus, takenIds } from '../growth';
 
 const TABS = [
   { value: 'dashboard', label: 'Dashboard' },
-  { value: 'mandatori', label: 'Mandatori' },
-  { value: 'fundamental', label: 'Fundamental' },
-  { value: 'rekomendasi', label: 'Rekomendasi' },
-  // Catatan user 2026-12-09: kursus di luar tiga kategori di atas.
-  { value: 'general', label: 'General' },
-  // Catatan user 2026-12-08: Jabatan dan Kompetensi diganti tiga kategori kursus di atas.
+  // Keputusan user 2026-12-28: satu tab per Kategori kelas, menggantikan Mandatori,
+  // Fundamental, Rekomendasi, dan General. Label terpanjang disingkat supaya muat di ponsel.
+  ...CLASS_CATEGORIES.map((c) => ({ value: c.value, label: c.value === 'idp' ? 'Individual Development' : c.label })),
+  // Catatan user 2026-12-08: Jabatan dan Kompetensi diganti tab kategori kursus di atas.
   { value: 'karier', label: 'Jabatan', hidden: true },
   { value: 'kompetensi', label: 'Kompetensi', hidden: true },
   { value: 'kpi', label: 'KPI', hidden: true },
@@ -140,7 +140,9 @@ function Summary({ ach, enrollments, allEnrollments, profile, certs, catalog, wa
   const navigate = useNavigate();
   const toTab = (tab) => navigate(`/belajar/perkembangan?tab=${tab}`);
   const done = enrollments.filter((e) => e.status === 'COMPLETED');
-  const activeCerts = certs.filter((c) => c.status === 'ACTIVE' || c.status === 'EXPIRING').length;
+  // Hanya sertifikat keahlian yang sudah disetujui (MoM 23 Des 2026 butir 2.8).
+  const skill = skillCerts(certs);
+  const activeCerts = skill.filter((c) => c.status === 'ACTIVE' || c.status === 'EXPIRING').length;
   const history = enrollments.filter((e) => !['REJECTED', 'CANCELLED'].includes(e.status));
   const walletBalance = wallets?.wallets?.personal?.balance;
   const scrollTo = (id) => () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -162,13 +164,9 @@ function Summary({ ach, enrollments, allEnrollments, profile, certs, catalog, wa
     .filter(([, v]) => v.total > 0)
     .sort((a, b) => b[1].done - a[1].done || b[1].total - a[1].total);
 
-  // Perlu perhatian: wajib belum selesai, sertifikat segera kadaluarsa,
-  // pendaftaran menunggu, top up menunggu.
-  const takenStatus = Object.fromEntries(history.map((e) => [e.courseId, e.status]));
+  // Perlu perhatian: sertifikat segera kadaluarsa, pendaftaran menunggu, top up menunggu.
+  // Kursus penugasan yang belum selesai ada di bagian Penugasan Anda di bawahnya.
   const attention = [
-    ...(catalog?.assignment || [])
-      .filter((r) => takenStatus[r.course.id] !== 'COMPLETED')
-      .map((r) => ({ key: `a-${r.course.id}`, tag: 'Mandatori', color: 'orange', title: r.course.title, note: r.note, to: `/belajar/kursus/${r.course.id}` })),
     ...certs
       .filter((c) => c.status === 'EXPIRING')
       .map((c) => ({ key: `c-${c.id}`, tag: 'Sertifikat', color: 'red', title: c.title, note: `Berlaku s.d. ${formatDate(c.expiresAt)}`, to: '/belajar/perkembangan?tab=sertifikat' })),
@@ -190,9 +188,11 @@ function Summary({ ach, enrollments, allEnrollments, profile, certs, catalog, wa
       <SimpleGrid cols={4} spacing="sm" breakpoints={[{ maxWidth: 'md', cols: 2 }]}>
         <Tile icon={IconClock} tone="blue" label="Jam belajar tahun ini" value={`${hours(ach.totalSeconds)} jam`} hint={`${dayjs().year()}, kursus dan sertifikat disetujui`} />
         <Tile icon={IconCheck} tone="teal" label="Kursus selesai" value={done.length} hint={`${history.length - done.length} sedang/menunggu · lihat riwayat`} onClick={scrollTo('riwayat-kursus')} />
-        <Tile icon={IconCertificate} tone="orange" label="Sertifikat berlaku" value={activeCerts} hint={`${certs.length} seluruhnya · lihat`} onClick={() => toTab('sertifikat')} />
+        <Tile icon={IconCertificate} tone="orange" label="Sertifikat keahlian berlaku" value={activeCerts} hint={`${skill.length} sertifikat keahlian · lihat`} onClick={() => toTab('sertifikat')} />
         <Tile icon={IconWallet} tone="navy" label="Individual Wallet" value={walletBalance == null ? '-' : rupiah(walletBalance)} hint="Saldo · lihat riwayat" onClick={scrollToWallet} />
       </SimpleGrid>
+
+      <AssignedCourses catalog={catalog} enrollments={enrollments} />
 
       <Attention items={attention} />
 
@@ -694,10 +694,12 @@ function Cv({ profile, enrollments, certs }) {
 
 export default function MyGrowth() {
   const [params, setParams] = useSearchParams();
-  // Tab lama "Kursus untuk Anda" kini ada di Kompetensi.
-  // Tautan lama (Kursus untuk Anda, Jabatan, Kompetensi) diarahkan ke tab kategori kursus.
-  const OLD = { 'untuk-anda': 'mandatori', kompetensi: 'mandatori', karier: 'rekomendasi' };
-  const asked = OLD[params.get('tab')] || params.get('tab');
+  // Tautan lama (Kursus untuk Anda, Jabatan, Kompetensi, Mandatori, Fundamental, Rekomendasi,
+  // General) tetap terbuka: diarahkan ke tab Dashboard, bagian Penugasan Anda, atau tab
+  // Corporate Foundation.
+  const OLD = { 'untuk-anda': null, kompetensi: null, karier: 'dashboard', ...OLD_TABS };
+  const asked = params.get('tab');
+  const moved = asked in OLD ? (OLD[asked] === null ? `/belajar/perkembangan#${ASSIGNED_ANCHOR}` : OLD[asked] === 'dashboard' ? '/belajar/perkembangan' : `/belajar/perkembangan?tab=${OLD[asked]}`) : null;
   const tab = TABS.some((t) => t.value === asked) ? asked : 'dashboard';
   const ach = useAchievements();
   const enr = useMyEnrollments();
@@ -707,6 +709,7 @@ export default function MyGrowth() {
   const catalog = useHomeCatalog();
   const wallets = useWallets();
   useHashScroll(!wallets.isLoading && !!ach.data && !!enr.data && !!growth.data && !!courses.data && !!certs.data);
+  if (moved) return <Navigate to={moved} replace />;
   if (ach.isLoading || enr.isLoading || growth.isLoading || courses.isLoading || certs.isLoading || catalog.isLoading) return <PageLoader />;
 
   const profile = growth.data;
@@ -720,7 +723,7 @@ export default function MyGrowth() {
           <Text weight={700} sx={{ fontSize: 28 }}>
             Pengembangan saya
           </Text>
-          <Text color="dimmed">Hasil belajar, kursus mandatori, fundamental, rekomendasi, general, dan sertifikat Anda di satu tempat.</Text>
+          <Text color="dimmed">Hasil belajar, kursus penugasan, kursus per kategori, dan sertifikat Anda di satu tempat.</Text>
         </Box>
         <Badge size="lg" radius="sm" variant="light" leftSection={<IconBriefcase size={14} />} sx={{ textTransform: 'none' }}>
           {profile.position.title} · rumpun {profile.position.rumpun}
@@ -738,7 +741,7 @@ export default function MyGrowth() {
       {tab === 'dashboard' && <MyEval3Card />}
       {tab === 'karier' && <Career profile={profile} courses={courses.data} taken={taken} />}
       {tab === 'kompetensi' && <Competencies profile={profile} enrollments={enrollments} />}
-      {['mandatori', 'fundamental', 'rekomendasi', 'general'].includes(tab) && <CoursesForYou key={tab} group={tab} catalog={catalog.data} enrollments={enrollments} courses={courses.data || []} ownRumpun={profile.position.rumpun} />}
+      {CLASS_CATEGORIES.some((c) => c.value === tab) && <CoursesForYou key={tab} group={tab} catalog={catalog.data} enrollments={enrollments} courses={courses.data || []} />}
       {tab === 'kpi' && <Kpi profile={profile} />}
       {tab === 'sertifikat' && <CertificateHistory enrollments={enrollments} courses={courses.data || []} assignments={catalog.data?.assignment || []} certs={certs.data || []} />}
       {tab === 'cv' && <Cv profile={profile} enrollments={enrollments} certs={certs.data || []} />}

@@ -19,7 +19,7 @@ function arcPath(cx, cy, r, r0, a0, a1) {
 // onSelect(d): dipanggil saat satu irisan diklik (mis. membuka daftar rincian).
 // `selected` (label, atau null) mengubah klik legenda menjadi pilihan lewat onSelect,
 // bukan menyembunyikan irisan; irisan lain diredupkan selama ada yang terpilih.
-export function PieChart({ data, size = 170, donut = false, unit = '', format = (v) => v, centerLabel = 'total', emptyText = 'Belum ada data', legend = 'right', onSelect, selected }) {
+export function PieChart({ data, size = 170, donut = false, unit = '', format = (v) => v, centerLabel = 'total', emptyText = 'Belum ada data', legend = 'right', onSelect, selected, showZero = false }) {
   const picking = selected !== undefined && !!onSelect;
   const [hover, setHover] = useState(null);
   const [hidden, setHidden] = useState([]);
@@ -36,7 +36,7 @@ export function PieChart({ data, size = 170, donut = false, unit = '', format = 
     return seg;
   });
   const active = arcs.find((s) => s.label === hover);
-  if (!data.some((d) => d.value > 0)) {
+  if (!showZero && !data.some((d) => d.value > 0)) {
     return (
       <Text size="sm" color="dimmed">
         {emptyText}
@@ -47,6 +47,7 @@ export function PieChart({ data, size = 170, donut = false, unit = '', format = 
     <Group spacing="lg" noWrap align="center" sx={{ ...(legend === 'bottom' ? { flexDirection: 'column', alignItems: 'center' } : {}), '@media (max-width: 480px)': { flexWrap: 'wrap', justifyContent: 'center' } }}>
       <Box sx={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Grafik komposisi">
+          {!arcs.length && <circle cx={cx} cy={cx} r={(r + r0) / 2} fill="none" stroke="#EEF2F6" strokeWidth={r - r0} />}
           {arcs.length === 1 ? (
             <>
               <circle cx={cx} cy={cx} r={r} fill={arcs[0].color} onMouseEnter={() => setHover(arcs[0].label)} onMouseLeave={() => setHover(null)} onClick={onSelect ? () => onSelect(arcs[0]) : undefined} style={{ cursor: onSelect ? 'pointer' : 'default' }} />
@@ -100,7 +101,7 @@ export function PieChart({ data, size = 170, donut = false, unit = '', format = 
       </Box>
       <Stack spacing={4} sx={{ minWidth: 0, flex: 1, ...(legend === 'bottom' ? { width: '100%', flex: 'none' } : { '@media (max-width: 480px)': { flex: '1 1 100%' } }) }}>
         {data
-          .filter((d) => d.value > 0)
+          .filter((d) => showZero || d.value > 0)
           .map((d) => {
             const off = hidden.includes(d.label);
             const seg = arcs.find((s) => s.label === d.label);
@@ -108,11 +109,12 @@ export function PieChart({ data, size = 170, donut = false, unit = '', format = 
             return (
               <UnstyledButton
                 key={d.label}
+                disabled={!d.value}
                 aria-pressed={picking ? pickedOn : undefined}
                 onClick={() => (picking ? onSelect(seg || d) : setHidden(off ? hidden.filter((x) => x !== d.label) : shown.length > 1 ? [...hidden, d.label] : hidden))}
                 onMouseEnter={() => !off && setHover(d.label)}
                 onMouseLeave={() => setHover(null)}
-                title={picking ? (pickedOn ? 'Klik untuk melepas pilihan' : 'Klik untuk memilih') : off ? 'Klik untuk menampilkan' : 'Klik untuk menyembunyikan'}
+                title={!d.value ? undefined : picking ? (pickedOn ? 'Klik untuk melepas pilihan' : 'Klik untuk memilih') : off ? 'Klik untuk menampilkan' : 'Klik untuk menyembunyikan'}
                 sx={{ borderRadius: 6, padding: '2px 6px', background: pickedOn ? '#E7F1FA' : hover === d.label ? '#F2F4F7' : 'transparent', boxShadow: pickedOn ? `inset 0 0 0 1px ${d.color}` : 'none', opacity: off || (picking && selected && !pickedOn) ? 0.45 : 1 }}
               >
                 <Group spacing={8} noWrap position="apart">

@@ -1,9 +1,8 @@
-import { Badge, Button, Group, ScrollArea, Table, Text } from '@mantine/core';
+import { Badge, Button, ScrollArea, Table, Text } from '@mantine/core';
 import { IconRefresh } from '@tabler/icons-react';
 import { formatDateTime } from '@/data/format';
 import { qubisaLogKind } from '@/data/qubisaApi';
-import { useQubisaIntegration, useRetryQubisaLog } from '@/data/qubisaHooks';
-import { EmptyState, PageLoader, Surface } from '@/components/ui';
+import { useRetryQubisaLog } from '@/data/qubisaHooks';
 
 const STATUS = {
   OK: { label: 'Berhasil', color: 'teal' },
@@ -12,7 +11,7 @@ const STATUS = {
   MANUAL: { label: 'Diisi manual', color: 'blue' },
 };
 
-export function LogStatus({ status }) {
+function LogStatus({ status }) {
   const s = STATUS[status] || STATUS.OK;
   return (
     <Badge size="sm" color={s.color} variant="light" sx={{ textTransform: 'none' }}>
@@ -72,28 +71,5 @@ export function LogTable({ rows, retry }) {
         </tbody>
       </Table>
     </ScrollArea>
-  );
-}
-
-// Daftar pengiriman yang gagal, dengan "Kirim ulang" (Superadmin dan Corpu Pusat).
-export default function QubisaFailures() {
-  const { data, isLoading } = useQubisaIntegration();
-  if (isLoading) return <PageLoader />;
-  const rows = data?.failed || [];
-  return (
-    <Surface p={rows.length ? 0 : 'lg'}>
-      {rows.length ? (
-        <>
-          <Group px="lg" pt="md" pb="xs">
-            <Text size="sm" color="dimmed">
-              Hasil belajar atau pendaftaran yang gagal dikirim. Kirim ulang setelah penyebabnya beres; data peserta ikut diperbarui.
-            </Text>
-          </Group>
-          <LogTable rows={rows} retry />
-        </>
-      ) : (
-        <EmptyState title="Tidak ada pengiriman yang gagal" body="Semua pendaftaran dan hasil belajar dari Qubisa sudah diproses." />
-      )}
-    </Surface>
   );
 }

@@ -20,12 +20,13 @@ import {
   Text,
   TextInput,
 } from '@mantine/core';
-import { IconFileText, IconPencil, IconPhotoPlus, IconTargetArrow, IconTrash, IconUpload, IconX } from '@tabler/icons-react';
+import { IconDownload, IconFileText, IconFileUpload, IconPencil, IconPhotoPlus, IconTargetArrow, IconTrash, IconUpload, IconX } from '@tabler/icons-react';
 import { useAllSubcons, useLmsWallets, useScope, useVendorContacts } from '@/data/hooks';
 import ContactBookModal from './ContactBookModal';
 import { entityName, inScope, makerName } from '@/data/rules';
 import { uid } from '@/data/db';
 import { RESPONDENT_DIRECTORY } from '@/data/seedExtra';
+import { parseNippList } from '@/data/walletBudget';
 import { DOC_LIMIT, IMAGE_LIMIT, PAYMENT_METHODS, TARGET_GROUPS, TARGET_POSITIONS, emptyTarget, targetCount } from '@/data/classOptions';
 import { compressImage } from '@/components/imageTools';
 import { formatSize, putVideo } from '@/data/videoStore';
@@ -243,6 +244,61 @@ export function targetSummary(target) {
   return parts.length ? `${parts.join(' · ')} (${targetCount(t)} orang)` : '';
 }
 
+// Individu dari berkas Excel (permintaan user 2026-12-28): NIPP di kolom pertama. Isi berkas
+// ditambahkan ke pilihan yang sudah ada, tidak menggantikannya, karena grup dan jabatan
+// diisi di dialog yang sama. Pola dan pembaca NIPP sama dengan penerima Individual Wallet.
+function TargetUpload({ value, onChange }) {
+  const [upload, setUpload] = useState(null);
+  // Library Excel dimuat saat dipakai saja, supaya halaman lain tidak ikut berat.
+  const pickFile = async (file) => {
+    if (!file) return;
+    try {
+      const { readSheet } = await import('read-excel-file/browser');
+      const { ids, unknown } = parseNippList(await readSheet(file), PEOPLE);
+      const added = ids.filter((id) => !value.includes(id));
+      setUpload({ file: file.name, found: ids.length, added: added.length, unknown, n: (upload?.n || 0) + 1 });
+      if (added.length) onChange([...value, ...added]);
+    } catch {
+      setUpload({ file: file.name, failed: true, n: (upload?.n || 0) + 1 });
+    }
+  };
+  const downloadFormat = async () => {
+    const { default: writeExcelFile } = await import('write-excel-file/browser');
+    await writeExcelFile([
+      ['NIPP', 'Nama'],
+      ...PEOPLE.slice(0, 2).map((p) => [String(p.nipp), p.name]),
+    ]).toFile('format-target-wajib-kelas.xlsx');
+  };
+  const known = upload && !upload.failed ? upload.found - upload.added : 0;
+  const warn = upload && (upload.failed || !upload.found || upload.unknown.length > 0);
+  return (
+    <Box mt={-6}>
+      <Group spacing="xs">
+        {/* key: berkas yang sama bisa dipilih lagi setelah diperbaiki. */}
+        <FileButton key={upload?.n || 0} accept=".xlsx" onChange={pickFile}>
+          {(props) => (
+            <Button {...props} size="xs" variant="default" leftIcon={<IconFileUpload size={14} />}>
+              Unggah Excel
+            </Button>
+          )}
+        </FileButton>
+        <Button size="xs" variant="subtle" leftIcon={<IconDownload size={14} />} onClick={downloadFormat}>
+          Unduh format Excel
+        </Button>
+      </Group>
+      <Text size="xs" color={warn ? 'orange.8' : 'dimmed'} mt={4}>
+        {!upload
+          ? 'Untuk banyak pegawai sekaligus: berkas .xlsx dengan NIPP di kolom pertama. Isi berkas ditambahkan ke daftar Individu di atas.'
+          : upload.failed
+            ? `${upload.file}: berkas tidak bisa dibaca. Pakai format Excel (.xlsx) yang diunduh dari sini.`
+            : !upload.found
+              ? `${upload.file}: tidak ada NIPP yang dikenali, daftar Individu tidak diubah.`
+              : `${upload.file}: ${upload.added} pegawai ditambahkan.${known ? ` ${known} sudah ada di daftar.` : ''}${upload.unknown.length ? ` ${upload.unknown.length} NIPP tidak ditemukan: ${upload.unknown.slice(0, 5).join(', ')}${upload.unknown.length > 5 ? ', …' : ''}.` : ''}`}
+      </Text>
+    </Box>
+  );
+}
+
 // required: metode pembayaran Corporate Wallet mewajibkan target. Peringatan
 // tampil langsung, tidak menunggu tombol kirim.
 export function TargetField({ value, onChange, error, compact = false, required = false }) {
@@ -292,6 +348,7 @@ export function TargetField({ value, onChange, error, compact = false, required 
             searchable
             zIndex={MODAL_Z + 10}
           />
+          {open && <TargetUpload value={draft.individuals || []} onChange={(v) => setDraft((d) => ({ ...d, individuals: v }))} />}
           <MultiSelect
             label="Grup (unit kerja)"
             placeholder="Pilih grup"

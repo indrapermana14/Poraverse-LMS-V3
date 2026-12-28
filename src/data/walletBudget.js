@@ -414,7 +414,24 @@ export function rolloverBudget(db, toYear, at = `${toYear}-01-01T00:00:00`) {
   db.iwPolicy.initialBalance = 0;
   db.iwPolicy.history = [...(db.iwPolicy.history || []), { at, amount: 0, by: SYSTEM_ACTOR, note: `Menunggu anggaran ${toYear}` }];
   rolloverIw(db, toYear, at);
+  expireTopups(db, toYear, at);
   logAudit(db, { at, year: toYear, actor: SYSTEM_ACTOR, kind: 'DATA', action: `Pergantian tahun: saldo ${toYear - 1} ditutup`, walletName: `Anggaran pembelajaran ${toYear}`, before: prev ? settingsText(prev) : '-', after: 'Belum disetel', note: `Anggaran ${toYear} disetel setelah SK anggaran turun` });
+}
+
+// Top up hanya berlaku di tahun anggarannya (keputusan user 2026-12-28): pengajuan yang belum
+// diputuskan saat tahun berganti dianggap ditolak dan tidak dibawa ke tahun berikutnya.
+// Notifikasi ditulis langsung (bukan lewat notify.js) supaya tidak ada import melingkar dengan seed.js.
+export function expireTopups(db, year = budgetYear(db), at = `${year}-01-01T00:00:00`) {
+  const late = (db.topups || []).filter((t) => t.status === 'PENDING' && txYear(t) < year);
+  late.forEach((t) => {
+    const rejectNote = `Tahun anggaran ${txYear(t)} berakhir sebelum pengajuan ini diputuskan. Ajukan lagi di tahun berjalan bila masih diperlukan.`;
+    Object.assign(t, { status: 'REJECTED', decidedAt: at, decidedBy: SYSTEM_ACTOR, expired: true, rejectNote });
+    db.notifications = [
+      { id: `nt-topup-lewat-${t.id}`, at, state: {}, category: 'WALLET', to: t.userId, title: 'Top up ditolak otomatis, tahun anggaran berakhir', subject: `${t.walletLabel || 'Individual Wallet'} · ${rp(t.amount)}`, reason: rejectNote, from: SYSTEM_ACTOR, link: '/belajar/perkembangan#individual-wallet' },
+      ...(db.notifications || []),
+    ];
+  });
+  return late.length > 0;
 }
 
 // Dipanggil saat data dimuat: jalankan pergantian untuk setiap tahun yang terlewat.
@@ -425,6 +442,8 @@ export function applyBudgetRollover(db, today = dayjs()) {
     rolloverBudget(db, db.iwPolicy.periodYear + 1);
     changed = true;
   }
+  // Juga untuk pengajuan lama yang masuk ke data setelah tahun berganti.
+  if (expireTopups(db)) changed = true;
   return changed;
 }
 
@@ -619,18 +638,30 @@ export function seedEntityWalletClass(db) {
   return true;
 }
 
-// Rute persetujuan top up Individual Wallet (catatan user 2026-12-16):
-// pegawai PT Pelabuhan Indonesia → DH/GH, lalu Admin Corpu Pusat;
-// pegawai anak perusahaan dan turunannya → atasan, lalu Admin Corpu entitasnya.
+// Rute persetujuan top up Individual Wallet (keputusan user 2026-12-28, mengganti 2026-12-16):
+// pegawai PT Pelabuhan Indonesia → DH/GH, pegawai anak perusahaan → atasan;
+// keduanya berakhir di Admin Corpu Pusat.
 // shortcut: DH/GH dan atasan sama-sama dibaca dari data atasan contoh (supervisorOf); pegawai tanpa data atasan langsung ke Admin Corpu. Ganti saat data atasan dan DH/GH dari TMS tersedia.
 export function topupApproval(person) {
   const pusat = (person.entityId || HO_ENTITY) === HO_ENTITY;
   const boss = supervisorOf(person.id);
   const steps = [
     ...(boss ? [{ step: pusat ? 'GHDH' : 'SUPERIOR', label: `${pusat ? 'DH/GH' : 'Atasan'} · ${boss.name}`, bossId: boss.id }] : []),
-    { step: 'ADMIN', label: pusat ? 'Admin Corpu Pusat' : `Admin Corpu ${entName(person.entityId)}`, bossId: null },
+    TOPUP_FINAL,
   ];
   return { ...steps[0], steps, approvals: [] };
+}
+const TOPUP_FINAL = { step: 'ADMIN', label: 'Admin Corpu Pusat', bossId: null };
+
+// Pengajuan yang masih menunggu dialihkan dari Admin Corpu entitas ke Admin Corpu Pusat; riwayat lama tidak diubah.
+export function routeTopupsToPusat(db) {
+  if (db.sampleFlags?.topupPusat) return false;
+  db.sampleFlags = { ...(db.sampleFlags || {}), topupPusat: true };
+  (db.topups || []).filter((t) => t.status === 'PENDING' && t.approval).forEach((t) => {
+    const a = t.approval;
+    t.approval = { ...a, ...(a.step === 'ADMIN' ? TOPUP_FINAL : {}), steps: (a.steps || []).map((s) => (s.step === 'ADMIN' ? TOPUP_FINAL : s)) };
+  });
+  return true;
 }
 
 // Pengajuan top up lama yang masih menunggu diberi rute dua tahap, dan contoh top up

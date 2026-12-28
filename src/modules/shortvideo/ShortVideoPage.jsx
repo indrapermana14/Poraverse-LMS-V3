@@ -14,6 +14,7 @@ import { learnerCourseHref } from './ShortVideoRow';
 import { Poster, StateBadge, VideoCard } from './videoBits';
 
 function statusNote(v) {
+  if (v.state === 'REJECTED') return `Ditolak ${formatDate(v.rejection?.at)} oleh ${v.rejection?.by}. Alasan: ${v.rejection?.reason}`;
   if (v.state === 'INACTIVE') return `Dinonaktifkan ${formatDate(v.inactive?.at)} oleh ${v.inactive?.by}. Alasan: ${v.inactive?.reason}`;
   if (v.state === 'ENDED') return `Masa tayang habis ${formatDate(v.endsAt)}.`;
   if (v.state === 'LIVE') return v.endsAt ? `Tayang sampai ${formatDate(v.endsAt)}.` : 'Tayang tanpa batas waktu.';
@@ -84,7 +85,7 @@ export default function ShortVideoPage() {
       ) : data.mine.length ? (
         <Stack spacing="sm">
           <Text size="sm" color="dimmed">
-            Video ulasan tayang untuk pegawai {data.viewer.entityName} di rumpun jabatan {data.viewer.rumpun}. Berkas video tidak dihapus; setelah masa tayang habis video hanya tidak ditampilkan lagi.
+            Video ulasan diperiksa Admin Corpu lebih dulu, lalu tayang untuk pegawai {data.viewer.entityName} di rumpun jabatan {data.viewer.rumpun}. Berkas video tidak dihapus; setelah masa tayang habis video hanya tidak ditampilkan lagi.
           </Text>
           {data.mine.map((v) => (
             <Paper key={v.id} withBorder radius="md" p="md">
@@ -107,8 +108,13 @@ export default function ShortVideoPage() {
                     {statusNote(v)}
                   </Text>
                   <Text size="xs" color="dimmed" mt={4}>
-                    Diterbitkan {formatDate(v.publishedAt)} · ditonton {(v.views || 0).toLocaleString('id-ID')} kali
+                    {v.publishedAt && v.state !== 'PENDING' ? `Diterbitkan ${formatDate(v.publishedAt)} · ditonton ${(v.views || 0).toLocaleString('id-ID')} kali` : `Dikirim ${formatDate(v.submittedAt)}`}
                   </Text>
+                  {v.state === 'REJECTED' && (
+                    <Button size="xs" mt="sm" onClick={() => setForm(v)}>
+                      Perbaiki dan kirim ulang
+                    </Button>
+                  )}
                 </Box>
               </Group>
             </Paper>

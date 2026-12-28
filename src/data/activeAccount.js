@@ -3,7 +3,7 @@
 // masuk memakai akun yang benar-benar masuk. Peran lain tetap satu akun contoh.
 import { loadDb } from './db';
 import { USERS } from './seed';
-import { entityName, trainerOfUser } from './rules';
+import { entityName, partnerAccountOff, trainerOfUser } from './rules';
 
 const KEY = 'lms-proto-account';
 const FIELD = { vendor: 'vendorId', subcon: 'subconId' };
@@ -58,6 +58,11 @@ function activeTrainer(accounts) {
 // (pegawai yang juga trainer), selain itu akun contoh peran pertama.
 export function roleFor(allowed, user) {
   if (allowed[0] === 'trainer') return trainerOfUser(loadDb(), user) ? { role: 'trainer', accountId: user.id } : { role: 'trainer' };
+  const field = FIELD[allowed[0]];
+  if (field) {
+    const u = (loadDb().users || []).find((x) => x.id === user?.id && x[field] && !partnerAccountOff(x));
+    if (u) return { role: allowed[0], accountId: u.id };
+  }
   return { role: Object.values(USERS).find((u) => u.id === user?.id && allowed.includes(u.role))?.role || allowed[0] };
 }
 
@@ -70,8 +75,8 @@ export function activeUser(role, accounts = readAccounts()) {
   const users = (db.users || []).filter((u) => u[field]);
   const u =
     users.find((x) => x.id === accounts[role]) ||
-    users.find((x) => x.id === base.id && !x.archived) ||
-    users.find((x) => x[field] === base[field] && !x.archived);
+    users.find((x) => x.id === base.id && !partnerAccountOff(x)) ||
+    users.find((x) => x[field] === base[field] && !partnerAccountOff(x));
   if (!u) return stable(role, { ...base, partnerRole: 'PIC' });
   const partner = (role === 'vendor' ? db.vendors : db.subcons || []).find((x) => x.id === u[field]);
   return stable(role, {
@@ -84,7 +89,7 @@ export function activeUser(role, accounts = readAccounts()) {
     org: partner?.name || base.org,
     [field]: u[field],
     partnerRole: u.partnerRole || 'MEMBER',
-    accountDisabled: !!u.archived,
+    accountDisabled: partnerAccountOff(u),
   });
 }
 

@@ -61,6 +61,9 @@ function access(db, cls, scope) {
   return { course, mode };
 }
 
+// Dipakai billingAttachment.js supaya lampiran penagihan memakai hak akses dan wallet yang sama.
+export { access as classAccess, walletOf as classWallet };
+
 // Arsip: data kelas tidak bisa diubah ([[2026-12-09-freeze-dan-dashboard-semua-kursus]]).
 const archivedBlock = (cls, course) => (cls.archived || course.archived ? 'Kelas atau kursusnya sudah diarsipkan, jadi daftar pesertanya tidak bisa diubah. Pulihkan dulu bila perlu.' : null);
 
@@ -132,6 +135,11 @@ function newEnrollment(cls, userId, extra) {
 }
 
 // ---------- Kelola peserta ----------
+// Cara peserta terdaftar, untuk daftar peserta dan lampiran penagihan.
+// p: { movedFrom, addedBy: { actor, name }, autoEnrolled }
+export const enrolledHow = (p) =>
+  p.movedFrom ? `Pindahan dari ${p.movedFrom}` : p.addedBy ? `Ditambahkan ${p.addedBy.actor}${p.addedBy.name ? ` (${p.addedBy.name})` : ''}` : p.autoEnrolled ? 'Peserta wajib, terdaftar otomatis' : 'Mendaftar sendiri';
+
 function refundPreview(db, enr, cls) {
   const paid = personalPaid(db, enr);
   if (COMPANY_PAID.includes(cls.paymentMethod)) return { amount: 0, text: `Peserta tidak membayar. Biaya kelas dari ${methodName(cls)} tidak berubah.` };
@@ -286,7 +294,7 @@ export async function addParticipants({ scope, by = null, classId, userIds = [] 
     const names = added.map((a) => a.name).join(', ');
     logCourse(course, scope, by, 'Peserta ditambahkan', `${cls.name}: ${names}`, cls.id);
     tellCounterpart(db, scope, course, cls, `${added.length} peserta ditambahkan ke kelas`, `${subject} · ${names}`, by);
-    return clone({ added, skipped, pending: !!route });
+    return clone({ added, skipped, pending: added.some((a) => a.status === 'PENDING_APPROVAL') });
   });
 }
 
@@ -409,9 +417,9 @@ const ABSENT_NOTES = ['Sakit, ada surat dokter', 'Dinas luar kota', 'Cuti tahuna
 
 function seedAttendance(db) {
   const today = todayIso();
-  // Data contoh secukupnya: tiga kelas selesai yang bukan belajar mandiri.
+  // Data contoh secukupnya: tiga kelas selesai.
   (db.classes || [])
-    .filter((k) => !k.archived && k.method !== 'osl' && ended(k, today) && (k.chapters || []).length && (Number(k.seatsTaken) || 0) > 0 && (db.courses || []).some((c) => c.id === k.courseId && c.status === 'PUBLISHED'))
+    .filter((k) => !k.archived && ended(k, today) && (k.chapters || []).length && (Number(k.seatsTaken) || 0) > 0 && (db.courses || []).some((c) => c.id === k.courseId && c.status === 'PUBLISHED'))
     .slice(0, 3)
     .forEach((k) => {
       const at = `${k.endDate}T16:00:00`;
@@ -448,6 +456,7 @@ function dropIzin(db) {
 }
 
 // Dibuat saat pertama dibutuhkan (juga setelah data contoh diatur ulang).
+export { ensure as ensureAttendance };
 function ensure() {
   const db = loadDb();
   if (db.attendance && db.sampleFlags?.attendanceV1 && db.sampleFlags.attendanceV2) return db;
@@ -473,14 +482,12 @@ function autoDone(db, k, p) {
   return chapters.map((c) => (e?.progress?.chapters?.[c.id] ? e.progress.chapters[c.id].at || true : false));
 }
 
-export async function getAttendance({ scope, classId }) {
-  await wait();
-  const db = ensure();
-  const cls = classOf(db, classId);
-  const { course, mode } = access(db, cls, scope);
-  const rec = db.attendance[cls.id] || { peserta: {}, trainer: {} };
+// Chapter, peserta, dan trainer sebuah kelas beserta tanda kehadirannya. Dipakai layar absensi,
+// "Unduh absensi", dan lampiran penagihan, supaya ketiganya selalu berisi angka yang sama.
+export function attendanceRows(db, cls, today = todayIso()) {
+  const rec = db.attendance?.[cls.id] || { peserta: {}, trainer: {} };
   const chapters = (cls.chapters || []).map((c, i) => ({ id: c.id, no: i + 1, title: c.title || `Chapter ${i + 1}` }));
-  const participants = classParticipants(db, cls)
+  const participants = classParticipants(db, cls, today)
     .filter((p) => !ENDED_ENROLLMENT.includes(p.status))
     .map((p) => {
       const done = autoDone(db, cls, p);
@@ -506,13 +513,46 @@ export async function getAttendance({ scope, classId }) {
       marks: Object.fromEntries(chapters.filter((c) => rec.trainer?.[t.id]?.[c.id]).map((c) => [c.id, rec.trainer[t.id][c.id]])),
       auto: {},
     }));
+  return { chapters, participants, trainers };
+}
+
+// Tanda yang berlaku untuk satu sel absensi tersimpan: tanda manual lebih dulu, lalu tanda otomatis.
+export function attendanceCell(person, chapterId) {
+  const saved = person.marks?.[chapterId];
+  if (saved) return { status: saved.status, note: saved.note || '', auto: false, by: saved.by || '' };
+  if (person.auto?.[chapterId]) return { status: 'HADIR', note: '', auto: true };
+  return { status: null, note: '', auto: false };
+}
+export const attendanceText = (c) => (!c.status ? '' : `${ATTENDANCE[c.status].label}${c.auto ? ' (otomatis)' : ''}${c.note ? `: ${c.note}` : ''}`);
+// cell: cara membaca satu sel; layar absensi menggantinya supaya draf yang belum disimpan ikut terhitung.
+export function attendanceRecap(person, chapters, cell = attendanceCell) {
+  const n = { HADIR: 0, ABSEN: 0, kosong: 0 };
+  chapters.forEach((c) => {
+    n[cell(person, c.id).status || 'kosong'] += 1;
+  });
+  return n;
+}
+// Kolom unduhan absensi (absensi tersimpan): satu kolom per chapter, lalu rekapnya.
+export const attendanceColumns = (chapters, kind = 'peserta') => [
+  { label: 'Nama', value: (r) => r.name },
+  { label: 'NIPP', value: (r) => r.nipp },
+  { label: kind === 'trainer' ? 'Asal' : 'Entitas', value: (r) => r.entityName },
+  ...chapters.map((c) => ({ label: `Chapter ${c.no} · ${c.title}`, value: (r) => attendanceText(attendanceCell(r, c.id)) })),
+  { label: 'Hadir', value: (r) => attendanceRecap(r, chapters).HADIR },
+  { label: 'Tidak hadir', value: (r) => attendanceRecap(r, chapters).ABSEN },
+  { label: 'Belum diisi', value: (r) => attendanceRecap(r, chapters).kosong },
+];
+
+export async function getAttendance({ scope, classId }) {
+  await wait();
+  const db = ensure();
+  const cls = classOf(db, classId);
+  const { course, mode } = access(db, cls, scope);
   return clone({
     canEdit: mode === 'manage',
     cls: { id: cls.id, name: cls.name, method: METHODS[cls.method]?.label || '-', period: formatDateRange(cls.startDate, cls.endDate, !!cls.noEndDate) },
     course: { id: course.id, title: course.title },
-    chapters,
-    participants,
-    trainers,
+    ...attendanceRows(db, cls),
   });
 }
 

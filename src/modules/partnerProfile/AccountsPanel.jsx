@@ -2,15 +2,15 @@
 // dijalankan beberapa akun; mitra Eksternal satu akun yang bisa diganti orangnya. PIC utama dan Admin Corpu mengundang, mengubah peran,
 // dan menonaktifkan akun; Anggota hanya melihat.
 import { useState } from 'react';
-import { ActionIcon, Alert, Avatar, Badge, Box, Button, Group, Modal, Stack, Table, Text, Textarea, TextInput, Tooltip } from '@mantine/core';
+import { ActionIcon, Alert, Avatar, Badge, Box, Button, Group, Modal, SimpleGrid, Stack, Table, Text, Textarea, TextInput, Tooltip } from '@mantine/core';
 import { IconExternalLink, IconHistory, IconMailForward, IconSend, IconUserCheck, IconUserDown, IconUserOff, IconUserPlus, IconUserShield, IconX } from '@tabler/icons-react';
 import { useCancelPartnerInvitation, useInvitePartnerAccount, usePartnerAccounts, useResendPartnerInvitation, useSetPartnerAccountActive, useSetPartnerAccountRole } from '@/data/hooks';
 import { INVITE_DAYS, PARTNER_LABEL, PARTNER_ROLE } from '@/data/partnerAccountApi';
 import { formatDateTime, initials } from '@/data/format';
 import { EmptyState, PageLoader, Surface } from '@/components/ui';
 import ChoiceCards from '@/components/ChoiceCards';
+import PersonPicker from '@/components/PersonPicker';
 
-const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const ROLE_COLOR = { PIC: 'pelindo', MEMBER: 'gray' };
 
 export function RoleBadge({ role }) {
@@ -35,36 +35,34 @@ export function RoleChoice({ value, onChange, needPic }) {
 }
 
 function InviteModal({ kind, id, data, needPic, onClose }) {
-  const { many } = data.partner;
+  const { many, type } = data.partner;
   const holder = many ? null : data.accounts.find((a) => a.active);
   const invite = useInvitePartnerAccount();
-  const first = needPic && !data.invitations.length;
-  const [v, setV] = useState({ name: first ? data.partner.pic : '', email: first ? data.partner.email : '', title: '', role: needPic ? 'PIC' : 'MEMBER' });
+  // Undangan pertama ditawarkan ke PIC yang tercatat di data mitranya.
+  const [person, setPerson] = useState(needPic && !data.invitations.length ? data.picUser : null);
+  const [role, setRole] = useState(needPic ? 'PIC' : 'MEMBER');
   const [show, setShow] = useState(false);
-  const set = (key) => (e) => {
-    const value = e.currentTarget.value;
-    setV((x) => ({ ...x, [key]: value }));
-  };
-  const emailOk = EMAIL_RE.test(v.email.trim());
   const submit = () => {
     setShow(true);
-    if (!v.name.trim() || !emailOk || !v.title.trim()) return;
-    invite.mutate({ kind, id, ...v }, { onSuccess: onClose });
+    if (!person) return;
+    invite.mutate({ kind, id, userId: person.id, email: person.email, role }, { onSuccess: onClose });
   };
   return (
     <Modal opened onClose={onClose} centered size="lg" zIndex={320} title={<Text weight={700}>{holder ? 'Ganti pemegang akun' : 'Undang akun'} {data.partner.name}</Text>}>
       <Stack spacing="sm">
-        <TextInput label="Nama lengkap" withAsterisk placeholder="Nama orang yang memakai akun" value={v.name} onChange={set('name')} error={show && !v.name.trim() ? 'Nama harus diisi' : null} />
-        <TextInput label="Email" withAsterisk placeholder="nama@perusahaan.co.id" value={v.email} onChange={set('email')} error={show && !emailOk ? 'Tulis email yang benar' : null} description="Satu email hanya untuk satu akun. Email ini dipakai untuk masuk." />
-        <TextInput label="Jabatan" withAsterisk placeholder="Contoh: Staf Administrasi Kursus" value={v.title} onChange={set('title')} error={show && !v.title.trim() ? 'Jabatan harus diisi' : null} />
-        {many && <RoleChoice value={v.role} onChange={(role) => setV((x) => ({ ...x, role }))} needPic={needPic} />}
+        <PersonPicker label="Nama" withAsterisk clearable value={person} onChange={setPerson} defaultKind={type === 'EXTERNAL' ? 'EXTERNAL' : 'INTERNAL'} partner={{ kind, id }} error={show && !person ? 'Pilih orang yang memakai akun' : null} />
+        <SimpleGrid cols={2} spacing="sm" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
+          <TextInput label="Email" value={person?.email || ''} placeholder="Terisi otomatis" readOnly styles={{ input: { background: '#F4F6F9' } }} />
+          <TextInput label="Jabatan" value={person?.position || ''} placeholder="Terisi otomatis" readOnly styles={{ input: { background: '#F4F6F9' } }} />
+        </SimpleGrid>
+        {many && <RoleChoice value={role} onChange={setRole} needPic={needPic} />}
         {holder && (
           <Alert color="yellow" radius="md">
-            {PARTNER_LABEL[kind]} Eksternal hanya punya satu akun. {holder.me ? 'Akun Anda' : `Akun ${holder.name}`} tetap aktif sampai penggantinya mendaftar, lalu otomatis nonaktif.
+            {PARTNER_LABEL[kind]} Eksternal hanya punya satu akun. {holder.me ? 'Akun Anda' : `Akun ${holder.name}`} tetap aktif sampai penggantinya menerima undangan, lalu otomatis nonaktif.
           </Alert>
         )}
         <Text size="xs" color="dimmed">
-          Undangan berlaku {INVITE_DAYS} hari. Akun langsung aktif setelah penerima mengisi data dan kata sandinya, tanpa persetujuan Superadmin.
+          Undangan berlaku {INVITE_DAYS} hari. Akun langsung aktif setelah penerima menekan Terima di notifikasinya, memakai akun Portaverse yang sekarang. Orang luar yang belum terdaftar harus ditambahkan dulu oleh Superadmin sebagai user eksternal.
         </Text>
       </Stack>
       <Group position="right" mt="lg">
@@ -174,7 +172,7 @@ export default function AccountsPanel({ kind, id }) {
         )}
         {canManage && waiting && !blocked && (
           <Alert color="blue" radius="md" mx="md" mb="md">
-            Menunggu {invitations[0].name} mendaftar.{active.length ? ` Akun ${active[0].name} tetap aktif sampai saat itu.` : ''} Untuk mengundang orang lain, batalkan dulu undangan di bawah.
+            Menunggu {invitations[0].name} {invitations[0].accept ? 'menerima undangan' : 'mendaftar'}.{active.length ? ` Akun ${active[0].name} tetap aktif sampai saat itu.` : ''} Untuk mengundang orang lain, batalkan dulu undangan di bawah.
           </Alert>
         )}
         {canManage && blocked && (
@@ -268,7 +266,7 @@ export default function AccountsPanel({ kind, id }) {
         <Surface>
           <Text weight={700}>Undangan terkirim</Text>
           <Text size="sm" color="dimmed" mb="sm">
-            Belum menjadi akun sampai penerima menyelesaikan pendaftaran.
+            Belum menjadi akun sampai penerima menekan Terima di notifikasinya.
           </Text>
           <Stack spacing="sm">
             {invitations.map((i) => (
@@ -325,7 +323,7 @@ export default function AccountsPanel({ kind, id }) {
       {modal?.type === 'off' && (
         <ConfirmModal
           title={`Nonaktifkan akun ${modal.x.name}?`}
-          body="Akun ini tidak bisa masuk lagi. Riwayat pekerjaannya tetap tersimpan, dan akun bisa diaktifkan kembali kapan saja."
+          body={`${modal.x.internal ? `${modal.x.name} tidak bisa lagi membuka ${partner.name}, tetapi akses karyawannya tetap ada.` : 'Akun ini tidak bisa masuk lagi.'} Riwayat pekerjaannya tetap tersimpan, dan akun bisa diaktifkan kembali kapan saja.`}
           label="Nonaktifkan"
           color="red"
           reason

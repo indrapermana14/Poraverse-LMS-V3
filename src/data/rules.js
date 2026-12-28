@@ -68,12 +68,13 @@ export const SUBMISSION_TYPES = {
   CLASS: 'Kelas baru',
 };
 
+// Hanya Online dan Offline (keputusan user 2026-12-28). Data lama dipetakan di
+// seed.js: Belajar mandiri → Online, Hybrid → Offline.
 export const METHODS = {
-  osl: { label: 'Belajar mandiri (OSL)', hint: 'Online self learning, waktu belajar bebas' },
-  olv: { label: 'Online tatap maya (live)', hint: 'Online virtual, terjadwal bersama trainer' },
-  off: { label: 'Tatap muka', hint: 'Di lokasi pelatihan' },
-  hyb: { label: 'Hybrid', hint: 'Gabungan online dan tatap muka' },
+  olv: { label: 'Online', hint: 'Lewat materi atau tatap maya' },
+  off: { label: 'Offline', hint: 'Tatap muka di lokasi' },
 };
+export const placeLabel = (method) => (method === 'off' ? 'Lokasi pembelajaran' : 'Tautan pembelajaran');
 
 export const CERT_TYPES = {
   attendance: {
@@ -181,6 +182,7 @@ export function emptyClass(batch = 1) {
     specificGoal: '',
     images: [],
     category: '',
+    classKind: '',
     classType: '',
     difficulty: '',
     competencies: [],
@@ -215,7 +217,6 @@ export function emptyClass(batch = 1) {
     contactPerson: '',
     competency: '',
     needApproval: false,
-    needBast: false,
     evaluationL3Months: '',
     adminNote: '',
     materialMode: '',
@@ -246,14 +247,15 @@ export function missingCourseFields(course) {
 
 export function missingClassFields(cls) {
   const missing = [];
-  if (isBlank(cls.method)) missing.push({ field: 'method', label: 'Metode belajar' });
+  if (isBlank(cls.method)) missing.push({ field: 'method', label: 'Metode pembelajaran' });
   if (isBlank(cls.startDate)) missing.push({ field: 'startDate', label: 'Tanggal mulai' });
   if (!cls.noEndDate && isBlank(cls.endDate)) missing.push({ field: 'endDate', label: 'Tanggal selesai' });
   if (!isBlank(cls.startDate) && !isBlank(cls.endDate) && cls.endDate < cls.startDate) {
     missing.push({ field: 'endDate', label: 'Tanggal selesai lebih awal dari tanggal mulai' });
   }
-  if ((cls.method === 'olv' || cls.method === 'off') && isBlank(cls.location)) {
-    missing.push({ field: 'location', label: 'Lokasi atau tautan pembelajaran' });
+  // Tautan kelas Online opsional: sebagian kelas hanya berisi materi tanpa tatap maya.
+  if (cls.method === 'off' && isBlank(cls.location)) {
+    missing.push({ field: 'location', label: 'Lokasi pembelajaran' });
   }
   if (!cls.unlimitedQuota && (isBlank(cls.quota) || Number(cls.quota) <= 0)) missing.push({ field: 'quota', label: 'Peserta maksimum' });
   if (isBlank(cls.price) || Number(cls.price) < 0) missing.push({ field: 'price', label: 'Harga katalog (isi 0 bila gratis)' });
@@ -306,10 +308,9 @@ export const approvalEditable = (cls) => !!(cls?.qid || cls?.qubisa) && cls.paym
 
 export function applyClassRules(cls) {
   const next = { ...cls };
-  // Berlaku selamanya: tanpa tanggal/waktu selesai, jadi tidak bisa BAST.
-  if (next.noEndDate) Object.assign(next, { endDate: null, endTime: '', needBast: false });
-  if (next.method === 'osl' || next.method === 'hyb') next.location = '';
-  if (!['off', 'hyb'].includes(next.method)) next.city = '';
+  // Berlaku selamanya: tanpa tanggal/waktu selesai.
+  if (next.noEndDate) Object.assign(next, { endDate: null, endTime: '' });
+  if (next.method !== 'off') next.city = '';
   // Aturan mengikuti metode pembayaran (catatan user 2026-12-03):
   // - CW = kursus penugasan (MOM rapat 2026-12-01): tidak dijual (harga Subcon
   //   dan katalog 0), Harga Vendor diisi langsung, hanya peserta wajib yang ikut,
@@ -369,14 +370,15 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Atribut kelas yang wajib di pengajuan (Vendor dan Admin Corpu). Tidak dipakai
 // untuk kelas terbit lama (kelas terbit tidak bisa diubah).
-export function missingClassAttributes(cls, siblings = [cls], today = todayIso()) {
+export function missingClassAttributes(cls, today = todayIso()) {
   const m = [];
   const add = (field, label) => m.push({ field, label });
   const target = hasTarget(cls);
   const people = targetCount(cls.target);
   if (!(cls.images || []).length) add('images', 'Gambar kelas');
-  if (['off', 'hyb'].includes(cls.method) && isBlank(cls.city)) add('city', 'Kota pelaksanaan');
+  if (cls.method === 'off' && isBlank(cls.city)) add('city', 'Kota pelaksanaan');
   if (isBlank(cls.category)) add('category', 'Kategori kelas');
+  if (isBlank(cls.classKind)) add('classKind', 'Jenis kelas');
   if (isBlank(cls.classType)) add('classType', 'Tipe kelas');
   if (isBlank(cls.difficulty)) add('difficulty', 'Tingkat kesulitan');
   if (!isBlank(cls.startDate) && cls.startDate < today) add('startDate', 'Tanggal mulai tidak boleh sebelum hari ini');
@@ -414,13 +416,6 @@ export function missingClassAttributes(cls, siblings = [cls], today = todayIso()
     if (!isBlank(cls.contactEmail) && !EMAIL_RE.test(cls.contactEmail)) add('contactEmail', 'Email contact person tidak valid');
     if (!isBlank(cls.contactPhone) && !/^\+?\d{8,15}$/.test(String(cls.contactPhone).replace(/[\s-]/g, ''))) add('contactPhone', 'Nomor telepon contact person tidak valid');
   }
-  // Setiap kelas terakhir di batch wajib memiliki BAST bila batch memakai BAST.
-  const batch = Number(cls.batch) || 1;
-  const sameBatch = siblings.filter((c) => !c.noEndDate && (Number(c.batch) || 1) === batch);
-  const last = sameBatch[sameBatch.length - 1];
-  if (last && last.key === cls.key && !cls.needBast && sameBatch.some((c) => c.needBast)) {
-    add('needBast', 'Kelas terakhir di batch wajib memiliki BAST');
-  }
   return m;
 }
 
@@ -428,7 +423,7 @@ export function missingClassAttributes(cls, siblings = [cls], today = todayIso()
 // mengisi langkah 1–2, sisanya diisi Vendor.
 export const isVendorRequest = (sub) => sub?.type === 'COURSE' && sub.createdBy !== 'vendor' && sub.organizerType === 'vendor';
 const REQUEST_CLASS_KEYS = [
-  'key', 'batch', 'name', 'images', 'category', 'classType', 'difficulty', 'description', 'specificInfo', 'specificGoal',
+  'key', 'batch', 'name', 'images', 'category', 'classKind', 'classType', 'difficulty', 'description', 'specificInfo', 'specificGoal',
   'method', 'startDate', 'endDate', 'noEndDate', 'startTime', 'endTime', 'location', 'city',
   'target', 'isPublic', 'needApproval', 'minParticipants', 'quota', 'paymentMethod', 'walletId',
   // Tagihan permintaan mengikuti entitas peminta (MOM rapat 2026-12-01).
@@ -437,8 +432,8 @@ const REQUEST_CLASS_KEYS = [
 // Isian Vendor dikosongkan, supaya sisa isian dari sebelum penyelenggara diganti tidak ikut terkirim.
 export const requestClass = (cls) =>
   applyClassRules({ ...emptyClass(cls.batch), ...Object.fromEntries(REQUEST_CLASS_KEYS.filter((k) => cls[k] !== undefined).map((k) => [k, cls[k]])) });
-export function missingRequestClass(cls, siblings) {
-  return [...missingClassFields(cls), ...missingClassDetail(cls), ...missingClassAttributes(cls, siblings)].filter((m) => REQUEST_CLASS_KEYS.includes(m.field));
+export function missingRequestClass(cls) {
+  return [...missingClassFields(cls), ...missingClassDetail(cls), ...missingClassAttributes(cls)].filter((m) => REQUEST_CLASS_KEYS.includes(m.field));
 }
 
 // Ringkasan kelengkapan satu pengajuan.
@@ -450,8 +445,8 @@ export function missingForSubmission(sub) {
     key: cls.key,
     name: classDisplayName(sub.classes, index),
     missing: request
-      ? missingRequestClass(cls, sub.classes)
-      : [...missingClassDetail(cls), ...missingClassFields(cls), ...missingClassAttributes(cls, sub.classes)],
+      ? missingRequestClass(cls)
+      : [...missingClassDetail(cls), ...missingClassFields(cls), ...missingClassAttributes(cls)],
     material: request ? [] : missingClassMaterial(cls),
   }));
   const noClass = (sub.classes || []).length === 0;
@@ -727,6 +722,10 @@ export const TRAINER_STATUS = {
 // Trainer milik sebuah akun: eksternal dari undangannya, internal otomatis dari NIPP.
 export const trainerOfUser = (db, u) =>
   (u && (db.trainers || []).find((t) => (u.trainerId ? t.id === u.trainerId : t.kind === 'internal' && !!u.nipp && t.nipp === u.nipp))) || null;
+
+// Akun Vendor/Subcon yang tidak bisa dipakai. Karyawan internal cukup dilepas dari
+// mitranya (partnerOff) supaya akses pesertanya tetap jalan.
+export const partnerAccountOff = (u) => !!(u?.archived || u?.partnerOff);
 
 export const canAssignTrainer = (t) => t && (t.status === 'ACTIVE' || t.status === 'VERIFIED');
 

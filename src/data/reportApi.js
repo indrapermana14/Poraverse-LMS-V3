@@ -93,20 +93,16 @@ export async function getReportDashboard({ scope } = {}) {
   // Rekap entitas.
   const byEntity = new Map();
   participants.forEach((p) => {
-    const e = byEntity.get(p.entityId) || { entityId: p.entityId, entityName: p.entityName, people: new Set(), enrollments: 0, completed: 0, hours: 0, certificates: 0 };
+    const e = byEntity.get(p.entityId) || { entityId: p.entityId, entityName: p.entityName, people: new Set(), enrollments: 0, completed: 0 };
     e.people.add(p.nipp);
     e.enrollments += 1;
     e.completed += p.status === 'COMPLETED' ? 1 : 0;
-    e.hours += p.learningHours || 0;
-    e.certificates += p.certCount;
     byEntity.set(p.entityId, e);
   });
-  // LH sertifikat luar LMS yang disetujui ikut menambah jam belajar entitas.
+  // Pegawai dengan LH dari sertifikat luar LMS yang disetujui ikut dihitung.
   records.filter((r) => r.external && r.learningHours).forEach((r) => {
-    const e = byEntity.get(r.entityId) || { entityId: r.entityId, entityName: r.entityName, people: new Set(), enrollments: 0, completed: 0, hours: 0, certificates: 0 };
+    const e = byEntity.get(r.entityId) || { entityId: r.entityId, entityName: r.entityName, people: new Set(), enrollments: 0, completed: 0 };
     e.people.add(r.nipp);
-    e.hours += r.learningHours;
-    e.certificates += 1;
     byEntity.set(r.entityId, e);
   });
   const entities = [...byEntity.values()]
@@ -117,8 +113,6 @@ export async function getReportDashboard({ scope } = {}) {
       enrollments: e.enrollments,
       completed: e.completed,
       completionRate: e.enrollments ? Math.round((e.completed / e.enrollments) * 100) : 0,
-      hours: Math.round(e.hours * 10) / 10,
-      certificates: e.certificates,
     }))
     .sort((a, b) => b.enrollments - a.enrollments);
 

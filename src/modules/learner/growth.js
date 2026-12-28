@@ -102,19 +102,30 @@ export const TIMELINE = {
   REJECTED: { label: 'Ditolak', color: 'gray', order: 9 },
 };
 
+// Asal kursus: tiga kelompok (MoM 23 Des 2026 butir 2.1). Undangan Target Wajib Kelas dan
+// penugasan Admin Corpu sama-sama Penugasan; data SAP masuk Pelatihan luar LMS. Rinciannya
+// tetap tertulis di `source.detail` tiap baris.
 export const SOURCE = {
-  TARGET: { label: 'Undangan', color: 'grape' },
-  ASSIGNMENT: { label: 'Ditugaskan', color: 'orange' },
-  SELF: { label: 'Daftar sendiri', color: 'gray' },
+  ASSIGNMENT: { label: 'Penugasan', color: 'orange' },
+  SELF: { label: 'Pendaftaran mandiri', color: 'gray' },
   EXTERNAL: { label: 'Pelatihan luar LMS', color: 'cyan' },
-  SAP: { label: 'SAP', color: 'violet' },
+};
+
+// Jadwal kelas, atau tanggal terbit untuk baris sertifikat di luar LMS.
+export const rowStart = (r) => r.cls?.startDate || r.startDate || null;
+export const rowEnd = (r) => (r.cls ? (r.cls.noEndDate ? null : r.cls.endDate) : r.startDate || null);
+// Jadwalnya beririsan dengan rentang. Kelas tanpa tanggal selesai dianggap terus berjalan.
+export const rowOverlaps = (r, from, to) => {
+  const start = rowStart(r);
+  const end = rowEnd(r);
+  return (!start || !dayjs(start).isAfter(to, 'day')) && (!end || !dayjs(end).isBefore(from, 'day'));
 };
 
 const dayDiff = (from, to) => dayjs(to).startOf('day').diff(dayjs(from).startOf('day'), 'day');
 const organizerOf = (course) => (course?.organizerType === 'corpu' ? 'Admin Corpu' : `Vendor ${course?.vendorName || ''}`.trim());
 
 function sourceOf({ course, assigned, assignment }) {
-  if (assigned) return { key: 'TARGET', detail: `Target Wajib Kelas dari ${organizerOf(course)}` };
+  if (assigned) return { key: 'ASSIGNMENT', detail: `Target Wajib Kelas dari ${organizerOf(course)}` };
   if (assignment) return { key: 'ASSIGNMENT', detail: assignment.note };
   return { key: 'SELF', detail: 'Mendaftar sendiri' };
 }
@@ -231,10 +242,10 @@ export function withCertificates(rows, certs = []) {
 }
 
 function certRow(c) {
-  const sourceKey = c.source === 'SAP' ? 'SAP' : c.source === 'EKSTERNAL' ? 'EXTERNAL' : 'SELF';
+  const sourceKey = c.source === 'SAP' || c.source === 'EKSTERNAL' ? 'EXTERNAL' : 'SELF';
   // Pelatihan luar LMS masuk lewat Klaim Learning Hour (catatan user 2026-12-09).
   const claim = isLhClaim(c);
-  const detail = c.source === 'SAP' ? 'Dicatat di riwayat kepegawaian' : claim ? (c.verification === 'REJECTED' ? 'Klaim Learning Hour, ditolak' : 'Klaim Learning Hour, diterima Admin Corpu') : c.source === 'EKSTERNAL' ? 'Sertifikat dari luar Portaverse' : 'Kelas LMS Portaverse';
+  const detail = c.source === 'SAP' ? 'Dicatat di riwayat kepegawaian (SAP)' : claim ? (c.verification === 'REJECTED' ? 'Klaim Learning Hour, ditolak' : 'Klaim Learning Hour, diterima Admin Corpu') : c.source === 'EKSTERNAL' ? 'Sertifikat dari luar Portaverse' : 'Kelas LMS Portaverse';
   const timeline =
     c.verification === 'PENDING'
       ? { key: 'PENDING', note: claim ? 'Klaim Learning Hour menunggu peninjauan Admin Corpu' : 'Sertifikat menunggu persetujuan Admin Corpu' }

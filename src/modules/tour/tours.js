@@ -58,7 +58,7 @@ const BUY = {
     { path: buyCoursePath, target: { text: 'Daftar dan bayar' }, title: 'Daftar dan bayar', body: 'Klik untuk mendaftar. Ringkasan harga muncul dulu sebelum saldo dipotong. Beberapa kelas perlu persetujuan Admin atau izin atasan. Berubah pikiran? Sebelum kelas mulai, klik **Batalkan pendaftaran** di halaman ini; saldo Individual Wallet kembali penuh.' },
     { path: buyCoursePath, target: { text: 'Ulasan peserta' }, title: 'Ulasan peserta', body: 'Baca pengalaman peserta yang sudah menyelesaikan kelas. Urutkan **Terbaru** atau **Terlama**, atau klik baris bintang untuk menyaring.' },
     { path: buyCoursePath, target: { text: 'Forum kursus' }, title: 'Forum kursus', body: 'Tanya jawab peserta semua batch dengan penyelenggara. Bisa dibaca sebelum mendaftar; menulis setelah Anda terdaftar dan kelas berjalan.' },
-    { path: '/belajar/perkembangan', target: { text: 'Individual Wallet' }, title: 'Saldo dan top up', body: 'Cek saldo wallet di sini. Bila kurang, ajukan **Minta top up**. Disetujui DH/GH atau atasan Anda, lalu Admin Corpu.' },
+    { path: '/belajar/perkembangan', target: { text: 'Individual Wallet' }, title: 'Saldo dan top up', body: 'Cek saldo wallet di sini. Bila kurang, ajukan **Minta top up**. Disetujui DH/GH atau atasan Anda, lalu Admin Corpu Pusat.' },
   ],
 };
 
@@ -80,15 +80,15 @@ const CONTINUE = {
 const GROWTH = {
   id: 'kembang',
   title: 'Pengembangan diri',
-  desc: 'Jam belajar, hal yang perlu perhatian, kursus mandatori, fundamental, rekomendasi, general, dan sertifikat.',
+  desc: 'Jam belajar, kursus penugasan, kursus per kategori, dan sertifikat.',
   steps: [
     { path: '/belajar/perkembangan', target: { text: 'Jam belajar tahun ini' }, title: 'Jam belajar', body: 'Total Learning Hours tahun ini dari kursus dan sertifikat. Klik kartunya untuk rincian per bulan.' },
-    { path: '/belajar/perkembangan', target: { text: 'Perlu perhatian' }, title: 'Perlu perhatian', body: 'Kursus mandatori, sertifikat yang segera berakhir, pendaftaran, dan wallet yang perlu Anda tindak lanjuti.' },
-    { path: '/belajar/perkembangan', target: { text: 'Mandatori', sel: '[role=tab], button' }, title: 'Mandatori', body: 'Kursus sesuai rumpun dan fungsi jabatan Anda, PICA, dan kursus yang ditugaskan kepada Anda.' },
-    { path: '/belajar/perkembangan', target: { text: 'Fundamental', sel: '[role=tab], button' }, title: 'Fundamental', body: 'Pelatihan dasar untuk seluruh pekerja yang ditetapkan Admin Corpu.' },
-    { path: '/belajar/perkembangan', target: { text: 'Rekomendasi', sel: '[role=tab], button' }, title: 'Rekomendasi', body: 'Kursus sesuai aspirasi karier Anda (IPD) dan kursus satu rumpun dengan fungsi berbeda.' },
+    { path: '/belajar/perkembangan', target: { text: 'Perlu perhatian' }, title: 'Perlu perhatian', body: 'Sertifikat yang segera berakhir, pendaftaran, dan wallet yang perlu Anda tindak lanjuti.' },
+    { path: '/belajar/perkembangan', target: { text: 'Penugasan Anda' }, title: 'Penugasan Anda', body: 'Kursus yang ditugaskan kepada Anda, dari kategori apa pun, dengan batas waktunya. Klik **Lanjutkan** atau **Daftar**.' },
+    { path: '/belajar/perkembangan', target: { text: 'Corporate Foundation', sel: '[role=tab], button' }, title: 'Tab kategori', body: 'Lima tab kategori: Corporate Foundation, Leadership, Business & Operational, Functional, dan Individual Development. Isinya kursus yang punya kelas di kategori itu.' },
+    { path: '/belajar/perkembangan?tab=foundation', target: { text: 'Penanda' }, title: 'Penanda di kartu', body: 'Kartu bisa bertanda **Penugasan**, **Sesuai jabatan Anda**, atau **Sesuai aspirasi karier**. Saring lewat pilihan Penanda.' },
     { path: '/belajar/perkembangan', target: { text: 'Sertifikat', sel: '[role=tab], button' }, title: 'Sertifikat', body: 'Riwayat kursus beserta sertifikatnya, termasuk sertifikat dari luar Portaverse.' },
-    { path: '/belajar/perkembangan?tab=sertifikat', target: { text: 'Tambah sertifikat', sel: 'button' }, title: 'Klaim Learning Hour', body: 'Ikut kursus di luar Portaverse? Klik **Tambah sertifikat**, pilih **Klaim Learning Hour**, isi data kursus, sertifikat, dan menit LH. LH bertambah setelah disetujui Admin Corpu.' },
+    { path: '/belajar/perkembangan?tab=sertifikat', target: { text: 'Tambah sertifikat', sel: 'button' }, title: 'Klaim Learning Hour', body: 'Punya sertifikasi dari luar Portaverse? Klik **Tambah sertifikat**, pilih **Klaim Learning Hour**, isi data sertifikasi dan menit LH. LH bertambah setelah disetujui Admin Corpu.' },
   ],
 };
 
@@ -101,7 +101,6 @@ const TEAM = {
     { path: '/tim?tab=evaluasi', target: { prefix: 'Evaluasi Level 3', sel: '[role=tab]' }, title: 'Evaluasi Level 3', body: 'Penilaian untuk bawahan yang sudah menyelesaikan kelas, pada periode yang ditentukan pembuat kelas.' },
     { path: '/tim?tab=evaluasi', target: { text: 'Nilai', sel: 'button' }, title: 'Isi penilaian', body: 'Klik **Nilai** untuk membuka form. Jawaban tersimpan otomatis sampai Anda kirim.' },
     { path: '/tim?tab=evaluasi', target: { prefix: 'Bawahan', sel: '[role=tab]' }, title: 'Bawahan', body: 'Daftar bawahan beserta kursus dan perkembangannya.' },
-    { path: '/tim', target: { text: 'Group Wallet' }, title: 'Group Wallet', body: 'Bila Anda admin atau approver Group Wallet, kartu ini menampilkan saldo, **dana ditahan**, **dana tersedia**, dan riwayat transaksi. Hanya untuk dilihat.' },
   ],
 };
 
@@ -128,9 +127,9 @@ const ADMIN_APPROVAL = {
     { path: '/crpu/review', target: { prefix: 'Menunggu review', sel: '[role=tab]' }, title: 'Antrean Review', body: 'Pengajuan kursus dan kelas dari Vendor yang menunggu review Anda.' },
     { path: '/crpu/review', target: { text: 'Review', sel: 'button, a' }, title: 'Review pengajuan', body: 'Buka pengajuan, beri catatan per bagian, lalu **Setujui dan terbitkan** atau minta revisi ke Vendor.' },
     { path: '/crpu/persetujuan', target: { text: 'Pendaftaran menunggu persetujuan' }, title: 'Pendaftaran peserta', body: 'Pegawai di luar target kelas yang ingin ikut. Kelas Corporate Wallet diputuskan Admin Corpu Pusat.' },
-    { path: '/crpu/persetujuan', target: { text: 'Klaim Learning Hour dan sertifikat' }, title: 'Klaim Learning Hour', body: 'Kursus di luar Portaverse dan sertifikat dari pegawai. Klik **Periksa**, tentukan Learning Hour, kompetensi, tipe, dan sumber pelatihan, lalu **Setujui dan tambahkan LH** atau tolak dengan catatan.' },
+    { path: '/crpu/persetujuan', target: { text: 'Klaim Learning Hour dan sertifikat' }, title: 'Klaim Learning Hour', body: 'Sertifikasi di luar Portaverse dan sertifikat dari pegawai. Klik **Periksa**, tentukan Learning Hour, kompetensi, dan sumber pelatihan, lalu **Setujui dan tambahkan LH** atau tolak dengan catatan.' },
     { path: '/crpu/persetujuan', target: { text: 'Penolakan kursus wajib' }, title: 'Penolakan kursus wajib', body: 'Peserta menolak kelas Individual Wallet yang wajib untuknya, sebelum kelas mulai. **Setujui**: pendaftaran batal dan saldo kembali penuh. **Tolak**: tulis alasan; peserta tetap terdaftar.' },
-    { path: '/crpu/persetujuan', target: { text: 'Permintaan top up wallet' }, title: 'Top up wallet', body: 'Permintaan tambah saldo Individual Wallet dari peserta. Tombol keputusan muncul setelah DH/GH atau atasan peserta menyetujui.' },
+    { path: '/crpu/persetujuan', target: { text: 'Permintaan top up wallet' }, title: 'Top up wallet', body: 'Permintaan tambah saldo Individual Wallet dari peserta. Diputuskan Admin Corpu Pusat setelah DH/GH atau atasan peserta menyetujui.' },
   ],
 };
 

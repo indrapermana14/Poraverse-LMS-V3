@@ -31,11 +31,13 @@ import {
   IconMenu2,
   IconSearch,
   IconUser,
+  IconArrowsExchange,
 } from '@tabler/icons-react';
 import { useDispatch, useSelector } from 'react-redux';
 import VendorAccessGate from '@/components/VendorAccess';
 import { Outlet, matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { setRole, toggleSidebar } from '@/app/sessionSlice';
+import { usePartnerSwitch } from '@/components/partnerSwitch';
 import { ui } from '@/app/theme';
 import AppsPopover from '@/components/AppsPopover';
 import ErrorBoundary from '@/components/ErrorBoundary';
@@ -202,6 +204,7 @@ function NavItem({ item, collapsed, badge }) {
 }
 
 function ProfileRow({ user, collapsed }) {
+  const partnerSwitch = usePartnerSwitch();
   const { pathname } = useLocation();
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -265,6 +268,21 @@ function ProfileRow({ user, collapsed }) {
           <Text size="sm">Profil Saya</Text>
         </UnstyledButton>
         <Divider />
+        {partnerSwitch && (
+          <>
+            <UnstyledButton
+              onClick={() => {
+                setOpened(false);
+                partnerSwitch.onClick();
+              }}
+              sx={(t) => ({ display: 'flex', gap: 10, padding: '12px 14px', width: '100%', '&:hover': { background: t.colors.gray[0] } })}
+            >
+              <IconArrowsExchange size={18} />
+              <Text size="sm">{partnerSwitch.label}</Text>
+            </UnstyledButton>
+            <Divider />
+          </>
+        )}
         <UnstyledButton
           component="a"
           href={guideLink(user.role, pathname)}

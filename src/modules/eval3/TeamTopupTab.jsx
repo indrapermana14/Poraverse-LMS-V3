@@ -1,6 +1,6 @@
 // Tim Saya, tab Top up wallet: DH/GH (pegawai PT Pelabuhan Indonesia) atau atasan
 // (pegawai anak perusahaan) memutuskan tahap pertama pengajuan top up Individual
-// Wallet bawahannya, lalu diteruskan ke Admin Corpu (catatan user 2026-12-16).
+// Wallet bawahannya, lalu diteruskan ke Admin Corpu Pusat (catatan user 2026-12-16 dan 2026-12-28).
 import { useState } from 'react';
 import { Button, Group, Modal, Table, Text, Textarea } from '@mantine/core';
 import { IconWallet } from '@tabler/icons-react';
@@ -19,7 +19,7 @@ function DecideModal({ row, approve, onClose }) {
         <b>{row.person?.name}</b> mengajukan top up Individual Wallet <b>{rupiahPlain(row.amount)}</b>.
       </Text>
       <Text size="sm" color="dimmed" mt="xs">
-        {approve ? `Pengajuan diteruskan ke ${row.next || 'Admin Corpu'} untuk keputusan akhir. Saldo baru bertambah setelah itu.` : 'Pengajuan dibatalkan dan alasannya dikirim ke bawahan Anda.'}
+        {approve ? `Pengajuan diteruskan ke ${row.next || 'Admin Corpu Pusat'} untuk keputusan akhir. Saldo baru bertambah setelah itu.` : 'Pengajuan dibatalkan dan alasannya dikirim ke bawahan Anda.'}
       </Text>
       {!approve && <Textarea mt="md" label="Alasan" description="Minimal 10 huruf." withAsterisk autosize minRows={3} placeholder="Mis. saldo yang ada masih cukup untuk kursus tahun ini" value={reason} onChange={(e) => setReason(e.currentTarget.value)} />}
       <Group position="right" mt="lg">
@@ -97,7 +97,7 @@ export default function TeamTopupTab() {
         {!data.length && <EmptyState icon={<IconWallet size={26} />} title="Tidak ada top up yang menunggu" body="Pengajuan top up Individual Wallet dari bawahan tampil di sini untuk Anda setujui lebih dulu." />}
       </Surface>
       <Text size="xs" color="dimmed" mt="sm">
-        Setelah Anda setujui, pengajuan diteruskan ke Admin Corpu Pusat (pegawai PT Pelabuhan Indonesia) atau Admin Corpu entitas (pegawai anak perusahaan). Prototype: hubungan atasan dan bawahan adalah data contoh.
+        Setelah Anda setujui, pengajuan diteruskan ke Admin Corpu Pusat untuk keputusan akhir. Prototype: hubungan atasan dan bawahan adalah data contoh.
       </Text>
       {ask && <DecideModal row={ask.row} approve={ask.approve} onClose={() => setAsk(null)} />}
     </>

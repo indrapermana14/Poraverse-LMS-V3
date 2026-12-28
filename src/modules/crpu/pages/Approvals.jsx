@@ -190,7 +190,7 @@ export default function Approvals() {
             Klaim Learning Hour dan sertifikat
           </Text>
           <Text size="sm" color="dimmed" mb="sm">
-            Diajukan pegawai dari Pengembangan Saya: klaim Learning Hour kursus di luar Portaverse (LH bertambah setelah diterima) dan sertifikat yang ditambahkan sendiri (tanpa tambahan LH).
+            Diajukan pegawai dari Pengembangan Saya: klaim Learning Hour sertifikasi di luar Portaverse (LH bertambah setelah diterima) dan sertifikat yang ditambahkan sendiri (tanpa tambahan LH).
           </Text>
           <Surface p={0} sx={{ overflowX: 'auto' }}>
             {data.certificates.length === 0 ? (
@@ -429,7 +429,7 @@ export default function Approvals() {
                           </Group>
                         ) : (
                           <Text size="xs" color="dimmed" align="right">
-                            Belum giliran Admin Corpu
+                            {t.approval?.bossId ? 'Belum giliran Admin Corpu Pusat' : 'Menunggu Admin Corpu Pusat'}
                           </Text>
                         )}
                       </td>

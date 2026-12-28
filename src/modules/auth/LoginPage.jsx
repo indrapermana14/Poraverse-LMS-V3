@@ -446,11 +446,11 @@ export default function LoginPage() {
   else if (v.kind === 'INVITED')
     body = (
       <InfoStep
-        title="Selesaikan registrasi Anda dulu"
-        desc={`Undangan untuk ${v.data.invitation.email} belum diselesaikan. ${v.data.invitation.partner ? 'Lengkapi data Anda, lalu akun langsung bisa dipakai.' : 'Lengkapi data Anda supaya Superadmin bisa meninjaunya.'}`}
+        title={v.data.invitation.accept ? `Undangan dari ${v.data.invitation.org}` : 'Selesaikan registrasi Anda dulu'}
+        desc={v.data.invitation.accept ? `Akun ${v.data.invitation.email} sudah aktif. Terima undangan ini supaya bisa masuk ke ${v.data.invitation.org}.` : `Undangan untuk ${v.data.invitation.email} belum diselesaikan. ${v.data.invitation.partner ? 'Lengkapi data Anda, lalu akun langsung bisa dipakai.' : 'Lengkapi data Anda supaya Superadmin bisa meninjaunya.'}`}
         action={
           <Button size="md" fullWidth leftIcon={<IconMailOpened size={18} />} onClick={() => navigate(`/undangan/${v.data.invitation.id}`)}>
-            Lanjutkan registrasi
+            {v.data.invitation.accept ? 'Lihat undangan' : 'Lanjutkan registrasi'}
           </Button>
         }
         back={back}

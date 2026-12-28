@@ -9,11 +9,10 @@ import { DatePicker } from '@mantine/dates';
 import { IconCheck, IconPlus, IconX } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
-import { CATEGORIES } from '@/data/seed';
 import { useCancelCourseRequest, useCreateCourseRequest, usePartners, useReopenRequest, useRespondCourseRequest } from '@/data/hooks';
-import { CLASS_CATEGORIES, CLASS_TYPES, DIFFICULTIES, PAYMENT_METHODS, hasTarget, labelOf, targetCount } from '@/data/classOptions';
-import { courseFunctions } from '@/data/orgData';
-import { METHODS, classDisplayName, quotaText } from '@/data/rules';
+import { CLASS_CATEGORIES, CLASS_KINDS, CLASS_TYPES, DIFFICULTIES, PAYMENT_METHODS, hasTarget, labelOf, targetCount } from '@/data/classOptions';
+import { COURSE_RUMPUN_OPTIONS, courseFunctions } from '@/data/orgData';
+import { METHODS, placeLabel, classDisplayName, quotaText } from '@/data/rules';
 import { formatDate, formatDateRange, formatDateTime, rupiah, historyActor } from '@/data/format';
 import { FREEZE_HINT, useCanStartNew } from '@/components/VendorAccess';
 
@@ -47,7 +46,7 @@ export function CreateModal({ opened, onClose, scope, initial = null }) {
       <Stack spacing="sm">
         <TextInput label="Judul kursus" withAsterisk placeholder="Mis. Pengoperasian STS Crane untuk Operator Baru" value={f.title} onChange={set('title')} />
         <SimpleGrid cols={2} breakpoints={[{ maxWidth: 'xs', cols: 1 }]}>
-          <Select label="Rumpun jabatan" withAsterisk placeholder="Pilih rumpun" data={CATEGORIES} value={f.category} onChange={set('category')} searchable withinPortal />
+          <Select label="Rumpun jabatan" withAsterisk placeholder="Pilih rumpun" data={COURSE_RUMPUN_OPTIONS} value={f.category} onChange={set('category')} searchable withinPortal />
           <Select label="Vendor tujuan" withAsterisk placeholder="Pilih Vendor" data={vendors} value={f.vendorId} onChange={set('vendorId')} searchable withinPortal />
         </SimpleGrid>
         <Textarea label="Kebutuhan dan alasan" withAsterisk autosize minRows={2} placeholder="Masalah atau kebutuhan di unit Anda" value={f.need} onChange={set('need')} />
@@ -187,14 +186,15 @@ export function DetailDrawer({ request: r, onClose, vendor, scope, onDecline, on
                 <SimpleGrid cols={2} spacing="sm" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
                   <Field label="Jadwal">{`${formatDateRange(c.startDate, c.endDate, !!c.noEndDate)} · ${c.noEndDate ? `mulai ${c.startTime}` : `${c.startTime}–${c.endTime}`}`}</Field>
                   <Field label="Metode">{METHODS[c.method]?.label}</Field>
-                  <Field label="Kategori dan tipe">{[labelOf(CLASS_CATEGORIES, c.category), labelOf(CLASS_TYPES, c.classType)].filter(Boolean).join(' · ')}</Field>
+                  <Field label="Kategori kelas">{labelOf(CLASS_CATEGORIES, c.category)}</Field>
+                  <Field label="Jenis dan tipe">{[labelOf(CLASS_KINDS, c.classKind), labelOf(CLASS_TYPES, c.classType)].filter(Boolean).join(' · ')}</Field>
                   <Field label="Tingkat kesulitan">{labelOf(DIFFICULTIES, c.difficulty)}</Field>
                   <Field label="Peserta">{quotaText(c)}</Field>
                   <Field label="Target Wajib Kelas">{hasTarget(c) ? `${targetCount(c.target)} orang` : 'Tidak ada'}</Field>
                   <Field label="Akses publik">{c.isPublic ? 'Ya' : 'Tidak'}</Field>
                   <Field label="Metode pembayaran">{PAYMENT_METHODS[c.paymentMethod]?.label}</Field>
                   {c.payerLabel && <Field label="Tagihan ke">{c.payerLabel}</Field>}
-                  {c.location && <Field label="Lokasi atau tautan">{c.location}</Field>}
+                  {c.location && <Field label={placeLabel(c.method)}>{c.location}</Field>}
                 </SimpleGrid>
                 <Box mt="sm">
                   <Field label="Keterangan spesifik">{c.specificInfo}</Field>

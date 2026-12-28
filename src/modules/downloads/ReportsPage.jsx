@@ -139,6 +139,7 @@ function CertTab({ data }) {
   const [source, setSource] = useState(null);
   const [status, setStatus] = useState(null);
   const [q, setQ] = useState('');
+  const [person, setPerson] = useState(null);
   const sources = [...new Set(data.certificates.map((c) => c.source))];
   const rows = useMemo(
     () =>
@@ -193,6 +194,7 @@ function CertTab({ data }) {
         </Filters>
         <ReportTable title="Laporan sertifikasi" columns={columns} rows={rows} />
       </Surface>
+      <EmployeeDetailDrawer person={person} certificates={data.certificates} rows={data.participants} onClose={() => setPerson(null)} />
     </>
   );
 }
@@ -362,16 +364,12 @@ function EntityTab({ data }) {
     { key: 'enrollments', label: 'Pendaftaran', align: 'right' },
     { key: 'completed', label: 'Selesai', align: 'right' },
     { key: 'completionRate', label: 'Penyelesaian (%)', align: 'right' },
-    { key: 'hours', label: 'Jam belajar', align: 'right' },
-    { key: 'certificates', label: 'Sertifikat terbit', align: 'right' },
   ];
   return (
     <>
-      <SimpleGrid cols={4} spacing="md" mb="md" breakpoints={[{ maxWidth: 'md', cols: 2 }]}>
+      <SimpleGrid cols={2} spacing="md" mb="md">
         <StatCard label="Entitas" value={num(rows.length)} color="blue" icon={<IconBuilding size={20} />} />
         <StatCard label="Pegawai ikut kursus" value={num(sum('people'))} color="teal" icon={<IconUsers size={20} />} />
-        <StatCard label="Total jam belajar" value={`${num(Math.round(sum('hours')))} jam`} color="gray" icon={<IconClock size={20} />} />
-        <StatCard label="Sertifikat terbit" value={num(sum('certificates'))} color="yellow" icon={<IconCertificate size={20} />} />
       </SimpleGrid>
       <Surface>
         <Filters>

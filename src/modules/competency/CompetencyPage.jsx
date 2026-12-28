@@ -7,11 +7,12 @@ import { useSearchParams } from 'react-router-dom';
 import { Accordion, ActionIcon, Alert, Badge, Box, Button, Drawer, Group, MultiSelect, Select, SimpleGrid, Stack, Switch, Table, Text, TextInput, Textarea, Tooltip, UnstyledButton } from '@mantine/core';
 import { IconAlertTriangle, IconArchive, IconEye, IconInfoCircle, IconPencil, IconPlus, IconRestore, IconSearch, IconX } from '@tabler/icons-react';
 import { useArchiveCompetency, useCompetencyAdmin, useSaveCompetency, useSetFunctionCompetencies } from '@/data/hooks';
-import { CLASSIFICATIONS, GENERAL_CLASSIFICATIONS, LEVELS, competencyRumpun } from '@/data/competencyApi';
+import { CLASSIFICATIONS, LEVELS, competencyRumpun } from '@/data/competencyApi';
 import { RUMPUN_JABATAN, rumpunOfFunction } from '@/data/orgData';
 import { formatDateTime } from '@/data/format';
 import DataDownload from '@/components/DataDownload';
 import { EmptyState, PageHeader, PageLoader, SectionLabel, SegmentTabs, StatCard, Surface } from '@/components/ui';
+import CompetencyImport from './CompetencyImport';
 
 const CLASS_OF = Object.fromEntries(CLASSIFICATIONS.map((c) => [c.value, c]));
 const FUNCTION_OPTIONS = RUMPUN_JABATAN.flatMap((r) => r.functions.map((f) => ({ value: f, label: f, group: r.name })));
@@ -149,7 +150,8 @@ function DetailDrawer({ item, canEdit, onClose, onEdit }) {
   );
 }
 
-// ---------- Panel tambah/ubah ----------
+// ---------- Panel ubah ----------
+// Kompetensi baru masuk lewat Unggah Excel (CompetencyImport.jsx); panel ini hanya untuk koreksi.
 const EMPTY = { code: '', name: '', classification: '', groupId: null, description: '', allFunctions: false, functions: [], indicators: {} };
 
 function FormDrawer({ initial, groups, onClose }) {
@@ -178,7 +180,7 @@ function FormDrawer({ initial, groups, onClose }) {
   const err = (k) => (tried && errors[k]) || null;
 
   return (
-    <Drawer opened onClose={onClose} position="right" size="min(600px, 100vw)" padding="lg" styles={{ drawer: { overflowY: 'auto' } }} title={<Text weight={700}>{v.id ? 'Ubah kompetensi' : 'Tambah kompetensi'}</Text>}>
+    <Drawer opened onClose={onClose} position="right" size="min(600px, 100vw)" padding="lg" styles={{ drawer: { overflowY: 'auto' } }} title={<Text weight={700}>Ubah kompetensi</Text>}>
       <Stack spacing="md">
         <SimpleGrid cols={3} spacing="md" breakpoints={[{ maxWidth: 'xs', cols: 1 }]}>
           <TextInput label="Kode" placeholder="Contoh: TS-07" value={v.code} onChange={(e) => set({ code: e.currentTarget.value })} />
@@ -190,7 +192,7 @@ function FormDrawer({ initial, groups, onClose }) {
           placeholder="Pilih klasifikasi"
           data={CLASSIFICATIONS.map((c) => ({ value: c.value, label: `${c.label} · ${c.hint}` }))}
           value={v.classification || null}
-          onChange={(classification) => set({ classification, ...(!v.id && GENERAL_CLASSIFICATIONS.includes(classification) ? { allFunctions: true } : {}), ...(!v.id && !GENERAL_CLASSIFICATIONS.includes(classification) ? { allFunctions: false } : {}) })}
+          onChange={(classification) => set({ classification })}
           error={err('classification')}
           withinPortal
         />
@@ -523,7 +525,7 @@ export default function CompetencyPage() {
   const tab = params.get('tab') === 'pemetaan' ? 'pemetaan' : 'daftar';
   const [filters, setFilters] = useState({ search: '', cls: null, group: null, rumpun: null, status: 'active' });
   const [openId, setOpenId] = useState(null);
-  const [editing, setEditing] = useState(null); // null | {} (baru) | item
+  const [editing, setEditing] = useState(null); // null | item
   const counts = useMemo(() => {
     const act = (data?.items || []).filter((it) => !it.archived);
     return { by: Object.fromEntries(CLASSIFICATIONS.map((c) => [c.value, act.filter((it) => it.classification === c.value).length])), unmapped: act.filter(unmapped).length };
@@ -545,12 +547,8 @@ export default function CompetencyPage() {
         subtitle="Kamus kompetensi dan pemetaannya ke fungsi jabatan. Rumpun jabatan ikut dari fungsinya."
         actions={
           <>
+            {data.canEdit && <CompetencyImport data={data} />}
             <DataDownload title="Kompetensi" note={download.note} datasets={downloadSets(download.rows)} />
-            {data.canEdit && (
-              <Button leftIcon={<IconPlus size={16} />} onClick={() => edit({})}>
-                Tambah kompetensi
-              </Button>
-            )}
           </>
         }
       />
@@ -581,7 +579,7 @@ export default function CompetencyPage() {
         <MappingTab data={data} onOpen={setOpenId} />
       )}
       <DetailDrawer item={opened} canEdit={data.canEdit} onClose={() => setOpenId(null)} onEdit={edit} />
-      {editing && <FormDrawer key={editing.id || 'new'} initial={editing} groups={data.groups} onClose={() => setEditing(null)} />}
+      {editing && <FormDrawer key={editing.id} initial={editing} groups={data.groups} onClose={() => setEditing(null)} />}
     </>
   );
 }

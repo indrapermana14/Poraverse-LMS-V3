@@ -15,16 +15,17 @@ import { backfillNotifications } from './notifBackfill';
 import { alignSampleTargets } from './targets';
 import { seedEval3 } from './eval3Data';
 import { seedTickets } from './ticketData';
-import { buildShortVideos } from './shortVideoData';
+import { buildShortVideos, seedVideoModeration } from './shortVideoData';
 import { seedTravel, seedVendorTravel } from './travelData';
 import { ensureVersions, snapshotIfChanged } from './templateVersions';
 import { ensureIwPolicy } from './iwPolicy';
 import { ensureBookClosing } from './bookClosing';
 import { addFinishedClassSkills, upgradeSkillHours, upgradeTeachingHistory } from './trainerSkills';
-import { applyBudgetRollover, ensureEntityWallets, ensureWalletBudget, ensureTopupApprovals, seedEntityWalletClass, seedWalletLogSamples } from './walletBudget';
+import { applyBudgetRollover, ensureEntityWallets, ensureWalletBudget, ensureTopupApprovals, routeTopupsToPusat, seedEntityWalletClass, seedWalletLogSamples } from './walletBudget';
 import { applySubconExpiry, applyVendorExpiry } from './vendorMaster';
 import { applySalesClose, refreshReviewSamples, seedSalesSample } from './salesClose';
-import { COMPETENCIES, LEGACY_CATEGORY, LEGACY_COMPETENCY, LEGACY_JOB_FAMILY, LEGACY_JOB_FUNCTION, ORGANIZERS, RUMPUN_NAMES, functionsOf } from './orgData';
+import { CATEGORY_NOW } from './classOptions';
+import { ALL_RUMPUN, COMPETENCIES, LEGACY_CATEGORY, LEGACY_COMPETENCY, LEGACY_JOB_FAMILY, LEGACY_JOB_FUNCTION, ORGANIZERS, RUMPUN_NAMES, functionsOf } from './orgData';
 // Data contoh prototype. Semua nama orang dan perusahaan fiktif.
 
 export const TODAY = '2026-11-12';
@@ -265,7 +266,6 @@ function buildCatalog() {
         archived: false,
         description: '',
         needApproval: false,
-        needBast: false,
         preTestGraded: false,
         sampleMaterial: false,
         preTest: cls.noPreTest ? null : test(quiz),
@@ -503,7 +503,6 @@ function buildCatalog() {
         certificates: ['attendance', 'completion'],
         passingGrade: 75,
         needApproval: true,
-        needBast: true,
         chapters: [
           chapter('Kerangka manajemen risiko', 60, 'video', [
             'Prinsip dan tahapan pengelolaan risiko.',
@@ -615,7 +614,7 @@ function buildCatalog() {
         'Peserta mampu membaca data operasional dan menyajikannya secara ringkas.',
       outcomes: { skill: true, knowledge: true, behaviour: false },
       description:
-        'Kursus belajar mandiri tentang dasar membaca data, memilih bentuk penyajian, dan menarik kesimpulan yang bisa dipertanggungjawabkan.',
+        'Kursus daring tentang dasar membaca data, memilih bentuk penyajian, dan menarik kesimpulan yang bisa dipertanggungjawabkan.',
       outline:
         'Jenis data operasional\nMerapikan data\nMemilih bentuk penyajian\nMenarik kesimpulan',
       rating: 4.4,
@@ -834,7 +833,7 @@ function buildCatalog() {
       objective: 'Peserta memahami dokumen kepabeanan utama dan alur pemeriksaan barang.',
       outcomes: { skill: false, knowledge: true, behaviour: false },
       description:
-        'Kursus belajar mandiri tentang dokumen kepabeanan yang paling sering ditemui di terminal dan siapa yang mengurusnya.',
+        'Kursus daring tentang dokumen kepabeanan yang paling sering ditemui di terminal dan siapa yang mengurusnya.',
       outline: 'Peran Bea Cukai di pelabuhan\nDokumen impor dan ekspor\nJalur pemeriksaan barang',
       rating: 0,
       ratingCount: 0,
@@ -1094,7 +1093,6 @@ function draftClass(overrides) {
     contactPerson: '',
     competency: '',
     needApproval: false,
-    needBast: false,
     evaluationL3Months: '',
     adminNote: '',
     materialMode: '',
@@ -1199,7 +1197,6 @@ function buildSubmissions(courses, classes) {
           trainerId: 't4',
           subconId: 's1',
           contactPerson: 'Rina Kartika',
-          needBast: true,
           materialMode: 'subcon',
         }),
       ],
@@ -1254,7 +1251,6 @@ function buildSubmissions(courses, classes) {
           trainerId: '',
           subconId: 's1',
           contactPerson: 'Rina Kartika',
-          needBast: true,
           materialMode: 'subcon',
         }),
       ],
@@ -1435,7 +1431,7 @@ function buildOtherVendorSubmissions() {
         fundamental: 'Jumlah kapal tunda bertambah di beberapa pelabuhan utama.',
         objective: 'Peserta memahami peran kapal tunda dan komunikasi dengan pandu.',
         outcomes: { skill: false, knowledge: true, behaviour: true },
-        description: 'Kursus belajar mandiri tentang peran kapal tunda saat kapal sandar dan lepas sandar.',
+        description: 'Kursus daring tentang peran kapal tunda saat kapal sandar dan lepas sandar.',
         outline: 'Peran kapal tunda\nKomunikasi dengan pandu',
         procurementNote: '',
         isExternal: false,
@@ -1990,6 +1986,38 @@ function mergeClassCategories(db) {
   return changed;
 }
 
+// Keputusan user 2026-12-28: metode hanya Online/Offline, dan isi "Kategori kelas" lama
+// pindah ke Jenis kelas. Kategori baru: Corporate Foundation untuk kelas di daftar
+// Fundamental, selain itu Individual Development Program. Nilai susunan pertama (General,
+// Fundamental) ikut dipindah. Memeriksa nilainya, jadi aman dijalankan berulang.
+const METHOD_NOW = { osl: 'olv', hyb: 'off' };
+const OLD_CLASS_KINDS = ['pelatihan', 'workshop', 'sertifikasi'];
+function splitClassKind(db) {
+  let changed = false;
+  const fundamental = new Set((db.curation?.fundamental || []).map((x) => x.classId).filter(Boolean));
+  const fix = (c, published = false) => {
+    if (!c) return;
+    if (METHOD_NOW[c.method]) {
+      c.method = METHOD_NOW[c.method];
+      changed = true;
+    }
+    if (OLD_CLASS_KINDS.includes(c.category) || (published && !c.category)) {
+      c.classKind = c.classKind || c.category || '';
+      c.category = fundamental.has(c.id) ? 'foundation' : 'idp';
+      changed = true;
+    }
+    if (CATEGORY_NOW[c.category]) {
+      c.category = CATEGORY_NOW[c.category];
+      changed = true;
+    }
+  };
+  (db.classes || []).forEach((k) => fix(k, true));
+  (db.subconIncomeSample || []).forEach((k) => fix(k));
+  (db.submissions || []).forEach((s) => (s.classes || []).forEach((k) => fix(k)));
+  (db.courseRequests || []).forEach((x) => [x.class, ...(x.classes || [])].forEach((k) => fix(k)));
+  return changed;
+}
+
 // Kategori template → Kehadiran, Kelulusan, Sertifikasi (catatan user 2026-12-10), satu
 // kategori per template. Template Pelatihan dipecah: yang lama menjadi Kehadiran, dan
 // salinannya Kelulusan. Dijalankan sekali supaya salinan yang dihapus tidak muncul lagi.
@@ -2011,6 +2039,47 @@ function splitOldTemplates(db) {
     const { versionId, ...copy } = JSON.parse(JSON.stringify(t));
     return [t, { ...copy, id, title: `${t.title} (Kelulusan)`, category: 'kelulusan', isDefault: false }];
   });
+  return true;
+}
+
+// Tahap 3 MoM 23 Desember (keputusan user 2026-12-28): daftar Fundamental dihapus karena
+// Corporate Foundation kini kategori kelas. Kelas di daftar itu menjadi berkategori Corporate
+// Foundation. Baris yang punya batas waktu dan belum berakhir dipindah ke Penugasan milik
+// entitas yang sama, supaya pengingatnya tetap berjalan. Sekali jalan: daftarnya lalu dihapus.
+function foldFundamental(db) {
+  const rows = db.curation?.fundamental;
+  if (!rows) return false;
+  const today = new Date().toISOString().slice(0, 10);
+  rows.forEach((r) => {
+    const k = (db.classes || []).find((x) => x.id === r.classId);
+    if (k) k.category = 'foundation';
+    const assigned = (db.curation.assignment || []).some((a) => a.courseId === r.courseId && a.ownerEntityId === r.ownerEntityId);
+    if (!r.due || (r.until && r.until < today) || assigned) return;
+    const { classId, ...rest } = r;
+    db.curation.assignment = [...(db.curation.assignment || []), { ...rest, id: `${r.id}-tugas` }];
+  });
+  delete db.curation.fundamental;
+  return true;
+}
+
+// Kelas contoh diberi kategori yang beragam supaya kelima tab kategori di Pengembangan Saya
+// terisi (sebelumnya semua Individual Development Program). Hanya data contoh: pembagian ini
+// bukan aturan kategori (aturannya menunggu BPO). Sekali jalan, dan hanya mengubah kelas yang
+// kategorinya masih bawaan, jadi pilihan pengguna tidak tertimpa.
+const SAMPLE_CATEGORY = {
+  leadership: ['k44', 'k44-past', 'k44-sby'],
+  business: ['k20', 'k89', 'k79', 'k79-sale', 'k79-ew', 'k-h-bongkar', 'k-h-alat', 'k-h-keluhan'],
+  functional: ['k32', 'k56', 'k79-self', 'k-h-spreadsheet', 'k-h-siber', 'k-h-maritim'],
+  foundation: ['k-h-etika', 'k-h-darurat'],
+};
+function spreadSampleCategories(db) {
+  if (db.sampleCategories) return false;
+  Object.entries(SAMPLE_CATEGORY).forEach(([category, ids]) =>
+    (db.classes || []).forEach((k) => {
+      if (ids.includes(k.id) && k.category === 'idp') k.category = category;
+    }),
+  );
+  db.sampleCategories = 1;
   return true;
 }
 
@@ -2076,6 +2145,7 @@ export function upgradeDb(db) {
     db.shortVideos = buildShortVideos();
     changed = true;
   }
+  if (seedVideoModeration(db)) changed = true;
   if (!db.courseRequests) {
     db.courseRequests = buildCourseRequests();
     changed = true;
@@ -2152,6 +2222,7 @@ export function upgradeDb(db) {
   if (seedEntityWalletClass(db)) changed = true;
   if (seedWalletLogSamples(db)) changed = true;
   if (ensureTopupApprovals(db)) changed = true;
+  if (routeTopupsToPusat(db)) changed = true;
   if (seedTickets(db)) changed = true;
   // Setelah oneClassPerBatch: kelas k44-past dan k44-sby sudah ada.
   if (seedTrainerSamples(db)) changed = true;
@@ -2163,6 +2234,10 @@ export function upgradeDb(db) {
   // Setelah pembatalan otomatis dan contoh lain, supaya batch lampau tidak ikut diproses.
   if (seedLearnerHistoryV2(db)) changed = true;
   if (seedCertExpirySamples(db)) changed = true;
+  // Setelah semua kelas contoh dan daftar Fundamental ada.
+  if (splitClassKind(db)) changed = true;
+  if (foldFundamental(db)) changed = true;
+  if (spreadSampleCategories(db)) changed = true;
   // Setelah semua kelas contoh ada; berjalan tiap halaman dimuat, jadi kelas yang baru selesai ikut diproses.
   if (addFinishedClassSkills(db)) changed = true;
   if (backfillNotifications(db)) changed = true;
@@ -2761,7 +2836,7 @@ function alignTaxonomy(db) {
       c.category = legacy.rumpun;
       changed = true;
     }
-    if (c.category && !RUMPUN_NAMES.includes(c.category)) {
+    if (c.category && c.category !== ALL_RUMPUN && !RUMPUN_NAMES.includes(c.category)) {
       c.category = '';
       changed = true;
     }
@@ -2836,7 +2911,9 @@ function fillSampleClassAttributes(db) {
         };
         set('specificInfo', `Kelas ${c.name || 'ini'} untuk pekerja Pelindo Group.`);
         set('specificGoal', 'Peserta mampu menerapkan materi kelas di pekerjaan sehari-hari.');
-        set('category', 'pelatihan');
+        set('category', 'idp');
+        // Data lama menyimpan jenis kelas di kolom kategori; jangan ditimpa sebelum splitClassKind memindahkannya.
+        set('classKind', OLD_CLASS_KINDS.includes(c.category) ? c.category : 'pelatihan');
         set('classType', 'external');
         set('difficulty', 'basic');
         set('startTime', '08:00');
@@ -2888,10 +2965,10 @@ export function buildSeed() {
 // Contoh sertifikat unggahan pegawai yang menunggu persetujuan Admin (permintaan user
 // 2026-12-01): data karangan prototype, dari pegawai yang sudah ada di data contoh.
 const PENDING_CERTS = [
-  { id: 'cr-pend1', ownerId: 'u-peserta', name: 'Dewi Anggraini', nipp: '118734', entityId: 'e0', title: 'Manajemen Risiko Operasional Pelabuhan', kind: 'Pelatihan', issuer: 'Lembaga Sertifikasi Profesi Kepelabuhanan', issuedAt: '2026-11-14', expiresAt: '2029-11-14', number: 'LSPK/MR/2026/0412', fileName: 'sertifikat-manajemen-risiko.pdf', claimedMinutes: 960, submittedAt: '2026-11-28T09:12:00' },
-  { id: 'cr-pend2', ownerId: 'p1', name: 'Andi Saputra', nipp: '115320', entityId: 'e1', title: 'Operator Crane Jembatan (Overhead Crane)', kind: 'Uji kompetensi', issuer: 'BNSP', issuedAt: '2026-10-25', expiresAt: '2029-10-25', number: 'BNSP/OC/2026/1180', fileName: 'kompetensi-overhead-crane.pdf', claimedMinutes: 1440, submittedAt: '2026-11-26T14:40:00' },
-  { id: 'cr-pend3', ownerId: 'x2', name: 'Siti Rahmawati', nipp: '108841', entityId: 'e4', title: 'Seminar Keselamatan Navigasi Alur Pelayaran', kind: 'Kehadiran', issuer: 'Kementerian Perhubungan', issuedAt: '2026-11-20', expiresAt: null, number: '-', fileName: 'seminar-navigasi.jpg', claimedMinutes: 240, submittedAt: '2026-11-29T08:05:00' },
-  { id: 'cr-pend4', ownerId: 'x6', name: 'Dedi Kurniawan', nipp: '109577', entityId: 'e21', title: 'Ahli K3 Umum (perpanjangan)', kind: 'Uji kompetensi', issuer: 'Kemnaker', issuedAt: '2026-11-10', expiresAt: '2029-11-10', number: 'KEMNAKER/K3U/2026/2231', fileName: 'perpanjangan-ahli-k3.pdf', claimedMinutes: 2400, submittedAt: '2026-11-30T16:20:00' },
+  { id: 'cr-pend1', ownerId: 'u-peserta', name: 'Dewi Anggraini', nipp: '118734', entityId: 'e0', title: 'Manajemen Risiko Operasional Pelabuhan', kind: 'Sertifikasi', issuer: 'Lembaga Sertifikasi Profesi Kepelabuhanan', issuedAt: '2026-11-14', expiresAt: '2029-11-14', number: 'LSPK/MR/2026/0412', fileName: 'sertifikat-manajemen-risiko.pdf', claimedMinutes: 960, submittedAt: '2026-11-28T09:12:00' },
+  { id: 'cr-pend2', ownerId: 'p1', name: 'Andi Saputra', nipp: '115320', entityId: 'e1', title: 'Operator Crane Jembatan (Overhead Crane)', kind: 'Sertifikasi', issuer: 'BNSP', issuedAt: '2026-10-25', expiresAt: '2029-10-25', number: 'BNSP/OC/2026/1180', fileName: 'kompetensi-overhead-crane.pdf', claimedMinutes: 1440, submittedAt: '2026-11-26T14:40:00' },
+  { id: 'cr-pend3', ownerId: 'x2', name: 'Siti Rahmawati', nipp: '108841', entityId: 'e4', title: 'Petugas Keselamatan Navigasi Alur Pelayaran', kind: 'Sertifikasi', issuer: 'Kementerian Perhubungan', issuedAt: '2026-11-20', expiresAt: null, number: '-', fileName: 'sertifikat-navigasi.jpg', claimedMinutes: 240, submittedAt: '2026-11-29T08:05:00' },
+  { id: 'cr-pend4', ownerId: 'x6', name: 'Dedi Kurniawan', nipp: '109577', entityId: 'e21', title: 'Ahli K3 Umum (perpanjangan)', kind: 'Sertifikasi', issuer: 'Kemnaker', issuedAt: '2026-11-10', expiresAt: '2029-11-10', number: 'KEMNAKER/K3U/2026/2231', fileName: 'perpanjangan-ahli-k3.pdf', claimedMinutes: 2400, submittedAt: '2026-11-30T16:20:00' },
 ];
 // Contoh sertifikat SAP yang berakhir Januari–November 2027 (permintaan user 2026-12-08),
 // supaya grafik "Jadwal kadaluarsa · 12 bulan ke depan" di analitik sertifikat terisi.

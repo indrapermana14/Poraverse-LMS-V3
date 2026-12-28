@@ -5,6 +5,7 @@ import { DatePicker } from '@mantine/dates';
 import { CERT_TYPES, METHODS, classTrainerIds, evalLevelPatch, evalLocksTests, paymentPatch, salesCloseApplies, unlimitedAllowed } from '@/data/rules';
 import {
   CLASS_CATEGORIES,
+  CLASS_KINDS,
   CLASS_TYPES,
   DIFFICULTIES,
   EVAL_LEVELS,
@@ -38,7 +39,7 @@ export function attributeColumns({ classes, update, bad, onEdit, vendorId, organ
       placeholder={placeholder}
       data={data}
       value={c[field] || null}
-      onChange={(v) => update(i, field === 'paymentMethod' ? paymentPatch(c, v) : { [field]: v || '' })}
+      onChange={(v) => update(i, field === 'paymentMethod' ? paymentPatch(c, v) : { [field]: v || '', ...(field === 'method' && { location: '' }) })}
       error={bad(c, field)}
       withinPortal
       aria-label={`${placeholder} kelas ${i + 1}`}
@@ -67,7 +68,8 @@ export function attributeColumns({ classes, update, bad, onEdit, vendorId, organ
 
   return [
     { h: 'Gambar kelas', w: 140, req: true, cell: (c, i) => opener((x) => ({ text: (x.images || []).length ? `${x.images.length} gambar` : 'Unggah gambar', error: bad(x, 'images') }))(c, i) },
-    { h: 'Kategori kelas', w: 160, req: true, cell: sel('category', CLASS_CATEGORIES, 'Pilih kategori') },
+    { h: 'Kategori kelas', w: 260, req: true, cell: sel('category', CLASS_CATEGORIES, 'Pilih kategori') },
+    { h: 'Jenis kelas', w: 150, req: true, cell: sel('classKind', CLASS_KINDS, 'Pilih jenis') },
     { h: 'Tipe kelas', w: 140, req: true, cell: sel('classType', CLASS_TYPES, 'Pilih tipe') },
     { h: 'Kompetensi', w: 130, cell: opener(count('competencies', 'Pilih')) },
     { h: 'Rumpun jabatan', w: 140, cell: opener(count('jobFamilies', 'Pilih')) },
@@ -90,16 +92,16 @@ export function attributeColumns({ classes, update, bad, onEdit, vendorId, organ
       ),
     },
     {
-      h: 'Lokasi atau link',
+      h: 'Lokasi atau tautan',
       w: 220,
-      hint: 'Wajib diisi bila kelas memakai metode Online tatap maya atau Tatap muka.',
+      hint: 'Wajib untuk kelas Offline. Untuk kelas Online, isi tautan bila ada tatap maya.',
       cell: (c, i) => {
-        const on = c.method === 'olv' || c.method === 'off';
+        const on = !!c.method;
         return (
           <TextInput
             size="xs"
             disabled={!on}
-            placeholder={on ? (c.method === 'off' ? 'Lokasi pelatihan' : 'Link pembelajaran') : 'Tidak perlu'}
+            placeholder={on ? (c.method === 'off' ? 'Lokasi pembelajaran' : 'Tautan (opsional)') : 'Pilih metode dulu'}
             value={on ? c.location || '' : ''}
             onChange={(e) => update(i, { location: e.currentTarget.value })}
             error={bad(c, 'location')}
@@ -121,7 +123,7 @@ export function attributeColumns({ classes, update, bad, onEdit, vendorId, organ
       h: 'Tanggal selesai',
       w: 160,
       req: true,
-      hint: 'Tanggal administrasi dan BAST dihitung dari tanggal selesai kelas.',
+      hint: 'Tanggal administrasi dihitung dari tanggal selesai kelas.',
       cell: (c, i) => (
         <DatePicker
           size="xs"
@@ -180,7 +182,6 @@ export function attributeColumns({ classes, update, bad, onEdit, vendorId, organ
     { h: 'Nama Subcon', w: 210, cell: (c, i) => <SubconSelect compact cls={c} vendorId={vendorId} organizerType={organizerType} onChange={(p) => update(i, p)} /> },
     { h: 'Trainer', w: 120, cell: opener((x) => ({ text: classTrainerIds(x).length ? `${classTrainerIds(x).length} trainer` : 'Pilih trainer' })) },
     { h: 'Contact person', w: 160, cell: opener((x) => ({ text: x.contactPerson || 'Pilih', error: bad(x, 'contactEmail') || bad(x, 'contactPhone') })) },
-    { h: 'BAST', w: 100, hint: 'Jika Anda memilih Ya, maka kelas tersebut membutuhkan BAST, dan setiap kelas terakhir wajib memiliki BAST.', cell: yesNo('needBast', 'BAST') },
     {
       h: 'Level evaluasi',
       w: 130,

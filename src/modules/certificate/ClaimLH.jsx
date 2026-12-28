@@ -2,10 +2,10 @@
 // dokumen klaim, dan panel keputusan Admin Corpu. Satu alur dengan sertifikat
 // luar LMS, jadi satu pelatihan tidak bisa menambah Learning Hour dua kali.
 import { useEffect, useState } from 'react';
-import { Alert, Badge, Box, Button, CloseButton, FileButton, Group, Modal, MultiSelect, NumberInput, Paper, Select, SimpleGrid, Stack, Text, TextInput, Textarea, ThemeIcon, UnstyledButton } from '@mantine/core';
+import { Alert, Badge, Box, Button, Checkbox, CloseButton, FileButton, Group, Modal, MultiSelect, NumberInput, Paper, Select, SimpleGrid, Stack, Text, TextInput, Textarea, ThemeIcon, UnstyledButton } from '@mantine/core';
 import { DatePicker } from '@mantine/dates';
 import { IconCircleCheck, IconFileText, IconFileUpload, IconShieldCheck, IconZoomIn } from '@tabler/icons-react';
-import { TRAINING_SOURCES, TRAINING_TYPES, sourceAllowed, trainingSourceLabel } from '@/data/certApi';
+import { CLAIM_KIND, TRAINING_SOURCES, TRAINING_TYPES, sourceAllowed, trainingSourceLabel } from '@/data/certApi';
 import { useDecideClaim, useSubmitClaim } from '@/data/claimHooks';
 import { useCompetencyOptions } from '@/data/hooks';
 import { formatDateRange, formatDateTime, formatDetik, toDate, toDateString } from '@/data/format';
@@ -66,13 +66,13 @@ function DocumentPicker({ label, required, hint, name, preview, error, onPick, o
   );
 }
 
-const KINDS = ['Pelatihan', 'Uji kompetensi', 'Kehadiran', 'Kelulusan kursus', 'Webinar'];
-const EMPTY = { title: '', issuer: '', kind: 'Pelatihan', startDate: null, endDate: null, trainer: '', description: '', issuedAt: null, expiresAt: null, number: '', fileName: '', filePreview: null, flyerName: '', flyerPreview: null, learningMinutes: undefined };
+const EMPTY = { title: '', issuer: '', startDate: null, endDate: null, trainer: '', description: '', issuedAt: null, expiresAt: null, noExpiry: false, number: '', fileName: '', filePreview: null, flyerName: '', flyerPreview: null, learningMinutes: undefined };
 const fromRecord = (r) => ({
   ...EMPTY,
   ...Object.fromEntries(Object.keys(EMPTY).map((key) => [key, r[key] ?? EMPTY[key]])),
   number: r.number && r.number !== '-' ? r.number : '',
-  kind: KINDS.includes(r.kind) ? r.kind : 'Pelatihan',
+  // Klaim lama tanpa tanggal berlaku = tanpa masa berlaku.
+  noExpiry: !r.expiresAt,
   learningMinutes: claimedMinutes(r),
 });
 
@@ -96,7 +96,7 @@ export function ClaimFormModal({ opened, onClose, userId, record = null }) {
   const today = toDateString(new Date());
   const check = () => {
     const e = {};
-    if (!v.title.trim()) e.title = 'Isi nama kursus atau pelatihan';
+    if (!v.title.trim()) e.title = 'Isi nama sertifikasi';
     if (!v.issuer.trim()) e.issuer = 'Isi penyelenggara';
     if (!v.startDate) e.startDate = 'Isi tanggal mulai';
     if (!v.endDate) e.endDate = 'Isi tanggal selesai';
@@ -105,7 +105,8 @@ export function ClaimFormModal({ opened, onClose, userId, record = null }) {
     if (!v.description.trim()) e.description = 'Ceritakan singkat apa yang dipelajari';
     if (!v.issuedAt) e.issuedAt = 'Isi tanggal terbit sertifikat';
     else if (v.startDate && v.issuedAt < v.startDate) e.issuedAt = 'Tidak boleh sebelum kursus dimulai';
-    if (v.expiresAt && v.issuedAt && v.expiresAt < v.issuedAt) e.expiresAt = 'Tidak boleh sebelum tanggal terbit';
+    if (!v.noExpiry && !v.expiresAt) e.expiresAt = 'Isi tanggal berlaku, atau centang Tanpa masa berlaku';
+    else if (v.expiresAt && v.issuedAt && v.expiresAt < v.issuedAt) e.expiresAt = 'Tidak boleh sebelum tanggal terbit';
     if (!(v.learningMinutes >= 1 && v.learningMinutes <= 30000 && Number.isInteger(v.learningMinutes))) e.learningMinutes = 'Isi 1 sampai 30.000 menit, tanpa koma';
     if (!v.fileName) e.fileName = 'Unggah berkas sertifikat';
     setErrors(e);
@@ -124,11 +125,14 @@ export function ClaimFormModal({ opened, onClose, userId, record = null }) {
             </Alert>
           ) : (
             <Text size="sm" color="dimmed">
-              Untuk kursus atau pelatihan di luar Portaverse. Admin Corpu memeriksa dokumennya lebih dulu; Learning Hour bertambah setelah klaim diterima dan dihitung di tahun sertifikat terbit.
+              Admin Corpu memeriksa dokumennya lebih dulu; Learning Hour bertambah setelah klaim diterima dan dihitung di tahun sertifikat terbit.
             </Text>
           )}
-          <SectionLabel mt={4}>Kursus yang diikuti</SectionLabel>
-          <TextInput label="Nama kursus atau pelatihan" withAsterisk value={v.title} onChange={(e) => set('title')(e.currentTarget.value)} error={errors.title} />
+          <Alert color="blue" radius="md" title="Hanya untuk sertifikasi">
+            Misalnya sertifikat keahlian, profesi, atau lisensi dari luar Portaverse. Pelatihan, webinar, dan seminar tidak menambah Learning Hour; sertifikatnya cukup disimpan lewat Unggah sertifikat atau Isi manual.
+          </Alert>
+          <SectionLabel mt={4}>Sertifikasi yang diikuti</SectionLabel>
+          <TextInput label="Nama sertifikasi" withAsterisk value={v.title} onChange={(e) => set('title')(e.currentTarget.value)} error={errors.title} />
           <SimpleGrid cols={2} spacing="sm" breakpoints={[{ maxWidth: 'xs', cols: 1 }]}>
             <TextInput label="Penyelenggara" placeholder="Contoh: BNSP" withAsterisk value={v.issuer} onChange={(e) => set('issuer')(e.currentTarget.value)} error={errors.issuer} />
             <TextInput label="Trainer" placeholder="Opsional" value={v.trainer} onChange={(e) => set('trainer')(e.currentTarget.value)} />
@@ -174,10 +178,23 @@ export function ClaimFormModal({ opened, onClose, userId, record = null }) {
           />
           <SectionLabel mt={4}>Sertifikat dan Learning Hour</SectionLabel>
           <SimpleGrid cols={2} spacing="sm" breakpoints={[{ maxWidth: 'xs', cols: 1 }]}>
-            <Select label="Jenis sertifikat" data={KINDS} value={v.kind} onChange={set('kind')} withinPortal zIndex={400} />
+            <TextInput label="Jenis sertifikat" value={CLAIM_KIND} readOnly disabled />
             <TextInput label="Nomor sertifikat" placeholder="Opsional" value={v.number} onChange={(e) => set('number')(e.currentTarget.value)} />
             <DatePicker label="Tanggal terbit sertifikat" withAsterisk locale="id" inputFormat="D MMMM YYYY" value={toDate(v.issuedAt)} onChange={(d) => set('issuedAt')(toDateString(d))} error={errors.issuedAt} maxDate={new Date()} zIndex={400} />
-            <DatePicker label="Berlaku hingga" placeholder="Kosongkan bila seumur hidup" locale="id" inputFormat="D MMMM YYYY" value={toDate(v.expiresAt)} onChange={(d) => set('expiresAt')(toDateString(d))} error={errors.expiresAt} clearable zIndex={400} />
+            <Box>
+              <DatePicker label="Berlaku hingga" withAsterisk={!v.noExpiry} disabled={v.noExpiry} placeholder={v.noExpiry ? 'Tanpa masa berlaku' : 'Pilih tanggal'} locale="id" inputFormat="D MMMM YYYY" value={toDate(v.expiresAt)} onChange={(d) => set('expiresAt')(toDateString(d))} error={errors.expiresAt} clearable zIndex={400} />
+              <Checkbox
+                mt={6}
+                size="xs"
+                label="Tanpa masa berlaku"
+                checked={v.noExpiry}
+                onChange={(e) => {
+                  const noExpiry = e.currentTarget.checked;
+                  setV((x) => ({ ...x, noExpiry, expiresAt: noExpiry ? null : x.expiresAt }));
+                  setErrors((x) => ({ ...x, expiresAt: null }));
+                }}
+              />
+            </Box>
             <NumberInput
               label="Jumlah Learning Hour (menit)"
               description={v.learningMinutes >= 1 ? `Setara ${formatDetik(v.learningMinutes * 60)}` : 'Contoh: 90 menit untuk 1,5 jam'}
@@ -345,7 +362,9 @@ export function ClaimReviewPanel({ r }) {
   const claimed = claimedMinutes(r);
   const [minutes, setMinutes] = useState(claimed);
   const [competencies, setCompetencies] = useState([]);
-  const [type, setType] = useState(null);
+  // Klaim lama berjenis lain masih memilih tipe pelatihan sendiri.
+  const fixedType = r.kind === CLAIM_KIND ? CLAIM_KIND : null;
+  const [type, setType] = useState(fixedType);
   const [source, setSource] = useState(null);
   const [note, setNote] = useState('');
   const [errors, setErrors] = useState({});
@@ -353,7 +372,7 @@ export function ClaimReviewPanel({ r }) {
   useEffect(() => {
     setMinutes(claimed);
     setCompetencies([]);
-    setType(null);
+    setType(fixedType);
     setSource(null);
     setNote('');
     setErrors({});
@@ -452,7 +471,7 @@ export function ClaimReviewPanel({ r }) {
             disabled={!!confirm}
           />
           <SimpleGrid cols={2} spacing="sm" breakpoints={[{ maxWidth: 'xs', cols: 1 }]}>
-            <Select label="Tipe pelatihan" placeholder="Pilih tipe" withAsterisk data={TRAINING_TYPES} value={type} onChange={pickType} error={errors.type} withinPortal zIndex={400} disabled={!!confirm} />
+            <Select label="Tipe pelatihan" placeholder="Pilih tipe" withAsterisk data={TRAINING_TYPES} value={type} onChange={pickType} error={errors.type} withinPortal zIndex={400} disabled={!!confirm || !!fixedType} />
             <Select
               label="Sumber pelatihan"
               placeholder="Pilih sumber"

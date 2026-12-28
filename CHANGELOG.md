@@ -3,6 +3,85 @@
 Dibuat otomatis dari `src/data/changelog.js` (`npm run changelog`); jangan diubah manual.
 Nomor versi: MINOR naik untuk fitur atau perubahan alur, PATCH naik untuk perbaikan kecil.
 
+## 1.37.0 — 28 Desember 2026
+
+**Tab kursus per Kategori kelas dan bagian Penugasan Anda**
+
+### Baru
+
+- Bagian Penugasan Anda di tab Dashboard memuat semua kursus yang ditugaskan kepada Anda, dari kategori apa pun, lengkap dengan batas waktu dan tombol Lanjutkan atau Daftar. Kartu Kursus ditugaskan dan pengingat di Beranda membuka bagian ini.
+- Jelajah punya saringan Kategori, dan kategori tampil di kartu kursus serta di pilihan batch. Semua Kursus (Admin Corpu) punya saringan Kategori kelas, dan tabel kelas di detail kursus menampilkan kategorinya.
+
+### Perubahan
+
+- Pengembangan Saya kini punya lima tab kategori: Corporate Foundation, Leadership, Business & Operational, Functional, dan Individual Development. Tab Mandatori, Fundamental, Rekomendasi, dan General dihapus; tautan lama tetap terbuka dan diarahkan ke tempat yang baru.
+- Kartu kursus di tab kategori diberi penanda Penugasan, Sesuai jabatan Anda, atau Sesuai aspirasi karier, dan bisa disaring lewat pilihan Penanda. Kursus yang sesuai jabatan kini berupa saran, tidak lagi dihitung wajib.
+- Daftar Fundamental dihapus dari Atur Rekomendasi, dialog Setujui dan terbitkan, dan detail kursus. Corporate Foundation kini dipilih sebagai Kategori kelas di form kelas. Kelas di daftar Fundamental yang punya batas waktu dipindahkan ke Penugasan.
+- Grafik Kursus per kategori di Pengembangan Saya dan Tim Saya, serta kolom Kategori di unduhan, memakai lima Kategori kelas. Unduhan Kursus saya mendapat kolom Asal. Kursus wajib tim menjadi Kursus penugasan tim.
+- Pengingat Batas kursus wajib menjadi Batas kursus penugasan. Kelas contoh diberi kategori yang beragam supaya kelima tab terisi.
+
+## 1.36.0 — 28 Desember 2026
+
+**Kursus untuk semua rumpun, sertifikat keahlian, dan unggah Excel**
+
+### Baru
+
+- Rumpun jabatan di form kursus punya pilihan Semua rumpun jabatan untuk kursus bagi semua pegawai. Fungsi jabatan tidak perlu diisi; kursus muncul di Jelajah untuk rumpun mana pun dan di tab General (Pengembangan Saya).
+- Target Wajib Kelas: daftar Individu bisa diisi lewat Unggah Excel berisi NIPP, dengan Unduh format Excel. Pegawai yang ditemukan ditambahkan ke daftar; NIPP yang tidak dikenal disebutkan.
+- Unduh lampiran penagihan di daftar peserta kelas (Admin Corpu dan Vendor): satu berkas Excel berisi ringkasan biaya, daftar peserta, kehadiran, dan penyelesaian.
+
+### Perubahan
+
+- Asal kursus di Pengembangan Saya dibagi tiga: Penugasan, Pendaftaran mandiri, dan Pelatihan luar LMS (termasuk catatan SAP). Grafiknya hanya menghitung tahun berjalan, dan saringan Riwayat kursus mengikuti.
+- Ringkasan sertifikat di Beranda dan Pengembangan Saya kini menghitung sertifikat keahlian saja, dibagi Aktif, Segera kadaluarsa, Kadaluarsa, dan Tanpa masa berlaku. Tab Sertifikat punya saringan Keahlian dan Lainnya.
+- Form Unggah sertifikat, Isi manual, dan Klaim Learning Hour punya pilihan Tanpa masa berlaku. Tanggal berlaku tidak lagi boleh dikosongkan tanpa memilihnya.
+- Grafik Nilai Evaluasi Level 3 di Tim Saya menampilkan nilai per pelatihan untuk tiap bawahan. Pilih satu pelatihan untuk melihat perkembangan nilai tiap tahap.
+- Kompetensi ditambah dan diperbarui lewat Unggah Excel, dengan pratinjau Baru, Berubah, Tidak berubah, dan Salah sebelum disimpan. Tombol Tambah kompetensi dihapus; Ubah dan Arsipkan tetap ada.
+
+## 1.35.0 — 28 Desember 2026
+
+**Persetujuan video singkat, akun mitra dari daftar user, dan kategori kelas baru**
+
+### Baru
+
+- Video singkat dari peserta dan Vendor tayang setelah disetujui Admin Corpu. Admin menonton videonya di Video Singkat lewat tombol Tinjau, lalu menyetujui atau menolak dengan alasan. Video buatan Admin Corpu tetap langsung tayang.
+- Pengirim melihat status videonya, menerima pemberitahuan keputusan, dan bisa memperbaiki lalu mengirim ulang video yang ditolak. Masa tayang 6 bulan untuk video peserta dihitung sejak disetujui.
+- Karyawan yang juga akun Vendor atau Subcon berpindah lewat menu akun: Panel Vendor atau Panel Subcon, dan Kembali ke akses karyawan.
+- Superadmin bisa mengundang user eksternal yang belum punya Vendor atau Subcon (Belum ditentukan). Setelah disetujui di Review Signup, orangnya bisa dipilih sebagai PIC atau diundang.
+
+### Perubahan
+
+- Vendor yang mengubah judul, keterangan, atau berkas video yang sudah tayang perlu menunggu persetujuan lagi. Mengubah sasaran dan masa tayang tidak perlu.
+- PIC Vendor dan Subcon dipilih dari daftar user Portaverse, dengan pilihan Karyawan internal atau User eksternal. Email dan telepon terisi otomatis; bidang tetap diketik.
+- Undang akun Vendor dan Subcon juga memilih orang dari daftar user. Penerima cukup menekan Terima di notifikasinya dan memakai akun Portaverse yang sekarang, tanpa mendaftar ulang.
+- Metode kelas hanya Online dan Offline. Kelas Belajar mandiri menjadi Online, dan kelas Hybrid menjadi Offline.
+- Isian Kategori kelas yang lama (Pelatihan, Workshop, Sertifikasi) kini bernama Jenis kelas. Kategori kelas berisi Corporate Foundation, Leadership, Business & Operational, Functional, dan Individual Development Program.
+- Klaim Learning Hour hanya untuk sertifikasi. Sertifikat pelatihan, webinar, atau seminar tetap bisa disimpan, tanpa tambahan Learning Hour.
+- Top up Individual Wallet semua pegawai diputuskan terakhir oleh Admin Corpu Pusat, setelah disetujui DH/GH atau atasan. Admin Corpu Entitas hanya melihat antreannya.
+
+### Perbaikan
+
+- Tombol Tambah peserta di daftar peserta kelas kini berhasil menambahkan pegawai; sebelumnya selalu gagal.
+- Di Laporan, tab Sertifikasi: klik nama pegawai kini membuka Detail pegawai; sebelumnya memunculkan galat.
+
+## 1.34.0 — 24 Desember 2026
+
+**Perbaikan dari rapat BPO 23 Desember 2026**
+
+### Perubahan
+
+- Isian BAST dihapus dari form kelas, tabel atribut kelas, format impor CSV, ringkasan pengajuan, dan kelas Qubisa. Berita acara perjalanan dinas (SPPD) tetap ada.
+- Kartu Group Wallet tidak lagi tampil di Tim Saya. Saldo dan riwayat Group Wallet dilihat Admin Corpu di Manajemen Wallet.
+- Sebaran peserta per entitas di Dashboard LMS diurutkan dari persentase selesai tertinggi; bila sama, dari jumlah peserta terbanyak. Panjang batangnya mengikuti persentase selesai.
+- Status sertifikat di Pengembangan Saya selalu menampilkan semua kelompok, termasuk Segera kadaluarsa, walau jumlahnya 0.
+- Bidang yang Anda pelajari menampilkan semua rumpun dari kursus yang Anda ikuti. Sebelumnya paling banyak delapan.
+- Tab Pengiriman gagal dihapus dari Katalog Qubisa. Superadmin mengirim ulang data yang gagal di menu Integrasi Qubisa.
+- Rekap entitas di Laporan tidak lagi memuat Jam belajar dan Sertifikat terbit.
+
+### Perbaikan
+
+- Ejaan rumpun jabatan "Sekertariat Perusahaan" diperbaiki menjadi "Sekretariat Perusahaan", termasuk pada data yang sudah tersimpan.
+
 ## 1.33.1 — 16 Desember 2026
 
 **Pengajuan contoh di Antrean Review bisa disetujui lagi**

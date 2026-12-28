@@ -1,12 +1,11 @@
 // Kelola Video Singkat (Admin Corpu) dan Video Singkat (Vendor).
 // Admin Pusat melihat semua video; Admin Entitas video entitasnya dan turunannya;
-// Vendor hanya videonya sendiri. Video Vendor dan peserta langsung tayang, jadi
-// Admin meninjau setelah tayang dan menonaktifkan bila tidak sesuai. Tidak ada
-// hapus: berkas tetap tersimpan, video hanya dinonaktifkan atau berakhir.
+// Vendor hanya videonya sendiri. Video Vendor dan peserta ditinjau Admin sebelum
+// tayang (keputusan user 2026-12-28, ShortVideoReview.jsx). Tidak ada hapus: berkas tetap tersimpan, video hanya dinonaktifkan atau berakhir.
 import { useState } from 'react';
 import { ActionIcon, Box, Button, Group, Modal, Pagination, Select, SimpleGrid, Table, Text, TextInput, Textarea, Tooltip, UnstyledButton } from '@mantine/core';
 import { IconEye, IconEyeOff, IconPencil, IconPin, IconPinnedOff, IconPlayerPlay, IconPlus, IconSearch, IconVideo } from '@tabler/icons-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { usePinShortVideo, useScope, useSetShortVideoActive, useShortVideoAdmin } from '@/data/hooks';
 import { formatDate } from '@/data/format';
 import { entityTree } from '@/data/rules';
@@ -15,13 +14,14 @@ import { formatDuration, formatSize } from '@/data/videoStore';
 import { EmptyState, PageHeader, PageLoader, Surface } from '@/components/ui';
 import ShortVideoForm from './ShortVideoForm';
 import ShortVideoPlayer from './ShortVideoPlayer';
+import ShortVideoReview from './ShortVideoReview';
 import { KindBadge, Poster, StateBadge } from './videoBits';
 
 const PAGE = 10;
-const STATES = ['LIVE', 'PROCESSING', 'SCHEDULED', 'DRAFT', 'ENDED', 'INACTIVE'];
+const STATES = ['PENDING', 'LIVE', 'PROCESSING', 'SCHEDULED', 'REJECTED', 'DRAFT', 'ENDED', 'INACTIVE'];
 
 function period(v) {
-  if (!v.publishedAt) return 'Belum terbit';
+  if (!v.publishedAt || v.state === 'PENDING') return v.state === 'PENDING' ? `Dikirim ${formatDate(v.submittedAt)}` : 'Belum terbit';
   const start = formatDate(v.from || v.publishedAt);
   return `${start} – ${v.endsAt ? formatDate(v.endsAt) : 'tanpa akhir'}`;
 }
@@ -33,12 +33,16 @@ export default function ShortVideoManagePage() {
   const { data, isLoading } = useShortVideoAdmin();
   const toggle = useSetShortVideoActive();
   const pin = usePinShortVideo();
-  const [filter, setFilter] = useState({ q: '', state: null, kind: null, source: null, entity: null });
+  const [params, setParams] = useSearchParams();
+  const [filter, setFilter] = useState({ q: '', state: params.get('status') === 'menunggu' ? 'PENDING' : null, kind: null, source: null, entity: null });
   const [page, setPage] = useState(1);
   const [form, setForm] = useState(null);
   const [preview, setPreview] = useState(null);
   const [off, setOff] = useState(null);
   const [reason, setReason] = useState('');
+  // ?tinjau=id dari notifikasi membuka jendela peninjauan.
+  const reviewing = data?.rows.find((v) => v.id === params.get('tinjau') && v.canDecide);
+  const review = (id) => setParams(id ? { tinjau: id } : {}, { replace: true });
   if (isLoading || !data) return <PageLoader />;
 
   const change = (patch) => {
@@ -67,7 +71,7 @@ export default function ShortVideoManagePage() {
     <>
       <PageHeader
         title={admin ? 'Kelola Video Singkat' : 'Video Singkat'}
-        subtitle={admin ? 'Video di Beranda peserta dari Admin Corpu, Vendor, dan peserta. Video langsung tayang; nonaktifkan bila tidak sesuai.' : 'Video Anda di Beranda peserta. Video langsung tayang setelah diterbitkan.'}
+        subtitle={admin ? 'Video di Beranda peserta dari Admin Corpu, Vendor, dan peserta. Video Vendor dan peserta tayang setelah Anda setujui.' : 'Video Anda di Beranda peserta. Video tayang setelah disetujui Admin Corpu.'}
         actions={
           <Button leftIcon={<IconPlus size={16} />} onClick={() => setForm({})}>
             Tambah video
@@ -75,8 +79,8 @@ export default function ShortVideoManagePage() {
         }
       />
 
-      <SimpleGrid cols={6} spacing="sm" mb="md" breakpoints={[{ maxWidth: 'lg', cols: 3 }, { maxWidth: 'xs', cols: 2 }]}>
-        {STATES.map((s) => {
+      <SimpleGrid cols={4} spacing="sm" mb="md" breakpoints={[{ maxWidth: 'xs', cols: 2 }]}>
+        {STATES.filter((s) => admin || s !== 'PROCESSING').map((s) => {
           const on = filter.state === s;
           return (
             <UnstyledButton key={s} aria-pressed={on} onClick={() => change({ state: on ? null : s })} sx={(t) => ({ padding: '12px 14px', borderRadius: 12, border: `1px solid ${on ? t.colors.pelindo[5] : '#E4E8EE'}`, background: on ? t.colors.pelindo[0] : '#fff' })}>
@@ -165,7 +169,7 @@ export default function ShortVideoManagePage() {
                       <Text size="sm">{period(v)}</Text>
                       {v.source === 'PESERTA' && (
                         <Text size="xs" color="dimmed">
-                          {VIDEO_LIMITS.learnerMonths} bulan sejak terbit
+                          {VIDEO_LIMITS.learnerMonths} bulan sejak disetujui
                         </Text>
                       )}
                     </td>
@@ -177,6 +181,11 @@ export default function ShortVideoManagePage() {
                     </td>
                     <td style={{ maxWidth: 200 }}>
                       <StateBadge state={v.state} />
+                      {v.rejection && (
+                        <Text size="xs" color="dimmed" mt={4} lineClamp={3} title={v.rejection.reason}>
+                          {v.rejection.reason} ({formatDate(v.rejection.at)}, {v.rejection.by})
+                        </Text>
+                      )}
                       {v.inactive && (
                         <Text size="xs" color="dimmed" mt={4} lineClamp={3}>
                           {v.inactive.reason} ({formatDate(v.inactive.at)}, {v.inactive.by})
@@ -185,12 +194,22 @@ export default function ShortVideoManagePage() {
                     </td>
                     <td>
                       <Group spacing={4} noWrap>
+                        {v.canDecide && (
+                          <Button size="xs" compact onClick={() => review(v.id)}>
+                            Tinjau
+                          </Button>
+                        )}
+                        {v.editable && v.state === 'REJECTED' && (
+                          <Button size="xs" compact onClick={() => setForm(v)}>
+                            Perbaiki
+                          </Button>
+                        )}
                         <Tooltip label="Pratinjau" withinPortal>
                           <ActionIcon aria-label={`Pratinjau ${v.title}`} onClick={() => setPreview(v)}>
                             <IconPlayerPlay size={16} />
                           </ActionIcon>
                         </Tooltip>
-                        {v.editable && (
+                        {v.editable && v.state !== 'REJECTED' && (
                           <Tooltip label="Ubah" withinPortal>
                             <ActionIcon aria-label={`Ubah ${v.title}`} onClick={() => setForm(v)}>
                               <IconPencil size={16} />
@@ -234,6 +253,7 @@ export default function ShortVideoManagePage() {
       </Surface>
 
       <ShortVideoForm mode={admin ? 'admin' : 'vendor'} value={form} courses={data.courses} classes={data.classes} onClose={() => setForm(null)} />
+      {reviewing && <ShortVideoReview key={reviewing.id} video={reviewing} onClose={() => review(null)} />}
       {preview && <ShortVideoPlayer videos={[preview]} startId={preview.id} countViews={false} onClose={() => setPreview(null)} courseHref={admin ? (v) => `/crpu/kursus/${v.courseId}` : null} onOpenCourse={(href) => navigate(href)} />}
       <Modal opened={!!off} onClose={closeOff} centered title={<Text weight={700}>Nonaktifkan video?</Text>}>
         <Text size="sm">

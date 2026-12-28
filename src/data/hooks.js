@@ -86,7 +86,7 @@ export const useTeamMembers = () => {
       return Promise.all(
         list.map(async (m) => {
           const [ach, certs, categories] = await Promise.all([api.getAchievements(m.id), api.getMyCertificates({ userId: m.id }), api.getCourseCategories({ userId: m.id, courseIds: m.courses.map((c) => c.courseId) })]);
-          return { ...m, courses: m.courses.map((c) => ({ ...c, category: categories[c.courseId] || 'general' })), lhSeconds: ach.totalSeconds, certificates: certs.filter((c) => !c.verification || c.verification === 'VERIFIED').length };
+          return { ...m, courses: m.courses.map((c) => ({ ...c, category: categories[c.courseId] || 'none' })), lhSeconds: ach.totalSeconds, certificates: certs.filter((c) => !c.verification || c.verification === 'VERIFIED').length };
         }),
       );
     },
@@ -180,6 +180,7 @@ const useAsScope = (fn, opts) => {
   return useApiMutation((v) => fn({ scope, ...v }), opts);
 };
 export const useSaveCompetency = () => useAsScope(api.saveCompetency, { success: (_, v) => (v.item.id ? 'Kompetensi disimpan' : 'Kompetensi ditambahkan') });
+export const useImportCompetencies = () => useAsScope(api.importCompetencies, { success: (r) => `Unggahan disimpan: ${r.added} kompetensi ditambahkan, ${r.updated} diperbarui` });
 export const useArchiveCompetency = () => useAsScope(api.setCompetencyArchived, { success: (_, v) => (v.archived ? 'Kompetensi diarsipkan' : 'Kompetensi dipulihkan') });
 export const useSetFunctionCompetencies = () => useAsScope(api.setFunctionCompetencies, { success: (n) => (n ? 'Pemetaan fungsi jabatan disimpan' : 'Tidak ada perubahan') });
 // ---------- Video singkat ----------
@@ -198,7 +199,8 @@ const useAsActor = (fn, opts) => {
   const scope = useScope();
   return useApiMutation((v) => fn({ user, scope, ...v }), opts);
 };
-export const useSaveShortVideo = () => useAsActor(api.saveShortVideo, { success: (r) => (r === 'PUBLISHED' ? 'Video diterbitkan' : 'Video disimpan') });
+export const useSaveShortVideo = () => useAsActor(api.saveShortVideo, { success: (r) => (r === 'PENDING' ? 'Video dikirim, menunggu persetujuan Admin Corpu' : r === 'PUBLISHED' ? 'Video diterbitkan' : 'Video disimpan') });
+export const useDecideShortVideo = () => useAsActor(api.decideShortVideo, { success: (r) => (r === 'PUBLISHED' ? 'Video disetujui' : 'Video ditolak, pengirim diberi tahu') });
 export const useSetShortVideoActive = () => useAsActor(api.setShortVideoActive, { success: (_, v) => (v.active ? 'Video diaktifkan lagi' : 'Video dinonaktifkan') });
 export const usePinShortVideo = () => useAsActor(api.pinShortVideo, { success: (_, v) => (v.pinned ? 'Video disematkan di depan' : 'Sematan dilepas') });
 // Banner Beranda Portaverse.
@@ -290,7 +292,7 @@ export const useDecideEnrollment = () =>
 export const useDecideTopup = () =>
   useApiMutation(api.decideTopup, {
     refetchOnError: true,
-    success: (r) => ({ NEXT: 'Disetujui, diteruskan ke Admin Corpu', APPROVED: 'Top up disetujui; saldo bertambah' }[r] || 'Top up ditolak. Pegawai sudah diberi tahu beserta alasannya.'),
+    success: (r) => ({ NEXT: 'Disetujui, diteruskan ke Admin Corpu Pusat', APPROVED: 'Top up disetujui; saldo bertambah' }[r] || 'Top up ditolak. Pegawai sudah diberi tahu beserta alasannya.'),
   });
 // Tim Saya → Top up wallet: DH/GH atau atasan memutuskan tahap pertama top up Individual Wallet.
 export const useTeamTopups = () => {
@@ -301,7 +303,7 @@ export const useDecideTeamTopup = () => {
   const user = useCurrentUser();
   return useApiMutation((v) => api.decideTopup({ userId: user?.id, ...v }), {
     refetchOnError: true,
-    success: (r) => ({ NEXT: 'Disetujui, diteruskan ke Admin Corpu', APPROVED: 'Top up disetujui; saldo bertambah' }[r] || 'Top up ditolak. Bawahan Anda sudah diberi tahu beserta alasannya.'),
+    success: (r) => ({ NEXT: 'Disetujui, diteruskan ke Admin Corpu Pusat', APPROVED: 'Top up disetujui; saldo bertambah' }[r] || 'Top up ditolak. Bawahan Anda sudah diberi tahu beserta alasannya.'),
   });
 };
 export const useResetData = () => useApiMutation(api.resetData, { success: 'Data contoh dipulihkan' });
@@ -590,6 +592,15 @@ const useAccountMutation = (fn, success) => {
   return useApiMutation((v) => fn({ scope, ...v }), { success, refetchOnError: true });
 };
 export const useInvitePartnerAccount = () => useAccountMutation(partnerAccounts.invitePartnerAccount, (_, v) => `Undangan dikirim ke ${v.email}`);
+export const useAcceptPartnerInvitation = () => {
+  const user = useCurrentUser();
+  return useApiMutation((v) => partnerAccounts.acceptPartnerInvitation({ userId: user?.id, ...v }), { refetchOnError: true, success: (r) => `Anda sekarang akun ${r.org}.${r.internal ? ` Buka lewat menu akun: Panel ${partnerAccounts.PARTNER_LABEL[r.kind]}.` : ''}` });
+};
+// Daftar user untuk PIC dan undangan akun mitra.
+export const usePeople = ({ kind, q, partner }) => {
+  const scope = useScope();
+  return useQuery(k('people', kind, q, partner?.kind, partner?.id, scope.role, scope.userId), () => partnerAccounts.getPeople({ scope, kind, q, partner }), { keepPreviousData: true });
+};
 export const useResendPartnerInvitation = () => useAccountMutation(partnerAccounts.resendPartnerInvitation, 'Undangan dikirim ulang');
 export const useCancelPartnerInvitation = () => useAccountMutation(partnerAccounts.cancelPartnerInvitation, 'Undangan dibatalkan');
 export const useSetPartnerAccountRole = () => useAccountMutation(partnerAccounts.setPartnerAccountRole, (role) => (role === 'PIC' ? 'Akun menjadi PIC utama' : 'Akun menjadi Anggota'));

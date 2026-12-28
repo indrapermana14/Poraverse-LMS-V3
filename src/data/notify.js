@@ -94,12 +94,19 @@ function isRecipient(n, user, db) {
   return false;
 }
 
+// Undangan akun mitra: OPEN menampilkan tombol Terima di notifikasinya.
+function inviteState(db, n) {
+  const i = n.inviteId && (db.invitations || []).find((x) => x.id === n.inviteId);
+  if (!i) return {};
+  return { invite: i.status === 'REGISTERED' ? 'ACCEPTED' : i.status !== 'SENT' ? 'CANCELLED' : dayjs().isBefore(dayjs(i.expiresAt)) ? 'OPEN' : 'EXPIRED' };
+}
+
 export async function getNotifications({ user }) {
   await new Promise((r) => setTimeout(r, 80));
   const db = loadDb();
   return (db.notifications || [])
     .filter((n) => isRecipient(n, user, db) && !n.state?.[user.id]?.deleted)
-    .map(({ state, readAt, ...n }) => ({ ...n, category: n.category || 'PENGAJUAN', read: !!(state?.[user.id]?.read ?? readAt), pinned: !!state?.[user.id]?.pinned }))
+    .map(({ state, readAt, ...n }) => ({ ...n, category: n.category || 'PENGAJUAN', read: !!(state?.[user.id]?.read ?? readAt), pinned: !!state?.[user.id]?.pinned, ...inviteState(db, n) }))
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.at.localeCompare(a.at));
 }
 

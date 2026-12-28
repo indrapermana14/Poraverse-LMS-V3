@@ -14,18 +14,11 @@ import { METHODS } from '@/data/rules';
 import { exportTable } from '@/data/exportTable';
 import PeriodPicker from '@/components/PeriodPicker';
 import { CertDetailModal } from '@/modules/certificate/CertDialogs';
-import { SOURCE, TIMELINE, courseHistory, withCertificates } from '../growth';
+import { SOURCE, TIMELINE, courseHistory, rowEnd as endOf, rowOverlaps as overlaps, rowStart as startOf, withCertificates } from '../growth';
 
 const card = { border: '1px solid #E4E8EE', borderRadius: 16 };
 const hours = (sec) => (sec / 3600).toFixed(1).replace('.', ',');
-const SOURCE_FILTER = [
-  { value: 'ALL', label: 'Semua asal' },
-  { value: 'TARGET', label: 'Undangan Target Wajib Kelas' },
-  { value: 'ASSIGNMENT', label: 'Ditugaskan' },
-  { value: 'SELF', label: 'Daftar sendiri' },
-  { value: 'EXTERNAL', label: 'Pelatihan luar LMS' },
-  { value: 'SAP', label: 'SAP' },
-];
+const SOURCE_FILTER = [{ value: 'ALL', label: 'Semua asal' }, ...Object.entries(SOURCE).map(([value, s]) => ({ value, label: s.label }))];
 
 // Status satu sertifikat untuk chip di kolom Sertifikat.
 export function certState(c) {
@@ -35,9 +28,6 @@ export function certState(c) {
   if (c.status === 'EXPIRED') return { label: 'Kadaluarsa', color: 'gray' };
   return { label: 'Aktif', color: 'teal' };
 }
-// Jadwal kelas, atau tanggal terbit untuk baris sertifikat di luar LMS.
-const startOf = (r) => r.cls?.startDate || r.startDate || null;
-const endOf = (r) => (r.cls ? (r.cls.noEndDate ? null : r.cls.endDate) : r.startDate || null);
 
 export function actionOf(r) {
   if (r.external) return { label: 'Lihat sertifikat', cert: r.certs[0]?.id };
@@ -64,11 +54,6 @@ export default function CourseHistory({ enrollments, courses, assignments, certs
   // Hanya tahun berjalan: kelas yang jadwalnya beririsan dengan 1 Jan–31 Des tahun ini.
   // Periode: jadwal kelas beririsan dengan rentang. Kelas tanpa tanggal selesai dianggap terus berjalan.
   const year = dayjs().year();
-  const overlaps = (r, from, to) => {
-    const start = startOf(r);
-    const end = endOf(r);
-    return (!start || !dayjs(start).isAfter(to, 'day')) && (!end || !dayjs(end).isBefore(from, 'day'));
-  };
   const history = useMemo(() => {
     const merged = withCertificates(courseHistory({ enrollments, courses, assignments }), certs);
     return yearOnly ? merged.filter((r) => overlaps(r, dayjs().startOf('year'), dayjs().endOf('year'))) : merged;

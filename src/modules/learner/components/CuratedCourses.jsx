@@ -6,9 +6,10 @@ import { MANDATORY_KEYS } from '@/data/curationApi';
 import { EmptyState } from '@/components/ui';
 import { CourseRow } from './HomeRows';
 
-// Kategori sama dengan LMS lama (General, Mandatory, Fundamental, Recommended),
-// dengan label Bahasa Indonesia. Catatan user 2026-11-18: tetap ada, dipilih
-// lewat dropdown (bukan tab mendatar), kartu dalam satu baris yang bisa digeser.
+// Baris kurasi beranda, dipilih lewat dropdown (catatan user 2026-11-18), kartu dalam satu
+// baris yang bisa digeser. Keputusan user 2026-12-28: kelompok Wajib menjadi Penugasan,
+// daftar Fundamental dihapus (Corporate Foundation kini kategori kelas), dan "Sesuai
+// jabatan" pindah ke Rekomendasi karena tidak lagi dihitung wajib.
 export const CURATED_TABS = [
   {
     value: 'umum',
@@ -22,22 +23,19 @@ export const CURATED_TABS = [
   },
   {
     value: 'wajib',
-    label: 'Wajib',
+    label: 'Penugasan',
     subs: [
       { value: 'assignment', label: 'Penugasan', desc: 'Kelas target wajib Anda dan kursus yang ditugaskan Admin Corpu. Perhatikan batas waktunya.' },
-      { value: 'mandatory', label: 'Sesuai jabatan', desc: 'Kursus dengan rumpun dan fungsi jabatan yang sama dengan posisi Anda. Dihitung otomatis.' },
       { value: 'pica', label: 'PICA', desc: 'Kursus PICA (Problem Identification and Corrective Action) yang dipilih Admin Corpu.' },
     ],
   },
   {
-    value: 'fundamental',
-    label: 'Fundamental',
-    subs: [{ value: 'fundamental', label: 'Fundamental', desc: 'Pelatihan dasar untuk seluruh pekerja (K3, regulasi, onboarding, tematik), ditetapkan Admin Corpu per periode.' }],
-  },
-  {
     value: 'rekomendasi',
     label: 'Rekomendasi',
-    subs: [{ value: 'recommended', label: 'Rekomendasi', desc: 'Kursus sesuai aspirasi karier Anda di profil Talent, lalu kursus di rumpun jabatan Anda dengan fungsi yang berbeda. Dihitung otomatis.' }],
+    subs: [
+      { value: 'mandatory', label: 'Sesuai jabatan', desc: 'Kursus dengan rumpun dan fungsi jabatan yang sama dengan posisi Anda. Dihitung otomatis.' },
+      { value: 'recommended', label: 'Rekomendasi', desc: 'Kursus sesuai aspirasi karier Anda di profil Talent, lalu kursus di rumpun jabatan Anda dengan fungsi yang berbeda. Dihitung otomatis.' },
+    ],
   },
 ];
 

@@ -6,6 +6,7 @@ import { Box, Group, Paper, RingProgress, SimpleGrid, Stack, Text, Tooltip, Unst
 import { IconChevronRight } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import { formatDate, rupiah } from '@/data/format';
+import { skillCerts } from '@/data/certApi';
 import { MONTHS } from '../growth';
 
 const card = { border: '1px solid #E4E8EE', borderRadius: 16, display: 'flex', flexDirection: 'column', height: '100%' };
@@ -195,7 +196,7 @@ function WalletUse({ wallets }) {
   );
 }
 
-// 3. Sertifikat yang akan kadaluarsa dalam 12 bulan ke depan, per bulan.
+// 3. Sertifikat keahlian yang akan kadaluarsa dalam 12 bulan ke depan, per bulan.
 const EXPIRY = [
   { key: 'soon', label: '≤ 3 bulan', color: '#E8590C' },
   { key: 'later', label: '4–12 bulan', color: '#FAB005' },
@@ -203,7 +204,7 @@ const EXPIRY = [
 function CertExpiry({ certs }) {
   const start = dayjs().startOf('month');
   const end = start.add(12, 'month');
-  const valid = certs.filter((c) => c.expiresAt && !['PENDING', 'REJECTED'].includes(c.verification) && c.status !== 'EXPIRED');
+  const valid = skillCerts(certs).filter((c) => c.expiresAt && c.status !== 'EXPIRED');
   const upcoming = valid.filter((c) => dayjs(c.expiresAt).isBefore(end) && !dayjs(c.expiresAt).isBefore(start)).sort((a, b) => a.expiresAt.localeCompare(b.expiresAt));
   const months = Array.from({ length: 12 }, (_, i) => {
     const m = start.add(i, 'month');
@@ -219,7 +220,7 @@ function CertExpiry({ certs }) {
   return (
     <Paper p="lg" sx={card}>
       <CardHead
-        title="Sertifikat akan kadaluarsa"
+        title="Sertifikat keahlian akan kadaluarsa"
         value={`${upcoming.length} sertifikat`}
         hint={next ? `Terdekat: ${next.title} · ${formatDate(next.expiresAt)}` : 'Tidak ada dalam 12 bulan ke depan'}
         to="/belajar/perkembangan?tab=sertifikat"

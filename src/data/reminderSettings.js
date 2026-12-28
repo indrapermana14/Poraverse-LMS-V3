@@ -46,9 +46,9 @@ export const REMINDER_DEFS = [
   {
     key: 'mandatoryDue',
     group: 'Masa kelas',
-    label: 'Batas kursus wajib',
-    hint: 'Diingatkan sekian hari sebelum batas waktu kursus wajib di Beranda.',
-    recipients: 'Peserta yang belum menyelesaikan kursus wajibnya',
+    label: 'Batas kursus penugasan',
+    hint: 'Diingatkan sekian hari sebelum batas waktu kursus penugasan (Penugasan dan PICA).',
+    recipients: 'Peserta yang belum menyelesaikan kursus penugasannya',
     kind: 'stages',
     prefix: 'H-',
     defaults: [30, 7, 1],

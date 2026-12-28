@@ -14,7 +14,7 @@ import { KindBadge, Poster, uploaderText } from './videoBits';
 const round = { background: 'rgba(255,255,255,0.14)', color: '#fff', '&:hover': { background: 'rgba(255,255,255,0.26)' }, '&:disabled': { background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.3)' } };
 
 // Berkas dari penyimpanan browser; null bila tidak ada (video contoh, atau diunggah di browser lain).
-function useClip(video) {
+export function useClip(video) {
   const [clip, setClip] = useState({ id: null, src: null, ready: false });
   useEffect(() => {
     let url = null;

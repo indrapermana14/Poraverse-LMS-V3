@@ -14,8 +14,8 @@ import {
   UnstyledButton,
 } from '@mantine/core';
 import { IconChevronDown, IconChevronRight } from '@tabler/icons-react';
-import { CATEGORIES, COVERS, LEVELS } from '@/data/seed';
-import { courseFunctions, functionsOf } from '@/data/orgData';
+import { COVERS, LEVELS } from '@/data/seed';
+import { COURSE_RUMPUN_OPTIONS, courseFunctions, functionsOf, isAllRumpun } from '@/data/orgData';
 import { missingCourseFields } from '@/data/rules';
 import ShownIn from '@/components/ShownIn';
 import { RichTextField } from '@/components/RichText';
@@ -34,6 +34,7 @@ const OUTCOMES = [
 // pengadaan yang bisa diisi (permintaan user 2026-12-10).
 export default function CourseForm({ value, onChange, notes, showErrors, classes = value.classes, qubisa = false }) {
   const functions = courseFunctions({ ...value, classes: [] });
+  const allRumpun = isAllRumpun(value);
   const [moreOpen, setMoreOpen] = useState(qubisa);
   const missing = showErrors ? missingCourseFields(value) : [];
   const err = (field) => (missing.some((m) => m.field === field) ? 'Wajib diisi' : null);
@@ -160,7 +161,8 @@ export default function CourseForm({ value, onChange, notes, showErrors, classes
               label="Rumpun jabatan"
               withAsterisk
               placeholder="Pilih rumpun jabatan"
-              data={CATEGORIES}
+              description="Pilih Semua rumpun jabatan bila kursus ini untuk semua pegawai."
+              data={COURSE_RUMPUN_OPTIONS}
               value={value.category || null}
               // Fungsi dari rumpun lama tidak berlaku di rumpun baru.
               onChange={(category) => onChange({ ...value, category, jobFunctions: category === value.category ? functions : [] })}
@@ -168,11 +170,12 @@ export default function CourseForm({ value, onChange, notes, showErrors, classes
             />
             <MultiSelect
               label="Fungsi jabatan (opsional)"
-              placeholder={value.category ? 'Pilih fungsi jabatan' : 'Pilih rumpun dulu'}
+              description={allRumpun ? 'Tidak perlu diisi untuk kursus semua rumpun.' : 'Kosongkan bila untuk semua fungsi di rumpun ini.'}
+              placeholder={allRumpun ? 'Berlaku untuk semua fungsi jabatan' : value.category ? 'Pilih fungsi jabatan' : 'Pilih rumpun dulu'}
               data={[...new Set([...functionsOf(value.category), ...functions])]}
               value={functions}
               onChange={set('jobFunctions')}
-              disabled={!value.category}
+              disabled={!value.category || allRumpun}
               searchable
               withinPortal
               zIndex={400}

@@ -1,19 +1,30 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Box, Group, SimpleGrid, Stack, Text, ThemeIcon, UnstyledButton } from '@mantine/core';
-import { IconAlertTriangle, IconCertificate, IconCircleCheck, IconClockExclamation } from '@tabler/icons-react';
+import { Box, Group, SegmentedControl, SimpleGrid, Stack, Text, ThemeIcon, UnstyledButton } from '@mantine/core';
+import { IconAlertTriangle, IconCertificate, IconCircleCheck, IconClockExclamation, IconInfinity } from '@tabler/icons-react';
 import { useCurrentUser, useMyCertificates, useUserEnrollments } from '@/data/hooks';
 import { PageLoader } from '@/components/ui';
+import { SKILL_GROUPS, isSkillCert, skillCerts } from '@/data/certApi';
 import CourseHistory from '@/modules/learner/components/CourseHistory';
 import { AddCertificateMenu } from './CertUpload';
 import { CertDetailModal } from './CertDialogs';
 
-const valid = (r) => !r.verification || r.verification === 'VERIFIED';
+// Kartu ringkasan hanya menghitung sertifikat keahlian yang sudah disetujui (MoM 23 Des
+// 2026 butir 2.8), dengan empat kelompok yang sama dengan beranda.
+const LOOK = {
+  ACTIVE: { icon: IconCircleCheck, from: '#E6F6F1', to: '#CDEDE3', ink: '#0E7C66' },
+  EXPIRING: { icon: IconClockExclamation, from: '#FFF4E5', to: '#FDE3BF', ink: '#B54708' },
+  EXPIRED: { icon: IconAlertTriangle, from: '#FDECEC', to: '#F9D3D3', ink: '#B42318' },
+  NO_EXPIRY: { icon: IconInfinity, from: '#EEF0FB', to: '#DADFF6', ink: '#3B4CB8' },
+};
 export const STATS = [
-  { key: 'ALL', label: 'Total sertifikat', icon: IconCertificate, from: '#E8F1FB', to: '#D3E5F8', ink: '#0B5FA5', match: () => true },
-  { key: 'ACTIVE', label: 'Aktif', icon: IconCircleCheck, from: '#E6F6F1', to: '#CDEDE3', ink: '#0E7C66', match: (r) => valid(r) && r.status !== 'EXPIRED' },
-  { key: 'EXPIRING', label: 'Segera kadaluarsa', icon: IconClockExclamation, from: '#FFF4E5', to: '#FDE3BF', ink: '#B54708', match: (r) => r.status === 'EXPIRING' },
-  { key: 'EXPIRED', label: 'Kadaluarsa', icon: IconAlertTriangle, from: '#FDECEC', to: '#F9D3D3', ink: '#B42318', match: (r) => r.status === 'EXPIRED' },
+  { key: 'ALL', label: 'Sertifikat keahlian', icon: IconCertificate, from: '#E8F1FB', to: '#D3E5F8', ink: '#0B5FA5', match: (r) => skillCerts([r]).length > 0 },
+  ...SKILL_GROUPS.map((g) => ({ key: g.value, label: g.label, match: g.match, ...LOOK[g.value] })),
+];
+const KIND_FILTER = [
+  { value: 'ALL', label: 'Semua jenis' },
+  { value: 'SKILL', label: 'Keahlian' },
+  { value: 'OTHER', label: 'Lainnya' },
 ];
 
 export function StatCard({ s, value, active, onClick }) {
@@ -73,13 +84,24 @@ export function CertificateHistory({ enrollments, courses, assignments, certs, l
     next.delete('sertifikat');
     setParams(next, { replace: true });
   };
-  const [stat, setStat] = useState('ALL');
+  // stat: kartu yang sedang dipilih (null = belum ada). kind: saringan jenis di atas daftar.
+  const [stat, setStat] = useState(null);
+  const [kind, setKind] = useState('ALL');
   const active = STATS.find((x) => x.key === stat);
+  const kindMatch = kind === 'SKILL' ? isSkillCert : kind === 'OTHER' ? (r) => !isSkillCert(r) : null;
+  const pickStat = (key) => {
+    setStat(stat === key ? null : key);
+    setKind('ALL');
+  };
+  const pickKind = (v) => {
+    setKind(v);
+    setStat(null);
+  };
   return (
     <Stack spacing="lg">
-      <SimpleGrid cols={4} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 2 }]}>
+      <SimpleGrid cols={5} spacing="md" breakpoints={[{ maxWidth: 'lg', cols: 3 }, { maxWidth: 'sm', cols: 2 }]}>
         {STATS.map((s) => (
-          <StatCard key={s.key} s={s} value={certs.filter(s.match).length} active={stat === s.key} onClick={() => setStat(s.key)} />
+          <StatCard key={s.key} s={s} value={certs.filter(s.match).length} active={stat === s.key} onClick={() => pickStat(s.key)} />
         ))}
       </SimpleGrid>
       <CourseHistory
@@ -89,9 +111,14 @@ export function CertificateHistory({ enrollments, courses, assignments, certs, l
         certs={certs}
         linkCourses={linkCourses}
         yearOnly={false}
-        certMatch={stat === 'ALL' ? null : active.match}
-        subtitle={`Semua kursus dan pelatihan Anda beserta sertifikatnya${stat === 'ALL' ? '' : ` · hanya yang punya sertifikat ${active.label.toLowerCase()}`}. Klik sertifikat untuk melihatnya.`}
-        actions={<AddCertificateMenu size="xs" />}
+        certMatch={active ? active.match : kindMatch}
+        subtitle={`Semua kursus dan pelatihan Anda beserta sertifikatnya${active ? ` · hanya yang punya ${active.key === 'ALL' ? 'sertifikat keahlian' : `sertifikat keahlian ${active.label.toLowerCase()}`}` : kind === 'SKILL' ? ' · hanya yang punya sertifikat keahlian' : kind === 'OTHER' ? ' · hanya yang punya sertifikat selain keahlian' : ''}. Klik sertifikat untuk melihatnya.`}
+        actions={
+          <Group spacing="xs">
+            <SegmentedControl size="xs" aria-label="Jenis sertifikat" data={KIND_FILTER} value={kind} onChange={pickKind} />
+            <AddCertificateMenu size="xs" />
+          </Group>
+        }
       />
       <CertDetailModal id={certs.some((c) => c.id === fromNotif) ? fromNotif : null} onClose={closeNotif} />
     </Stack>

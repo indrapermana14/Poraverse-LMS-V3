@@ -14,7 +14,7 @@ import { ensureAccess, mdmLookup, superadminIds } from './accessApi';
 import { ENTITIES } from './seed';
 import { activatePartnerAccount } from './partnerAccountApi';
 import { activateTrainerAccount } from './trainerAccountApi';
-import { allowsManyAccounts, trainerOfUser } from './rules';
+import { allowsManyAccounts, partnerAccountOff, trainerOfUser } from './rules';
 
 const wait = (ms = 350) => new Promise((r) => setTimeout(r, ms));
 const now = () => dayjs().format('YYYY-MM-DDTHH:mm:ss');
@@ -67,7 +67,10 @@ const isDirect = (i) => !!(i.vendorId || i.subconId || i.trainerId);
 function personaFor(db, u) {
   // Akun Vendor dan Subcon memakai data mitranya sendiri.
   const partner = u.vendorId ? (db.vendors || []).find((v) => v.id === u.vendorId) : u.subconId ? (db.subcons || []).find((s) => s.id === u.subconId) : null;
-  if (partner) return { persona: u.vendorId ? 'vendor' : 'subcon', accountId: u.id, note: `${u.partnerRole === 'PIC' ? 'PIC utama' : 'Anggota'} ${partner.name}.` };
+  // Karyawan internal yang juga akun mitra tetap masuk ke akses karyawannya.
+  const alsoPartner = partner && !partnerAccountOff(u) && u.kind === 'INTERNAL' && PERSONA_OF[u.id];
+  if (alsoPartner) return { persona: PERSONA_OF[u.id], note: `Anda juga akun ${u.vendorId ? 'Vendor' : 'Subcon'} ${partner.name}. Buka panelnya dari menu akun di kanan atas.` };
+  if (partner && !partnerAccountOff(u)) return { persona: u.vendorId ? 'vendor' : 'subcon', accountId: u.id, note: `${u.partnerRole === 'PIC' ? 'PIC utama' : 'Anggota'} ${partner.name}.` };
   if (u.trainerId) return { persona: 'trainer', accountId: u.id, note: `Trainer eksternal, ${u.org}.` };
   if (PERSONA_OF[u.id]) return { persona: PERSONA_OF[u.id], ...(trainerOfUser(db, u) ? { note: 'Anda juga terdaftar sebagai trainer. Buka Panel Trainer dari menu akun di kanan atas.' } : {}) };
   if (u.kind === 'EXTERNAL') return { persona: null };
@@ -87,6 +90,9 @@ export async function signIn({ email, password }) {
   if (u) {
     if (u.archived) fail(u.trainerId ? 'Akun trainer ini sudah dinonaktifkan. Hubungi pengelola trainer Anda atau Admin Corpu.' : u.vendorId || u.subconId ? 'Akun ini sudah dinonaktifkan. Hubungi PIC utama perusahaan Anda atau Admin Corpu.' : 'Akun ini sedang diarsipkan. Hubungi Helpdesk untuk mengaktifkannya kembali.');
     const { persona, note, accountId } = personaFor(db, u);
+    // User eksternal tanpa mitra: undangan yang menunggu langsung ditawarkan.
+    const invite = !persona && db.invitations.find((x) => x.userId === u.id && x.status === 'SENT' && dayjs().isBefore(dayjs(x.expiresAt)));
+    if (invite) return { kind: 'INVITED', invitation: { id: invite.id, name: u.name, email: u.email, org: invite.org, accept: true } };
     if (!persona) return { kind: 'NO_ROLE', name: u.name, email: u.email };
     return { kind: 'OTP', userId: u.id, accountId, name: u.name, email: u.email, persona, note, code: code6(), expiresAt: dayjs().add(OTP_SECONDS, 'second').valueOf() };
   }
@@ -199,7 +205,9 @@ export async function getInvitation({ code }) {
   const partner = i.trainerId
     ? { label: 'Trainer', trainer: true, invitedBy: i.invitedBy || 'Admin Corpu' }
     : i.vendorId || i.subconId ? { label: i.vendorId ? 'Vendor' : 'Subcon', role: i.partnerRole === 'PIC' ? 'PIC utama' : 'Anggota', title: i.position || '', invitedBy: i.invitedBy || 'Admin Corpu' } : null;
-  const base = { partner, id: i.id, name: i.name, email: i.email, org: i.org && i.org !== '-' ? i.org : null, expiresAt: i.expiresAt, kind: i.kind || 'INTERNAL', nipp: i.nipp };
+  const base = { partner, id: i.id, name: i.name, email: i.email, org: i.org && i.org !== '-' ? i.org : null, expiresAt: i.expiresAt, kind: i.kind || 'INTERNAL', nipp: i.nipp, userId: i.userId || null, internal: i.kind === 'INTERNAL' };
+  // User yang sudah punya akun cukup menerima, tanpa registrasi.
+  if (i.userId) return { status: i.status === 'REGISTERED' ? 'USED' : i.status === 'EXPIRED' || dayjs().isAfter(dayjs(i.expiresAt)) ? 'EXPIRED' : 'ACCEPT', invitation: base };
   if (base.kind === 'INTERNAL') return { status: 'INTERNAL', invitation: base };
   if (i.status === 'REGISTERED') return { status: 'USED', invitation: base };
   if (i.status === 'EXPIRED' || dayjs().isAfter(dayjs(i.expiresAt))) return { status: 'EXPIRED', invitation: base };

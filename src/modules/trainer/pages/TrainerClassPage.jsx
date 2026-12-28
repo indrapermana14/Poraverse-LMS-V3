@@ -138,7 +138,7 @@ export default function TrainerClassPage() {
         <StatCard label="Learning Hour (LH)" value={cls.minutes ? formatMinutes(cls.minutes) : '-'} foot="Total durasi pembelajaran" color="blue" />
         <StatCard
           label="Periode Kursus"
-          value={cls.startDate ? formatDateRange(cls.startDate, cls.noEndDate ? null : cls.endDate) : 'Mandiri'}
+          value={cls.startDate ? formatDateRange(cls.startDate, cls.noEndDate ? null : cls.endDate) : 'Tanpa jadwal'}
           foot={!cls.startDate ? 'Belajar kapan saja' : cls.startDate > dayjs().format('YYYY-MM-DD') ? 'Akan datang' : !cls.noEndDate && cls.endDate && cls.endDate < dayjs().format('YYYY-MM-DD') ? 'Selesai' : 'Aktif & terjadwal'}
           color="gray"
         />
@@ -208,7 +208,7 @@ export default function TrainerClassPage() {
                         <Group spacing={6} mt={2} noWrap align="flex-start">
                           <IconClock size={13} color="#667085" style={{ flexShrink: 0, marginTop: 3 }} />
                           <Text size="xs" color="dimmed">
-                            {hms(c.minutes)} • {cls.startDate ? formatDateRange(cls.startDate, cls.noEndDate ? null : cls.endDate) : 'Mandiri'} • Tipe: {CHAPTER_TYPES[c.type]?.label || c.type}
+                            {hms(c.minutes)} • {cls.startDate ? formatDateRange(cls.startDate, cls.noEndDate ? null : cls.endDate) : 'Tanpa jadwal'} • Tipe: {CHAPTER_TYPES[c.type]?.label || c.type}
                           </Text>
                         </Group>
                       </Box>

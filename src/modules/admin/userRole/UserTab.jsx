@@ -22,6 +22,7 @@ const partnerText = (p) => (p?.kind === 'trainer' ? 'Trainer' : p ? `${PARTNER_L
 
 // Vendor atau Subcon tempat akun eksternal bekerja, dan perannya di sana.
 const EMPTY_PARTNER = { kind: 'vendor', id: null, role: 'MEMBER' };
+// 'none' (hanya saat mengundang): belum terikat, dipilih nanti dari form mitranya.
 function PartnerPicker({ value, onChange, linking }) {
   const { data } = usePartnerOptions();
   const options = data?.[value.kind] || [];
@@ -38,9 +39,15 @@ function PartnerPicker({ value, onChange, linking }) {
       <Radio.Group label="Bekerja di" withAsterisk value={value.kind} onChange={(kind) => onChange({ ...value, kind, id: null })}>
         <Radio value="vendor" label="Vendor" />
         <Radio value="subcon" label="Subcon" />
+        {!linking && <Radio value="none" label="Belum ditentukan" />}
       </Radio.Group>
-      <Select label={`Nama ${PARTNER_LABEL[value.kind]}`} withAsterisk placeholder={`Cari ${PARTNER_LABEL[value.kind]}`} data={options} value={value.id} onChange={(id) => pick({ id })} searchable withinPortal zIndex={400} nothingFound="Tidak ditemukan" description="Satu email hanya untuk satu Vendor atau Subcon." />
-      {single ? (
+      {value.kind === 'none' && (
+        <Alert color="blue" radius="md">
+          Setelah registrasinya disetujui di Review Signup, user ini muncul di daftar user eksternal dan bisa dipilih sebagai PIC atau akun Vendor/Subcon.
+        </Alert>
+      )}
+      {value.kind !== 'none' && <Select label={`Nama ${PARTNER_LABEL[value.kind]}`} withAsterisk placeholder={`Cari ${PARTNER_LABEL[value.kind]}`} data={options} value={value.id} onChange={(id) => pick({ id })} searchable withinPortal zIndex={400} nothingFound="Tidak ditemukan" description="Satu email hanya untuk satu Vendor atau Subcon." />}
+      {value.kind === 'none' ? null : single ? (
         <Alert color={chosen.holder ? 'yellow' : 'blue'} radius="md">
           {PARTNER_LABEL[value.kind]} Eksternal hanya boleh punya satu akun.
           {chosen.holder && (linking ? ` Sudah dipakai ${chosen.holder}, jadi akun ini belum bisa dihubungkan.` : ` Akun ${chosen.holder} otomatis nonaktif setelah penggantinya mendaftar.`)}
@@ -59,6 +66,8 @@ function InviteModal({ onClose }) {
   const invitePartner = useInvitePartnerAccount();
   const [partner, setPartner] = useState(EMPTY_PARTNER);
   const [title, setTitle] = useState('');
+  const [org, setOrg] = useState('');
+  const free = partner.kind === 'none';
   const [kind, setKind] = useState('INTERNAL');
   const [nipp, setNipp] = useState('');
   const [name, setName] = useState('');
@@ -66,11 +75,11 @@ function InviteModal({ onClose }) {
   const [mdm, setMdm] = useState(null);
   const [checked, setChecked] = useState(false);
   const validEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
-  const ready = validEmail && (kind === 'EXTERNAL' ? name.trim() && title.trim() && partner.id : mdm);
+  const ready = validEmail && (kind === 'EXTERNAL' ? name.trim() && (free || (title.trim() && partner.id)) : mdm);
   const send = () =>
-    kind === 'EXTERNAL'
+    kind === 'EXTERNAL' && !free
       ? invitePartner.mutate({ kind: partner.kind, id: partner.id, role: partner.role, name, email, title }, { onSuccess: onClose })
-      : invite.mutate({ scope, kind, nipp, name, email }, { onSuccess: onClose });
+      : invite.mutate({ scope, kind, nipp, name, email, org }, { onSuccess: onClose });
   const check = () => {
     const m = mdmLookup(nipp);
     setChecked(true);
@@ -102,7 +111,11 @@ function InviteModal({ onClose }) {
             </Text>
             <SimpleGrid cols={2} breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
               <TextInput label="Nama" withAsterisk placeholder="Masukan Nama" value={name} onChange={(e) => setName(e.currentTarget.value)} />
-              <TextInput label="Jabatan" withAsterisk placeholder="Contoh: Staf Pelatihan" value={title} onChange={(e) => setTitle(e.currentTarget.value)} />
+              {free ? (
+                <TextInput label="Perusahaan" placeholder="Opsional" value={org} onChange={(e) => setOrg(e.currentTarget.value)} />
+              ) : (
+                <TextInput label="Jabatan" withAsterisk placeholder="Contoh: Staf Pelatihan" value={title} onChange={(e) => setTitle(e.currentTarget.value)} />
+              )}
             </SimpleGrid>
           </>
         )}
@@ -113,7 +126,7 @@ function InviteModal({ onClose }) {
         )}
         <TextInput label="Email" withAsterisk placeholder="Masukan Email" value={email} onChange={(e) => setEmail(e.currentTarget.value)} error={email && !validEmail ? 'Format email tidak valid' : null} />
         <Text size="xs" color="dimmed">
-          Undangan berlaku 7 hari. User mengatur kata sandi lewat tautan di email.{kind === 'INTERNAL' ? ' Contoh NIPP di MDM: 104410, 108377, 112018.' : ' Akun langsung aktif setelah registrasi, tanpa Review Signup.'}
+          Undangan berlaku 7 hari. User mengatur kata sandi lewat tautan di email.{kind === 'INTERNAL' ? ' Contoh NIPP di MDM: 104410, 108377, 112018.' : free ? ' Setelah registrasi, akun ditinjau dulu di Review Signup.' : ' Akun langsung aktif setelah registrasi, tanpa Review Signup.'}
         </Text>
       </Stack>
       <Group position="right" mt="lg">
@@ -255,7 +268,7 @@ function AssignModal({ user, roles, onClose }) {
   const options = roles
     .filter((m) => roleType(m.type).kind === 'PEGAWAI' && m.type !== 'peserta')
     .map((m) => ({ value: m.id, label: `${m.name} — ${m.typeLabel}`, group: m.typeLabel }));
-  const [ids, setIds] = useState(user.roles.filter((r) => !['peserta', 'trainer'].includes(r.type)).map((r) => r.id));
+  const [ids, setIds] = useState(user.roles.filter((r) => !['peserta', 'trainer', 'vendor', 'subcon'].includes(r.type)).map((r) => r.id));
   const [confirm, setConfirm] = useState(false);
   return (
     <Modal opened onClose={onClose} centered radius="md" size="lg" zIndex={300} title={<Text weight={700}>Assign Role</Text>}>
@@ -410,9 +423,9 @@ export default function UserTab({ data }) {
                               </ActionIcon>
                             </Menu.Target>
                             <Menu.Dropdown>
-                              {i.kind === 'EXTERNAL' && i.status === 'SENT' && (
+                              {(i.kind === 'EXTERNAL' || i.userId) && i.status === 'SENT' && (
                                 <Menu.Item icon={<IconExternalLink size={14} />} component="a" href={`/undangan/${i.id}`} target="_blank" rel="noreferrer">
-                                  Buka tautan registrasi
+                                  {i.userId ? 'Buka tautan undangan' : 'Buka tautan registrasi'}
                                 </Menu.Item>
                               )}
                               {!['SENT', 'REGISTERED', 'CANCELLED'].includes(i.status) && (
@@ -523,9 +536,10 @@ export default function UserTab({ data }) {
                             <KindBadge kind={u.kind} />
                           </td>
                           <td>
-                            {u.partner?.name || u.entityName}
-                            {u.kind === 'EXTERNAL' && (
+                            {u.kind === 'EXTERNAL' ? u.partner?.name || u.entityName : u.entityName}
+                            {(u.kind === 'EXTERNAL' || u.partner) && (
                               <Text size="xs" color={u.partner ? 'dimmed' : 'orange'}>
+                                {u.kind === 'EXTERNAL' ? '' : `${u.partner.name} · `}
                                 {partnerText(u.partner)}
                               </Text>
                             )}

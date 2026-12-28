@@ -24,7 +24,7 @@ export const INCOME_BUCKET = {
   BATAL: { label: 'Batal', color: 'red', hex: '#E03131' },
 };
 const PAY_COLORS = { IW: '#0B5FA5', GW: '#15AABF', CW: '#7048E8', EW: '#0E9384' };
-const METHOD_COLORS = { osl: '#0B5FA5', olv: '#15AABF', off: '#FD7E14', hyb: '#7048E8' };
+const METHOD_COLORS = { olv: '#0B5FA5', off: '#FD7E14' };
 const TOP_COLORS = ['#0B5FA5', '#15AABF', '#F59F00', '#ADB5BD'];
 
 // ---------- Aturan pemasukan (satu-satunya tempat) ----------
@@ -61,12 +61,12 @@ const SAMPLE_ROWS = [
   ['2026-01-20', '2026-01-22', 0, 'Batch 2 — Januari', 'off', 'GW', 1250000, false, 20, 'RUN'],
   ['2026-02-09', '2026-02-10', 1, 'Batch 2 — Februari', 'olv', 'IW', 700000, false, 26, 'RUN'],
   ['2026-03-16', '2026-03-18', 2, 'Batch 1 — Maret', 'off', 'GW', 30000000, true, 15, 'RUN'],
-  ['2026-04-06', '2026-04-08', 0, 'Batch 3 — April', 'hyb', 'IW', 900000, false, 14, 'RUN'],
+  ['2026-04-06', '2026-04-08', 0, 'Batch 3 — April', 'off', 'IW', 900000, false, 14, 'RUN'],
   ['2026-05-18', '2026-05-19', 1, 'Batch 3 — Mei', 'olv', 'IW', 700000, false, 3, 'CANCELLED'],
-  ['2026-06-08', '2026-06-30', 3, 'Kelas mandiri — Juni', 'osl', 'CW', 0, false, 120, 'RUN'],
+  ['2026-06-08', '2026-06-30', 3, 'Kelas daring — Juni', 'olv', 'CW', 0, false, 120, 'RUN'],
   ['2026-07-13', '2026-07-15', 2, 'Batch 2 — Juli', 'off', 'GW', 1500000, false, 16, 'RUN'],
   ['2026-08-24', '2026-08-25', 0, 'Batch 4 — Agustus', 'olv', 'IW', 650000, false, 31, 'RUN'],
-  ['2026-09-21', '2026-09-23', 1, 'Batch 4 — September', 'hyb', 'GW', 1100000, false, 19, 'RUN'],
+  ['2026-09-21', '2026-09-23', 1, 'Batch 4 — September', 'off', 'GW', 1100000, false, 19, 'RUN'],
   ['2026-10-19', '2026-10-21', 2, 'Batch 3 — Oktober', 'off', 'IW', 1500000, false, 12, 'RUN'],
 ];
 function ensureSample() {

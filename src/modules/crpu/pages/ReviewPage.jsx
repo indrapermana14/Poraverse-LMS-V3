@@ -4,7 +4,6 @@ import {
   Badge,
   Box,
   Button,
-  Checkbox,
   Divider,
   Group,
   List,
@@ -12,10 +11,7 @@ import {
   Stack,
   Text,
   Textarea,
-  TextInput,
 } from '@mantine/core';
-import { DatePicker } from '@mantine/dates';
-import dayjs from 'dayjs';
 import { showNotification } from '@mantine/notifications';
 import {
   IconArrowLeft,
@@ -44,8 +40,6 @@ export default function ReviewPage() {
   const [modal, setModal] = useState(null); // 'publish' | 'revise' | 'reject'
   const [reason, setReason] = useState('');
   const scope = useScope();
-  // Kelas Fundamental dipilih saat terbit (catatan user 2026-12-03).
-  const [fund, setFund] = useState({ classIndexes: [], note: 'Pelatihan dasar untuk seluruh pekerja', due: null });
 
   if (isLoading) return <PageLoader />;
   if (!sub) return <Navigate to="/crpu/review" replace />;
@@ -75,7 +69,7 @@ export default function ReviewPage() {
 
   const run = (action) => {
     decide.mutate(
-      { id, action, notes: written, reason, scope, fundamental: action === 'publish' ? { ...fund, from: dayjs().format('YYYY-MM-DD') } : null },
+      { id, action, notes: written, reason, scope },
       {
         onSuccess: (status) => {
           setModal(null);
@@ -291,36 +285,6 @@ export default function ReviewPage() {
             <Text size="sm">{written.length} catatan yang Anda tulis tidak akan dikirim.</Text>
           </Alert>
         )}
-        <Box mt="md">
-          <Text size="sm" weight={600}>
-            Jadikan kelas Fundamental (opsional)
-          </Text>
-          <Text size="xs" color="dimmed" mb="xs">
-            Kelas yang dicentang tampil di daftar Fundamental beranda peserta. Bisa juga diatur nanti dari detail kursus atau Atur Rekomendasi.
-          </Text>
-          <Stack spacing={6}>
-            {sub.classes.map((c, i) => (
-              <Checkbox
-                key={c.key || i}
-                label={classDisplayName(sub.classes, i)}
-                checked={fund.classIndexes.includes(i)}
-                onChange={(e) => {
-                  const on = e.currentTarget.checked;
-                  setFund((f) => ({ ...f, classIndexes: on ? [...f.classIndexes, i] : f.classIndexes.filter((x) => x !== i) }));
-                }}
-              />
-            ))}
-          </Stack>
-          {fund.classIndexes.length > 0 && (
-            <Stack spacing="sm" mt="sm">
-              <TextInput label="Alasan yang tampil ke peserta" withAsterisk value={fund.note} onChange={(e) => {
-                const note = e.currentTarget.value;
-                setFund((f) => ({ ...f, note }));
-              }} />
-              <DatePicker label="Batas waktu" withAsterisk locale="id" inputFormat="D MMM YYYY" minDate={new Date()} value={fund.due ? dayjs(fund.due).toDate() : null} onChange={(d) => setFund((f) => ({ ...f, due: d ? dayjs(d).format('YYYY-MM-DD') : null }))} withinPortal zIndex={400} sx={{ maxWidth: 220 }} />
-            </Stack>
-          )}
-        </Box>
         <Group position="right" mt="lg">
           <Button variant="default" onClick={() => setModal(null)}>
             Batal

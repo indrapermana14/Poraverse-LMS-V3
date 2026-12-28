@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Badge, Box, Button, Checkbox, Group, Modal, Pagination, Progress, Stack, Table, Text, Textarea, TextInput, UnstyledButton } from '@mantine/core';
 import { IconAlertTriangle, IconArrowsExchange, IconInfoCircle, IconSearch, IconUserMinus, IconUserPlus } from '@tabler/icons-react';
 import { useAddParticipants, useClassRoster, useRemoveParticipant, useTransferParticipants } from '@/data/classOpsHooks';
+import { enrolledHow } from '@/data/classOpsApi';
 import { MIN_REASON } from '@/data/notify';
 import { ENROLLMENT_STATUS } from '@/data/rules';
 import { formatDateTime, formatLH, rupiah } from '@/data/format';
@@ -466,7 +467,7 @@ export default function ParticipantManager({ classId }) {
                           {p.nipp} · {p.org}
                         </Text>
                         <Text size="xs" color="dimmed">
-                          {p.movedFrom ? `Pindahan dari ${p.movedFrom}` : p.addedBy ? `Ditambahkan ${p.addedBy.actor}${p.addedBy.name ? ` (${p.addedBy.name})` : ''}` : p.autoEnrolled ? 'Peserta wajib, terdaftar otomatis' : 'Mendaftar sendiri'}
+                          {enrolledHow(p)}
                         </Text>
                       </Box>
                     </Group>
