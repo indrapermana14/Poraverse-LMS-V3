@@ -10,8 +10,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Alert, Badge, Box, Button, Group, Pagination, SegmentedControl, Select, Stack, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { IconChecks, IconInfoCircle, IconSearch } from '@tabler/icons-react';
 import { useAttendance, useSaveAttendance } from '@/data/classOpsHooks';
-import { ATTENDANCE, ATTENDANCE_NOTE_MAX } from '@/data/classOpsApi';
-import DataDownload, { col } from '@/components/DataDownload';
+import { ATTENDANCE, ATTENDANCE_NOTE_MAX, attendanceCell, attendanceColumns, attendanceRecap } from '@/data/classOpsApi';
+import DataDownload from '@/components/DataDownload';
 import { EmptyState, PageLoader, Surface } from '@/components/ui';
 
 const PER_PAGE = 10;
@@ -26,23 +26,15 @@ const LEAVE_TEXT = 'Ada perubahan absensi yang belum disimpan. Tinggalkan tanpa 
 export const confirmLeaveAttendance = (dirty) => !dirty || window.confirm(LEAVE_TEXT);
 
 // Tanda yang berlaku untuk satu sel: draf lebih dulu, lalu tanda manual tersimpan, lalu tanda otomatis.
+// Tanda tersimpan dibaca lewat `attendanceCell`, sama dengan unduhan absensi dan lampiran penagihan.
 function cellOf(person, chapterId, kind, draft) {
   const d = draft[keyOf(kind, person.id, chapterId)];
-  const saved = person.marks[chapterId];
-  const manual = d ? (d.status ? d : null) : saved || null;
-  if (manual) return { status: manual.status, note: manual.note || '', auto: false, by: d ? '' : saved?.by || '' };
-  if (person.auto?.[chapterId]) return { status: 'HADIR', note: '', auto: true };
-  return { status: null, note: '', auto: false };
+  if (!d) return attendanceCell(person, chapterId);
+  if (d.status) return { status: d.status, note: d.note || '', auto: false, by: '' };
+  // Draf yang menghapus tanda manual: kembali ke tanda otomatis atau belum diisi.
+  return attendanceCell({ ...person, marks: {} }, chapterId);
 }
-const cellText = (c) => (!c.status ? '' : `${ATTENDANCE[c.status].label}${c.auto ? ' (otomatis)' : ''}${c.note ? `: ${c.note}` : ''}`);
-function recap(person, chapters, kind, draft) {
-  const n = { HADIR: 0, ABSEN: 0, kosong: 0 };
-  chapters.forEach((c) => {
-    const s = cellOf(person, c.id, kind, draft).status;
-    n[s || 'kosong'] += 1;
-  });
-  return n;
-}
+const recap = (person, chapters, kind, draft) => attendanceRecap(person, chapters, (p, id) => cellOf(p, id, kind, draft));
 
 // Dua tombol sekali klik; menekan pilihan yang aktif menghapusnya. Hadir otomatis
 // tampil samar supaya beda dengan isian manual.
@@ -256,15 +248,7 @@ export default function AttendancePanel({ classId, onDirtyChange }) {
     key: k,
     label: `Absensi ${who} · ${data.cls.name}`,
     rows,
-    columns: [
-      col('Nama', 'name'),
-      col('NIPP', 'nipp'),
-      col(k === 'trainer' ? 'Asal' : 'Entitas', 'entityName'),
-      ...chapters.map((c) => col(`Chapter ${c.no} · ${c.title}`, (r) => cellText(cellOf(r, c.id, k, {})))),
-      col('Hadir', (r) => recap(r, chapters, k, {}).HADIR),
-      col('Tidak hadir', (r) => recap(r, chapters, k, {}).ABSEN),
-      col('Belum diisi', (r) => recap(r, chapters, k, {}).kosong),
-    ],
+    columns: attendanceColumns(chapters, k),
   });
 
   return (

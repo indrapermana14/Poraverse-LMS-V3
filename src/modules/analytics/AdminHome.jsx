@@ -52,6 +52,7 @@ function CrpuActions() {
     { label: 'Pendaftaran peserta', value: s.pendingParticipants, hint: 'Menunggu persetujuan', tone: 'red', to: '/crpu/persetujuan' },
     { label: 'Top up wallet', value: s.pendingTopups, hint: 'Permintaan peserta', tone: 'red', to: '/crpu/persetujuan' },
     { label: 'Pembayaran wallet', value: s.pendingWalletPayments ?? 0, hint: 'Kelas menunggu persetujuan bayar', tone: 'red', to: '/crpu/persetujuan' },
+    { label: 'Video singkat', value: s.pendingVideos ?? 0, hint: 'Menunggu persetujuan Anda', tone: 'red', to: '/crpu/video-singkat?status=menunggu' },
   ];
   return <Actions items={items} />;
 }

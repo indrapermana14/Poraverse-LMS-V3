@@ -59,7 +59,7 @@ import { formatDateRange, toDate, toDateString } from '@/data/format';
 import { SectionLabel, Surface } from '@/components/ui';
 import ClassEditor from './ClassEditor';
 import { attributeColumns } from './attributeColumns';
-import { CLASS_CATEGORIES, PAYMENT_METHODS, hasTarget, labelOf, targetCount } from '@/data/classOptions';
+import { CLASS_CATEGORIES, CLASS_KINDS, PAYMENT_METHODS, hasTarget, labelOf, targetCount } from '@/data/classOptions';
 import { downloadTemplate, importAttributes } from './classImport';
 
 const batchOf = (c) => Number(c.batch) || 1;
@@ -72,7 +72,7 @@ function regroup(classes, order) {
   order.forEach((b, i) => classes.filter((c) => batchOf(c) === b).forEach((c) => out.push({ ...c, batch: i + 1 })));
   return out;
 }
-export const classMissing = (c, classes) => [...missingClassFields(c), ...missingClassAttributes(c, classes)];
+export const classMissing = (c) => [...missingClassFields(c), ...missingClassAttributes(c)];
 const batchList = (classes) => [...new Set(classes.map(batchOf))].sort((a, b) => a - b);
 
 export const CLASS_PARTS = [
@@ -85,7 +85,7 @@ export function partDone(classes) {
   return {
     batch: classes.length > 0,
     detail: classes.length > 0 && classes.every((c) => missingClassDetail(c).length === 0),
-    atribut: classes.length > 0 && classes.every((c) => classMissing(c, classes).length === 0),
+    atribut: classes.length > 0 && classes.every((c) => classMissing(c).length === 0),
   };
 }
 
@@ -626,10 +626,11 @@ function Td({ children, sticky, w }) {
 // Kartu satu kelas (gaya daftar pertanyaan assessment): ringkasan atribut,
 // isian yang belum lengkap, dan tombol untuk membuka form kelas.
 function ClassCard({ cls, index, classes, onEdit, showErrors }) {
-  const missing = classMissing(cls, classes);
+  const missing = classMissing(cls);
   const trainers = classTrainerIds(cls).length;
   const chips = [
     labelOf(CLASS_CATEGORIES, cls.category),
+    labelOf(CLASS_KINDS, cls.classKind),
     METHODS[cls.method]?.label,
     cls.startDate ? `${formatDateRange(cls.startDate, cls.endDate)}${cls.startTime ? ` · ${cls.startTime}–${cls.endTime || '?'}` : ''}` : null,
     cls.unlimitedQuota ? 'Tanpa batas peserta' : cls.quota ? `${cls.minParticipants || '?'}–${cls.quota} peserta` : null,
@@ -706,9 +707,9 @@ export function AttributePart({ organizerType, classes, onChange, showErrors, ed
   const [problems, setProblems] = useState([]);
   const resetRef = useRef(null);
   const update = (i, patch) => onChange(classes.map((c, j) => (j === i ? applyClassRules({ ...c, ...patch }) : c)));
-  const bad = (c, field) => showErrors && classMissing(c, classes).some((m) => m.field === field);
+  const bad = (c, field) => showErrors && classMissing(c).some((m) => m.field === field);
   const batches = batchList(classes);
-  const complete = classes.filter((c) => classMissing(c, classes).length === 0).length;
+  const complete = classes.filter((c) => classMissing(c).length === 0).length;
   const columns = attributeColumns({ classes, update, bad, onEdit, vendorId, organizerType });
   const q = query.trim().toLowerCase();
   const rows = classes.map((c, i) => ({ c, i })).filter(({ c, i }) => !q || `${c.name} ${defaultClassName(classes, i, true)}`.toLowerCase().includes(q));
@@ -906,7 +907,7 @@ export function AttributePart({ organizerType, classes, onChange, showErrors, ed
               </thead>
               <tbody>
                 {rows.map(({ c, i }) => {
-                  const missing = classMissing(c, classes).length;
+                  const missing = classMissing(c).length;
                   return (
                     <tr key={c.key}>
                       <Td sticky={STICKY[0]}>

@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
 import { useMediaQuery } from '@mantine/hooks';
 import { ActionIcon, Avatar, Box, Container, Group, Menu, Text, UnstyledButton } from '@mantine/core';
-import { IconBook, IconHeart, IconHelpCircle, IconHistory, IconRoute, IconTicket, IconLogout, IconPresentation, IconShieldLock } from '@tabler/icons-react';
+import { IconBook, IconBriefcase, IconHeart, IconHelpCircle, IconHistory, IconRoute, IconTicket, IconLogout, IconPresentation, IconShieldLock } from '@tabler/icons-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { setRole } from '@/app/sessionSlice';
+import { usePartnerSwitch } from '@/components/partnerSwitch';
 import HelpButton, { openHelp } from '@/modules/guide/HelpButton';
 import ChangelogModal, { openChangelog } from '@/components/ChangelogModal';
 import { openTourChooser } from '@/modules/tour/TourHost';
@@ -33,6 +34,7 @@ const PHONE = '@media (max-width: 768px)';
 export default function LearnerLayout() {
   const role = useSelector((s) => s.session.role) === 'atasan' ? 'atasan' : 'peserta';
   const user = USERS[role];
+  const partnerSwitch = usePartnerSwitch();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -143,6 +145,11 @@ export default function LearnerLayout() {
                     }}
                   >
                     Panel Trainer
+                  </Menu.Item>
+                )}
+                {partnerSwitch && (
+                  <Menu.Item icon={<IconBriefcase size={16} />} onClick={partnerSwitch.onClick}>
+                    {partnerSwitch.label}
                   </Menu.Item>
                 )}
                 <Menu.Item icon={<IconBook size={16} />} component="a" href={guideLink(role, pathname)} target="_blank">

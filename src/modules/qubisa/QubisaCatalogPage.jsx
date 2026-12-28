@@ -3,13 +3,11 @@ import { Alert, Box, Button, Group, SimpleGrid, Stack, Text, TextInput } from '@
 import { IconAlertTriangle, IconCalendar, IconRefresh, IconSearch, IconUsers, IconWorldShare } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import { formatDateRange, formatDateTime, rupiah } from '@/data/format';
-import { isPusatRole } from '@/data/rules';
 import { useScope } from '@/data/hooks';
 import { useQubisaCatalog, useRefreshQubisa, useStartQubisaDraft } from '@/data/qubisaHooks';
 import { CoverArt, EmptyState, PageHeader, PageLoader, SegmentTabs, Surface } from '@/components/ui';
 import { QubisaStatusBadge, basePath } from './QubisaBits';
 import QubisaAnalytics from './QubisaAnalytics';
-import QubisaFailures from './QubisaFailures';
 
 const TABS = [
   { value: 'semua', label: 'Semua', match: () => true },
@@ -131,7 +129,6 @@ export default function QubisaCatalogPage() {
   const [tab, setTab] = useState('semua');
   const [q, setQ] = useState('');
   const listRef = useRef(null);
-  const pusat = scope.kind === 'admin' && isPusatRole(scope.role);
 
   const rows = useMemo(() => {
     const t = TABS.find((x) => x.value === tab) || TABS[0];
@@ -185,36 +182,27 @@ export default function QubisaCatalogPage() {
         </Alert>
       )}
 
-      {data?.canUse && <QubisaAnalytics rows={all} tabs={TABS.slice(1)} onTab={showTab} pusat={pusat} />}
+      {data?.canUse && <QubisaAnalytics rows={all} tabs={TABS.slice(1)} onTab={showTab} />}
 
       <Box mb="md" ref={listRef} sx={{ scrollMarginTop: 90 }}>
         <SegmentTabs
           value={tab}
           onChange={setTab}
-          items={[
-            ...TABS.map((t) => ({ value: t.value, label: t.label, count: all.filter(t.match).length })),
-            ...(pusat ? [{ value: 'gagal', label: 'Pengiriman gagal', count: data?.failed || undefined }] : []),
-          ]}
+          items={TABS.map((t) => ({ value: t.value, label: t.label, count: all.filter(t.match).length }))}
         />
       </Box>
 
-      {tab === 'gagal' ? (
-        <QubisaFailures />
+      <TextInput icon={<IconSearch size={16} />} placeholder="Cari judul kursus" value={q} onChange={(e) => setQ(e.currentTarget.value)} mb="md" sx={{ maxWidth: 360 }} />
+      {rows.length === 0 ? (
+        <Surface>
+          <EmptyState title="Tidak ada kursus di sini" body="Coba tab lain atau ubah kata pencarian." />
+        </Surface>
       ) : (
-        <>
-          <TextInput icon={<IconSearch size={16} />} placeholder="Cari judul kursus" value={q} onChange={(e) => setQ(e.currentTarget.value)} mb="md" sx={{ maxWidth: 360 }} />
-          {rows.length === 0 ? (
-            <Surface>
-              <EmptyState title="Tidak ada kursus di sini" body="Coba tab lain atau ubah kata pencarian." />
-            </Surface>
-          ) : (
-            <SimpleGrid cols={3} spacing="lg" breakpoints={[{ maxWidth: 'lg', cols: 2 }, { maxWidth: 'sm', cols: 1 }]}>
-              {rows.map((r) => (
-                <CatalogCard key={r.qid} r={r} scope={scope} canUse={!!data?.canUse} />
-              ))}
-            </SimpleGrid>
-          )}
-        </>
+        <SimpleGrid cols={3} spacing="lg" breakpoints={[{ maxWidth: 'lg', cols: 2 }, { maxWidth: 'sm', cols: 1 }]}>
+          {rows.map((r) => (
+            <CatalogCard key={r.qid} r={r} scope={scope} canUse={!!data?.canUse} />
+          ))}
+        </SimpleGrid>
       )}
     </>
   );

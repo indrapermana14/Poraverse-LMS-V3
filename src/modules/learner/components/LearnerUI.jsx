@@ -16,6 +16,7 @@ import {
 import { IconCertificate, IconClock, IconStarFilled } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
+import { categoryLabel, courseCategories } from '@/data/classOptions';
 import { CERT_TYPES, METHODS, buildSteps, classTotalMinutes, enrollmentProgress, isManualQuestion, testQuestion } from '@/data/rules';
 import { eval3Answered, isRequired, maxPoints, selectRange } from '@/data/eval3Data';
 import { formatDate, formatMinutes, rupiah } from '@/data/format';
@@ -43,11 +44,12 @@ export function courseBanner(course) {
 
 // `note` = alasan kursus muncul di kategori beranda (mis. "Ditugaskan atasan");
 // `status` = { label, color } bila peserta sudah terdaftar.
-export function CourseCard({ course, onClick, compact, note, status, tags = [] }) {
+export function CourseCard({ course, onClick, compact, note, status, tags = [], showCategory = false }) {
   const navigate = useNavigate();
   const f = courseFacts(course);
   const image = courseBanner(course);
   const qb = course.source === 'QUBISA';
+  const categories = showCategory ? courseCategories(course).map(categoryLabel).join(' · ') : '';
   return (
     <UnstyledButton
       onClick={onClick || (() => navigate(`/belajar/kursus/${course.id}`))}
@@ -81,6 +83,11 @@ export function CourseCard({ course, onClick, compact, note, status, tags = [] }
         {note && (
           <Text size="xs" color="pelindo.7" weight={500} lineClamp={1} mt={-4}>
             {note}
+          </Text>
+        )}
+        {categories && (
+          <Text size="xs" color="dimmed" lineClamp={1} mt={-4} title={categories}>
+            {categories}
           </Text>
         )}
         <Group spacing={10}>

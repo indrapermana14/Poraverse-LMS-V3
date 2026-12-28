@@ -11,14 +11,14 @@ import ClassEditor from './ClassEditor';
 
 // Bagian form ClassEditor dan isian yang termasuk di dalamnya.
 const SECTIONS = [
-  { key: 'identitas', label: 'Identitas kelas', fields: ['name', 'images', 'category', 'classType', 'difficulty', 'specificInfo', 'specificGoal'] },
+  { key: 'identitas', label: 'Identitas kelas', fields: ['name', 'images', 'category', 'classKind', 'classType', 'difficulty', 'specificInfo', 'specificGoal'] },
   { key: 'jadwal', label: 'Metode dan jadwal', fields: ['method', 'startDate', 'endDate', 'startTime', 'endTime', 'location', 'city'] },
   { key: 'peserta', label: 'Peserta, akses, dan pembayaran', fields: ['quota', 'minParticipants', 'unlimitedQuota', 'salesCloseDate', 'isPublic', 'target', 'paymentMethod', 'walletId'] },
   { key: 'harga', label: 'Harga', fields: ['price', 'priceSubcon', 'priceVendor'] },
   { key: 'kontak', label: 'Subcon, trainer, dan contact person', fields: ['contactPerson', 'contactEmail', 'contactPhone'] },
   { key: 'evaluasi', label: 'Evaluasi, sertifikat, dan tes', fields: ['certificates', 'hasPostTest', 'passingGrade', 'evaluationLevel', 'evalStages', 'evalPeriod', 'evalQuestions'] },
   { key: 'jabatan', label: 'Kompetensi dan jabatan', fields: [] },
-  { key: 'administrasi', label: 'Administrasi', fields: ['needBast'] },
+  { key: 'administrasi', label: 'Administrasi', fields: [] },
 ];
 
 // Bagian yang tetap diisi Admin saat kursus diserahkan ke Vendor.
@@ -26,8 +26,8 @@ const REQUEST_SECTIONS = SECTIONS.slice(0, 3);
 // Kelas Qubisa tidak memakai Subcon.
 const QUBISA_SECTIONS = SECTIONS.map((s) => (s.key === 'kontak' ? { ...s, label: 'Trainer dan contact person' } : s));
 
-export const batchMissing = (c, classes, request = false) =>
-  request ? missingRequestClass(c, classes) : [...missingClassFields(c), ...missingClassDetail(c), ...missingClassAttributes(c, classes)];
+export const batchMissing = (c, request = false) =>
+  request ? missingRequestClass(c) : [...missingClassFields(c), ...missingClassDetail(c), ...missingClassAttributes(c)];
 const rupiah = (n) => (Number(n) > 0 ? `Rp ${Number(n).toLocaleString('id-ID')}` : 'Gratis');
 // Salin batch: semua isian kecuali identitas dan tanggal.
 const copyOf = (c, batch) => ({ ...c, key: emptyClass(batch).key, batch, name: '', startDate: null, endDate: null, noEndDate: false });
@@ -142,7 +142,7 @@ function SectionNav({ missing, sections }) {
   );
 }
 
-export default function BatchStep({ classes, onChange, selected, onSelect, showErrors, notes, vendorId, organizerType, request = false, courseFunctions = [], qubisa = null }) {
+export default function BatchStep({ classes, onChange, selected, onSelect, showErrors, notes, vendorId, organizerType, request = false, courseFunctions = [], allRumpun = false, qubisa = null }) {
   const idx = Math.min(selected, Math.max(classes.length - 1, 0));
   const cls = classes[idx];
   const set = (list, nextSelected) => {
@@ -156,7 +156,7 @@ export default function BatchStep({ classes, onChange, selected, onSelect, showE
   const copy = (i) => set([...classes.slice(0, i + 1), copyOf(classes[i], i + 2), ...classes.slice(i + 1)], i + 1);
   const remove = (i) => set(classes.filter((_, j) => j !== i), Math.max(0, i - 1));
   // qubisa = { missingOf }: kelas dari katalog Qubisa, tinggal dipilih mana yang dibuka.
-  const missingOf = qubisa ? qubisa.missingOf : (c) => batchMissing(c, classes, request);
+  const missingOf = qubisa ? qubisa.missingOf : (c) => batchMissing(c, request);
   const toggle = (i, selected) => onChange(classes.map((c, j) => (j === i ? { ...c, selected } : c)));
 
   return (
@@ -235,6 +235,7 @@ export default function BatchStep({ classes, onChange, selected, onSelect, showE
             organizerType={organizerType}
             request={request}
             courseFunctions={courseFunctions}
+            allRumpun={allRumpun}
           />
           <Box sx={{ '@media (max-width: 992px)': { display: 'none' } }}>
             <SectionNav missing={missingOf(cls)} sections={request ? REQUEST_SECTIONS : qubisa ? QUBISA_SECTIONS : SECTIONS} />

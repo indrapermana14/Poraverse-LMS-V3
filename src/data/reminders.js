@@ -71,14 +71,14 @@ export function ensureReminders(db) {
     const warn = iwExpiryWarning(iwPolicyView(db), w.personal?.balance);
     if (warn) add(`iw-${userId}-${warn.validUntil}-${warn.urgent ? 'urgent' : 'awal'}`, { category: 'WALLET', to: userId, title: `Saldo Individual Wallet terakhir bisa dipakai ${inDays(warn.daysLeft)}`, subject: `Rp ${Number(warn.balance).toLocaleString('id-ID')} berlaku sampai ${dayjs(warn.validUntil).format('D MMM YYYY')}`, link: '/belajar/perkembangan#individual-wallet' });
   });
-  // Daftar Wajib beranda dengan batas waktu; hanya peserta prototype yang punya data jabatan.
+  // Daftar Penugasan dan PICA dengan batas waktu; hanya peserta prototype yang punya data jabatan.
   const me = RESPONDENT_DIRECTORY.find((p) => p.id === 'u-peserta');
   if (me) {
     const person = { ...me, rumpun: POSITION.rumpun, fungsi: POSITION.fungsi };
     CURATION_LISTS.filter((l) => l.due).flatMap((l) => curatedFor(db, l.key, person)).forEach((r) => {
       const s = stage(left(r.due), days('mandatoryDue'));
       const done = db.enrollments.some((e) => e.userId === me.id && e.courseId === r.courseId && e.status === 'COMPLETED');
-      if (s && !done) addStage(`due-${me.id}-${r.courseId}`, s, days('mandatoryDue'), { category: 'KURSUS', to: me.id, title: `Batas kursus wajib ${inDays(left(r.due))}`, subject: course(r.courseId)?.title, link: `/belajar/kursus/${r.courseId}` });
+      if (s && !done) addStage(`due-${me.id}-${r.courseId}`, s, days('mandatoryDue'), { category: 'KURSUS', to: me.id, title: `Batas kursus penugasan ${inDays(left(r.due))}`, subject: course(r.courseId)?.title, link: `/belajar/kursus/${r.courseId}` });
     });
   }
 

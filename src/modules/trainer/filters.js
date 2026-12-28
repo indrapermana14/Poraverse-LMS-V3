@@ -4,7 +4,7 @@ import dayjs from 'dayjs';
 
 export const PHASE = {
   Berjalan: { label: 'Sedang berjalan', color: 'teal', order: 0 },
-  Mandiri: { label: 'Belajar mandiri', color: 'grape', order: 1 },
+  Mandiri: { label: 'Tanpa jadwal', color: 'grape', order: 1 },
   'Akan datang': { label: 'Akan datang', color: 'blue', order: 2 },
   Selesai: { label: 'Selesai', color: 'gray', order: 3 },
   stopped: { label: 'Dibatalkan atau dihentikan', color: 'orange', order: 4 },

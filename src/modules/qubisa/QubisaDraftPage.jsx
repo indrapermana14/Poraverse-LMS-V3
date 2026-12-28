@@ -17,6 +17,7 @@ import BatchStep from '@/modules/vendor/components/BatchStep';
 import CourseForm from '@/modules/vendor/components/CourseForm';
 import { BAR_ACTIONS_SX, BAR_SX, SaveDraftButton } from '@/modules/vendor/pages/SubmissionEditor';
 import { QubisaStatusBadge, basePath } from './QubisaBits';
+import { isAllRumpun } from '@/data/orgData';
 
 function ReviewBox({ d }) {
   const review = useReviewQubisaDraft();
@@ -330,6 +331,7 @@ export default function QubisaDraftPage() {
       vendorId={isVendor ? data.vendorId : null}
       organizerType={summary.organizerType}
       courseFunctions={form.course.jobFunctions || []}
+      allRumpun={isAllRumpun(form.course)}
       qubisa={{ missingOf: missingQubisaClass }}
     />
   );

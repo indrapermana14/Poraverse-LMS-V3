@@ -45,7 +45,7 @@ Aturan pemberian role:
 - Setiap pegawai internal **selalu** punya role `USER`; role lain ditambahkan di atasnya.
   Admin dan Atasan tetap bisa belajar sebagai peserta.
 - Role Mitra (Vendor, Subcon) hanya untuk akun eksternal; role Pegawai hanya untuk akun internal.
-- Akun eksternal selalu terikat ke satu Vendor atau Subcon (`vendorId`/`subconId`) dengan peran PIC utama atau Anggota; role-nya otomatis, tidak lewat Assign Role. Vendor/Subcon Internal boleh beberapa akun, Eksternal hanya satu akun aktif (pengganti yang mendaftar otomatis menonaktifkan akun lama). Aturan: `partnerAccountApi.js`.
+- Akun Vendor/Subcon dipilih dari daftar user, karyawan internal atau user eksternal (2026-12-28). User eksternal boleh belum terikat mitra; karyawan yang menjadi akun mitra tetap punya role pegawainya. Akun mitra terikat ke satu Vendor atau Subcon (`vendorId`/`subconId`) dengan peran PIC utama atau Anggota; role-nya otomatis, tidak lewat Assign Role. Vendor/Subcon Internal boleh beberapa akun, Eksternal hanya satu akun aktif (pengganti yang menerima undangan otomatis menonaktifkan akun lama). Aturan: `partnerAccountApi.js`.
 - Role Trainer (2026-12-22) tidak diberikan manual. Internal: NIPP pegawai ada di tabel trainer, dihitung saat dibaca. Eksternal: akun dari undangan menyimpan `trainerId`, tanpa Review Signup. Aturan: `trainerAccountApi.js`, `trainerOfUser` di `rules.js`.
 - Menu dan izin efektif = **gabungan** izin semua Master Role milik user.
 - Superadmin selalu lolos pengecekan izin dan tidak bisa mencabut role Super Admin
@@ -237,7 +237,7 @@ Kolom P = usulan push, E = usulan email.
 
 | ID | Pemicu (aktor) | Penerima | Judul | Sifat | P | E |
 |---|---|---|---|---|---|---|
-| N-33 | Pegawai meminta top up | `admin:<entitas>` | Permintaan top up | Tindakan | ✓ | |
+| N-33 | Pegawai meminta top up (tahap akhir) | `admin:e0` (Corpu Pusat) | Permintaan top up | Tindakan | ✓ | |
 | N-34 | Admin menyetujui / menolak top up | Pegawai | Top up disetujui / ditolak | Info | ✓ | |
 | N-35 | Admin menyesuaikan saldo Individual Wallet | Pegawai | Saldo Individual Wallet disesuaikan | Info | | |
 | N-36 | Admin menambah saldo CW/GW | `admin:<entitas wallet>` | Saldo wallet ditambahkan | Info | | |
@@ -280,7 +280,7 @@ Kolom P = usulan push, E = usulan email.
 | N-51 | Atasan atau Superadmin menolak, atau Superadmin menyetujui | Pemohon | Permintaan role disetujui / ditolak | Info | ✓ | |
 | N-52 | Superadmin mengubah role user | User | Role Anda diubah | Info | ✓ | |
 | N-53 | Superadmin mengundang user | Calon user | Undangan akun Portaverse (hanya email) | Tindakan | – | ✓ |
-| N-53a | PIC utama, Admin Corpu, atau Superadmin mengundang akun Vendor/Subcon | Calon user | Undangan akun Portaverse (hanya email); akun langsung aktif setelah mendaftar | Tindakan | – | ✓ |
+| N-53a | PIC utama, Admin Corpu, atau Superadmin mengundang akun Vendor/Subcon | User yang dipilih dari daftar | Undangan menjadi akun Vendor/Subcon; akun langsung aktif setelah menekan Terima. Undangan orang baru oleh Superadmin tetap lewat email | Tindakan | ✓ | ✓ |
 | N-53b | Akun baru aktif dari undangan | PIC utama Vendor/Subcon itu | Akun baru sudah aktif | Info | | |
 | N-53c | Peran akun diubah | Pemilik akun | Anda sekarang PIC utama / Anggota | Info | | |
 | N-53d | Vendor, Subcon, atau Admin Corpu Pusat mengundang trainer eksternal | Calon user | Undangan akun Portaverse sebagai Trainer (hanya email) | Tindakan | – | ✓ |

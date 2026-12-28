@@ -70,57 +70,85 @@ function assertManager(scope) {
   if (!canManageCompetency(scope)) fail('Kompetensi hanya bisa diubah Admin Corpu Pusat atau Superadmin.');
 }
 
+// Aturan simpan satu kompetensi; dipakai panel Ubah dan unggahan Excel.
+function applyCompetency(db, scope, item, newGroup) {
+  const { groups, items } = db.competency;
+  const name = (item.name || '').trim();
+  const code = (item.code || '').trim().toUpperCase();
+  if (!name) fail('Nama kompetensi wajib diisi.');
+  if (!CLASSIFICATIONS.some((x) => x.value === item.classification)) fail('Pilih klasifikasi kompetensi.');
+  const twin = items.find((x) => x.id !== item.id && same(x.name, name));
+  if (twin) fail(`Kompetensi "${twin.name}" sudah ada${twin.archived ? ' di daftar arsip' : ''}.`);
+  if (code && items.some((x) => x.id !== item.id && same(x.code, code))) fail(`Kode ${code} sudah dipakai kompetensi lain.`);
+  let groupId = item.groupId;
+  if (newGroup?.name?.trim()) {
+    const gName = newGroup.name.trim();
+    const existing = groups.find((x) => same(x.name, gName));
+    if (existing) groupId = existing.id;
+    else {
+      groupId = uid('kg');
+      groups.push({ id: groupId, name: gName, classification: item.classification, description: '', createdAt: now() });
+    }
+  }
+  if (!groups.some((x) => x.id === groupId)) fail('Pilih kelompok kompetensi atau buat yang baru.');
+  const by = ADMIN_TITLE[scope.role] || 'Admin Corpu';
+  const clean = {
+    code,
+    name,
+    classification: item.classification,
+    groupId,
+    description: (item.description || '').trim(),
+    allFunctions: !!item.allFunctions,
+    functions: item.allFunctions ? [] : [...new Set(item.functions || [])],
+    indicators: Object.fromEntries(LEVELS.map((l) => [l.key, (item.indicators?.[l.key] || '').trim()])),
+    updatedAt: now(),
+    updatedBy: by,
+  };
+  if (item.id) {
+    const row = items.find((x) => x.id === item.id) || fail('Kompetensi tidak ditemukan.');
+    // Kelas menyimpan nama kompetensi; nama baru ikut ke kelas dan draft pengajuan.
+    if (row.name !== name) {
+      const rename = (list) => (list || []).map((v) => (v === row.name ? name : v));
+      (db.classes || []).forEach((k) => (k.competencies = rename(k.competencies)));
+      (db.submissions || []).forEach((s) => (s.classes || []).forEach((k) => (k.competencies = rename(k.competencies))));
+    }
+    Object.assign(row, clean);
+    return row.id;
+  }
+  const id = uid('cp');
+  items.unshift({ id, ...clean, archived: false, createdAt: now() });
+  return id;
+}
+
 export async function saveCompetency({ scope, item, newGroup }) {
   await wait();
   assertManager(scope);
   ensure();
-  return mutate((db) => {
-    const { groups, items } = db.competency;
-    const name = (item.name || '').trim();
-    const code = (item.code || '').trim().toUpperCase();
-    if (!name) fail('Nama kompetensi wajib diisi.');
-    if (!CLASSIFICATIONS.some((x) => x.value === item.classification)) fail('Pilih klasifikasi kompetensi.');
-    const twin = items.find((x) => x.id !== item.id && same(x.name, name));
-    if (twin) fail(`Kompetensi "${twin.name}" sudah ada${twin.archived ? ' di daftar arsip' : ''}.`);
-    if (code && items.some((x) => x.id !== item.id && same(x.code, code))) fail(`Kode ${code} sudah dipakai kompetensi lain.`);
-    let groupId = item.groupId;
-    if (newGroup?.name?.trim()) {
-      const gName = newGroup.name.trim();
-      const existing = groups.find((x) => same(x.name, gName));
-      if (existing) groupId = existing.id;
-      else {
-        groupId = uid('kg');
-        groups.push({ id: groupId, name: gName, classification: item.classification, description: '', createdAt: now() });
+  return mutate((db) => applyCompetency(db, scope, item, newGroup));
+}
+
+// Unggahan Excel: rows = baris Baru dan Berubah dari planCompetencyImport
+// ({ row, item, groupName }). Semua baris diperiksa dulu pada salinan kamus, jadi
+// bila satu baris ditolak tidak ada yang tersimpan. Kompetensi yang tidak ada di
+// rows tidak disentuh.
+export async function importCompetencies({ scope, rows }) {
+  await wait();
+  assertManager(scope);
+  if (!rows?.length) fail('Tidak ada kompetensi baru atau berubah untuk disimpan.');
+  const db = ensure();
+  const run = (target) =>
+    rows.forEach((r) => {
+      try {
+        applyCompetency(target, scope, r.item, r.groupName ? { name: r.groupName } : null);
+      } catch (e) {
+        if (!e.userMessage) throw e;
+        fail(`Baris ${r.row}: ${e.userMessage}`);
       }
-    }
-    if (!groups.some((x) => x.id === groupId)) fail('Pilih kelompok kompetensi atau buat yang baru.');
-    const by = ADMIN_TITLE[scope.role] || 'Admin Corpu';
-    const clean = {
-      code,
-      name,
-      classification: item.classification,
-      groupId,
-      description: (item.description || '').trim(),
-      allFunctions: !!item.allFunctions,
-      functions: item.allFunctions ? [] : [...new Set(item.functions || [])],
-      indicators: Object.fromEntries(LEVELS.map((l) => [l.key, (item.indicators?.[l.key] || '').trim()])),
-      updatedAt: now(),
-      updatedBy: by,
-    };
-    if (item.id) {
-      const row = items.find((x) => x.id === item.id) || fail('Kompetensi tidak ditemukan.');
-      // Kelas menyimpan nama kompetensi; nama baru ikut ke kelas dan draft pengajuan.
-      if (row.name !== name) {
-        const rename = (list) => (list || []).map((v) => (v === row.name ? name : v));
-        (db.classes || []).forEach((k) => (k.competencies = rename(k.competencies)));
-        (db.submissions || []).forEach((s) => (s.classes || []).forEach((k) => (k.competencies = rename(k.competencies))));
-      }
-      Object.assign(row, clean);
-      return row.id;
-    }
-    const id = uid('cp');
-    items.unshift({ id, ...clean, archived: false, createdAt: now() });
-    return id;
+    });
+  run({ competency: JSON.parse(JSON.stringify(db.competency)), classes: [], submissions: [] });
+  return mutate((d) => {
+    run(d);
+    return { added: rows.filter((r) => !r.item.id).length, updated: rows.filter((r) => r.item.id).length };
   });
 }
 

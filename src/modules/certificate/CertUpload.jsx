@@ -80,10 +80,15 @@ export function UploadCertificateModal({ opened, onClose, selfOnly = false, manu
   };
 
   // Hanya sertifikat keahlian yang lazim berlaku 3 atau 5 tahun.
-  const setKind = (kind) => setV((x) => ({ ...x, kind, ...(kind === 'Keahlian' ? { years: '3' } : { years: 'lain', expiresAt: null }) }));
+  // Jenis lain umumnya tidak punya masa berlaku; uji kompetensi punya, tetapi lamanya beragam.
+  const setKind = (kind) => setV((x) => ({ ...x, kind, ...(kind === 'Keahlian' ? { years: '3' } : { years: kind === 'Uji kompetensi' ? 'lain' : 'tanpa', expiresAt: null }) }));
 
   // Berlaku sampai dihitung otomatis dari tanggal terbit + masa berlaku.
   useEffect(() => {
+    if (v.years === 'tanpa') {
+      setV((x) => (x.expiresAt ? { ...x, expiresAt: null } : x));
+      return;
+    }
     if (v.years === 'lain' || !v.issuedAt) return;
     setV((x) => ({ ...x, expiresAt: dayjs(x.issuedAt).add(Number(x.years), 'year').subtract(1, 'day').format('YYYY-MM-DD') }));
   }, [v.issuedAt, v.years]);
@@ -143,6 +148,7 @@ export function UploadCertificateModal({ opened, onClose, selfOnly = false, manu
     if (!v.title.trim()) e.title = 'Isi nama sertifikat';
     if (!v.issuer.trim()) e.issuer = 'Isi lembaga penerbit';
     if (!v.issuedAt) e.issuedAt = 'Isi tanggal terbit';
+    if (v.years === 'lain' && !v.expiresAt) e.expiresAt = 'Isi tanggal berlaku, atau pilih Tanpa masa berlaku';
     if (v.expiresAt && v.issuedAt && v.expiresAt < v.issuedAt) e.expiresAt = 'Tidak boleh sebelum tanggal terbit';
     setErrors(e);
     if (Object.keys(e).length) return;
@@ -187,7 +193,7 @@ export function UploadCertificateModal({ opened, onClose, selfOnly = false, manu
         <Stack spacing="sm">
           <Text size="sm" color="dimmed">
             {self
-              ? 'Untuk sertifikat dari mana pun, termasuk di luar Portaverse. Learning Hour tidak bertambah; untuk menambahnya pakai Klaim Learning Hour.'
+              ? 'Untuk sertifikat dari mana pun, termasuk di luar Portaverse. Learning Hour tidak bertambah; untuk sertifikasi, pakai Klaim Learning Hour supaya jam belajar bertambah.'
               : 'Untuk sertifikat dari lembaga luar (mis. BNSP/LSP) milik peserta. Learning Hour tidak bertambah.'}
           </Text>
           {!manual && (
@@ -360,13 +366,16 @@ export function UploadCertificateModal({ opened, onClose, selfOnly = false, manu
                     { value: '3', label: '3 tahun' },
                     { value: '5', label: '5 tahun' },
                     { value: 'lain', label: 'Lainnya' },
+                    { value: 'tanpa', label: 'Tanpa masa berlaku' },
                   ]}
+                  sx={{ maxWidth: '100%', overflowX: 'auto' }}
                 />
               </Box>
               {v.years === 'lain' ? (
                 <DatePicker
                   label="Berlaku sampai"
-                  placeholder="Kosongkan bila seumur hidup"
+                  withAsterisk
+                  placeholder="Pilih tanggal"
                   locale="id"
                   inputFormat="D MMMM YYYY"
                   value={toDate(v.expiresAt)}
@@ -375,6 +384,10 @@ export function UploadCertificateModal({ opened, onClose, selfOnly = false, manu
                   clearable
                   zIndex={400}
                 />
+              ) : v.years === 'tanpa' ? (
+                <Text size="sm" color="dimmed">
+                  Sertifikat ini tidak punya tanggal kadaluarsa.
+                </Text>
               ) : (
                 <Text size="sm">
                   Berlaku sampai: <b>{v.expiresAt ? formatDate(v.expiresAt) : '-'}</b>{' '}
@@ -457,7 +470,7 @@ export function AddCertificateMenu({ size }) {
   const items = [
     { icon: IconCloudUpload, label: 'Unggah sertifikat', note: 'Data dibaca otomatis dari berkasnya', onClick: () => openUpload(false) },
     { icon: IconPencil, label: 'Isi manual', note: 'Ketik sendiri data sertifikatnya', onClick: () => openUpload(true) },
-    { icon: IconClock, label: 'Klaim Learning Hour', note: 'Kursus di luar Portaverse; jam belajar bertambah setelah diterima Admin Corpu', onClick: () => setMode('claim') },
+    { icon: IconClock, label: 'Klaim Learning Hour', note: 'Khusus sertifikasi di luar Portaverse; jam belajar bertambah setelah diterima Admin Corpu', onClick: () => setMode('claim') },
   ];
   return (
     <>

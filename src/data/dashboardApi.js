@@ -155,6 +155,9 @@ function groupBy(ps, key, labelOf = (k) => k) {
     .sort((a, b) => b.learners - a.learners);
 }
 
+// Sebaran per entitas diurutkan dari persentase selesai, lalu jumlah peserta (rapat BPO 2026-12-23).
+const byCompletion = (a, b) => (b.completionRate || 0) - (a.completionRate || 0) || b.learners - a.learners;
+
 function monthsOf({ from, to }) {
   const out = [];
   let m = dayjs(from).startOf('month');
@@ -341,6 +344,7 @@ export async function getDashboard({ scope, filters = {} } = {}) {
     methods: Object.entries(METHODS).map(([value, m]) => ({ value, label: m.label })),
   };
 
+  const entities = groupBy(ps, 'entityId', entityName).sort(byCompletion);
   return clone({
     period,
     previous: prev,
@@ -349,7 +353,7 @@ export async function getDashboard({ scope, filters = {} } = {}) {
     kpiPrev: before.value,
     trend,
     funnel,
-    byEntity: groupBy(ps, 'entityId', entityName).slice(0, 10),
+    byEntity: entities.slice(0, 10),
     byRumpun: groupBy(ps, 'rumpun').slice(0, 10),
     byOrg: groupBy(ps, 'org').slice(0, 10),
     quality: {
@@ -389,7 +393,7 @@ export async function getDashboard({ scope, filters = {} } = {}) {
     cost,
     courses: courseRows,
     classes: classRows,
-    entities: groupBy(ps, 'entityId', entityName),
+    entities,
     // Daftar lengkap (tanpa batas 10 teratas) untuk unduhan data.
     rumpuns: groupBy(ps, 'rumpun'),
     orgs: groupBy(ps, 'org'),

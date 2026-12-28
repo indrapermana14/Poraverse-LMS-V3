@@ -11,7 +11,6 @@ const CLASS_FIELDS = [
   ['Harga katalog', 'W', 'Yang dibayar peserta. Boleh berbeda dari harga Qubisa.', 'Corporate Wallet otomatis Rp 0.', 'Rp 450.000'],
   ['Sertifikat', 'W', 'Sertifikat Portaverse yang terbit bersama sertifikat dari Qubisa.', 'Minimal satu.', 'Sertifikat Kehadiran'],
   ['Rumpun, fungsi, dan kompetensi', 'O', 'Sasaran tambahan dan kompetensi yang dilatih kelas ini.', '', ''],
-  ['BAST', 'O', 'Nyalakan bila kelas butuh berita acara serah terima.', '', 'Tidak'],
   ['Catatan administrasi', 'O', 'Catatan untuk pengelola.', '', ''],
   ['Isian lain', 'A', 'Nama, jadwal, kuota, tingkat, trainer, contact person, evaluasi, tes, dan dokumen diambil dari Qubisa. Kelas Qubisa tidak memakai Subcon.', 'Tidak bisa diubah di layar ini.', ''],
 ];

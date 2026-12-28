@@ -12,7 +12,7 @@ import { uid } from '@/data/db';
 import { useCurrentUser, useSaveShortVideo, useScope } from '@/data/hooks';
 import { RUMPUN_NAMES } from '@/data/orgData';
 import { entityName, entityTree, isPusatRole } from '@/data/rules';
-import { VIDEO_ACCEPT, VIDEO_KINDS, VIDEO_LIMITS } from '@/data/shortVideoData';
+import { VIDEO_ACCEPT, VIDEO_KINDS, VIDEO_LIMITS, needsReapproval } from '@/data/shortVideoData';
 import { putVideo } from '@/data/videoStore';
 import { SectionLabel } from '@/components/ui';
 import { CompressStatus, useVideoCompress, videoFileLine, videoMeta } from '@/components/VideoCompress';
@@ -108,17 +108,22 @@ export default function ShortVideoForm({ mode, value, courses = [], classes = []
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
   const learner = mode === 'peserta';
   const published = f.status === 'PUBLISHED';
+  const rejected = f.status === 'REJECTED';
+  // Video Admin langsung tayang; video peserta dan Vendor disetujui Admin Corpu lebih dulu.
+  const moderated = mode !== 'admin';
+  const again = published && needsReapproval(value, f);
+  const sendLabel = rejected ? 'Kirim ulang untuk disetujui' : moderated ? 'Kirim untuk disetujui' : 'Terbitkan';
   const freeAudience = mode === 'vendor' || isPusatRole(scope.role);
   const root = freeAudience ? 'e0' : scope.entityId;
   const entities = entityTree(root).map((e) => ({ value: e.id, label: `${'— '.repeat(e.depth)}${e.name}` }));
   // Pilihan hanya membawa value dan label; kolom lain tidak diteruskan ke elemen pilihan.
   const option = ({ value: v, label }) => ({ value: v, label });
-  const open = reviewable.filter((r) => !r.reviewed).map(option);
+  const open = reviewable.filter((r) => !r.reviewed || r.value === value?.classId).map(option);
   const submit = (publish) => save.mutate({ id: f.id, data: f, publish }, { onSuccess: onClose });
   const who = [user?.name, mode === 'admin' ? user?.title : mode === 'vendor' ? 'Vendor' : 'Peserta', mode === 'admin' ? entityName(scope.entityId) : user?.org].filter(Boolean).join(' · ');
 
   return (
-    <Modal opened onClose={onClose} closeOnClickOutside={false} centered size={640} zIndex={300} title={<Text weight={700}>{learner ? 'Buat video ulasan' : f.id ? 'Ubah video singkat' : 'Tambah video singkat'}</Text>}>
+    <Modal opened onClose={onClose} closeOnClickOutside={false} centered size={640} zIndex={300} title={<Text weight={700}>{rejected ? 'Perbaiki dan kirim ulang' : learner ? 'Buat video ulasan' : f.id ? 'Ubah video singkat' : 'Tambah video singkat'}</Text>}>
       <Stack spacing="md">
         {learner && !open.length ? (
           <Alert icon={<IconInfoCircle size={18} />} color="blue">
@@ -126,6 +131,16 @@ export default function ShortVideoForm({ mode, value, courses = [], classes = []
           </Alert>
         ) : (
           <>
+            {rejected && f.rejection && (
+              <Alert icon={<IconInfoCircle size={18} />} color="red" title="Alasan ditolak">
+                {f.rejection.reason}
+              </Alert>
+            )}
+            {again && (
+              <Alert icon={<IconInfoCircle size={18} />} color="yellow">
+                Judul, keterangan, atau berkas berubah. Setelah disimpan, video berhenti tayang dan menunggu persetujuan Admin Corpu lagi.
+              </Alert>
+            )}
             <ClipUpload value={f} onChange={(v) => setF((x) => ({ ...x, ...v }))} />
             {learner && (
               <Select label="Kelas yang diulas" withAsterisk description="Hanya kelas yang sudah Anda selesaikan." placeholder="Pilih kelas" data={open} value={f.classId} onChange={set('classId')} {...pick} />
@@ -156,7 +171,7 @@ export default function ShortVideoForm({ mode, value, courses = [], classes = []
 
             {learner && viewer && (
               <Alert icon={<IconInfoCircle size={18} />} color="blue">
-                Video langsung tayang untuk pegawai {viewer.entityName} di rumpun jabatan {viewer.rumpun}, selama {VIDEO_LIMITS.learnerMonths} bulan sejak diterbitkan. Setelah terbit video tidak bisa diubah; hanya Admin Corpu yang bisa menonaktifkannya.
+                Video diperiksa Admin Corpu lebih dulu. Setelah disetujui, video tayang {VIDEO_LIMITS.learnerMonths} bulan untuk pegawai {viewer.entityName} di rumpun jabatan {viewer.rumpun}. Video yang sudah dikirim tidak bisa diubah, kecuali bila ditolak.
               </Alert>
             )}
 
@@ -181,17 +196,17 @@ export default function ShortVideoForm({ mode, value, courses = [], classes = []
           {(!learner || open.length > 0) &&
             (published ? (
               <Button loading={save.isLoading} onClick={() => submit(false)}>
-                Simpan perubahan
+                {again ? 'Simpan dan kirim untuk disetujui' : 'Simpan perubahan'}
               </Button>
             ) : (
               <>
-                {!learner && (
+                {!learner && (!f.status || f.status === 'DRAFT') && (
                   <Button variant="default" loading={save.isLoading && save.variables?.publish === false} onClick={() => submit(false)}>
                     Simpan draft
                   </Button>
                 )}
                 <Button loading={save.isLoading && save.variables?.publish !== false} onClick={() => submit(true)}>
-                  Terbitkan
+                  {sendLabel}
                 </Button>
               </>
             ))}

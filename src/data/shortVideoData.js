@@ -1,8 +1,9 @@
 // Video singkat di Beranda peserta (catatan user 2026-12-09, jawaban BPO):
 // menggantikan baris "Belajar singkat". Admin Corpu, Vendor, dan peserta bisa
-// mengirim; video langsung tayang tanpa persetujuan. Berkas tidak pernah dihapus:
+// mengirim. Video Admin langsung tayang; video peserta dan Vendor disetujui Admin Corpu
+// lebih dulu (keputusan user 2026-12-28). Berkas tidak pernah dihapus:
 // video hanya dinonaktifkan Admin atau berakhir sendiri saat masa tayangnya habis.
-// Keputusan: docs/decisions/2026-12-09-video-singkat.md.
+// Keputusan: docs/decisions/2026-12-09-video-singkat.md dan 2026-12-28-jawaban-mom-23-desember.md.
 import dayjs from 'dayjs';
 
 export const VIDEO_KINDS = {
@@ -22,6 +23,8 @@ export const VIDEO_ACCEPT = 'video/mp4,video/webm,video/quicktime';
 export const PROCESS_SECONDS = 6;
 
 export const VIDEO_STATE = {
+  PENDING: { label: 'Menunggu persetujuan', color: 'yellow', hint: 'Menunggu persetujuan Admin Corpu' },
+  REJECTED: { label: 'Ditolak', color: 'red', hint: 'Ditolak Admin Corpu, bisa diperbaiki dan dikirim ulang' },
   DRAFT: { label: 'Draft', color: 'gray', hint: 'Belum diterbitkan' },
   PROCESSING: { label: 'Sedang diproses', color: 'yellow', hint: 'Video sedang diolah, sebentar lagi tayang' },
   SCHEDULED: { label: 'Terjadwal', color: 'blue', hint: 'Menunggu tanggal mulai tayang' },
@@ -30,7 +33,11 @@ export const VIDEO_STATE = {
   INACTIVE: { label: 'Nonaktif', color: 'red', hint: 'Dinonaktifkan Admin Corpu' },
 };
 
-// Tanggal terakhir tayang. Video peserta: 6 bulan sejak terbit; lainnya memakai
+// Judul, keterangan, atau berkas video Vendor yang sudah terbit diganti: perlu disetujui lagi.
+export const needsReapproval = (row, data) =>
+  row?.source === 'VENDOR' && row.status === 'PUBLISHED' && ((data.title || '').trim() !== row.title || (data.caption || '').trim() !== row.caption || (!!data.file && data.file.id !== row.file?.id));
+
+// Tanggal terakhir tayang. Video peserta: 6 bulan sejak disetujui; lainnya memakai
 // tanggal berakhir yang diisi pengunggah (boleh kosong = tanpa akhir).
 export function videoEnd(v) {
   if (v.source === 'PESERTA') return v.publishedAt ? dayjs(v.publishedAt).add(VIDEO_LIMITS.learnerMonths, 'month').format('YYYY-MM-DD') : null;
@@ -39,6 +46,7 @@ export function videoEnd(v) {
 
 export function videoState(v, now = dayjs()) {
   if (v.status === 'INACTIVE') return 'INACTIVE';
+  if (v.status === 'PENDING' || v.status === 'REJECTED') return v.status;
   if (v.status !== 'PUBLISHED') return 'DRAFT';
   const today = now.format('YYYY-MM-DD');
   const end = videoEnd(v);
@@ -46,6 +54,15 @@ export function videoState(v, now = dayjs()) {
   if (v.readyAt && dayjs(v.readyAt).isAfter(now)) return 'PROCESSING';
   if (v.from && v.from > today) return 'SCHEDULED';
   return 'LIVE';
+}
+
+// Data tersimpan sebelum moderasi mendapat contoh video menunggu dan ditolak sekali.
+export function seedVideoModeration(db) {
+  if (db.sampleFlags?.videoModerationV1) return false;
+  db.sampleFlags = { ...(db.sampleFlags || {}), videoModerationV1: true };
+  const have = new Set(db.shortVideos.map((v) => v.id));
+  db.shortVideos.push(...buildShortVideos().filter((v) => ['PENDING', 'REJECTED'].includes(v.status) && !have.has(v.id)));
+  return true;
 }
 
 // Contoh video (data karangan prototype, tanpa berkas): pemutar menampilkan
@@ -84,6 +101,8 @@ export function buildShortVideos() {
     views: stats[0],
     completes: stats[1],
     courseClicks: stats[2],
+    submittedAt: null,
+    rejections: [],
     ...base,
     ...data,
   });
@@ -96,8 +115,12 @@ export function buildShortVideos() {
     row('sv6', spmt, { kind: 'ANNOUNCEMENT', title: 'Jadwal pelatihan SPMT triwulan I 2027', caption: 'Daftar kelas yang dibuka untuk pegawai SPMT dan anak perusahaannya.', audience: { entityIds: ['e1'], rumpun: [] }, cover: 6, seconds: 35, until: day(dayjs().add(3, 'month')) }, ago(4), [58, 40, 0]),
     row('sv7', peserta('u-peserta', 'Dewi Anggraini', 'Regional 2 Tanjung Priok', 'e0', 'Operasi Terminal'), { title: 'Ulasan saya: Penanganan Keluhan Pengguna Jasa', caption: 'Contoh kasusnya dekat dengan pekerjaan sehari-hari di terminal.', courseId: 'c-h-keluhan', classId: 'k-h-keluhan', cover: 7, seconds: 44 }, ago(7, 'month'), [120, 88, 15]),
     row('sv8', vendor, { kind: 'OTHER', title: 'Di balik layar pembuatan materi K3', caption: 'Proses pengambilan gambar di area pelabuhan.', cover: 0, seconds: 50, status: 'INACTIVE', inactive: { at: at(ago(3)), by: 'Admin Corpu Pusat · PT Pelabuhan Indonesia (Persero)', reason: 'Memperlihatkan area terbatas tanpa izin pengelola terminal.' } }, ago(15), [43, 12, 0]),
-    row('sv9', pusat, { kind: 'ANNOUNCEMENT', title: 'Pembukaan pendaftaran kelas Fundamental 2027', caption: 'Draft: menunggu jadwal kelas final.', cover: 1, seconds: 30 }, null),
+    row('sv9', pusat, { kind: 'ANNOUNCEMENT', title: 'Pembukaan pendaftaran kelas Corporate Foundation 2027', caption: 'Draft: menunggu jadwal kelas final.', cover: 1, seconds: 30 }, null),
     row('sv10', peserta('p-fajar', 'Fajar Nugroho', 'Regional 2 Tanjung Priok', 'e0', 'Operasi Terminal'), { title: 'Ulasan: Dasar Keselamatan Kerja Pelabuhan', caption: 'Simulasi APD-nya jelas dan mudah diikuti.', courseId: 'c6', classId: 'k7', cover: 2, seconds: 38 }, ago(5), [76, 59, 18]),
     row('sv11', pusat, { kind: 'CLASS_INFO', title: 'Cerita dari kelas Kepemimpinan Lini Pertama', caption: 'Peserta batch sebelumnya berbagi pengalaman memimpin regu.', courseId: 'c43', classId: 'k44', cover: 3, seconds: 58 }, ago(3), [133, 84, 37]),
+    // Contoh moderasi (keputusan user 2026-12-28).
+    row('sv12', peserta('u-peserta', 'Dewi Anggraini', 'Regional 2 Tanjung Priok', 'e0', 'Operasi Terminal'), { title: 'Ulasan: Layanan Pelanggan Kepelabuhanan', caption: 'Cara menjawab keluhan di loket jadi lebih tenang dan runtut.', courseId: 'c66', classId: 'k67', cover: 5, seconds: 48, status: 'PENDING', submittedAt: at(ago(1)) }, null),
+    row('sv13', vendor, { kind: 'CLASS_INFO', title: 'Mengenal trainer kelas Operasional Terminal', caption: 'Perkenalan singkat trainer dan cara belajar di kelas ini.', courseId: 'c19', classId: 'k20', cover: 6, seconds: 53, from: day(ago(2)), status: 'PENDING', submittedAt: at(ago(2)) }, null),
+    row('sv14', peserta('u-peserta', 'Dewi Anggraini', 'Regional 2 Tanjung Priok', 'e0', 'Operasi Terminal'), { title: 'Ulasan: Dasar Administrasi Bongkar Muat', caption: 'Ringkasan materi dokumen bongkar muat.', courseId: 'c-h-bongkar', classId: 'k-h-bongkar', cover: 1, seconds: 36, status: 'REJECTED', submittedAt: at(ago(6)), rejections: [{ at: at(ago(4)), by: 'Admin Corpu Pusat · PT Pelabuhan Indonesia (Persero)', reason: 'Layar komputer yang terlihat memuat data muatan pelanggan. Rekam ulang tanpa menampilkan data itu.' }] }, null),
   ];
 }

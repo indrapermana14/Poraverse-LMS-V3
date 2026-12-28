@@ -15,9 +15,9 @@ import { CourseRow, MyCourseCard, RowHeader, Scroller, relatedCourses } from '..
 import CertificateSummaryCard from '../components/CertificateSummary';
 import InterestPicker from '../components/InterestPicker';
 import IwExpiryAlert from '../components/IwExpiryAlert';
-import { courseRumpun } from '@/data/orgData';
+import { inRumpun } from '@/data/orgData';
 import { coursesFor, takenIds } from '../growth';
-import { forYouRows, openCount } from '../components/CoursesForYou';
+import { ASSIGNED_ANCHOR, assignedRows as assignedCourses, openCount } from '../components/CoursesForYou';
 import BatikPattern from '@/components/BatikPattern';
 import HomeAnalytics from '../components/HomeAnalytics';
 import ShortVideoRow from '@/modules/shortvideo/ShortVideoRow';
@@ -82,15 +82,15 @@ export default function LearnerHome() {
 
   // Baris personal.
   const pos = profile.position;
-  // MOM rapat 2026-12-01: kursus Wajib dan Fundamental pindah ke Pengembangan
-  // Saya; beranda cukup kartu pengingat. Catatan user 2026-12-09: baris "Rekomendasi untuk
-  // Anda" juga dikeluarkan dari beranda karena sudah ada di Pengembangan Saya (tab Rekomendasi).
-  const wajibOpen = openCount(forYouRows(catalog.data, 'mandatori', enr.data));
-  const fundamentalOpen = openCount(forYouRows(catalog.data, 'fundamental', enr.data));
-  // Kartu "Kursus ditugaskan" (catatan user 2026-12-08, menggantikan Jabatan Anda):
-  // Penugasan dari Admin Corpu dan Target Wajib Kelas.
-  const assignedRows = (catalog.data.assignment || []).map((r) => ({ ...r, done: enrStatus[r.course.id] === 'COMPLETED' }));
-  const assignedOpen = assignedRows.filter((r) => !r.done);
+  // MOM rapat 2026-12-01: kursus wajib pindah ke Pengembangan Saya; beranda cukup kartu
+  // pengingat. Keputusan user 2026-12-28: pengingat mengikuti Penugasan (Target Wajib Kelas,
+  // Penugasan, PICA), bukan kategori, dan membuka bagian Penugasan Anda di tab Dashboard.
+  const assignedLink = `/belajar/perkembangan#${ASSIGNED_ANCHOR}`;
+  // Kartu "Kursus ditugaskan" (catatan user 2026-12-08, menggantikan Jabatan Anda) dan
+  // pengingat di bawahnya memakai daftar yang sama dengan bagian Penugasan Anda.
+  const assignedRows = assignedCourses(catalog.data, enr.data);
+  const assignedOpen = assignedRows.filter((r) => r.status !== 'COMPLETED');
+  const wajibOpen = openCount(assignedRows);
   const nextDue = assignedOpen.map((r) => r.due).filter(Boolean).sort()[0];
   const interestRows = profile.interests.slice(0, 3).map((topic) => ({
     topic,
@@ -107,7 +107,7 @@ export default function LearnerHome() {
 
 
   const rumpunCards = CATEGORIES.map((c, i) => {
-              const count = all.filter((x) => courseRumpun(x).includes(c)).length;
+              const count = all.filter((x) => inRumpun(x, c)).length;
               const mineRumpun = c === pos.rumpun;
               return (
                 <UnstyledButton
@@ -170,7 +170,7 @@ export default function LearnerHome() {
           </Text>
         </StatCard>
         <CertificateSummaryCard />
-        <StatCard icon={IconClipboardList} label="Kursus ditugaskan" value={`${assignedRows.length} kursus`} onClick={() => navigate('/belajar/perkembangan?tab=mandatori')}>
+        <StatCard icon={IconClipboardList} label="Kursus ditugaskan" value={`${assignedRows.length} kursus`} onClick={() => navigate(assignedLink)}>
           <Text size="xs" color="dimmed" lineClamp={1}>
             {assignedRows.length
               ? `${assignedOpen.length} belum selesai · ${assignedRows.length - assignedOpen.length} selesai${nextDue ? ` · batas terdekat ${dayjs(nextDue).format('D MMM YYYY')}` : ''}`
@@ -180,8 +180,8 @@ export default function LearnerHome() {
       </SimpleGrid>
 
       <IwExpiryAlert mb="md" />
-      {wajibOpen + fundamentalOpen > 0 && (
-        <UnstyledButton onClick={() => navigate(`/belajar/perkembangan?tab=${wajibOpen ? 'mandatori' : 'fundamental'}`)} sx={{ width: '100%', display: 'block', marginBottom: 16 }}>
+      {wajibOpen > 0 && (
+        <UnstyledButton onClick={() => navigate(assignedLink)} sx={{ width: '100%', display: 'block', marginBottom: 16 }}>
           <Paper p="md" sx={(t) => ({ border: `1px solid ${t.colors.orange[2]}`, background: t.colors.orange[0], borderRadius: 14, '&:hover': { borderColor: t.colors.orange[4] } })}>
             <Group position="apart" noWrap spacing="sm">
               <Group spacing={12} noWrap sx={{ minWidth: 0 }}>
@@ -190,7 +190,7 @@ export default function LearnerHome() {
                 </ThemeIcon>
                 <Box sx={{ minWidth: 0 }}>
                   <Text weight={700} size="sm">
-                    {[wajibOpen && `${wajibOpen} kursus mandatori`, fundamentalOpen && `${fundamentalOpen} kursus fundamental`].filter(Boolean).join(' dan ')} belum selesai
+                    {wajibOpen} kursus penugasan belum selesai
                   </Text>
                   <Text size="xs" color="dimmed">
                     Lihat daftar, status, dan batas waktunya di Pengembangan Saya.

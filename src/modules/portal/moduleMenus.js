@@ -51,7 +51,7 @@ export const MODULE_MENUS = {
     item('Beranda Belajar', 'Kursus pilihan, lanjutan belajar, dan video singkat', IconHome, { to: '/belajar' }),
     item('Jelajah Kursus', 'Cari kursus dari semua kategori lalu daftar ke kelasnya', IconSearch, { to: '/belajar/jelajah' }),
     item('Kursus Saya', 'Kursus yang Anda ikuti: lanjutkan belajar atau batalkan pendaftaran', IconBook2, { to: '/belajar/jelajah?saya=1' }),
-    item('Pengembangan Saya', 'Dashboard, kursus Mandatori, Fundamental, Rekomendasi, dan General', IconTrendingUp, { to: '/belajar/perkembangan' }),
+    item('Pengembangan Saya', 'Dashboard, kursus per kategori, dan sertifikat', IconTrendingUp, { to: '/belajar/perkembangan' }),
     item('Sertifikat', 'Sertifikat dan Learning Hour yang sudah Anda peroleh', IconCertificate, { to: '/belajar/perkembangan?tab=sertifikat' }),
     item('Tim Saya', 'Persetujuan, Evaluasi Level 3, dan perkembangan bawahan', IconUserCheck, { to: '/tim', atasan: true }),
     item('Submit Ticket', 'Laporkan kendala dan pantau tiket bantuan Anda', IconTicket, { to: '/belajar/tiket' }),

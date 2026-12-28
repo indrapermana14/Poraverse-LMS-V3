@@ -281,14 +281,15 @@ const SubTitle = ({ children }) => (
   </Text>
 );
 
-function Breakdown({ rows, onPick, picked }) {
+// byRate: urutan dan batang memakai persentase selesai, bukan jumlah peserta.
+function Breakdown({ rows, onPick, picked, byRate = false }) {
   const max = Math.max(1, ...rows.map((r) => r.learners));
   if (!rows.length) return <Text size="sm" color="dimmed">Tidak ada data untuk filter ini.</Text>;
   return (
     <Stack spacing={6}>
       <Group position="apart">
         <Text size="xs" color="dimmed">
-          Klik baris untuk menyaring
+          {byRate ? 'Diurutkan dari persentase selesai tertinggi · klik baris untuk menyaring' : 'Klik baris untuk menyaring'}
         </Text>
         <Text size="xs" color="dimmed">
           Peserta · selesai
@@ -311,7 +312,7 @@ function Breakdown({ rows, onPick, picked }) {
               {r.completionRate ?? 0}%
             </Badge>
           </Group>
-          <Progress value={(r.learners / max) * 100} size={6} radius="xl" mt={4} color="pelindo" />
+          <Progress value={byRate ? r.completionRate || 0 : (r.learners / max) * 100} size={6} radius="xl" mt={4} color="pelindo" />
         </UnstyledButton>
       ))}
     </Stack>
@@ -417,7 +418,7 @@ export default function DashboardPage({ top = null }) {
   const q = data.quality;
   const o = data.operations;
   const pick = {
-    entitas: { rows: data.byEntity, onPick: (v) => set({ entity: f.entity === v ? 'all' : v }), picked: f.entity },
+    entitas: { rows: data.byEntity, onPick: (v) => set({ entity: f.entity === v ? 'all' : v }), picked: f.entity, byRate: true },
     rumpun: { rows: data.byRumpun, onPick: (v) => set({ rumpun: f.rumpun === v ? null : v, fungsi: null }), picked: f.rumpun },
     organisasi: { rows: data.byOrg, onPick: (v) => set({ org: f.org === v ? null : v }), picked: f.org },
   };

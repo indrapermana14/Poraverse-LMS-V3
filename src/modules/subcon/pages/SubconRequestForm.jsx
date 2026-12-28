@@ -8,7 +8,7 @@ import { IconArrowLeft, IconPhoto, IconPlus, IconSend, IconTrash } from '@tabler
 import { useNavigate, useParams } from 'react-router-dom';
 import { useSaveSubconRequest, useSubconPortfolio } from '@/data/hooks';
 import { PORTFOLIO_LIMIT, SUBCON_KIND, subconRequestProblems } from '@/data/subconApi';
-import { CATEGORIES } from '@/data/seed';
+import { COURSE_RUMPUN_OPTIONS } from '@/data/orgData';
 import { uid } from '@/data/db';
 import { putVideo } from '@/data/videoStore';
 import { formatDateTime, rupiah } from '@/data/format';
@@ -206,7 +206,7 @@ export default function SubconRequestForm() {
           <Stack spacing="sm">
             <SimpleGrid cols={2} spacing="sm" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
               <TextInput label="Judul kursus" withAsterisk maxLength={150} value={v.title} onChange={(e) => set({ title: e.currentTarget.value })} error={ce.title} readOnly={!editable} />
-              <Select label="Rumpun jabatan" withAsterisk searchable placeholder="Pilih rumpun" data={CATEGORIES} value={v.category} onChange={(category) => set({ category })} error={ce.category} readOnly={!editable} withinPortal />
+              <Select label="Rumpun jabatan" withAsterisk searchable placeholder="Pilih rumpun" data={COURSE_RUMPUN_OPTIONS} value={v.category} onChange={(category) => set({ category })} error={ce.category} readOnly={!editable} withinPortal />
             </SimpleGrid>
             <Textarea label="Deskripsi kursus" withAsterisk description="Minimal 20 karakter. Tampil di halaman detail kursus." autosize minRows={3} value={v.description} onChange={(e) => set({ description: e.currentTarget.value })} error={ce.description} readOnly={!editable} />
             <Textarea label="Tujuan kursus" withAsterisk autosize minRows={2} value={v.objective} onChange={(e) => set({ objective: e.currentTarget.value })} error={ce.objective} readOnly={!editable} />

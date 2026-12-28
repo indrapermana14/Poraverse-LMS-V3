@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { ActionIcon, Badge, Box, Button, Checkbox, Group, Menu, Select, Text, Tooltip } from '@mantine/core';
 import { IconChevronDown, IconChevronLeft, IconChevronRight, IconClock, IconMail, IconMailOpened, IconPin, IconPinnedOff, IconTrash } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
-import { useNotifications, useUpdateNotifications } from '@/data/hooks';
+import { useAcceptPartnerInvitation, useNotifications, useUpdateNotifications } from '@/data/hooks';
 import { NOTIF_CATEGORIES } from '@/data/notify';
 import { formatDateTime } from '@/data/format';
 
@@ -50,7 +50,10 @@ function Chips({ items, value, onChange }) {
   );
 }
 
+const INVITE_NOTE = { ACCEPTED: 'Sudah diterima', CANCELLED: 'Undangan dibatalkan', EXPIRED: 'Undangan kedaluwarsa' };
+
 function Row({ n, checked, onCheck, onOpen, onUpdate }) {
+  const accept = useAcceptPartnerInvitation();
   const act = (label, Icon, patch) => (
     <Tooltip label={label} withArrow withinPortal zIndex={500}>
       <ActionIcon size={28} onClick={() => onUpdate([n.id], patch)} aria-label={`${label}: ${n.subject}`}>
@@ -119,6 +122,16 @@ function Row({ n, checked, onCheck, onOpen, onUpdate }) {
             </Text>
           </Group>
         </Box>
+        {n.invite === 'OPEN' && (
+          <Button size="xs" mt={8} loading={accept.isLoading} onClick={() => accept.mutate({ id: n.inviteId }, { onSuccess: () => !n.read && onUpdate([n.id], { read: true }) })}>
+            Terima
+          </Button>
+        )}
+        {INVITE_NOTE[n.invite] && (
+          <Text size="xs" color="dimmed" mt={4}>
+            {INVITE_NOTE[n.invite]}
+          </Text>
+        )}
       </Box>
     </Box>
   );

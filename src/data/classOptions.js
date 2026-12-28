@@ -2,7 +2,34 @@
 // lms-v2-frontend). Jumlah pegawai per grup dan jabatan adalah data contoh.
 import { COMPETENCIES, RUMPUN_JABATAN, RUMPUN_NAMES } from './orgData';
 
+// Keputusan user 2026-12-28: "Kategori kelas" lama menjadi Jenis kelas, dan Kategori
+// kelas berisi lima pilihan baru. Satu kelas satu kategori. Daftar ini susunan kedua di
+// hari yang sama: General dan IDP Program menjadi Individual Development Program,
+// Fundamental menjadi Corporate Foundation, dan Functional ditambahkan.
 export const CLASS_CATEGORIES = [
+  { value: 'foundation', label: 'Corporate Foundation' },
+  { value: 'leadership', label: 'Leadership' },
+  { value: 'business', label: 'Business & Operational' },
+  { value: 'functional', label: 'Functional' },
+  { value: 'idp', label: 'Individual Development Program' },
+];
+// Nama pilihan sebelumnya, untuk data lama dan template impor yang sudah diunduh.
+export const CATEGORY_NOW = { general: 'idp', fundamental: 'foundation', 'idp program': 'idp' };
+// Kategori dipakai di layar peserta, atasan, dan admin sejak Tahap 3 MoM 23 Desember
+// (docs/decisions/2026-12-28-kategori-kelas-di-layar-peserta.md). Warna dipakai grafik.
+export const CATEGORY_COLOR = { foundation: '#12B886', leadership: '#7048E8', business: '#FD7E14', functional: '#0B5FA5', idp: '#E64980', none: '#98A2B3' };
+export const NO_CATEGORY = 'none';
+const CATEGORY_NAME = Object.fromEntries(CLASS_CATEGORIES.map((c) => [c.value, c.label]));
+// Kunci kategori sebuah kelas; nama lama ikut dikenali, kelas tanpa kategori menjadi NO_CATEGORY.
+export const categoryKey = (v) => (CATEGORY_NAME[v] ? v : CATEGORY_NOW[v] || NO_CATEGORY);
+export const categoryLabel = (v) => CATEGORY_NAME[categoryKey(v)] || 'Tanpa kategori';
+// Kategori sebuah kursus = kategori kelas-kelasnya, tanpa kembar, menurut urutan CLASS_CATEGORIES.
+export const courseCategories = (course) => {
+  const have = new Set((course?.classes || []).map((k) => categoryKey(k.category)));
+  return CLASS_CATEGORIES.map((c) => c.value).filter((v) => have.has(v));
+};
+
+export const CLASS_KINDS = [
   { value: 'pelatihan', label: 'Pelatihan' },
   { value: 'workshop', label: 'Workshop' },
   { value: 'sertifikasi', label: 'Sertifikasi' },

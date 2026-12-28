@@ -35,6 +35,7 @@ import { EmptyState, InfoRow, PageHeader, PageLoader, SectionLabel, Surface } fr
 import ChoiceCards from '@/components/ChoiceCards';
 import EntityFilter, { matchesEntity } from '@/components/EntityFilter';
 import PeriodPicker from '@/components/PeriodPicker';
+import PersonPicker from '@/components/PersonPicker';
 
 // Lebar minimum supaya kolom tidak terhimpit; pembungkus menggulir ke samping.
 const tableSx = {
@@ -49,7 +50,7 @@ const tableSx = {
   '& tbody tr:hover td.aksi': { background: '#F8F9FA' },
 };
 
-const EMPTY = { name: '', pic: '', email: '', phone: '', field: '', entityId: null, vendorId: null, type: null, validFrom: null, validUntil: null, noEnd: false, qubisa: false };
+const EMPTY = { name: '', picId: null, pic: '', email: '', phone: '', field: '', entityId: null, vendorId: null, type: null, validFrom: null, validUntil: null, noEnd: false, qubisa: false };
 const toDate = (x) => (x ? dayjs(x).toDate() : null);
 const toIso = (d) => (d ? dayjs(d).format('YYYY-MM-DD') : null);
 // Filter periode: masa berlaku mitra beririsan dengan periode. Subcon tanpa masa berlaku (data lama) ikut Vendor induknya.
@@ -237,13 +238,12 @@ function PartnerForm({ kind, opened, onClose, initial, vendors, fixedVendorId })
     if (!v.noEnd && !v.validUntil) err.validUntil = 'Isi tanggal berakhir atau pilih berlaku selamanya';
     if (!v.noEnd && v.validFrom && v.validUntil && v.validUntil < v.validFrom) err.validUntil = 'Harus sesudah tanggal mulai';
     if (kind === 'subcon' && !fixedVendorId && !v.vendorId) err.vendorId = 'Pilih Vendor induk';
-    if (v.email.trim() && !/^\S+@\S+\.\S+$/.test(v.email.trim())) err.email = 'Format email belum benar';
     setErrors(err);
     if (Object.keys(err).length) return;
     const data =
       kind === 'vendor'
-        ? { name: v.name, pic: v.pic, email: v.email, phone: v.phone, field: v.field, entityId: v.entityId, type: v.type, validFrom: v.validFrom, validUntil: v.noEnd ? null : v.validUntil, noEnd: !!v.noEnd, qubisa: !!v.qubisa }
-        : { name: v.name, pic: v.pic, email: v.email, field: v.field, vendorId: fixedVendorId || v.vendorId, type: v.type, validFrom: v.validFrom, validUntil: v.noEnd ? null : v.validUntil, noEnd: !!v.noEnd };
+        ? { name: v.name, picId: v.picId, pic: v.pic, field: v.field, entityId: v.entityId, type: v.type, validFrom: v.validFrom, validUntil: v.noEnd ? null : v.validUntil, noEnd: !!v.noEnd, qubisa: !!v.qubisa }
+        : { name: v.name, picId: v.picId, pic: v.pic, field: v.field, vendorId: fixedVendorId || v.vendorId, type: v.type, validFrom: v.validFrom, validUntil: v.noEnd ? null : v.validUntil, noEnd: !!v.noEnd };
     save.mutate({ kind, id: initial?.id, data, scope }, { onSuccess: onClose });
   };
   // Masa berlaku dipakai Vendor dan Subcon (Subcon sejak catatan user 2026-12-16).
@@ -364,12 +364,20 @@ function PartnerForm({ kind, opened, onClose, initial, vendors, fixedVendorId })
         )}
         {kind !== 'vendor' && typeField}
         {kind !== 'vendor' && validityFields}
+        {/* Saringan awal PIC mengikuti tipe mitranya. */}
+        <PersonPicker
+          key={`${initial?.id || 'baru'}-${v.type || ''}`}
+          label="PIC"
+          clearable
+          defaultKind={v.type === 'EXTERNAL' ? 'EXTERNAL' : 'INTERNAL'}
+          value={v.pic ? { id: v.picId, name: v.pic, kind: v.picKind } : null}
+          onChange={(p) => setV((x) => ({ ...x, picId: p?.id || null, pic: p?.name || '', picKind: p?.kind, email: p?.email || '', phone: p?.phone || '' }))}
+        />
         <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
-          <TextInput label="PIC" value={v.pic} onChange={set('pic')} />
-          <TextInput label="Email" placeholder="nama@contoh.id" value={v.email} onChange={set('email')} error={errors.email} />
-          {kind === 'vendor' && <TextInput label="Telepon" value={v.phone} onChange={set('phone')} />}
-          <TextInput label="Bidang" placeholder="Contoh: Materi K3" value={v.field} onChange={set('field')} />
+          <TextInput label="Email" value={v.email || ''} placeholder="Terisi dari PIC" readOnly styles={{ input: { background: '#F4F6F9' } }} />
+          <TextInput label="Telepon" value={v.phone || ''} placeholder="Terisi dari PIC" readOnly styles={{ input: { background: '#F4F6F9' } }} />
         </SimpleGrid>
+        <TextInput label="Bidang" placeholder="Contoh: Materi K3" value={v.field} onChange={set('field')} />
         <Group position="right">
           <Button variant="default" onClick={onClose}>
             Batal
@@ -654,7 +662,7 @@ export default function Partners({ kind, mode = 'admin' }) {
                 </Anchor>
               </InfoRow>
               <InfoRow label="Email">{current.email || '-'}</InfoRow>
-              {isVendorKind && <InfoRow label="Telepon">{current.phone || '-'}</InfoRow>}
+              <InfoRow label="Telepon">{current.phone || '-'}</InfoRow>
               {isVendorKind && <InfoRow label="Kursus Qubisa">{current.qubisa ? 'Boleh mengelola' : 'Tidak'}</InfoRow>}
               <InfoRow label="Bidang">{current.field || '-'}</InfoRow>
               <InfoRow label="Terdaftar sejak">{formatDate(current.addedAt)}</InfoRow>

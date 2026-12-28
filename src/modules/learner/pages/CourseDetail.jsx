@@ -40,7 +40,7 @@ import { RelatedCourses } from '../components/HomeRows';
 import { courseFunctions, courseRumpun } from '@/data/orgData';
 import { useCourse, useEnroll, useMyEnrollments, useRequestTopup, useWallets } from '@/data/hooks';
 import { CERT_TYPES, ENROLLMENT_STATUS, METHODS, approvalEditable, classFull, classNotStarted, classTotalMinutes, enrollmentWaitingStart, salesState } from '@/data/rules';
-import { PAYMENT_METHODS, needsEnrollApproval } from '@/data/classOptions';
+import { PAYMENT_METHODS, categoryLabel, needsEnrollApproval } from '@/data/classOptions';
 import { formatDate, formatDateRange, formatMinutes, rupiah, rupiahPlain } from '@/data/format';
 import ClassBanner from '../components/ClassBanner';
 import CourseReviews from '../components/CourseReviews';
@@ -439,6 +439,9 @@ function BatchOption({ k, active, mine, onClick, featured }) {
             <Badge size="sm" variant="light" color="gray" sx={{ textTransform: 'none' }}>
               {METHODS[k.method]?.label}
             </Badge>
+            <Badge size="sm" variant="outline" color="gray" sx={{ textTransform: 'none' }}>
+              {categoryLabel(k.category)}
+            </Badge>
             {featured && (
               <Badge size="sm" variant="light" color="pelindo" sx={{ textTransform: 'none' }}>
                 {mine ? 'Batch Anda' : 'Terdekat'}
@@ -596,7 +599,7 @@ export default function CourseDetail() {
                 <Select
                   label={`Batch lain (${others.length})`}
                   placeholder="Pilih batch lain"
-                  data={others.map((k) => ({ value: k.id, label: `${formatDateRange(k.startDate, k.endDate)} · ${k.name} · ${METHODS[k.method]?.label || ''}`, group: k.startDate ? dayjs(k.startDate).format('MMMM YYYY') : 'Tanpa jadwal' }))}
+                  data={others.map((k) => ({ value: k.id, label: `${formatDateRange(k.startDate, k.endDate)} · ${k.name} · ${METHODS[k.method]?.label || ''} · ${categoryLabel(k.category)}`, group: k.startDate ? dayjs(k.startDate).format('MMMM YYYY') : 'Tanpa jadwal' }))}
                   value={others.some((k) => k.id === cls?.id) ? cls.id : null}
                   onChange={setSelectedId}
                   searchable

@@ -44,7 +44,7 @@ export const QUBISA_STATUS = {
 // Permintaan user 2026-12-10: hanya isian ini yang bisa diisi pengelola; isian lain
 // dikunci karena datanya dari Qubisa.
 export const QUBISA_COURSE_EDITABLE = ['category', 'jobFunctions', 'procurementNote'];
-export const QUBISA_CLASS_EDITABLE = ['target', 'isPublic', 'needApproval', 'paymentMethod', 'walletId', 'price', 'certificates', 'certTemplates', 'jobFamilies', 'jobFunctions', 'competencies', 'needBast', 'adminNote'];
+export const QUBISA_CLASS_EDITABLE = ['target', 'isPublic', 'needApproval', 'paymentMethod', 'walletId', 'price', 'certificates', 'certTemplates', 'jobFamilies', 'jobFunctions', 'competencies', 'adminNote'];
 const pick = (obj, keys) => Object.fromEntries(keys.filter((x) => obj?.[x] !== undefined).map((x) => [x, obj[x]]));
 const DIFFICULTY = { Dasar: 'basic', Menengah: 'intermediate', Lanjutan: 'advanced' };
 
@@ -75,17 +75,18 @@ export function qubisaClassForm(cat, raw, batch) {
     qid: raw.qid,
     selected: !!raw.selected,
     name: src.name,
-    method: 'osl',
+    method: 'olv',
     startDate: src.startDate,
     endDate: src.endDate,
     startTime: '00:00',
     endTime: '23:59',
     minParticipants: 1,
     quota: src.capacity,
-    category: 'pelatihan',
+    category: 'idp',
+    classKind: 'pelatihan',
     classType: 'external',
     difficulty: DIFFICULTY[cat.level] || 'basic',
-    description: 'Belajar mandiri di situs Qubisa.',
+    description: 'Belajar daring di situs Qubisa.',
     specificInfo: `Kelas Qubisa, kode ${src.qid}.`,
     specificGoal: cat.objective,
     // Narahubungnya pihak Qubisa, bukan pegawai (permintaan user 2026-12-10).
@@ -424,7 +425,6 @@ export async function getQubisaCatalog({ scope } = {}) {
     reason: a.reason || '',
     refreshedAt: db.qubisa.refreshedAt,
     connection: db.qubisa.connection,
-    failed: (db.qubisa.log || []).filter((l) => l.status === 'GAGAL').length,
   });
 }
 

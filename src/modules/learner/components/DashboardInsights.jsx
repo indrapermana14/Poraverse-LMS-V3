@@ -11,8 +11,10 @@ import { LineChart, PieChart, RadarChart } from '@/components/charts';
 import { formatDateRange } from '@/data/format';
 import { METHODS } from '@/data/rules';
 import { CATEGORIES } from '@/data/seed';
-import { MONTHS, SOURCE, TIMELINE, courseHistory, lhByMonth, withCertificates } from '../growth';
-import { actionOf, certState } from './CourseHistory';
+import { ALL_RUMPUN } from '@/data/orgData';
+import { SKILL_GROUPS } from '@/data/certApi';
+import { MONTHS, SOURCE, TIMELINE, courseHistory, lhByMonth, rowOverlaps, withCertificates } from '../growth';
+import { actionOf } from './CourseHistory';
 import { CATEGORY_COLOR, CATEGORY_LABEL, courseCategoryOf } from './CoursesForYou';
 
 const card = { border: '1px solid #E4E8EE', borderRadius: 16, display: 'flex', flexDirection: 'column', height: '100%' };
@@ -54,15 +56,20 @@ function LearningHours({ enrollments, certs }) {
   );
 }
 
-// Dari mana kursus Anda berasal: undangan, penugasan, daftar sendiri, luar LMS.
+// Dari mana kursus Anda berasal: penugasan, pendaftaran mandiri, luar LMS. Hanya tahun
+// berjalan, sama dengan Riwayat kursus di bawahnya (MoM 23 Des 2026 butir 2.1). Pelatihan
+// luar LMS yang masih menunggu atau ditolak belum dihitung.
 function SourcePie({ enrollments, courses, assignments, certs }) {
-  const rows = withCertificates(courseHistory({ enrollments, courses, assignments }), certs);
+  const year = dayjs().year();
+  const rows = withCertificates(courseHistory({ enrollments, courses, assignments }), certs).filter(
+    (r) => rowOverlaps(r, dayjs().startOf('year'), dayjs().endOf('year')) && !(r.status === 'CERT' && ['PENDING', 'REJECTED'].includes(r.timeline.key)),
+  );
   const data = Object.entries(SOURCE).map(([key, s]) => ({ label: s.label, color: HEX[s.color], value: rows.filter((r) => r.source.key === key).length }));
   return (
     <Paper p="lg" sx={card}>
-      <Head title="Asal kursus" hint={`${rows.length} kursus dan pelatihan, menurut cara Anda terdaftar`} />
+      <Head title="Asal kursus" hint={`Tahun ${year} · ${rows.length} kursus dan pelatihan, menurut cara Anda terdaftar`} />
       <Box sx={{ margin: 'auto 0' }}>
-        <PieChart data={data} unit="kursus" legend="bottom" />
+        <PieChart data={data} unit="kursus" legend="bottom" showZero />
       </Box>
     </Paper>
   );
@@ -148,7 +155,10 @@ function CategoryPie({ enrollments, courses, assignments, catalog }) {
   // Hanya kelas yang benar-benar diikuti; undangan yang belum menjadi pendaftaran tidak dihitung.
   const rows = courseHistory({ enrollments, courses, assignments }).filter((r) => r.enrollmentId);
   const taken = [...new Set(rows.map((r) => r.course.id))];
-  const data = Object.keys(CATEGORY_LABEL).map((key) => ({ key, label: CATEGORY_LABEL[key], color: CATEGORY_COLOR[key], value: taken.filter((id) => categoryOf(id) === key).length }));
+  // Tanpa kategori hanya ditampilkan bila ada isinya.
+  const data = Object.keys(CATEGORY_LABEL)
+    .map((key) => ({ key, label: CATEGORY_LABEL[key], color: CATEGORY_COLOR[key], value: taken.filter((id) => categoryOf(id) === key).length }))
+    .filter((d) => d.key !== 'none' || d.value > 0);
   return (
     <Paper p="lg" sx={card}>
       <Head title="Kursus per kategori" hint={taken.length ? `${taken.length} kursus yang pernah Anda ambil · klik kategori untuk melihat daftarnya` : 'Kursus yang pernah Anda ambil menurut kategorinya'} />
@@ -160,7 +170,7 @@ function CategoryPie({ enrollments, courses, assignments, catalog }) {
   );
 }
 
-const METHOD_COLOR = { osl: '#0B5FA5', olv: '#12B886', off: '#FD7E14', hyb: '#7048E8' };
+const METHOD_COLOR = { olv: '#0B5FA5', off: '#FD7E14' };
 function MethodDonut({ enrollments }) {
   const data = Object.entries(METHODS).map(([key, m]) => ({ label: m.label, color: METHOD_COLOR[key], value: enrollments.filter((e) => e.cls?.method === key).length }));
   return (
@@ -174,16 +184,14 @@ function MethodDonut({ enrollments }) {
 }
 
 function CertStatusDonut({ certs }) {
-  const order = ['Aktif', 'Segera kadaluarsa', 'Kadaluarsa', 'Menunggu persetujuan', 'Ditolak'];
-  const data = order.map((label) => {
-    const match = certs.filter((c) => certState(c).label === label);
-    return { label, color: HEX[match[0] ? certState(match[0]).color : 'gray'], value: match.length };
-  });
+  // Hanya sertifikat keahlian yang sudah disetujui (MoM 23 Des 2026 butir 2.8). Kelompok
+  // berjumlah 0 tetap ditulis di keterangan.
+  const data = SKILL_GROUPS.map((g) => ({ label: g.label, color: HEX[g.color], value: certs.filter(g.match).length }));
   return (
     <Paper p="lg" sx={card}>
-      <Head title="Status sertifikat" hint="Semua sertifikat Anda, termasuk dari luar LMS dan SAP" />
+      <Head title="Status sertifikat keahlian" hint="Sertifikat keahlian yang sudah disetujui, termasuk dari luar LMS dan SAP" />
       <Box sx={{ margin: 'auto 0' }}>
-        <PieChart donut data={data} unit="sertifikat" centerLabel="" legend="bottom" />
+        <PieChart donut data={data} unit="sertifikat" centerLabel="" legend="bottom" showZero />
       </Box>
     </Paper>
   );
@@ -193,9 +201,10 @@ function CertStatusDonut({ certs }) {
 function FieldRadar({ enrollments }) {
   const active = enrollments.filter((e) => !['REJECTED', 'CANCELLED'].includes(e.status));
   const count = (name, done) => active.filter((e) => e.course?.category === name && (!done || e.status === 'COMPLETED')).length;
-  const filled = CATEGORIES.filter((c) => count(c) > 0).sort((a, b) => count(b) - count(a));
-  // Radar butuh beberapa sudut: bila rumpun yang diikuti masih sedikit, lengkapi dengan rumpun lain (0).
-  const axes = [...filled, ...CATEGORIES.filter((c) => !filled.includes(c))].slice(0, Math.min(8, Math.max(filled.length, 5)));
+  // Kursus untuk semua rumpun jabatan punya sudutnya sendiri bila pernah diikuti.
+  const filled = [...CATEGORIES, ALL_RUMPUN].filter((c) => count(c) > 0).sort((a, b) => count(b) - count(a));
+  // Semua rumpun yang diikuti tampil. Radar butuh beberapa sudut: bila masih sedikit, lengkapi dengan rumpun lain (0).
+  const axes = [...filled, ...CATEGORIES.filter((c) => !filled.includes(c))].slice(0, Math.max(filled.length, 5));
   return (
     <Paper p="lg" sx={card}>
       <Head title="Bidang yang Anda pelajari" hint={filled.length ? `${active.length} kursus di ${filled.length} rumpun · paling banyak ${filled[0]}` : 'Muncul setelah Anda mengikuti kursus'} />

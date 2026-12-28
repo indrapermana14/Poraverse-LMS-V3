@@ -49,6 +49,7 @@ import BatchStep, { batchMissing } from '../components/BatchStep';
 import CourseForm from '../components/CourseForm';
 import MaterialStep, { ClassMaterial } from '../components/MaterialStep';
 import { FREEZE_HINT, useCanStartNew } from '@/components/VendorAccess';
+import { isAllRumpun } from '@/data/orgData';
 
 // Bilah tombol bawah. Di ponsel: Kembali dan Simpan draft sebaris, tombol utama selebar layar.
 export const BAR_SX = { '@media (max-width: 600px)': { flexWrap: 'wrap', '& > button': { flex: '1 1 40%' } } };
@@ -254,7 +255,7 @@ export default function SubmissionEditor() {
   const done = useMemo(() => {
     if (!draft) return {};
     const courseOk = draft.type !== 'COURSE' || (missingCourseFields(draft.course).length === 0 && !!draft.meta.targetEntityId && (!isRequest || !!draft.meta.vendorId));
-    const classesOk = draft.classes.length > 0 && draft.classes.every((c) => batchMissing(c, draft.classes, isRequest).length === 0);
+    const classesOk = draft.classes.length > 0 && draft.classes.every((c) => batchMissing(c, isRequest).length === 0);
     const materialOk = draft.classes.length > 0 && draft.classes.every((c) => missingClassMaterial(c).length === 0);
     return { 1: courseOk, 2: classesOk, 3: materialOk, 4: false };
   }, [draft, isRequest]);
@@ -509,6 +510,7 @@ export default function SubmissionEditor() {
                 vendorId={classVendorId}
                 organizerType={draft.meta.organizerType}
                 courseFunctions={sub.baseCourse?.jobFunctions ?? [sub.baseCourse?.jobFunction].filter(Boolean)}
+                allRumpun={isAllRumpun(sub.baseCourse)}
               />
               <ClassMaterial
                 cls={draft.classes[0]}
@@ -593,6 +595,7 @@ export default function SubmissionEditor() {
             vendorId={classVendorId}
             organizerType={draft.meta.organizerType}
             courseFunctions={draft.course?.jobFunctions ?? [draft.course?.jobFunction].filter(Boolean)}
+            allRumpun={isAllRumpun(draft.course)}
           />
         </>
       )}

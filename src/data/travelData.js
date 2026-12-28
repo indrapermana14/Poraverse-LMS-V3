@@ -4,7 +4,7 @@ import dayjs from 'dayjs';
 import { supervisorOf } from './eval3Data';
 import { RESPONDENT_DIRECTORY } from './seedExtra';
 
-export const OFFLINE_METHODS = ['off', 'hyb'];
+export const OFFLINE_METHODS = ['off'];
 export const isOffline = (method) => OFFLINE_METHODS.includes(method);
 export const CITIES = ['Ambon', 'Balikpapan', 'Banjarmasin', 'Batam', 'Bekasi', 'Belawan', 'Benoa', 'Bogor', 'Cilacap', 'Cirebon', 'Denpasar', 'Dumai', 'Gresik', 'Jakarta', 'Jambi', 'Jayapura', 'Kendari', 'Kupang', 'Lampung', 'Makassar', 'Manado', 'Medan', 'Padang', 'Palembang', 'Pekanbaru', 'Pontianak', 'Samarinda', 'Semarang', 'Sorong', 'Surabaya', 'Yogyakarta'];
 

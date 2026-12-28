@@ -21,7 +21,6 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-r
 import {
   useAdminCourse,
   useCreateSubmission,
-  useCuration,
   useCurrentUser,
   useUpdateClass,
   useUpdateCourse,
@@ -29,7 +28,7 @@ import {
 import { CONTENT_STATUS, METHODS, STATUS, classContentReady, courseContentReady, missingClassFields, missingCourseFields, publishState, seatsText } from '@/data/rules';
 import { STATE_ACTIONS, StateDialog, StateMenu, actionsFor } from '@/components/PublishState';
 import ClassEditor from '@/modules/vendor/components/ClassEditor';
-import { hasTarget } from '@/data/classOptions';
+import { categoryLabel, hasTarget } from '@/data/classOptions';
 import { formatDateRange, formatDateTime, rupiah } from '@/data/format';
 import CourseFacts, { PublishStatus, hoursText, outcomeText, periodText } from '@/components/CourseFacts';
 import { ClassSummary, CourseSummary } from '@/components/SubmissionSummary';
@@ -42,14 +41,14 @@ import { isEval3Class } from '@/data/eval3Data';
 import { isOffline } from '@/data/travelData';
 import ClassTravel from '@/modules/travel/ClassTravel';
 import Eval3Course from '@/modules/eval3/Eval3Course';
-import { ItemModal } from './Recommendations';
-import { CURATION_LISTS } from '@/data/curationApi';
 import CourseForm from '@/modules/vendor/components/CourseForm';
 import ContentTable from '@/modules/content/ContentTable';
 import ParticipantManager from '@/modules/classops/ParticipantManager';
 import AttendancePanel, { confirmLeaveAttendance } from '@/modules/classops/AttendancePanel';
+import BillingDownload from '@/modules/classops/BillingDownload';
 import { QubisaChangesPanel, QubisaClassTable, QubisaParticipants } from '@/modules/qubisa/QubisaCoursePanel';
 import { QubisaTag } from '@/modules/qubisa/QubisaBits';
+import { isAllRumpun } from '@/data/orgData';
 
 // Lebar minimum supaya kolom tidak terhimpit; pembungkus menggulir ke samping.
 const tableSx = {
@@ -102,7 +101,7 @@ function WalletModal({ cls, onClose }) {
       {cls && (
         <Stack spacing="md">
           <Alert color="red" radius="md" title="Pembayaran dari wallet ditolak approver">
-            {cls.walletPayment.note ? `Alasan: ${cls.walletPayment.note}. ` : ''}Pilih wallet lain; permintaan pembayaran baru dikirim ke approver. Isian kelas lainnya tetap terkunci.
+            {cls.walletPayment.note ? `Alasan: ${cls.walletPayment.note}. ` : ''}Pilih wallet pembayar, lalu simpan; permintaan pembayaran baru dikirim ke approver. Mengubah isian kelas lain tidak mengajukan ulang pembayaran.
           </Alert>
           <WalletPicker cls={{ ...cls, walletId }} onChange={(p) => setWalletId(p.walletId)} />
           <Group position="right">
@@ -187,6 +186,7 @@ function ClassDrawer({ cls, course, onClose }) {
                 organizerType={course.organizerType}
                 maker={course.organizerType === 'vendor' ? 'Vendor' : 'Admin Corpu'}
                 courseFunctions={course.jobFunctions ?? [course.jobFunction].filter(Boolean)}
+                allRumpun={isAllRumpun(course)}
               />
             </Stack>
           </Box>
@@ -311,8 +311,6 @@ export default function AdminCourseDetail() {
   const [editClass, setEditClass] = useState(null);
   const [walletClass, setWalletClass] = useState(null);
   const [viewClass, setViewClass] = useState(null);
-  const [fundClass, setFundClass] = useState(null);
-  const { data: curation } = useCuration();
   const [confirm, setConfirm] = useState(null); // {kind, id, name, action}
   const [classFilter, setClassFilter] = useState(null);
   const [peopleView, setPeopleView] = useState('daftar'); // 'daftar' | 'absensi'
@@ -528,11 +526,9 @@ export default function AdminCourseDetail() {
                         Alasan: {k.stateReason}
                       </Text>
                     )}
-                    {(curation?.lists.fundamental || []).some((r) => r.classId === k.id && r.status !== 'ENDED') && (
-                      <Badge mt={4} size="xs" color="teal" variant="light" sx={{ textTransform: 'none' }}>
-                        Fundamental
-                      </Badge>
-                    )}
+                    <Badge mt={4} size="xs" color="gray" variant="light" sx={{ textTransform: 'none' }}>
+                      {categoryLabel(k.category)}
+                    </Badge>
                   </td>
                   <td>
                     <PublishStatus archived={k.archived} frozen={k.frozen || course.frozen} contentReady={classContentReady(k)} facts={k.facts} />
@@ -569,11 +565,6 @@ export default function AdminCourseDetail() {
                       <Button size="xs" variant="light" onClick={() => setViewClass(k)}>
                         Detail
                       </Button>
-                      {course.status === 'PUBLISHED' && !k.archived && !(curation?.lists.fundamental || []).some((r) => r.classId === k.id && r.status !== 'ENDED') && (
-                        <Button size="xs" variant="default" onClick={() => setFundClass({ courseId: course.id, classId: k.id, note: 'Pelatihan dasar untuk seluruh pekerja' })}>
-                          Jadikan Fundamental
-                        </Button>
-                      )}
                       {k.walletPayment?.status === 'REJECTED' && (
                         <Button size="xs" variant="default" onClick={() => setWalletClass(k)}>
                           Ganti wallet
@@ -592,17 +583,6 @@ export default function AdminCourseDetail() {
             </tbody>
           </Table>
         </Surface>
-      )}
-
-      {fundClass && (
-        <ItemModal
-          list={CURATION_LISTS.find((l) => l.key === 'fundamental')}
-          value={fundClass}
-          courses={[{ value: course.id, label: course.title }]}
-          classes={activeClasses.map((x) => ({ value: x.id, label: x.name, courseId: course.id }))}
-          lockCourse
-          onClose={() => setFundClass(null)}
-        />
       )}
 
       {tab === 'evaluasi' && evalClasses.length > 0 && <Eval3Course courseId={course.id} classId={params.get('kelas')} onClass={(v) => setParams(v ? { tab: 'evaluasi', kelas: v } : { tab: 'evaluasi' })} />}
@@ -634,6 +614,7 @@ export default function AdminCourseDetail() {
                 { value: 'absensi', label: 'Absensi' },
               ]}
             />
+            {peopleClass && <BillingDownload classId={peopleClass.id} unsaved={attDirty} />}
           </Group>
           {!peopleClass ? (
             <Surface>

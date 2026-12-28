@@ -39,7 +39,7 @@ export function ItemModal({ list, value, courses, classes = [], onClose, lockCou
       <Stack spacing="md">
         <Select label="Kursus" withAsterisk placeholder="Cari kursus terbit" data={courses} value={f.courseId || null} onChange={(courseId) => setF((x) => ({ ...x, courseId, classId: null }))} disabled={lockCourse} {...pick} />
         {list.perClass && (
-          <Select label="Kelas" withAsterisk description="Fundamental diatur per kelas." placeholder={f.courseId ? 'Pilih kelas' : 'Pilih kursus dulu'} data={classes.filter((k) => k.courseId === f.courseId)} value={f.classId || null} onChange={set('classId')} disabled={!f.courseId} {...pick} />
+          <Select label="Kelas" withAsterisk description="Daftar ini diatur per kelas." placeholder={f.courseId ? 'Pilih kelas' : 'Pilih kursus dulu'} data={classes.filter((k) => k.courseId === f.courseId)} value={f.classId || null} onChange={set('classId')} disabled={!f.courseId} {...pick} />
         )}
         <TextInput label="Alasan yang tampil ke peserta" withAsterisk placeholder="Contoh: Pilihan Corpu bulan ini" value={f.note} onChange={(e) => set('note')(e.currentTarget.value)} />
         <Box>
@@ -168,7 +168,7 @@ export default function Recommendations() {
             </Box>
           ))}
           <Text size="xs" color="dimmed" mt="xs">
-            Kursus Wajib sesuai jabatan (rumpun dan fungsi sama) dan Rekomendasi (aspirasi karier dari profil Talent, lalu rumpun sama fungsi beda) dihitung otomatis, jadi tidak diatur di sini. Fundamental diatur per kelas.
+            Penanda Sesuai jabatan (rumpun dan fungsi sama) dan Sesuai aspirasi karier (dari profil Talent) dihitung otomatis, jadi tidak diatur di sini. Corporate Foundation kini Kategori kelas yang dipilih di form kelas; daftar Fundamental sudah dihapus, dan kelasnya yang punya batas waktu dipindahkan ke Penugasan.
           </Text>
         </Surface>
         <Surface>

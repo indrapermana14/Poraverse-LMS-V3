@@ -39,7 +39,7 @@ const copy = (text, message) =>
 // Status sesi dari jadwal kelas (chapter tidak punya jadwal sendiri).
 function sessionOf(cls) {
   const today = dayjs().format('YYYY-MM-DD');
-  if (!cls.startDate) return { label: 'Belajar mandiri', color: 'grape' };
+  if (!cls.startDate) return { label: 'Tanpa jadwal', color: 'grape' };
   if (cls.startDate > today) return { label: 'Akan datang', color: 'blue' };
   if (!cls.noEndDate && cls.endDate && cls.endDate < today) return { label: 'Sesi selesai', color: 'gray' };
   return { label: 'Sesi pembelajaran aktif', color: 'teal' };
@@ -152,7 +152,7 @@ export default function TrainerChapterPage() {
           {ch.title}
         </Text>
         <Group spacing="sm" mt="md" pt="md" sx={{ borderTop: '1px solid #EEF1F5' }}>
-          <Chip icon={IconCalendar} label="Pelaksanaan" value={`${cls.startDate ? formatDateRange(cls.startDate, cls.noEndDate ? null : cls.endDate) : 'Mandiri, kapan saja'}${cls.location ? ` · ${cls.location}` : ''}`} />
+          <Chip icon={IconCalendar} label="Pelaksanaan" value={`${cls.startDate ? formatDateRange(cls.startDate, cls.noEndDate ? null : cls.endDate) : 'Tanpa jadwal'}${cls.location ? ` · ${cls.location}` : ''}`} />
           <Chip icon={IconClock} label="Learning Hour" value={hms(ch.minutes)} color="#0B5FA5" />
           <Chip icon={TypeIcon} label="Tipe" value={typeLabel} />
         </Group>

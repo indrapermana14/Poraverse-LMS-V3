@@ -76,7 +76,7 @@ export const MODULE_FLOWS = {
     ],
   },
   sppd: {
-    intro: 'Kelas tatap muka di luar kota: izin atasan, surat perjalanan dinas, dan keberangkatan.',
+    intro: 'Kelas Offline di luar kota: izin atasan, surat perjalanan dinas, dan keberangkatan.',
     steps: [
       ['Vendor', 'Menerbitkan kelas offline', ['v-sppd']],
       ['Sistem', 'Meminta izin atasan peserta', ['t-sppd', 'p-sppd', 'a-sppd']],
@@ -151,7 +151,7 @@ export const MODULE_FLOWS = {
       ['Admin Pusat', 'Mengatur jadwal tutup buku', ['a-tutupbuku']],
       ['Admin Corpu', 'Memilih wallet pembayar di kelas', ['a-wallet', 'f-kelas']],
       ['Sistem', 'Menahan saldo saat kelas terbit', ['a-wallet'], 'Saldo kurang: kelas tidak bisa terbit'],
-      ['Approver', 'Menyetujui pembayaran kelas', ['a-setuju', 't-wallet', 'a-wallet']],
+      ['Approver', 'Menyetujui pembayaran kelas', ['a-setuju', 'a-wallet']],
       ['Peserta', 'Meminta top up Individual Wallet', ['p-wallet']],
       ['DH/GH atau atasan', 'Menyetujui tahap 1', ['p-wallet']],
       ['Admin Corpu', 'Memutuskan tahap 2, saldo bertambah', ['a-setuju', 'p-wallet']],

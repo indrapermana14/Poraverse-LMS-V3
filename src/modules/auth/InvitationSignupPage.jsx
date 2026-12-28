@@ -12,6 +12,8 @@ import dayjs from 'dayjs';
 import 'dayjs/locale/id';
 import { useNavigate, useParams } from 'react-router-dom';
 import * as auth from '@/data/authApi';
+import { useAcceptPartnerInvitation, useCurrentUser } from '@/data/hooks';
+import { usePartnerSwitch } from '@/components/partnerSwitch';
 import { initials } from '@/data/format';
 import AuthLayout, { Brand } from './AuthLayout';
 import { Heading, NewPasswordFields, ReviewTimeline, usePageTitle } from './authBits';
@@ -126,12 +128,62 @@ function Form({ inv, code, done }) {
   );
 }
 
+// Undangan untuk user yang sudah punya akun Portaverse: cukup Terima.
+function Accept({ inv, code }) {
+  const navigate = useNavigate();
+  const user = useCurrentUser();
+  const panel = usePartnerSwitch();
+  const accept = useAcceptPartnerInvitation();
+  if (accept.isSuccess)
+    return (
+      <Stack spacing="md">
+        <ThemeIcon size={52} radius="xl" color="teal" variant="light">
+          <IconUserCheck size={26} />
+        </ThemeIcon>
+        <Heading title={`Anda sekarang akun ${inv.org}`} desc={inv.internal ? 'Akses karyawan Anda tetap ada. Panel mitra bisa dibuka dari menu akun di kanan atas.' : `Masuk memakai ${inv.email} dan kata sandi Anda yang sekarang.`} />
+        {user?.id === inv.userId && panel ? (
+          <Button size="md" fullWidth onClick={panel.onClick}>
+            Buka {panel.label}
+          </Button>
+        ) : (
+          <Button size="md" fullWidth onClick={() => navigate('/masuk')}>
+            Masuk
+          </Button>
+        )}
+      </Stack>
+    );
+  return (
+    <Stack spacing="md">
+      <Heading eyebrow="Undangan Portaverse" title={`Halo, ${inv.name}`} desc={`${inv.partner.invitedBy} mengundang Anda menjadi akun ${inv.partner.label} ${inv.org} sebagai ${inv.partner.role}.`} />
+      <Text size="sm" color="dimmed">
+        Anda memakai akun Portaverse yang sekarang ({inv.email}), tanpa membuat kata sandi baru.{inv.internal ? ' Akses karyawan Anda tidak berubah.' : ''}
+      </Text>
+      {errText(accept) && (
+        <Alert icon={<IconAlertCircle size={18} />} color="red" radius="md">
+          {errText(accept)}
+        </Alert>
+      )}
+      <Button size="md" fullWidth loading={accept.isLoading} onClick={() => accept.mutate({ id: code, userId: inv.userId })}>
+        Terima
+      </Button>
+      <Text size="xs" color="dimmed" align="center">
+        Undangan berlaku sampai {dayjs(inv.expiresAt).locale('id').format('D MMMM YYYY, HH:mm')}.
+      </Text>
+    </Stack>
+  );
+}
+
 export default function InvitationSignupPage() {
   const { code } = useParams();
   const navigate = useNavigate();
   const [signup, setSignup] = useState(null);
   const { data, isLoading } = useQuery(['db', 'auth', 'invitation', code], () => auth.getInvitation({ code }), { enabled: !signup });
-  usePageTitle('Registrasi undangan');
+  // Setelah diterima, status di data berubah; layar hasilnya tetap ditampilkan.
+  const [accepting, setAccepting] = useState(null);
+  useEffect(() => {
+    if (data?.status === 'ACCEPT') setAccepting(data.invitation);
+  }, [data]);
+  usePageTitle('Undangan');
 
   let body;
   if (signup?.active)
@@ -167,6 +219,7 @@ export default function InvitationSignupPage() {
         <Loader />
       </Group>
     );
+  else if (accepting || data.status === 'ACCEPT') body = <Accept inv={accepting || data.invitation} code={code} />;
   else if (data.status === 'VALID') body = <Form inv={data.invitation} code={code} done={setSignup} />;
   else if (data.status === 'EXPIRED')
     body = <Dead icon={IconClockX} color="orange" title="Undangan sudah kedaluwarsa" desc={`Undangan untuk ${data.invitation.email} berlaku 7 hari dan sudah lewat. Minta ${data.invitation.partner ? data.invitation.partner.invitedBy : 'Superadmin yang mengundang Anda'} untuk mengirim ulang undangan.`} />;

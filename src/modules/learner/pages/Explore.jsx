@@ -73,7 +73,7 @@ export default function Explore() {
         picked.length ? (
           <SimpleGrid cols={4} spacing="lg" breakpoints={[{ maxWidth: 'lg', cols: 3 }, { maxWidth: 'md', cols: 2 }, { maxWidth: 'xs', cols: 1 }]}>
             {picked.map((r) => (
-              <CourseCard key={r.course.id} course={r.course} note={r.note} status={rowBadge(r, enrStatus)} />
+              <CourseCard key={r.course.id} course={r.course} note={r.note} status={rowBadge(r, enrStatus)} showCategory />
             ))}
           </SimpleGrid>
         ) : (
@@ -82,7 +82,7 @@ export default function Explore() {
           </Box>
         )
       ) : (
-        <CourseExplorer key={params.toString()} courses={data} pageSize={12} initialCategory={params.get('kategori')} initialSort={params.get('urut') || 'newest'} initialQuery={params.get('q') || ''} initialPrice={params.get('harga') || 'all'} />
+        <CourseExplorer key={params.toString()} courses={data} pageSize={12} initialCategory={params.get('kategori')} initialSort={params.get('urut') || 'newest'} initialQuery={params.get('q') || ''} initialPrice={params.get('harga') || 'all'} initialClassCategory={params.get('kategoriKelas')} />
       )}
     </Container>
   );

@@ -259,7 +259,7 @@ function TeachingHistory({ rows, onOpen }) {
                   <Text size="sm">{k.category || '-'}</Text>
                 </td>
                 <td>
-                  <Text size="sm">{k.startDate ? formatDateRange(k.startDate, k.endDate) : 'Mandiri'}</Text>
+                  <Text size="sm">{k.startDate ? formatDateRange(k.startDate, k.endDate) : 'Tanpa jadwal'}</Text>
                 </td>
                 <td>
                   <Text size="sm">{k.minutes ? formatMinutes(k.minutes) : '-'}</Text>

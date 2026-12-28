@@ -3,7 +3,7 @@
 // Baris dicocokkan lewat kolom "No" (urutan kelas di pengajuan).
 import { csvCell, fromCsv } from '@/data/sheetSafe';
 import { CERT_TYPES, METHODS, applyClassRules, defaultClassName } from '@/data/rules';
-import { CLASS_CATEGORIES, CLASS_TYPES, DIFFICULTIES, PAYMENT_METHODS, labelOf } from '@/data/classOptions';
+import { CATEGORY_NOW, CLASS_CATEGORIES, CLASS_KINDS, CLASS_TYPES, DIFFICULTIES, PAYMENT_METHODS, labelOf } from '@/data/classOptions';
 
 const SEP = ';';
 const yesNo = (v) => (v ? 'Ya' : 'Tidak');
@@ -13,10 +13,11 @@ const COLUMNS = [
   { head: 'Batch', get: (c) => Number(c.batch) || 1 },
   { head: 'Tipe', get: (c, i, all) => defaultClassName(all, i) },
   { head: 'Nama kelas', key: 'name', get: (c) => c.name || '' },
-  { head: 'Kategori kelas (Seminar / Pelatihan / Workshop / Penjenjangan / Sertifikasi)', key: 'category', get: (c) => labelOf(CLASS_CATEGORIES, c.category) },
+  { head: 'Kategori kelas (Corporate Foundation / Leadership / Business & Operational / Functional / Individual Development Program)', key: 'category', get: (c) => labelOf(CLASS_CATEGORIES, c.category) },
+  { head: 'Jenis kelas (Pelatihan / Workshop / Sertifikasi)', key: 'classKind', get: (c) => labelOf(CLASS_KINDS, c.classKind) },
   { head: 'Tipe kelas (Internal / Eksternal)', key: 'classType', get: (c) => labelOf(CLASS_TYPES, c.classType) },
   { head: 'Tingkat kesulitan (Basic / Intermediate / Advanced)', key: 'difficulty', get: (c) => labelOf(DIFFICULTIES, c.difficulty) },
-  { head: 'Metode (Belajar mandiri / Online tatap maya / Tatap muka / Hybrid)', key: 'method', get: (c) => METHODS[c.method]?.label || '' },
+  { head: 'Metode (Online / Offline)', key: 'method', get: (c) => METHODS[c.method]?.label || '' },
   { head: 'Lokasi atau tautan', key: 'location', get: (c) => c.location || '' },
   { head: 'Tanggal mulai (YYYY-MM-DD)', key: 'startDate', get: (c) => c.startDate || '' },
   { head: 'Waktu mulai (HH:MM)', key: 'startTime', get: (c) => c.startTime || '' },
@@ -32,7 +33,6 @@ const COLUMNS = [
   { head: 'Post-test (Ya/Tidak)', key: 'hasPostTest', get: (c) => yesNo(c.hasPostTest) },
   { head: 'Batas nilai lulus', key: 'passingGrade', get: (c) => c.passingGrade ?? '' },
   { head: 'Persetujuan admin (Ya/Tidak)', key: 'needApproval', get: (c) => yesNo(c.needApproval) },
-  { head: 'BAST (Ya/Tidak)', key: 'needBast', get: (c) => yesNo(c.needBast) },
   { head: 'Contact person', key: 'contactPerson', get: (c) => c.contactPerson || '' },
   { head: 'Kompetensi', key: 'competency', get: (c) => c.competency || '' },
   { head: 'Deskripsi kelas', key: 'description', get: (c) => c.description || '' },
@@ -101,9 +101,13 @@ function toDate(v) {
   if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
   return undefined;
 }
+// Isi berkas dari template lama (sebelum 2026-12-28).
+const OLD_METHODS = { 'belajar mandiri': 'olv', 'online tatap maya': 'olv', 'tatap muka': 'off', hybrid: 'off' };
 function toMethod(v) {
   const s = String(v).trim().toLowerCase();
   if (!s) return '';
+  const old = OLD_METHODS[s.split(' (')[0]];
+  if (old) return old;
   const hit = Object.entries(METHODS).find(([k, m]) => k === s || m.label.toLowerCase() === s);
   return hit ? hit[0] : undefined;
 }
@@ -163,10 +167,14 @@ export async function importAttributes(file, classes) {
       if (val(k) !== null) target[k] = val(k).trim();
     });
     set('method', toMethod(val('method') ?? ''), 'Metode');
-    if (target.method === 'osl') target.location = '';
     set('startDate', toDate(val('startDate') ?? ''), 'Tanggal mulai');
     set('endDate', toDate(val('endDate') ?? ''), 'Tanggal selesai');
-    set('category', fromList(CLASS_CATEGORIES)(val('category') ?? ''), 'Kategori kelas');
+    // Template lama: kolom "Kategori kelas" berisi jenis kelas.
+    const oldKind = idx.classKind < 0 && fromList(CLASS_KINDS)(val('category') ?? '');
+    if (oldKind) target.classKind = oldKind;
+    // Nama kategori sebelumnya (General, Fundamental, IDP Program) tetap dikenali.
+    else set('category', fromList(CLASS_CATEGORIES)(CATEGORY_NOW[(val('category') ?? '').trim().toLowerCase()] || (val('category') ?? '')), 'Kategori kelas');
+    set('classKind', fromList(CLASS_KINDS)(val('classKind') ?? ''), 'Jenis kelas');
     set('classType', fromList(CLASS_TYPES)(val('classType') ?? ''), 'Tipe kelas');
     set('difficulty', fromList(DIFFICULTIES)(val('difficulty') ?? ''), 'Tingkat kesulitan');
     set('startTime', toTime(val('startTime') ?? ''), 'Waktu mulai');
@@ -182,7 +190,7 @@ export async function importAttributes(file, classes) {
       if (certs.length) target.certificates = certs;
       else problems.push(`Kelas ${no}: Sertifikat "${val('certificates')}" tidak dikenali.`);
     }
-    ['hasPreTest', 'hasPostTest', 'needApproval', 'needBast'].forEach((k) => {
+    ['hasPreTest', 'hasPostTest', 'needApproval'].forEach((k) => {
       if ((val(k) ?? '').trim()) target[k] = toBool(val(k));
     });
     if (target.certificates?.includes('completion')) target.hasPostTest = true;

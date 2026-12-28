@@ -4,6 +4,8 @@
 // - Sasaran: Admin Pusat dan Vendor bebas memilih; Admin Entitas hanya entitasnya
 //   dan turunannya; video peserta hanya untuk entitas dan rumpun jabatan yang sama.
 // - Pengelola: Admin Pusat semua video; Admin Entitas video entitasnya dan turunannya.
+// - Persetujuan (keputusan user 2026-12-28): video Admin langsung tayang; video peserta dan
+//   Vendor menunggu Admin Corpu entitas pengirim, Admin Pusat, atau Superadmin.
 // - Tidak ada hapus fisik: Admin menonaktifkan, atau masa tayang habis.
 import dayjs from 'dayjs';
 import { loadDb, mutate, uid } from './db';
@@ -13,7 +15,7 @@ import { notify } from './notify';
 import { RUMPUN_NAMES } from './orgData';
 import { descendantIds, entityName, inScope, isPusatRole } from './rules';
 import { ROLE_LABELS } from './seed';
-import { PROCESS_SECONDS, VIDEO_KINDS, VIDEO_LIMITS, VIDEO_SOURCES, buildShortVideos, videoEnd, videoState } from './shortVideoData';
+import { PROCESS_SECONDS, VIDEO_KINDS, VIDEO_LIMITS, VIDEO_SOURCES, buildShortVideos, needsReapproval, videoEnd, videoState } from './shortVideoData';
 
 const wait = () => new Promise((r) => setTimeout(r, 120));
 const stamp = () => dayjs().format('YYYY-MM-DDTHH:mm:ss');
@@ -57,6 +59,7 @@ function enrich(db, v) {
     className: cls?.name || null,
     // Kursus yang diarsipkan tetap disebut di video, tetapi tidak ditautkan.
     courseOpen: !!course && course.status === 'PUBLISHED' && !course.archived && !course.frozen,
+    rejection: v.status === 'REJECTED' ? (v.rejections || []).slice(-1)[0] || null : null,
     ownerName: entityName(v.ownerEntityId),
     audienceText: audienceText(v),
   };
@@ -108,14 +111,18 @@ const manages = (scope, v) => (scope.kind === 'admin' ? inScope(scope, v.ownerEn
 // peserta hanya bisa ditonton, disematkan, dan dinonaktifkan.
 const editable = (scope, v) => manages(scope, v) && v.source === (scope.kind === 'admin' ? 'ADMIN' : 'VENDOR') && v.status !== 'INACTIVE';
 
+const UNDECIDED = ['PENDING', 'REJECTED'];
+export const pendingVideos = (db, scope) => (scope?.kind === 'admin' ? videos(db).filter((v) => v.status === 'PENDING' && manages(scope, v)).length : 0);
+
 export async function getShortVideoAdmin({ scope } = {}) {
   await wait();
   if (!['admin', 'vendor'].includes(scope?.kind)) fail('Halaman ini untuk Admin Corpu dan Vendor.');
   const db = loadDb();
   const rows = videos(db)
     .filter((v) => manages(scope, v))
-    .map((v) => ({ ...enrich(db, v), editable: editable(scope, v), canToggle: scope.kind === 'admin' }))
-    .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+    .map((v) => ({ ...enrich(db, v), editable: editable(scope, v), canToggle: scope.kind === 'admin' && !UNDECIDED.includes(v.status), canDecide: scope.kind === 'admin' && v.status === 'PENDING' }))
+    // Yang menunggu keputusan selalu di atas.
+    .sort((a, b) => Number(b.status === 'PENDING') - Number(a.status === 'PENDING') || (b.updatedAt || '').localeCompare(a.updatedAt || ''));
   const mineCourse = (c) => scope.kind === 'admin' || c.vendorId === scope.vendorId;
   const courses = db.courses.filter((c) => c.status === 'PUBLISHED' && !c.archived && mineCourse(c));
   return structuredClone({
@@ -144,10 +151,10 @@ export async function saveShortVideo({ user, scope, id, data, publish }) {
   return mutate((db) => {
     const who = actor(user, scope);
     const row = id ? videos(db).find((v) => v.id === id) : null;
-    if (id && (!row || !editable(scope, row))) fail('Video ini tidak bisa Anda ubah.');
-    if (row?.status === 'INACTIVE') fail('Video nonaktif tidak bisa diubah.');
     const learnerVideo = who.source === 'PESERTA';
-    if (learnerVideo && row) fail('Video ulasan yang sudah terbit tidak bisa diubah.');
+    // Peserta hanya memperbaiki videonya yang ditolak.
+    const allowed = row && (learnerVideo ? row.source === 'PESERTA' && row.createdBy.id === user.id && row.status === 'REJECTED' : editable(scope, row));
+    if (id && !allowed) fail('Video ini tidak bisa Anda ubah.');
 
     const title = (data.title || '').trim();
     const caption = (data.caption || '').trim();
@@ -164,13 +171,13 @@ export async function saveShortVideo({ user, scope, id, data, publish }) {
     if (learnerVideo) {
       // Ulasan: wajib untuk kelas yang sudah selesai, sasaran dan masa tayang ditetapkan sistem.
       const pick = reviewable(db, user.id).find((r) => r.value === classId) || fail('Pilih kelas yang sudah Anda selesaikan.');
-      if (pick.reviewed) fail('Anda sudah mengirim video ulasan untuk kelas ini.');
+      if (pick.reviewed && row?.classId !== classId) fail('Anda sudah mengirim video ulasan untuk kelas ini.');
       kind = 'REVIEW';
       courseId = pick.courseId;
       audience = { entityIds: [user.entityId], rumpun: [positionOf(user.id).rumpun] };
       from = todayIso();
       until = null;
-      if (!publish) fail('Video ulasan langsung diterbitkan.');
+      if (!publish) fail('Video ulasan harus dikirim untuk disetujui.');
     } else {
       if (!VIDEO_KINDS[kind]) fail('Pilih jenis video.');
       if (courseId) {
@@ -192,7 +199,11 @@ export async function saveShortVideo({ user, scope, id, data, publish }) {
     const now = stamp();
     const value = { title, caption, kind, courseId, classId, audience, from, until, consent: !!data.consent, updatedAt: now };
     if (data.file) Object.assign(value, { file: data.file, poster: data.poster || null, seconds: data.file.duration || 0, sample: false });
-    const goLive = publish && row?.status !== 'PUBLISHED';
+    // Peserta dan Vendor: menunggu persetujuan, termasuk bila isi video yang sudah tayang diganti.
+    const submit = who.source !== 'ADMIN' && (row?.status === 'PUBLISHED' ? needsReapproval(row, data) : publish);
+    // Sematan dilepas, supaya batas video tersemat tidak terlampaui saat video ini disetujui lagi.
+    if (submit) Object.assign(value, { status: 'PENDING', submittedAt: now, pinned: false });
+    const goLive = who.source === 'ADMIN' && publish && row?.status !== 'PUBLISHED';
     if (goLive) {
       // Berkas baru "diolah" sebentar sebelum tayang (tiruan proses di server).
       Object.assign(value, { status: 'PUBLISHED', publishedAt: now, readyAt: dayjs().add(file && !row?.sample ? PROCESS_SECONDS : 0, 'second').format('YYYY-MM-DDTHH:mm:ss') });
@@ -200,13 +211,40 @@ export async function saveShortVideo({ user, scope, id, data, publish }) {
     if (row) Object.assign(row, value);
     else
       db.shortVideos = [
-        { id: uid('sv'), ...who, cover: Math.floor(Math.random() * 8), poster: null, file: null, sample: false, seconds: 0, pinned: false, status: 'DRAFT', publishedAt: null, readyAt: null, createdAt: now, inactive: null, views: 0, completes: 0, courseClicks: 0, ...value },
+        { id: uid('sv'), ...who, cover: Math.floor(Math.random() * 8), poster: null, file: null, sample: false, seconds: 0, pinned: false, status: 'DRAFT', publishedAt: null, readyAt: null, createdAt: now, inactive: null, views: 0, completes: 0, courseClicks: 0, rejections: [], ...value },
         ...videos(db),
       ];
-    // Tanpa persetujuan: Admin pengelola diberi tahu supaya bisa meninjau setelah tayang.
-    if (goLive && who.source !== 'ADMIN')
-      notify(db, { category: 'KURSUS', to: `admin:${who.ownerEntityId}`, title: `Video singkat baru dari ${VIDEO_SOURCES[who.source]}`, subject: title, from: `${who.createdBy.name} · ${who.createdBy.org}`, link: '/crpu/video-singkat' });
-    return goLive ? 'PUBLISHED' : 'SAVED';
+    if (submit) {
+      const vid = row?.id || db.shortVideos[0].id;
+      notify(db, { category: 'KURSUS', to: `admin:${who.ownerEntityId}`, title: `Video singkat ${VIDEO_SOURCES[who.source]} menunggu persetujuan`, subject: title, from: `${who.createdBy.name} · ${who.createdBy.org}`, link: `/crpu/video-singkat?tinjau=${vid}` });
+    }
+    return submit ? 'PENDING' : goLive ? 'PUBLISHED' : 'SAVED';
+  });
+}
+
+const senderTarget = (v) => (v.source === 'VENDOR' ? `vendor:${v.vendorId}` : v.createdBy.id);
+const senderLink = (v) => (v.source === 'VENDOR' ? '/vendor/video-singkat' : v.source === 'PESERTA' ? '/belajar/video?tab=saya' : '/crpu/video-singkat');
+
+// Setujui dan tayangkan, atau tolak dengan alasan. Masa tayang video peserta mulai saat disetujui.
+export async function decideShortVideo({ user, scope, id, approve, reason = '' }) {
+  await wait();
+  return mutate((db) => {
+    const v = adminRow(db, scope, id);
+    if (v.status !== 'PENDING') fail('Video ini sudah diputuskan.');
+    const by = `${ROLE_LABELS[user.role]} · ${entityName(scope.entityId)}`;
+    const now = stamp();
+    if (approve) {
+      if (v.until && v.until < todayIso()) fail('Tanggal berakhir video ini sudah lewat. Tolak dengan alasan supaya pengirim memperbaruinya.');
+      Object.assign(v, { status: 'PUBLISHED', publishedAt: now, readyAt: now });
+      if (v.source === 'PESERTA') v.from = todayIso();
+    } else {
+      if (reason.trim().length < 10) fail('Tulis alasan minimal 10 huruf.');
+      Object.assign(v, { status: 'REJECTED', rejections: [...(v.rejections || []), { at: now, by, reason: reason.trim() }] });
+    }
+    Object.assign(v, { decidedAt: now, decidedBy: by, updatedAt: now });
+    const title = !approve ? 'Video singkat Anda ditolak, bisa diperbaiki dan dikirim ulang' : videoState(v) === 'SCHEDULED' ? 'Video singkat Anda disetujui dan terjadwal' : 'Video singkat Anda disetujui dan tayang';
+    notify(db, { category: 'KURSUS', to: senderTarget(v), title, subject: v.title, reason: reason.trim(), approved: approve, from: by, link: senderLink(v) });
+    return v.status;
   });
 }
 
@@ -229,12 +267,13 @@ export async function setShortVideoActive({ user, scope, id, active, reason = ''
       v.inactive = null;
     } else {
       if (v.status === 'INACTIVE') fail('Video ini sudah nonaktif.');
+      if (UNDECIDED.includes(v.status)) fail('Video ini belum tayang.');
       if (reason.trim().length < 10) fail('Tulis alasan minimal 10 karakter.');
       v.status = 'INACTIVE';
       v.pinned = false;
       v.inactive = { at: stamp(), by, reason: reason.trim() };
       if (v.createdBy.id !== user.id)
-        notify(db, { category: 'KURSUS', to: v.source === 'VENDOR' ? `vendor:${v.vendorId}` : v.createdBy.id, title: 'Video singkat Anda dinonaktifkan', subject: v.title, reason: reason.trim(), from: by, link: v.source === 'VENDOR' ? '/vendor/video-singkat' : v.source === 'PESERTA' ? '/belajar/video?tab=saya' : '/crpu/video-singkat' });
+        notify(db, { category: 'KURSUS', to: senderTarget(v), title: 'Video singkat Anda dinonaktifkan', subject: v.title, reason: reason.trim(), from: by, link: senderLink(v) });
     }
     v.updatedAt = stamp();
     return true;

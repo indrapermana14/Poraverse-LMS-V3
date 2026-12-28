@@ -11,6 +11,7 @@ import { isEval3Class } from '@/data/eval3Data';
 import Eval3Results from '@/modules/eval3/Eval3Results';
 import ParticipantManager from '@/modules/classops/ParticipantManager';
 import AttendancePanel, { confirmLeaveAttendance } from '@/modules/classops/AttendancePanel';
+import BillingDownload from '@/modules/classops/BillingDownload';
 import { CONTENT_STATUS, METHODS, courseContentReady, seatsText } from '@/data/rules';
 import { formatDateRange, formatMinutes, rupiah } from '@/data/format';
 import { CoverArt, EmptyState, PageHeader, PageLoader, Surface } from '@/components/ui';
@@ -21,7 +22,7 @@ export const CLASS_PHASE = {
   UPCOMING: { label: 'Akan datang', color: 'blue' },
   RUNNING: { label: 'Berjalan', color: 'teal' },
   DONE: { label: 'Selesai', color: 'gray' },
-  SELF: { label: 'Belajar mandiri', color: 'grape' },
+  SELF: { label: 'Tanpa jadwal', color: 'grape' },
 };
 export function classPhase(k, today = dayjs().format('YYYY-MM-DD')) {
   if (!k.startDate) return 'SELF';
@@ -324,15 +325,17 @@ export default function VendorCourses() {
       <Drawer opened={!!peopleClass} onClose={closePeople} position="right" size="min(1100px, 100vw)" padding="lg" title={<Text weight={700}>Peserta dan absensi · {peopleClass?.name}</Text>} styles={{ drawer: { overflowY: 'auto' } }}>
         {peopleClass && (
           <>
-            <SegmentedControl
-              mb="md"
-              value={peopleView}
-              onChange={(v) => confirmLeaveAttendance(attDirty) && setPeopleView(v)}
-              data={[
-                { value: 'daftar', label: 'Daftar peserta' },
-                { value: 'absensi', label: 'Absensi' },
-              ]}
-            />
+            <Group mb="md" spacing="sm">
+              <SegmentedControl
+                value={peopleView}
+                onChange={(v) => confirmLeaveAttendance(attDirty) && setPeopleView(v)}
+                data={[
+                  { value: 'daftar', label: 'Daftar peserta' },
+                  { value: 'absensi', label: 'Absensi' },
+                ]}
+              />
+              <BillingDownload classId={peopleClass.id} unsaved={attDirty} />
+            </Group>
             {peopleView === 'absensi' ? <AttendancePanel classId={peopleClass.id} onDirtyChange={setAttDirty} /> : <ParticipantManager classId={peopleClass.id} />}
           </>
         )}

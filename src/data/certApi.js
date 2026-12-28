@@ -223,6 +223,8 @@ function lmsRecords(db) {
         issuedAt: issued,
         signedAt: c.issuedAt || issued,
         expiresAt: expiryFrom(issued, tpl?.validity),
+        // Sertifikat kelulusan dari kelas berjenis Sertifikasi, atau dari template Sertifikasi.
+        skill: c.type === 'completion' && (cls?.classKind === 'sertifikasi' || tpl?.category === 'sertifikasi'),
         templateId: tpl?.id || null,
         templateVersionId: tpl?.versionId || null,
         number: c.number,
@@ -242,6 +244,22 @@ function lmsRecords(db) {
   });
   return out;
 }
+
+// Sertifikat keahlian (MoM 23 Des 2026 butir 2.8): yang dihitung di ringkasan sertifikat
+// peserta. Sertifikat kelas ditandai `skill` di lmsRecords; unggahan, klaim Learning Hour,
+// dan data SAP dikenali dari jenisnya (Keahlian, Uji kompetensi, Sertifikasi, Sertifikat
+// Kompetensi). Sertifikat kehadiran dan kelulusan biasa tidak termasuk.
+const SKILL_KIND = /keahlian|kompetensi|sertifikasi/i;
+export const isSkillCert = (r) => !!r && (r.skill === true || SKILL_KIND.test(r.kind || ''));
+const certValid = (r) => !r.verification || r.verification === 'VERIFIED';
+// Empat kelompok ringkasan. Tanpa masa berlaku dipisah dari Aktif.
+export const SKILL_GROUPS = [
+  { value: 'ACTIVE', label: 'Aktif', color: 'teal', match: (r) => isSkillCert(r) && certValid(r) && !!r.expiresAt && r.status === 'ACTIVE' },
+  { value: 'EXPIRING', label: 'Segera kadaluarsa', color: 'orange', match: (r) => isSkillCert(r) && certValid(r) && r.status === 'EXPIRING' },
+  { value: 'EXPIRED', label: 'Kadaluarsa', color: 'gray', match: (r) => isSkillCert(r) && certValid(r) && r.status === 'EXPIRED' },
+  { value: 'NO_EXPIRY', label: 'Tanpa masa berlaku', color: 'blue', match: (r) => isSkillCert(r) && certValid(r) && !r.expiresAt },
+];
+export const skillCerts = (list) => (list || []).filter((r) => isSkillCert(r) && certValid(r));
 
 function decorate(r) {
   const status = r.verification === 'PENDING' || r.verification === 'REJECTED' ? null : certRecordStatus(r.expiresAt);
@@ -429,6 +447,9 @@ export async function issueCertificates({ templateId, title, className, issuedAt
 // LH baru ditambahkan setelah Admin Corpu menerima, dan Admin boleh mengoreksi
 // jumlahnya. Klaim yang ditolak bisa diperbaiki dan dikirim ulang (rekaman yang
 // sama, riwayat penolakan tetap tersimpan).
+// Klaim hanya untuk sertifikasi (keputusan user 2026-12-28). Klaim jenis lain yang sudah
+// telanjur menunggu tetap bisa diputuskan dengan tipe pelatihannya sendiri.
+export const CLAIM_KIND = 'Sertifikasi';
 export const TRAINING_TYPES = ['Pelatihan', 'Seminar', 'Workshop', 'Sertifikasi', 'Penjenjangan'];
 export const TRAINING_SOURCES = [
   { value: 'pelindo', label: 'Pelindo' },
@@ -465,10 +486,10 @@ function duplicateClaim(db, { userId, id, title, startDate, endDate, number }) {
   });
 }
 
-export async function addExternalCertificate({ userId, id = null, title, issuer, kind, startDate, endDate, trainer, description, issuedAt, expiresAt, number, fileName, filePreview, flyerName, flyerPreview, learningMinutes }) {
+export async function addExternalCertificate({ userId, id = null, title, issuer, startDate, endDate, trainer, description, issuedAt, expiresAt, number, fileName, filePreview, flyerName, flyerPreview, learningMinutes }) {
   await wait();
   return mutate((db) => {
-    if (!(title || '').trim()) fail('Isi nama kursus atau pelatihan.');
+    if (!(title || '').trim()) fail('Isi nama sertifikasi.');
     if (!(issuer || '').trim()) fail('Isi penyelenggara.');
     if (!startDate || !endDate) fail('Isi tanggal mulai dan tanggal selesai kursus.');
     if (endDate < startDate) fail('Tanggal selesai tidak boleh sebelum tanggal mulai.');
@@ -488,7 +509,7 @@ export async function addExternalCertificate({ userId, id = null, title, issuer,
       );
     const fields = {
       title: title.trim(),
-      kind: kind || 'Pelatihan',
+      kind: CLAIM_KIND,
       issuer: issuer.trim(),
       startDate,
       endDate,
@@ -539,6 +560,7 @@ export async function verifyExternalCertificate({ scope, id, approve, note = '',
     if (approve && !keahlian) {
       if (!validMinutes(minutes)) fail('Isi Learning Hour yang disetujui, 1 sampai 30.000 menit.');
       if (!names.length) fail('Pilih minimal satu kompetensi terkait.');
+      if (r.kind === CLAIM_KIND) trainingType = CLAIM_KIND;
       if (!TRAINING_TYPES.includes(trainingType)) fail('Pilih tipe pelatihan.');
       if (!TRAINING_SOURCES.some((x) => x.value === trainingSource)) fail('Pilih sumber pelatihan.');
       if (!sourceAllowed(trainingType, trainingSource)) fail('Workshop hanya bisa bersumber dari Non-Pelindo.');

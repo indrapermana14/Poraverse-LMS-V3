@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { Badge, Box, Button, Group, Loader, Modal, Progress, ScrollArea, SegmentedControl, Select, SimpleGrid, Stack, Table, Text, ThemeIcon, Tooltip, UnstyledButton } from '@mantine/core';
 import { IconArrowDownRight, IconArrowUpRight, IconBooks, IconChevronDown, IconChevronUp, IconFileInvoice, IconMinus, IconScale, IconUsers, IconWallet } from '@tabler/icons-react';
 import dayjs from 'dayjs';
+import { useNavigate } from 'react-router-dom';
 import { PAYMENT_METHODS } from '@/data/classOptions';
 import { formatDate, rupiahPlain, toDateString } from '@/data/format';
 import { useScope } from '@/data/hooks';
@@ -407,12 +408,13 @@ function CourseCharts({ a, courses, onOpen }) {
 
 const STATUS_COLOR = { baru: '#228BE6', disiapkan: '#868E96', berubah: '#7048E8', terbit: '#12B886', dihapus: '#E03131' };
 
-function CatalogCharts({ a, rows, tabs, integration, onTab, onOpen, pusat }) {
+function CatalogCharts({ a, rows, tabs, integration, onTab, onOpen, superadmin }) {
+  const navigate = useNavigate();
   const cancelled = a.cur.all.filter((r) => r.state === 'CANCELLED');
   const items = [
     { label: 'Pendaftaran batal', value: a.cur.cancelled, hint: 'Pada periode ini, tidak ikut ditagih', open: () => onOpen('Pendaftaran batal', cancelled) },
     { label: 'Pembatalan menunggu integrasi', value: integration.cancelWaiting, hint: 'Belum bisa dikirim ke Qubisa' },
-    { label: 'Pengiriman gagal', value: integration.failed, hint: pusat ? 'Klik untuk kirim ulang' : 'Dikirim ulang oleh Admin Corpu Pusat', open: pusat ? () => onTab('gagal') : null },
+    { label: 'Pengiriman gagal', value: integration.failed, hint: superadmin ? 'Klik untuk kirim ulang di Integrasi Qubisa' : 'Dikirim ulang oleh Superadmin', open: superadmin ? () => navigate('/admin/integrasi-qubisa') : null },
     { label: 'Jadwal menunggu integrasi', value: integration.scheduleWaiting, hint: 'Belum bisa dikirim ke Qubisa' },
   ];
   return (
@@ -448,7 +450,7 @@ function readOpen() {
 }
 
 // rows: baris katalog; tabs: tab status (tanpa Semua); onTab: menyaring daftar kursus.
-export default function QubisaAnalytics({ rows, tabs, onTab, pusat }) {
+export default function QubisaAnalytics({ rows, tabs, onTab }) {
   const scope = useScope();
   const { data } = useQubisaAnalytics();
   const [period, setPeriod] = useState(defaultPeriod);
@@ -546,7 +548,7 @@ export default function QubisaAnalytics({ rows, tabs, onTab, pusat }) {
           {group === 'uang' && <MoneyCharts a={a} onMonth={openMonth} onMethod={(d) => openPeople(d.label, cur.active.filter((r) => a.cls[r.classId].method === d.key))} />}
           {group === 'peserta' && <PeopleCharts a={a} onMonth={openMonth} onOpen={openPeople} />}
           {group === 'kursus' && <CourseCharts a={a} courses={courses} onOpen={openPeople} />}
-          {group === 'katalog' && <CatalogCharts a={a} rows={rows} tabs={tabs} integration={data.integration} onTab={onTab} onOpen={openPeople} pusat={pusat} />}
+          {group === 'katalog' && <CatalogCharts a={a} rows={rows} tabs={tabs} integration={data.integration} onTab={onTab} onOpen={openPeople} superadmin={scope.role === 'superadmin'} />}
         </Stack>
       )}
       <PeopleModal view={view} cls={a.cls} onClose={() => setView(null)} />

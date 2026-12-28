@@ -14,7 +14,6 @@ import { Columns, Legend } from '@/modules/learner/components/HomeAnalytics';
 import { CATEGORY_COLOR, CATEGORY_LABEL } from '@/modules/learner/components/CoursesForYou';
 import DataDownload, { col } from '@/components/DataDownload';
 import { MONTHS } from '@/modules/learner/growth';
-import GroupWalletCard from './GroupWalletCard';
 
 const card = { border: '1px solid #E4E8EE', borderRadius: 16, display: 'flex', flexDirection: 'column', height: '100%' };
 const wide = { ...card, gridColumn: 'span 2', '@media (max-width: 992px)': { gridColumn: 'auto' } };
@@ -57,7 +56,7 @@ const teamDatasets = (team, rows) => [
       col('Mulai', (c) => day(c.startDate)),
       col('Selesai', (c) => (c.noEndDate ? 'Tanpa batas waktu' : day(c.endDate))),
       col('Status', (c) => COURSE_STATUS[c.status] || c.status),
-      col('Kursus wajib', (c) => (c.assigned ? 'Ya' : 'Tidak')),
+      col('Penugasan', (c) => (c.assigned ? 'Ya' : 'Tidak')),
       col('Progres (%)', 'progress'),
       col('Nilai post-test', 'postTest'),
     ],
@@ -139,7 +138,7 @@ function attentionItems(team, rows) {
     m.courses.forEach((c) => {
       if (c.status !== 'ONGOING' || c.noEndDate || !c.endDate) return;
       const left = dayjs(c.endDate).diff(today, 'day');
-      if (left < 0 && c.assigned) out.push({ key: c.id, tag: 'Kursus wajib', color: 'orange', title: `${m.person.name} belum menyelesaikan ${c.title}`, sub: `${c.className} berakhir ${formatDate(c.endDate)} · progres ${c.progress}%`, action: 'Lihat', tab: 'bawahan' });
+      if (left < 0 && c.assigned) out.push({ key: c.id, tag: 'Kursus penugasan', color: 'orange', title: `${m.person.name} belum menyelesaikan ${c.title}`, sub: `${c.className} berakhir ${formatDate(c.endDate)} · progres ${c.progress}%`, action: 'Lihat', tab: 'bawahan' });
       else if (left >= 0 && left <= 14 && c.progress < 50) out.push({ key: c.id, tag: 'Segera berakhir', color: 'yellow', title: `${m.person.name}: ${c.title} berakhir ${left ? `${left} hari lagi` : 'hari ini'}`, sub: `${c.className} · progres baru ${c.progress}%`, action: 'Lihat', tab: 'bawahan' });
     });
   });
@@ -215,23 +214,155 @@ function Attention({ team, rows, onTab, status, onClear }) {
   );
 }
 
-// Nilai Evaluasi Level 3 tiap tahap: garis naik = penerapan hasil pelatihan membaik.
-function Eval3Trend({ team, rows, color }) {
-  const done = rows.filter((r) => r.status === 'DONE' && r.score != null);
-  const stages = Math.max(0, ...rows.map((r) => r.stages || 0));
+// Pelatihan di grafik = satu kelas dengan Evaluasi Level 3, karena jumlah tahap diatur per
+// kelas. Nama kelas ikut ditulis hanya bila tim mengikuti satu kursus di lebih dari satu kelas.
+const TRAINING_COLORS = ['#1C7ED6', '#F59F00', '#0CA678', '#AE3EC9', '#E8590C', '#5C7CFA', '#D6336C', '#74B816'];
+function trainingsOf(rows) {
+  const list = [...new Map(rows.map((r) => [r.classId, r])).values()].sort((x, y) => (x.courseTitle || '').localeCompare(y.courseTitle || '') || (x.className || '').localeCompare(y.className || ''));
+  return list.map((r, i) => ({
+    id: r.classId,
+    title: r.courseTitle,
+    className: r.className,
+    label: list.filter((x) => x.courseId === r.courseId).length > 1 ? `${r.courseTitle} · ${r.className}` : r.courseTitle,
+    color: TRAINING_COLORS[i % TRAINING_COLORS.length],
+  }));
+}
+const scoredRows = (rows) => rows.filter((r) => r.status === 'DONE' && r.score != null);
+// Tahap terakhir yang sudah dinilai untuk satu bawahan di satu pelatihan (null bila belum ada).
+const lastScored = (rows, userId, classId) => scoredRows(rows).filter((r) => r.userId === userId && r.classId === classId).sort((x, y) => y.stage - x.stage)[0] || null;
+
+// Batang berkelompok: sumbu datar = bawahan, satu batang per pelatihan, tinggi = nilai 0–100.
+// Digulir mendatar di dalam kartu bila batangnya terlalu banyak untuk lebar layar.
+const BAR_H = 190;
+function Eval3Bars({ people }) {
+  const shown = [...new Map(people.flatMap((p) => p.bars.map((b) => [b.t.id, b.t]))).values()];
+  const minWidth = people.length * (Math.max(...people.map((p) => p.bars.length)) * 22 + 24);
+  return (
+    <Box>
+      <Box mb="sm">
+        <Legend items={shown} />
+      </Box>
+      <Box sx={{ display: 'flex', gap: 6 }}>
+        <Box sx={{ position: 'relative', width: 20, height: BAR_H, marginTop: 16, flexShrink: 0 }}>
+          {[0, 50, 100].map((v) => (
+            <Text key={v} size={10} color="dimmed" sx={{ position: 'absolute', right: 0, bottom: `${v}%`, transform: 'translateY(50%)', lineHeight: 1 }}>
+              {v}
+            </Text>
+          ))}
+        </Box>
+        <Box sx={{ flex: 1, minWidth: 0, overflowX: 'auto' }}>
+          <Box sx={{ minWidth, paddingTop: 16 }}>
+            <Box role="group" aria-label="Grafik batang nilai Evaluasi Level 3 per bawahan dan pelatihan" sx={{ position: 'relative', display: 'flex', height: BAR_H, borderBottom: '1px solid #D0D5DD' }}>
+              {[50, 100].map((v) => (
+                <Box key={v} sx={{ position: 'absolute', left: 0, right: 0, bottom: `${v}%`, borderTop: '1px solid #EEF2F6' }} />
+              ))}
+              {people.map(({ m, bars }) => (
+                <Box key={m.id} sx={{ position: 'relative', flex: 1, minWidth: 0, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 4, padding: '0 10px' }}>
+                  {bars.map(({ t, r }) => (
+                    <Tooltip
+                      key={t.id}
+                      withArrow
+                      withinPortal
+                      multiline
+                      width={230}
+                      events={{ hover: true, focus: true, touch: true }}
+                      label={
+                        <Stack spacing={2}>
+                          <Text size="xs" weight={700}>
+                            {t.title}
+                          </Text>
+                          <Text size="xs">Kelas: {t.className}</Text>
+                          <Text size="xs">
+                            {m.person.name} · Tahap {r.stage} dari {r.stages}
+                          </Text>
+                          <Text size="xs">
+                            Nilai {r.score} · dinilai {formatDate(r.at)}
+                          </Text>
+                        </Stack>
+                      }
+                    >
+                      <Box
+                        tabIndex={0}
+                        role="img"
+                        aria-label={`${m.person.name}, ${t.label}, tahap ${r.stage} dari ${r.stages}: nilai ${r.score}, dinilai ${formatDate(r.at)}`}
+                        sx={{ position: 'relative', flex: 1, minWidth: 18, maxWidth: 28, height: `${r.score}%`, minHeight: 2, borderRadius: '4px 4px 0 0', background: t.color, '&:hover, &:focus-visible': { opacity: 0.85 } }}
+                      >
+                        <Text size={10} weight={600} sx={{ position: 'absolute', bottom: '100%', left: '50%', transform: 'translateX(-50%)', lineHeight: '14px' }}>
+                          {r.score}
+                        </Text>
+                      </Box>
+                    </Tooltip>
+                  ))}
+                </Box>
+              ))}
+            </Box>
+            <Box sx={{ display: 'flex', marginTop: 6 }}>
+              {people.map(({ m }) => (
+                <Text key={m.id} size={11} color="dimmed" align="center" lineClamp={2} sx={{ flex: 1, minWidth: 0, padding: '0 4px' }}>
+                  {m.person.name}
+                </Text>
+              ))}
+            </Box>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
+  );
+}
+
+// Nilai Evaluasi Level 3 (usulan layar tahap 2, 2026-12-28). Semua pelatihan: batang nilai
+// tahap terakhir yang sudah dinilai. Satu pelatihan: garis per bawahan dari tahap ke tahap;
+// garis naik = penerapan hasil pelatihan membaik.
+// Saringan pelatihan ada di kartu ini karena hanya mengubah grafik ini; saringan bawahan
+// di atas halaman berlaku untuk seluruh dashboard.
+function Eval3Trend({ team, rows, color, trainings, training, onTraining }) {
+  const picked = trainings.find((t) => t.id === training) || null;
+  const list = picked ? rows.filter((r) => r.classId === picked.id) : rows;
+  const done = scoredRows(list);
+  // Bawahan yang ikut pelatihan ini tetapi belum punya nilai, supaya tidak dikira terlewat.
+  const unrated = team.filter((m) => list.some((r) => r.userId === m.id) && !done.some((r) => r.userId === m.id));
+  const stages = Math.max(0, ...list.map((r) => r.stages || 0));
   const labels = Array.from({ length: stages }, (_, i) => `Tahap ${i + 1}`);
-  const at = (list, i) => avg(list.filter((r) => r.stage === i + 1).map((r) => r.score));
+  const at = (l, i) => avg(l.filter((r) => r.stage === i + 1).map((r) => r.score));
   const people = team
     .map((m) => ({ m, values: labels.map((_, i) => at(done.filter((r) => r.userId === m.id), i)) }))
     .filter((p) => p.values.some((v) => v != null));
   const series = people.map(({ m, values }) => ({ key: m.id, label: m.person.name, color: color[m.id], values }));
   if (series.length > 1) series.unshift({ key: 'team', label: 'Rata-rata tim', color: '#475467', dashed: true, values: labels.map((_, i) => at(done, i)) });
+  const groups = team.map((m) => ({ m, bars: trainings.map((t) => ({ t, r: lastScored(rows, m.id, t.id) })).filter((x) => x.r) })).filter((p) => p.bars.length);
+  const empty = picked ? !series.length : !groups.length;
   return (
     <Paper p="lg" sx={wide}>
-      <Head title="Perkembangan nilai Evaluasi Level 3" hint="Nilai 0–100 dari penilaian Anda di tiap tahap. Garis yang naik berarti penerapan hasil pelatihan membaik." />
-      {!series.length ? (
-        <Empty>Belum ada penilaian yang dikirim. Grafik muncul setelah Anda menilai bawahan.</Empty>
-      ) : (
+      <Group position="apart" align="flex-start" spacing="sm" noWrap sx={{ '@media (max-width: 576px)': { flexWrap: 'wrap' } }}>
+        <Head
+          title="Nilai Evaluasi Level 3"
+          hint={
+            picked
+              ? `${picked.label} · nilai 0–100 dari penilaian Anda di tiap tahap. Garis yang naik berarti penerapan hasil pelatihan membaik.`
+              : 'Nilai 0–100 pada tahap terakhir yang sudah Anda nilai, per bawahan dan pelatihan. Pilih satu pelatihan untuk melihat perkembangan tiap tahap.'
+          }
+        />
+        <Select
+          aria-label="Pilih pelatihan untuk grafik Nilai Evaluasi Level 3"
+          placeholder="Semua pelatihan"
+          clearable
+          disabled={!trainings.length}
+          value={training}
+          onChange={onTraining}
+          data={trainings.map((t) => ({ value: t.id, label: t.label }))}
+          sx={{ width: 260, flexShrink: 0, '@media (max-width: 576px)': { width: '100%', marginBottom: 12 } }}
+          withinPortal
+        />
+      </Group>
+      {empty ? (
+        <Empty>
+          {picked
+            ? 'Belum ada penilaian yang dikirim untuk pelatihan ini. Grafik muncul setelah Anda menilai bawahan.'
+            : rows.length
+              ? 'Belum ada penilaian yang dikirim. Grafik muncul setelah Anda menilai bawahan.'
+              : 'Belum ada bawahan di kelas dengan Evaluasi Level 3.'}
+        </Empty>
+      ) : picked ? (
         <>
           <LineChart labels={labels} series={series} max={100} height={210} inset={labels.length < 6 ? 60 : 0} />
           <Group spacing={8} mt="sm">
@@ -239,7 +370,7 @@ function Eval3Trend({ team, rows, color }) {
               const got = values.filter((v) => v != null);
               const diff = got[got.length - 1] - got[0];
               return (
-                <Badge key={m.id} variant="outline" color="gray" size="lg" sx={{ textTransform: 'none', fontWeight: 500 }} leftSection={<Box sx={{ width: 8, height: 8, borderRadius: '50%', background: color[m.id] }} />}>
+                <Badge key={m.id} variant="outline" color="gray" size="lg" sx={{ textTransform: 'none', fontWeight: 500, maxWidth: '100%' }} leftSection={<Box sx={{ width: 8, height: 8, borderRadius: '50%', background: color[m.id] }} />}>
                   {m.person.name}: {got.join(' → ')}
                   {got.length > 1 ? ` (${diff > 0 ? 'naik' : diff < 0 ? 'turun' : 'tetap'}${diff ? ` ${Math.abs(diff)}` : ''})` : ''}
                 </Badge>
@@ -247,6 +378,13 @@ function Eval3Trend({ team, rows, color }) {
             })}
           </Group>
         </>
+      ) : (
+        <Eval3Bars people={groups} />
+      )}
+      {!empty && unrated.length > 0 && (
+        <Text size="xs" color="dimmed" mt="sm">
+          Belum ada nilai untuk {unrated.map((m) => m.person.name).join(', ')}.
+        </Text>
       )}
     </Paper>
   );
@@ -313,9 +451,9 @@ function AssignedDonut({ team }) {
   const n = countBy(team.flatMap((m) => m.courses.filter((c) => c.assigned)));
   return (
     <Paper p="lg" sx={card}>
-      <Head title="Kursus wajib tim" hint="Kursus yang ditugaskan ke bawahan Anda" />
+      <Head title="Kursus penugasan tim" hint="Kursus yang ditugaskan ke bawahan Anda" />
       <Box sx={{ margin: 'auto 0' }}>
-        <PieChart donut data={GROUPS.map((g) => ({ label: g.label, color: g.color, value: n[g.key] }))} unit="kursus" centerLabel="wajib" legend="bottom" emptyText="Belum ada kursus wajib untuk bawahan Anda" />
+        <PieChart donut data={GROUPS.map((g) => ({ label: g.label, color: g.color, value: n[g.key] }))} unit="kursus" centerLabel="penugasan" legend="bottom" emptyText="Belum ada kursus penugasan untuk bawahan Anda" />
       </Box>
     </Paper>
   );
@@ -387,7 +525,9 @@ function TeamCategoryModal({ group, team, onClose }) {
 function TeamCategoryPie({ team }) {
   const [open, setOpen] = useState(null);
   const taken = team.flatMap(uniqueCourses);
-  const data = Object.keys(CATEGORY_LABEL).map((key) => ({ key, label: CATEGORY_LABEL[key], color: CATEGORY_COLOR[key], value: taken.filter((c) => c.category === key).length }));
+  const data = Object.keys(CATEGORY_LABEL)
+    .map((key) => ({ key, label: CATEGORY_LABEL[key], color: CATEGORY_COLOR[key], value: taken.filter((c) => c.category === key).length }))
+    .filter((d) => d.key !== 'none' || d.value > 0);
   return (
     <Paper p="lg" sx={card}>
       <Head title="Kursus per kategori" hint={taken.length ? `${taken.length} kursus yang pernah diambil ${team.length > 1 ? `${team.length} bawahan` : team[0].person.name} · klik kategori untuk melihat daftarnya` : 'Kursus yang pernah diambil bawahan menurut kategorinya'} />
@@ -449,19 +589,24 @@ export default function TeamDashboard({ onTab }) {
   const members = useTeamMembers();
   const evals = useTeamEval3();
   const [who, setWho] = useState(null);
+  const [training, setTraining] = useState(null);
   const [status, setStatus] = useState(null);
   if (members.isLoading || evals.isLoading) return <PageLoader />;
   const all = members.data || [];
   if (!all.length)
     return (
-      <Stack spacing="lg">
-        <EmptyState icon={<IconUsers size={26} />} title="Belum ada bawahan" body="Data bawahan diatur di TMS." />
-        <GroupWalletCard />
-      </Stack>
+      <EmptyState icon={<IconUsers size={26} />} title="Belum ada bawahan" body="Data bawahan diatur di TMS." />
     );
   const color = Object.fromEntries(all.map((m, i) => [m.id, PEOPLE[i % PEOPLE.length]]));
   const team = all.filter((m) => !who || m.id === who);
   const rows = (evals.data || []).filter((r) => !who || r.userId === who);
+  // Warna dan nama pelatihan dihitung dari seluruh tim supaya tetap sama saat bawahan disaring;
+  // pilihannya hanya pelatihan yang diikuti bawahan yang sedang ditampilkan.
+  const trainings = trainingsOf(evals.data || []).filter((t) => rows.some((r) => r.classId === t.id));
+  const pickWho = (id) => {
+    setWho(id);
+    if (training && !(evals.data || []).some((r) => r.classId === training && (!id || r.userId === id))) setTraining(null);
+  };
   const sum = (k) => team.reduce((s, m) => s + (m[k] || 0), 0);
   const scores = rows.filter((r) => r.status === 'DONE' && r.score != null).map((r) => r.score);
   const todo = rows.filter((r) => ['OPEN', 'LATE'].includes(r.status));
@@ -478,7 +623,7 @@ export default function TeamDashboard({ onTab }) {
             placeholder="Semua bawahan"
             clearable
             value={who}
-            onChange={setWho}
+            onChange={pickWho}
             data={all.map((m) => ({ value: m.id, label: m.person.name }))}
             sx={{ width: 240, '@media (max-width: 576px)': { width: '100%' } }}
             withinPortal
@@ -503,7 +648,7 @@ export default function TeamDashboard({ onTab }) {
         <Attention key={status || 'all'} team={team} rows={rows} onTab={onTab} status={status} onClear={() => setStatus(null)} />
         <Eval3Status rows={rows} status={status} onStatus={setStatus} />
       </SimpleGrid>
-      <Eval3Trend team={team} rows={rows} color={color} />
+      <Eval3Trend team={team} rows={rows} color={color} trainings={trainings} training={training} onTraining={setTraining} />
       <SimpleGrid cols={4} spacing="lg" breakpoints={[{ maxWidth: 'lg', cols: 2 }, { maxWidth: 'md', cols: 1 }]}>
         <CoursesByMember team={team} />
         <TeamCategoryPie team={team} />
@@ -513,8 +658,6 @@ export default function TeamDashboard({ onTab }) {
         <CoursesByMonth team={team} />
         <HoursByMember team={team} color={color} />
       </SimpleGrid>
-      {/* Kartu Group Wallet untuk atasan yang menjadi approver wallet; baca saja. */}
-      <GroupWalletCard />
       <Text size="xs" color="dimmed">
         Prototype: hubungan atasan dan bawahan adalah data contoh. Di sistem asli diambil dari struktur organisasi.
       </Text>

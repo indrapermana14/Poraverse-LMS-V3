@@ -39,6 +39,7 @@ import {
 } from '@/data/rules';
 import {
   CLASS_CATEGORIES,
+  CLASS_KINDS,
   CLASS_TYPES,
   DIFFICULTIES,
   EVAL_LEVELS,
@@ -114,6 +115,7 @@ export default function ClassEditor({
   requireDetail = true,
   request = false, // permintaan Admin ke Vendor: bagian Vendor disembunyikan
   courseFunctions = [], // fungsi jabatan kursus, untuk menyaring saran kompetensi
+  allRumpun = false, // kursus untuk semua rumpun jabatan: rumpun dan fungsi tambahan kelas tidak dipakai
   // Kelas Qubisa: hanya isian QUBISA_CLASS_EDITABLE (data/qubisaApi.js) yang bisa diisi,
   // sisanya terkunci karena datanya dari Qubisa. missingList: isian kurang versi Qubisa.
   qubisa = false,
@@ -129,7 +131,7 @@ export default function ClassEditor({
   }, [staleMin]); // eslint-disable-line react-hooks/exhaustive-deps
   const all = siblings.length ? siblings.map((c) => (c.key === value.key ? value : c)) : [value];
   const missing = showErrors
-    ? missingList || [...missingClassFields(value), ...(requireDetail ? [...missingClassDetail(value), ...missingClassAttributes(value, all)] : [])]
+    ? missingList || [...missingClassFields(value), ...(requireDetail ? [...missingClassDetail(value), ...missingClassAttributes(value)] : [])]
     : [];
   const err = (field) =>
     missing
@@ -143,7 +145,6 @@ export default function ClassEditor({
   const paidLock = lockPayment === 'paid' ? { sx: { pointerEvents: 'none', opacity: 0.6 }, attrs: { inert: '', 'aria-disabled': true } } : { sx: {}, attrs: {} };
   // Komponen gabungan (gambar, trainer, dokumen, …) dikunci seluruhnya untuk kelas Qubisa.
   const qbLock = qubisa ? { sx: { pointerEvents: 'none', opacity: 0.6 }, inert: '', 'aria-disabled': true } : {};
-  const needsLocation = value.method === 'olv' || value.method === 'off';
   const wantsCompletion = value.certificates?.includes('completion');
   const levelLocksTests = evalLocksTests(value.evaluationLevel);
   const nameIdx = siblings.length ? index : 0;
@@ -217,11 +218,21 @@ export default function ClassEditor({
           <Box {...qbLock}>
             <ClassImages value={value.images || []} onChange={(images) => patch({ images })} error={err('images')} />
           </Box>
-          <SimpleGrid cols={3} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
+          {/* Kategori kelas lebih lebar: "Individual Development Program" harus terbaca utuh. */}
+          <Box
+            sx={(theme) => ({
+              display: 'grid',
+              gap: theme.spacing.md,
+              gridTemplateColumns: 'minmax(0, 2.1fr) repeat(3, minmax(0, 1fr))',
+              [theme.fn.smallerThan('md')]: { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
+              [theme.fn.smallerThan('xs')]: { gridTemplateColumns: 'minmax(0, 1fr)' },
+            })}
+          >
             <Select id="field-category" disabled={qubisa} label="Kategori kelas" withAsterisk placeholder="Pilih kategori" data={CLASS_CATEGORIES} value={value.category || null} onChange={(v) => patch({ category: v || '' })} error={err('category')} withinPortal zIndex={400} />
-            <Select id="field-classType" disabled={qubisa} label="Tipe kelas" withAsterisk placeholder="Pilih tipe kelas" data={CLASS_TYPES} value={value.classType || null} onChange={(v) => patch({ classType: v || '' })} error={err('classType')} withinPortal zIndex={400} />
+            <Select id="field-classKind" disabled={qubisa} label="Jenis kelas" withAsterisk placeholder="Pilih jenis" data={CLASS_KINDS} value={value.classKind || null} onChange={(v) => patch({ classKind: v || '' })} error={err('classKind')} withinPortal zIndex={400} />
+            <Select id="field-classType" disabled={qubisa} label="Tipe kelas" withAsterisk placeholder="Pilih tipe" data={CLASS_TYPES} value={value.classType || null} onChange={(v) => patch({ classType: v || '' })} error={err('classType')} withinPortal zIndex={400} />
             <Select id="field-difficulty" disabled={qubisa} label="Tingkat kesulitan" withAsterisk placeholder="Pilih tingkat" data={DIFFICULTIES} value={value.difficulty || null} onChange={(v) => patch({ difficulty: v || '' })} error={err('difficulty')} withinPortal zIndex={400} />
-          </SimpleGrid>
+          </Box>
           <Textarea label="Deskripsi kelas" disabled={qubisa} description="Opsional." placeholder="Hal khusus tentang kelas ini, misalnya jadwal harian" autosize minRows={2} value={value.description || ''} onChange={setInput('description')} />
           {showDetail && (
             <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
@@ -238,14 +249,14 @@ export default function ClassEditor({
             <Text size="sm" weight={500} mb={6}>
               Metode pembelajaran <span style={{ color: '#fa5252' }}>*</span>
             </Text>
-            <SimpleGrid cols={4} spacing="sm" breakpoints={[{ maxWidth: 'md', cols: 2 }, { maxWidth: 'xs', cols: 1 }]}>
+            <SimpleGrid cols={2} spacing="sm" breakpoints={[{ maxWidth: 'xs', cols: 1 }]}>
               {Object.entries(METHODS).map(([key, m]) => {
                 const active = value.method === key;
                 return (
                   <UnstyledButton
                     key={key}
                     disabled={qubisa}
-                    onClick={() => patch({ method: key })}
+                    onClick={() => key !== value.method && patch({ method: key, location: '' })}
                     sx={(t) => ({
                       border: `1px solid ${active ? t.colors.pelindo[6] : err('method') ? t.colors.red[6] : '#D0D5DD'}`,
                       background: active ? t.colors.pelindo[0] : '#fff',
@@ -270,21 +281,19 @@ export default function ClassEditor({
               </Text>
             )}
           </Box>
-          <TextInput
-            id="field-location"
-            label={
-              <>
-                Lokasi atau link pembelajaran
-                <Hint>Wajib diisi bila kelas memakai metode Online tatap maya atau Tatap muka.</Hint>
-              </>
-            }
-            disabled={!needsLocation}
-            placeholder={!value.method ? 'Pilih metode dulu' : needsLocation ? (value.method === 'off' ? 'Contoh: Pelindo Learning Center, Surabaya' : 'Contoh: tautan rapat daring') : 'Tidak perlu untuk metode ini'}
-            value={value.location || ''}
-            onChange={setInput('location')}
-            error={err('location')}
-          />
+          {value.method === 'olv' && (
+            <TextInput
+              id="field-location"
+              label="Tautan pembelajaran"
+              description="Opsional. Isi bila kelas memakai tatap maya; kosongkan bila hanya berisi materi."
+              disabled={qubisa}
+              placeholder="Contoh: tautan rapat daring"
+              value={value.location || ''}
+              onChange={setInput('location')}
+            />
+          )}
           {isOffline(value.method) && (
+            <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
             <Select
               id="field-city"
               label={
@@ -303,8 +312,9 @@ export default function ClassEditor({
               clearable
               withinPortal
               zIndex={400}
-              sx={{ maxWidth: 360 }}
             />
+            <TextInput id="field-location" label="Lokasi pembelajaran" withAsterisk placeholder="Contoh: Pelindo Learning Center, Surabaya" value={value.location || ''} onChange={setInput('location')} error={err('location')} />
+            </SimpleGrid>
           )}
           <Stack spacing="md" sx={paidLock.sx} {...paidLock.attrs}>
             <SimpleGrid cols={4} spacing="md" breakpoints={[{ maxWidth: 'md', cols: 2 }, { maxWidth: 'xs', cols: 1 }]}>
@@ -315,7 +325,7 @@ export default function ClassEditor({
                 label={
                   <>
                     Tanggal selesai kelas
-                    <Hint>Tanggal administrasi dan BAST dihitung dari tanggal selesai kelas.</Hint>
+                    <Hint>Tanggal administrasi dihitung dari tanggal selesai kelas.</Hint>
                   </>
                 }
                 withAsterisk={!value.noEndDate}
@@ -334,7 +344,7 @@ export default function ClassEditor({
             </SimpleGrid>
             <Checkbox
               label="Berlaku selamanya (tanpa tanggal selesai)"
-              description="Peserta bisa belajar kapan saja sejak tanggal mulai. Kelas ini tidak bisa memakai BAST."
+              description="Peserta bisa belajar kapan saja sejak tanggal mulai."
               checked={!!value.noEndDate}
               disabled={qubisa}
               onChange={(e) => patch({ noEndDate: e.currentTarget.checked })}
@@ -592,9 +602,9 @@ export default function ClassEditor({
         {/* ---- Kompetensi dan jabatan ---- */}
         <SectionLabel mt="xl" id="sec-jabatan">Kompetensi dan jabatan (opsional)</SectionLabel>
         <Text size="xs" color="dimmed" mb="sm">
-          Kelas mengikuti rumpun dan fungsi jabatan kursusnya. Isi di sini hanya bila kelas ini juga untuk jabatan lain.
+          {allRumpun ? 'Kursus ini untuk semua rumpun jabatan, jadi kelasnya berlaku untuk semua pegawai.' : 'Kelas mengikuti rumpun dan fungsi jabatan kursusnya. Isi di sini hanya bila kelas ini juga untuk jabatan lain.'}
         </Text>
-        <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]}>
+        <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: 'sm', cols: 1 }]} sx={allRumpun ? { display: 'none' } : undefined}>
           <MultiSelect label="Rumpun jabatan tambahan" placeholder="Pilih rumpun jabatan" data={JOB_FAMILIES} value={value.jobFamilies || []} onChange={(v) => patch({ jobFamilies: v })} searchable withinPortal zIndex={400} />
           <MultiSelect label="Fungsi jabatan tambahan" placeholder="Pilih fungsi jabatan" data={JOB_FUNCTIONS} value={value.jobFunctions || []} onChange={(v) => patch({ jobFunctions: v })} searchable withinPortal zIndex={400} />
         </SimpleGrid>
@@ -616,24 +626,6 @@ export default function ClassEditor({
         {/* ---- Administrasi ---- */}
         <SectionLabel mt="xl" id="sec-administrasi">Administrasi</SectionLabel>
         <Stack spacing="md">
-          <Select
-            id="field-needBast"
-            label={
-              <>
-                BAST
-                <Hint>Jika Anda memilih Ya, maka kelas tersebut membutuhkan BAST, dan setiap kelas terakhir wajib memiliki BAST.</Hint>
-              </>
-            }
-            data={YES_NO}
-            description={value.noEndDate ? 'Kelas berlaku selamanya tidak bisa memakai BAST.' : undefined}
-            disabled={!!value.noEndDate}
-            value={yn(!!value.needBast)}
-            onChange={(v) => patch({ needBast: v === 'yes' })}
-            error={err('needBast')}
-            sx={{ maxWidth: 320 }}
-            withinPortal
-            zIndex={400}
-          />
           <Textarea label="Catatan administrasi" description="Opsional." autosize minRows={2} value={value.adminNote || ''} onChange={setInput('adminNote')} />
           <Box {...qbLock}>
             <SupportDocuments value={value.documents || []} onChange={(documents) => patch({ documents })} />
