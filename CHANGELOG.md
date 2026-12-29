@@ -3,6 +3,19 @@
 Dibuat otomatis dari `src/data/changelog.js` (`npm run changelog`); jangan diubah manual.
 Nomor versi: MINOR naik untuk fitur atau perubahan alur, PATCH naik untuk perbaikan kecil.
 
+## 1.38.0 — 29 Desember 2026
+
+**Top up mengikuti sisa anggaran dan tutup buku**
+
+### Perubahan
+
+- Top up Individual Wallet kini diambil dari anggaran yang belum dibagi. Bila sisanya kurang, tombol Setujui di menu Persetujuan tidak bisa diklik dan jumlah kekurangannya disebutkan, dengan tautan ke Manajemen Wallet untuk menyesuaikan pembagian anggaran.
+- Permintaan top up yang belum diputuskan saat Individual Wallet tutup buku otomatis ditolak sistem, dan pegawai diberi tahu beserta alasannya. Sebelumnya hanya terjadi saat tahun berganti.
+
+### Perbaikan
+
+- Keterangan di Jadwal Tutup Buku, form Minta top up, Panduan, dan Tanya Jawab disesuaikan dengan aturan top up yang baru.
+
 ## 1.37.0 — 28 Desember 2026
 
 **Tab kursus per Kategori kelas dan bagian Penugasan Anda**

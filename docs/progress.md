@@ -11,6 +11,8 @@ project: rebuild-lms-v2
 
 - **Sedang dikerjakan:** catatan user setelah demo, 4 fase ([[2026-11-18-catatan-user-dan-fase-1]]). Fase 1–4 selesai (Fase 4: [[2026-11-19-fase-4-master-vendor-dan-subcon]]).
 - **Langkah berikutnya:**
+  - Top up Individual Wallet dibatasi anggaran yang belum dibagi dan ditolak otomatis saat tutup buku selesai sebagai 1.38.0 ([[2026-12-29-top-up-anggaran-dan-tutup-buku]]), di branch `fitur/rilis-1.12.1-1.18.0`, belum masuk `main`. Sisa kecil: penanda nomor 1 di gambar pertama Panduan Jadwal Tutup Buku menunjuk label di tabel histori, bukan pilihan tahun.
+  - Catatan "belum di-commit" untuk versi 1.24.0–1.33.0 di bawah sudah tidak berlaku: semuanya sampai 1.37.0 sudah di `main` (PR #42, dicek 2026-12-29).
   - BA POC (`docs/ba-poc/`, Word + PDF, 151 halaman) memuat Manajemen Wallet sampai Entitas Wallet tanpa batas anggaran (PoC-WL-01 s.d. WL-04). **Belum** memuat top up IW dua tahap (2026-12-16), dan bagian wallet di luar bab 2.9/3.9 (diagram 1.2.6 dan 1.2.8, metode pembayaran Entitas Wallet di form kelas, persetujuan pendaftaran kelas EW, tab Tim Saya) belum diperbarui; user memilih "cukup dulu". Dokumen CR (`docs/cr/`) tidak diubah.
   - Top up Individual Wallet dua tahap (DH/GH atau atasan, lalu Admin Corpu Pusat atau entitas) selesai dalam 1.33.0 ([[2026-12-16-top-up-iw-dua-tahap]]), **belum di-commit**. Dikonfirmasi user: Admin Corpu Pusat boleh memutuskan top up anak perusahaan. Masih tafsiran: sumber data DH/GH, pegawai tanpa atasan langsung ke Admin Corpu.
   - Wallet satu per pemilik, anggaran tahun berjalan, penerima IW manual/Excel, saringan tahun di Log audit, dan analitik pemanfaatan IW selesai sebagai 1.33.0 ([[2026-12-15-wallet-satu-per-pemilik-dan-tahun-anggaran]]), **belum di-commit**. Masih tafsiran: daftar Group di Kantor Pusat (data contoh), arti "tidak menyelesaikan kursus", group pengguna Corporate Wallet.
@@ -37,7 +39,7 @@ project: rebuild-lms-v2
 - **Prototype tayang:** https://poraverse-lms-v3.vercel.app (deploy otomatis dari `main`).
 - **Figma:** file "Portaverse LMS – Redesign UI": fondasi, 11 komponen, layar 01–06. Ikon SVG ada di `design/icons/`. Layar 07–10 tertunda karena batas Figma MCP Starter.
 - **Versi prototype:** lihat `CHANGELOG.md` / menu Riwayat Versi ([[2026-11-30-versioning]]).
-- **Terakhir diperbarui:** 2026-12-16 (top up Individual Wallet dua tahap dan data contoh Log audit, versi 1.33.0)
+- **Terakhir diperbarui:** 2026-12-29 (top up mengikuti sisa anggaran dan tutup buku, versi 1.38.0)
 
 ## Log
 
@@ -61,6 +63,23 @@ project: rebuild-lms-v2
 - hal yang perlu ditanyakan ke tim/klien
 
 -->
+
+### 2026-12-29 — Top up mengikuti sisa anggaran dan tutup buku (1.38.0)
+
+**Tujuan:** menguji dan merilis perubahan top up yang belum di-commit.
+
+**Dikerjakan:**
+- Persetujuan top up mengecek anggaran yang belum dibagi (`src/data/api.js`, `src/modules/crpu/pages/Approvals.jsx`).
+- Top up yang belum diputuskan ditolak sistem saat Individual Wallet tutup buku (`src/data/walletBudget.js`).
+- Teks Jadwal Tutup Buku (`src/modules/wallet/BookClosingPage.jsx`), Panduan, Tanya Jawab, form top up, dan empat gambar panduan disesuaikan.
+
+**Dicek:** anggaran kurang, pas, dan habis (layar dan lewat fungsi langsung); saldo dan anggaran berubah sesuai jumlah; Admin entitas tidak bisa memutuskan; tutup buku kemarin, hari ini, dan hanya wallet lain; pergantian tahun; penolakan tampil di riwayat pegawai dan Log audit; lebar ponsel; build.
+
+**Keputusan:** [[2026-12-29-top-up-anggaran-dan-tutup-buku]].
+
+**Belum selesai / catatan untuk sesi berikutnya:**
+- `docs/sosialisasi/` (PowerPoint, 36 MB) sengaja tidak di-commit atas permintaan user.
+- Versi 1.34.0–1.37.0 belum punya entri di log ini; rinciannya ada di catatan keputusan 2026-12-28 dan `CHANGELOG.md`.
 
 ### 2026-12-16 — Pengajuan contoh di Antrean Review bisa disetujui lagi (1.33.1)
 

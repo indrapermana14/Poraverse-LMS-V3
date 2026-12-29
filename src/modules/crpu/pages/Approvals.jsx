@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import useHashScroll from '@/components/useHashScroll';
-import { Badge, Box, Button, Group, Modal, Stack, Table, Text, Textarea } from '@mantine/core';
+import { Anchor, Badge, Box, Button, Group, Modal, Stack, Table, Text, Textarea } from '@mantine/core';
 import { useApprovals, useDecideEnrollment, useDecideTopup, useScope } from '@/data/hooks';
 import { formatDate, formatDetik, formatDateRange, formatDateTime, rupiah, rupiahPlain } from '@/data/format';
 import { PAYMENT_METHODS } from '@/data/classOptions';
@@ -416,6 +416,15 @@ export default function Approvals() {
                         <Text size="xs" color="dimmed">
                           {t.approval?.approvals.length ? `Disetujui ${t.approval.approvals.map((a) => a.by).join(', ')}` : `Menunggu ${t.approval?.label || 'Admin Corpu'}`}
                         </Text>
+                        {t.short && (
+                          <Text size="xs" color="orange.8" mt={4}>
+                            Anggaran yang belum dibagi tinggal {rupiahPlain(t.short.left)}, kurang {rupiahPlain(t.short.by)}. Sesuaikan dulu di{' '}
+                            <Anchor component={Link} to="/crpu/wallet" size="xs">
+                              Manajemen Wallet
+                            </Anchor>
+                            , atau tolak.
+                          </Text>
+                        )}
                       </td>
                       <td>
                         {t.canDecide ? (
@@ -423,7 +432,7 @@ export default function Approvals() {
                             <Button size="xs" variant="default" onClick={() => setRejectingTop(t)}>
                               Tolak
                             </Button>
-                            <Button size="xs" onClick={() => decideTop.mutate({ id: t.id, approve: true, scope })}>
+                            <Button size="xs" disabled={!!t.short} onClick={() => decideTop.mutate({ id: t.id, approve: true, scope })}>
                               Setujui
                             </Button>
                           </Group>
