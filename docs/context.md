@@ -184,7 +184,8 @@ lihat [[2026-11-12-flow-dan-layout-putaran-1]] dan
 | Corpu Pusat/Entitas dengan cakupan hirarki entitas (admin, Vendor, Subcon) | Selesai (putaran 3) |
 | Admin: buat/ubah/arsip kursus dan kelas, materi semua kelas, Vendor, Subcon, trainer, peserta | Selesai (putaran 3) |
 | Vendor menyusun chapter dan tes di pengajuan (tetap disetujui Corpu) | Selesai (putaran 3) |
-| Manajemen Wallet (wallet pembayar kelas), Learning Analytics, Download Management, Manajemen Tanda Tangan (PIN, dipakai di template) | Selesai (2026-11-17) |
+| Manajemen Wallet (wallet pembayar kelas), Learning Analytics, Download Management, Manajemen Tanda Tangan (dipakai di template) | Selesai (2026-11-17); PIN dan gambar tanda tangan diganti QR Code sejak 2026-12-07 (baris di bawah) |
+| Penandatangan sertifikat (`/crpu/tanda-tangan`): Admin Corpu cukup mengisi nama, NIPP, jabatan, dan instansi, lalu memilihnya di template; tanda tangan berupa QR Code yang dibuat otomatis saat sertifikat terbit dan membuka halaman verifikasi; tanpa gambar, PIN, atau undangan ke pemilik | Selesai (2026-12-07, [[2026-12-10-form-template-dua-versi]]) |
 | Penerima Individual Wallet dipilih per NIPP di Setel anggaran (pilih atau unggah daftar NIPP), menggantikan angka jumlah pegawai | Selesai (2026-12-15, [[2026-12-15-penerima-iw-per-nipp]]) |
 | Wallet satu per pemilik dengan nama otomatis tanpa tahun, Group Wallet hanya Group di Kantor Pusat, anggaran selalu tahun berjalan (saldo 0 di awal tahun), penerima IW manual atau unggah Excel, saringan tahun dan saldo per tahun di Log audit, analitik pemanfaatan IW | Selesai (2026-12-15, [[2026-12-15-wallet-satu-per-pemilik-dan-tahun-anggaran]]) |
 | Entitas Wallet (EW) anak perusahaan: anggaran entitas disetel admin entitas atau Pusat, kelas EW (aturan seperti GW), persetujuan atasan peserta lalu Admin Corpu entitas; Group Wallet hanya grup di PT Pelabuhan Indonesia | Selesai (2026-12-15, [[2026-12-15-entitas-wallet]]) |
@@ -264,7 +265,7 @@ Tanyakan dulu sebelum mengasumsikan salah satu dari ini:
 - ~~Siapa menilai soal essay dan unggah file~~ → Vendor penyelenggara dan Admin Corpu menilai di sistem, nama trainer dipilih penilai (2026-12-09, [[2026-12-09-fitur-lanjutan-dari-selisih-v2]]; menggantikan "penilaian manual di luar sistem" di [[2026-11-19-struktur-tabel-v3]])
 - Aturan wallet saat Admin/Vendor menambah, mengeluarkan, atau memindahkan peserta (prototype: pengembalian penuh kecuali kelas selesai; pindah = kembalikan harga lama, potong harga tujuan; metode pembayaran harus sama) — menunggu BPO ([[2026-12-09-fitur-lanjutan-dari-selisih-v2]])
 - Definisi pemasukan Subcon (prototype: Harga Subcon × peserta kelas berjalan/selesai, lumpsum sekali per kelas, Corporate Wallet Rp 0) dan siapa atasan yang menjadi approver Group Wallet (prototype: data contoh)
-- ~~Siapa mengelola data penandatangan sertifikat~~ → Admin Corpu lewat Manajemen Tanda Tangan, pemilik mengisi sendiri lewat undangan + PIN ([[2026-11-17-wallet-analytics-unduhan-tanda-tangan]])
+- ~~Siapa mengelola data penandatangan sertifikat~~ → Admin Corpu lewat menu Penandatangan. Sejak 2026-12-07 tanda tangan berupa QR Code otomatis, jadi undangan ke pemilik dan PIN di [[2026-11-17-wallet-analytics-unduhan-tanda-tangan]] tidak berlaku lagi
 - ~~Persetujuan approver GH/DH atas pemotongan saldo wallet~~ → saldo ditahan saat kelas terbit; Corporate Wallet disetujui Admin Corpu Pusat; Group Wallet cukup satu approver (GH atau DH); pendaftaran peserta kelas Group Wallet: dua tahap GH/DH lalu Admin Corpu ([[2026-12-03-aturan-pembayaran-fundamental-rekomendasi]])
 - Isi pilihan "Modul" di assessment (prototype: LMS, KMS, TMS, Performance, EM) dan
   apakah admin juga bisa menjadi responden (prototype: Pegawai, Vendor, Subcon)
