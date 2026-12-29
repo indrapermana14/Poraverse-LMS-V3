@@ -4,6 +4,7 @@ dist
 .omc
 .env
 docs/.obsidian/workspace*.json
+docs/sosialisasi
 graphify-out
 .DS_Store
 docs/cr/
