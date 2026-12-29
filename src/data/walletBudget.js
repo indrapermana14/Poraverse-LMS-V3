@@ -18,6 +18,7 @@ import { ENTITIES } from './seed';
 import { HO_GROUPS, TARGET_GROUPS } from './classOptions';
 import { RESPONDENT_DIRECTORY, WALLET_TX_TYPES, WALLET_TYPES, buildLmsWallets } from './seedExtra';
 import { rolloverIw } from './iwPolicy';
+import { closingNow } from './bookClosing';
 import { supervisorOf } from './eval3Data';
 
 export const HO_ENTITY = 'e0';
@@ -421,17 +422,24 @@ export function rolloverBudget(db, toYear, at = `${toYear}-01-01T00:00:00`) {
 // Top up hanya berlaku di tahun anggarannya (keputusan user 2026-12-28): pengajuan yang belum
 // diputuskan saat tahun berganti dianggap ditolak dan tidak dibawa ke tahun berikutnya.
 // Notifikasi ditulis langsung (bukan lewat notify.js) supaya tidak ada import melingkar dengan seed.js.
+// Hal yang sama berlaku saat Individual Wallet tutup buku (keputusan user 2026-12-28): Admin boleh
+// membiarkan pengajuan sampai sistem menolaknya. Hanya untuk Individual Wallet.
 export function expireTopups(db, year = budgetYear(db), at = `${year}-01-01T00:00:00`) {
-  const late = (db.topups || []).filter((t) => t.status === 'PENDING' && txYear(t) < year);
-  late.forEach((t) => {
-    const rejectNote = `Tahun anggaran ${txYear(t)} berakhir sebelum pengajuan ini diputuskan. Ajukan lagi di tahun berjalan bila masih diperlukan.`;
-    Object.assign(t, { status: 'REJECTED', decidedAt: at, decidedBy: SYSTEM_ACTOR, expired: true, rejectNote });
+  const pending = () => (db.topups || []).filter((t) => t.status === 'PENDING');
+  const reject = (t, when, title, rejectNote) => {
+    Object.assign(t, { status: 'REJECTED', decidedAt: when, decidedBy: SYSTEM_ACTOR, expired: true, rejectNote });
     db.notifications = [
-      { id: `nt-topup-lewat-${t.id}`, at, state: {}, category: 'WALLET', to: t.userId, title: 'Top up ditolak otomatis, tahun anggaran berakhir', subject: `${t.walletLabel || 'Individual Wallet'} · ${rp(t.amount)}`, reason: rejectNote, from: SYSTEM_ACTOR, link: '/belajar/perkembangan#individual-wallet' },
+      { id: `nt-topup-lewat-${t.id}`, at: when, state: {}, category: 'WALLET', to: t.userId, title, subject: `${t.walletLabel || 'Individual Wallet'} · ${rp(t.amount)}`, reason: rejectNote, from: SYSTEM_ACTOR, link: '/belajar/perkembangan#individual-wallet' },
       ...(db.notifications || []),
     ];
-  });
-  return late.length > 0;
+  };
+  const late = pending().filter((t) => txYear(t) < year);
+  late.forEach((t) => reject(t, at, 'Top up ditolak otomatis, tahun anggaran berakhir', `Tahun anggaran ${txYear(t)} berakhir sebelum pengajuan ini diputuskan. Ajukan lagi di tahun berjalan bila masih diperlukan.`));
+  const iw = closingNow(db).IW;
+  const shut = iw.closed ? pending() : [];
+  const last = dayjs(iw.date).format('D MMM YYYY');
+  shut.forEach((t) => reject(t, dayjs(iw.date).add(1, 'day').format('YYYY-MM-DDT00:00:00'), 'Top up ditolak otomatis, Individual Wallet sudah tutup buku', `Individual Wallet tutup buku ${last} sebelum pengajuan ini diputuskan. Ajukan lagi di tahun anggaran berikutnya bila masih diperlukan.`));
+  return late.length + shut.length > 0;
 }
 
 // Dipanggil saat data dimuat: jalankan pergantian untuk setiap tahun yang terlewat.

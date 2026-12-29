@@ -306,6 +306,7 @@ export default function BookClosingPage() {
           <List size="sm" spacing={4} styles={{ itemWrapper: { display: 'inline' } }}>
             <List.Item>Saldo tetap terlihat, tetapi tidak bisa dipakai, ditambah, atau dikurangi.</List.Item>
             <List.Item>Top up dan pendaftaran ke kelas berbayar tidak bisa diajukan lagi.</List.Item>
+            <List.Item>Permintaan top up yang belum diputuskan ditolak otomatis.</List.Item>
             <List.Item>Sisa saldo ditutup pada 1 Januari saat pergantian tahun.</List.Item>
           </List>
         </Surface>
@@ -317,7 +318,7 @@ export default function BookClosingPage() {
           <List size="sm" spacing={4} styles={{ itemWrapper: { display: 'inline' } }}>
             <List.Item>Kursus gratis dan kelas yang sudah diikuti peserta.</List.Item>
             <List.Item>Pengembalian saldo dari pembatalan.</List.Item>
-            <List.Item>Keputusan atas permintaan yang masuk sebelum tanggal tutup, sampai 31 Desember.</List.Item>
+            <List.Item>Keputusan atas pembayaran kelas dan pendaftaran peserta yang masuk sebelum tanggal tutup, sampai 31 Desember.</List.Item>
           </List>
         </Surface>
       </SimpleGrid>

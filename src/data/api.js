@@ -14,7 +14,7 @@ import { formatDate, formatDateRange } from './format';
 import { METHODS, SUBMISSION_STATES, approvalEditable, classContentReady, classDisplayName, courseContentReady, displayState, offCatalog } from './rules';
 import { courseFunctions, courseRumpun } from './orgData';
 import { pendingVideos } from './shortVideoApi';
-import { HO_ENTITY, addIwExtra, budgetYear, topupApproval, txYear } from './walletBudget';
+import { HO_ENTITY, addIwExtra, budgetSummary, budgetYear, topupApproval, txYear } from './walletBudget';
 import { ADMIN_TITLE, CORPORATE_ENTITY_ID, PUSAT_STEPS, walletActor, cancelClassWalletRequest, chargeClassWallet, refundClassWallet, txStatus, walletAvailable, classParticipants } from './opsApi';
 import { enrollApproval, enrollApprovalText, enrollRoute, entityWalletBlock, withoutTo } from './enrollRoute';
 import {
@@ -1452,7 +1452,7 @@ export async function getApprovals({ scope } = {}) {
         return { ...full, user: personById(e.userId), payer: full.cls && payerOf(db, full.cls), outsideTarget: !e.assigned && targetCount(full.cls?.target) > 0, approval: e.approval || null, canDecide: adminCanDecide(scope, e.approval) };
       }),
     // Admin entitas melihat antrean pegawainya; keputusan akhir hanya di Admin Corpu Pusat.
-    topups: db.topups.filter((t) => t.status === 'PENDING' && (!admin || inScope(scope, personById(t.userId).entityId))).map((t) => ({ ...t, canDecide: !t.approval?.bossId && isPusatRole(scope?.role), entityName: entityName(t.entityId) })),
+    topups: db.topups.filter((t) => t.status === 'PENDING' && (!admin || inScope(scope, personById(t.userId).entityId))).map((t) => ({ ...t, canDecide: !t.approval?.bossId && isPusatRole(scope?.role), short: !t.approval?.bossId && isPusatRole(scope?.role) ? topupShort(db, t) : null, entityName: entityName(t.entityId) })),
     trainers: db.trainers.filter((t) => t.status === 'PENDING' && trainerVisible(db, t, scope)),
     certificates: pendingCertificates(db, scope).map((r) => ({ ...r, entityName: entityName(r.entityId) })),
   });
@@ -1549,6 +1549,13 @@ export async function getTeamTopups({ userId }) {
   );
 }
 
+// Kekurangan anggaran yang belum dibagi untuk sebuah top up Individual Wallet; null bila cukup.
+function topupShort(db, t) {
+  if (t.wallet !== 'personal') return null;
+  const left = Math.max(0, budgetSummary(db).unallocated);
+  return Number(t.amount) > left ? { left, by: Number(t.amount) - left } : null;
+}
+
 // Top up Individual Wallet dua tahap (catatan user 2026-12-16), rutenya di topupApproval.
 // userId: DH/GH atau atasan yang memutuskan dari Tim Saya; scope: Admin Corpu di tahap akhir.
 // Pemutus tiap tahap dicatat supaya Log audit menampilkan siapa saja yang menyetujui atau menolak.
@@ -1564,6 +1571,11 @@ export async function decideTopup({ id, approve, scope = null, userId = null, re
     const who = a.bossId ? a.label : walletActor(scope);
     const amount = `Rp ${Number(t.amount).toLocaleString('id-ID')}`;
     const at = now();
+    if (approve) {
+      // Setelah tutup buku top up tidak menambah saldo lagi; pengajuan yang tersisa ditolak sistem.
+      const shut = closingBlock(db, ['IW'], 'persetujuan top up');
+      if (shut) fail(shut);
+    }
     if (!approve) {
       if (reason.trim().length < MIN_REASON) fail('Tuliskan alasan penolakan, minimal 10 huruf.');
       Object.assign(t, { status: 'REJECTED', decidedAt: at, decidedBy: who, rejectNote: reason.trim() });
@@ -1577,6 +1589,10 @@ export async function decideTopup({ id, approve, scope = null, userId = null, re
       notify(db, { category: 'WALLET', to: `admin:${HO_ENTITY}`, title: 'Permintaan top up', subject: `${t.userName} · ${amount} · disetujui ${who}`, link: '/crpu/persetujuan#topup' });
       return 'NEXT';
     }
+    // Top up menambah jatah Individual Wallet, jadi diambil dari anggaran yang belum dibagi
+    // (keputusan user 2026-12-28): bila kurang, Admin menyesuaikan pembagian anggaran dulu atau menolak.
+    const short = topupShort(db, t);
+    if (short) fail(`Anggaran ${budgetYear(db)} yang belum dibagi tinggal Rp ${short.left.toLocaleString('id-ID')}, kurang Rp ${short.by.toLocaleString('id-ID')} untuk top up ini. Sesuaikan dulu pembagian anggaran di Manajemen Wallet (Setel anggaran), atau tolak pengajuan ini.`);
     Object.assign(t, { status: 'APPROVED', decidedAt: at, decidedBy: who, ...(t.approval ? { approval: { ...a, approvals } } : {}) });
     notify(db, { category: 'WALLET', to: t.userId, title: 'Top up disetujui', subject: `${t.walletLabel} · ${amount}`, from: who, link: '/belajar/perkembangan#individual-wallet' });
     db.wallets[t.userId][t.wallet].balance += t.amount;

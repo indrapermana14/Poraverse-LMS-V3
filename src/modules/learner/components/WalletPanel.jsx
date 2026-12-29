@@ -78,7 +78,7 @@ function TopupModal({ opened, onClose }) {
       />
       <Textarea label="Keperluan" placeholder="Mis. untuk kursus yang akan diikuti" mt="sm" value={note} onChange={(e) => setNote(e.currentTarget.value)} />
       <Text size="xs" color="dimmed" mt="xs">
-        Disetujui dua tahap: DH/GH atau atasan Anda, lalu Admin Corpu. Saldo bertambah setelah keduanya menyetujui. Permintaan yang belum diputuskan sampai akhir tahun otomatis ditolak.
+        Disetujui dua tahap: DH/GH atau atasan Anda, lalu Admin Corpu. Saldo bertambah setelah keduanya menyetujui. Permintaan yang belum diputuskan sampai tutup buku atau akhir tahun otomatis ditolak.
       </Text>
       <Group position="right" mt="md">
         <Button variant="default" onClick={onClose}>

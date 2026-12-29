@@ -6,6 +6,16 @@
 // Tampilan versi lama: src/data/snapshots.js (npm run snapshots).
 export const CHANGELOG = [
   {
+    version: '1.38.0',
+    date: '2026-12-29',
+    title: 'Top up mengikuti sisa anggaran dan tutup buku',
+    changes: [
+      { type: 'ubah', text: 'Top up Individual Wallet kini diambil dari anggaran yang belum dibagi. Bila sisanya kurang, tombol Setujui di menu Persetujuan tidak bisa diklik dan jumlah kekurangannya disebutkan, dengan tautan ke Manajemen Wallet untuk menyesuaikan pembagian anggaran.' },
+      { type: 'ubah', text: 'Permintaan top up yang belum diputuskan saat Individual Wallet tutup buku otomatis ditolak sistem, dan pegawai diberi tahu beserta alasannya. Sebelumnya hanya terjadi saat tahun berganti.' },
+      { type: 'perbaikan', text: 'Keterangan di Jadwal Tutup Buku, form Minta top up, Panduan, dan Tanya Jawab disesuaikan dengan aturan top up yang baru.' },
+    ],
+  },
+  {
     version: '1.37.0',
     date: '2026-12-28',
     title: 'Tab kursus per Kategori kelas dan bagian Penugasan Anda',

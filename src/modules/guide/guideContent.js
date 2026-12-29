@@ -149,7 +149,7 @@ const PESERTA = [
         ['Penugasan Anda', 'Penugasan Anda', 'Kursus yang ditugaskan kepada Anda beserta batas waktunya.'],
       ] },
       { title: 'Minta top up', path: '/belajar/perkembangan', scroll: 'Minta top up', marks: [
-        ['Minta top up', 'Minta top up', 'Isi jumlah dan keperluan, lalu kirim. Disetujui DH/GH atau atasan Anda, lalu Admin Corpu Pusat. Permintaan yang belum diputuskan sampai akhir tahun otomatis ditolak.'],
+        ['Minta top up', 'Minta top up', 'Isi jumlah dan keperluan, lalu kirim. Disetujui DH/GH atau atasan Anda, lalu Admin Corpu Pusat. Permintaan yang belum diputuskan sampai tutup buku atau akhir tahun otomatis ditolak.'],
       ] },
     ],
     tips: ['Saldo yang tidak terpakai hangus di akhir tahun. Anda diingatkan sebelumnya.', 'Setelah tutup buku, saldo masih terlihat tetapi terkunci: kelas berbayar tidak bisa didaftari dan top up tidak bisa diminta. Kursus gratis dan kelas yang sudah Anda ikuti tetap berjalan.'],
@@ -689,7 +689,7 @@ const ADMIN = [
       { title: 'Jadwal tahun berjalan', path: '/crpu/tutup-buku', marks: [['berjalan', 'Pilih tahun', 'Tahun berjalan atau tahun berikutnya. Tahun yang sudah lewat ada di histori.'], ['Ubah jadwal', 'Ubah jadwal', 'Hanya Admin Corpu Pusat dan Superadmin.'], ['Hari terakhir', 'Hari terakhir', 'Transaksi masih bisa dilakukan sampai tanggal ini. Terkunci mulai hari berikutnya.'], ['Status', 'Status', 'Terbuka, Segera tutup (30 hari terakhir), atau Sudah tutup.']] },
       { title: 'Histori per tahun', path: '/crpu/tutup-buku', prep: ['Buka rincian 2026'], scroll: 'Histori per tahun', marks: [['Unduh histori', 'Unduh histori', 'Berkas Excel berisi jadwal tiap tahun dan riwayat perubahannya.'], ['Jadwal diubah', 'Riwayat', 'Klik tahun untuk melihat siapa yang mengubah, kapan, tanggal lama dan baru, serta alasannya.']] },
     ],
-    table: ['Setelah tutup buku', [['Individual Wallet', 'Top up, perubahan saldo pegawai, dan pembelian kursus dari saldo itu terkunci.'], ['Corporate, Group, Entitas Wallet', 'Saldonya tidak bisa diubah, dan kelas yang dibayar darinya belum bisa diterbitkan.'], ['Pembelian kursus dan kelas', 'Pendaftaran ke kelas berbayar ditutup, dari wallet mana pun biayanya. Penambahan peserta oleh Admin dan Vendor juga ditutup.'], ['Tetap berjalan', 'Kursus gratis, kelas yang sudah diikuti, pengembalian saldo dari pembatalan, dan keputusan atas permintaan yang masuk sebelum tanggal tutup.']]],
+    table: ['Setelah tutup buku', [['Individual Wallet', 'Top up, perubahan saldo pegawai, dan pembelian kursus dari saldo itu terkunci. Permintaan top up yang belum diputuskan ditolak otomatis.'], ['Corporate, Group, Entitas Wallet', 'Saldonya tidak bisa diubah, dan kelas yang dibayar darinya belum bisa diterbitkan.'], ['Pembelian kursus dan kelas', 'Pendaftaran ke kelas berbayar ditutup, dari wallet mana pun biayanya. Penambahan peserta oleh Admin dan Vendor juga ditutup.'], ['Tetap berjalan', 'Kursus gratis, kelas yang sudah diikuti, pengembalian saldo dari pembatalan, dan keputusan atas pembayaran kelas dan pendaftaran peserta yang masuk sebelum tanggal tutup.']]],
     tips: ['Tahun yang belum diatur memakai 31 Desember untuk semua transaksi.', 'Butuh waktu tambahan? Mundurkan tanggalnya. Transaksi terbuka lagi begitu jadwal disimpan.', 'Pengingat dikirim 30, 7, dan 1 hari sebelumnya. Harinya diatur di Kalender Pembelajaran, Atur pengingat, grup Tutup buku.'],
   },
   {
