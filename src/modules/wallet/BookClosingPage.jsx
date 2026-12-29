@@ -232,7 +232,7 @@ export default function BookClosingPage() {
       <PageHeader title="Jadwal Tutup Buku" subtitle="Hari terakhir transaksi tiap wallet dan pembelian kursus di setiap tahun anggaran" />
       <Surface p={0} mb="lg">
         <Group position="apart" p="md">
-          <SegmentedControl value={String(year)} onChange={(v) => setPicked(Number(v))} data={tabs.map((y) => ({ value: String(y), label: y === data.current ? `${y} · berjalan` : `${y} · berikutnya` }))} />
+          <SegmentedControl id="pilih-tahun-tutup-buku" value={String(year)} onChange={(v) => setPicked(Number(v))} data={tabs.map((y) => ({ value: String(y), label: y === data.current ? `${y} · berjalan` : `${y} · berikutnya` }))} />
           {data.canEdit && (
             <Button leftIcon={<IconCalendarEvent size={16} />} onClick={() => setEditing(true)}>
               {row.set ? 'Ubah jadwal' : 'Atur jadwal'} {year}
